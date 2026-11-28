@@ -400,14 +400,14 @@ local function smiles_of(s, codes, preview)
   return out, notes
 end
 
--- The lines that let a script run MDBridge (D3, D6): after the header and its environment block
+-- The lines that let a script run MDBridge (D3, D6): after the header and its environment block.
+-- mdb.text.mdbridge_lines (W2-C, text::mdbridgeLines: also an AppImage's path, quoted when it needs
+-- it) once the integration has it; until then the text it writes for "mdbridge" on PATH
 local function mdbridge_lines(ctx)
-  -- PROVISIONAL (D6, an AppImage): the comment names the program's own path; see the W2-D report
-  local where = "the mdbridge program on PATH"
-  if ctx.mdbridge ~= "mdbridge" then
-    where = ctx.mdbridge
+  if text.mdbridge_lines ~= nil then
+    return text.mdbridge_lines(ctx)
   end
-  return { "# MDBridge: " .. where .. ", unless MDBRIDGE names another",
+  return { "# MDBridge: the mdbridge program on PATH, unless MDBRIDGE names another",
            "MDBRIDGE=\"${MDBRIDGE:-" .. ctx.mdbridge .. "}\"", "" }
 end
 

@@ -4169,8 +4169,8 @@ MDBridge's own unless named.
   `MDBRIDGE="${MDBRIDGE:-mdbridge}"` (with a comment saying so) and runs `"$MDBRIDGE" dict finish
   <work> --code <code> --group <group> -o <out> [--keep-names]`, MDATK's arguments, checked by
   `ERROR: mdbridge dict finish did not write <out>`; the plan summary names the program (WP-02).
-  When MDBridge runs as an AppImage the default is its own path and the comment names it
-  (provisional wording, D6). *Tested:* every restraint-dicts case and the `cryoem-refine` template;
+  When MDBridge runs as an AppImage the lines are W2-C's `mdb.text.mdbridge_lines` (D6: the
+  AppImage's path, quoted when it needs it). *Tested:* every restraint-dicts case and the `cryoem-refine` template;
   `DictionariesMdatk.test_step_script_contents` (no helper, the `dict finish` lines) and
   `test_generated_step_runs_end_to_end_with_a_fake_acedrg` (the written plan run with a stand-in
   acedrg and the Qt-free commands program: the four finished dictionaries equal what

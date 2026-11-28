@@ -1701,10 +1701,26 @@ int ctxData(lua_State* L) {
     return 1;
 }
 
+// existing(port [, k]): a handle of the port's first (k-th, 1-based) file when it is a regular file
+// now, else nil (k: a multiple input, e.g. every dictionary of refine.py's dictionary_codes)
 int ctxExisting(lua_State* L) {
     int a = 0;
     const StepContext& ctx = contextOf(L, a);
-    const std::string path = ctx.existing(argString(L, a));
+    const std::string port = argString(L, a);
+    std::string path;
+    if (isAbsent(L, a + 1)) {
+        path = ctx.existing(port);
+    } else {
+        const lua_Integer k = luaL_checkinteger(L, a + 1);
+        const PortValue* value = ctx.value(port);
+        if (value != nullptr && k >= 1 && static_cast<std::size_t>(k) <= value->paths.size()) {
+            const std::string full = ctx.abspath(value->paths[static_cast<std::size_t>(k - 1)]);
+            std::error_code error;
+            if (std::filesystem::is_regular_file(core::pathFromUtf8(full), error)) {
+                path = full;
+            }
+        }
+    }
     if (path.empty()) {
         lua_pushnil(L);
     } else {

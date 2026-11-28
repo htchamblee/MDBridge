@@ -262,8 +262,8 @@ local function dictionary_codes(ctx)
     return codes, true
   end
   local complete = true
-  for _, path in ipairs(value.paths) do
-    local handle = ctx.existing_path(path)
+  for k in ipairs(value.paths) do
+    local handle = ctx.existing("dictionaries", k)
     local ok, content = false, nil
     if handle ~= nil then
       ok, content = pcall(mdb.read_text, handle)
@@ -295,7 +295,7 @@ local function model_issues(s, ctx, program)
     local value = ctx.value(port)
     -- hand-picked files are checked by the planner; files of an 'Existing file' step are absolute
     if value ~= nil and #value.paths > 0 and value.source ~= "" and is_abs(value.paths[1])
-        and ctx.existing_path(value.paths[1]) == nil then
+        and ctx.existing(port) == nil then
       add("warning", what .. " file not found (yet): " .. value.paths[1], { "input:" .. port })
     end
   end
