@@ -66,6 +66,11 @@ void writeTextFile(const std::filesystem::path& path, std::string_view text, boo
 // again for up to 2 s (PRJ-13); when it still fails, <path>.tmp is removed and the error thrown.
 void replaceFile(const std::filesystem::path& path, std::string_view text);
 
+// The same for bytes written as they are (no line-end conversion), with mode 0755 when `executable`
+// (POSIX; set on <path>.tmp before the rename, as MDATK's plan writer does): the files of the
+// workflow module's plans (WG-14).
+void replaceFileBytes(const std::filesystem::path& path, std::string_view bytes, bool executable);
+
 // projectfile._locked(path): the process-wide lock, and on POSIX flock() on .<name>.lock next to
 // the project (only the process-wide lock when that file cannot be opened). Not re-entrant across
 // projects in one thread: never nest two of them.

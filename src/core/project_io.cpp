@@ -26,6 +26,7 @@
 #else
 #include <fcntl.h>
 #include <sys/file.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -216,10 +217,11 @@ void writeTextFile(const fs::path& path, std::string_view text, bool append) {
     }
 }
 
-void replaceFile(const fs::path& path, std::string_view text) {
-    fs::path tmp = path;
-    tmp += ".tmp";
-    writeTextFile(tmp, text);
+namespace {
+
+// Renames `tmp` over `path` (os.replace), with PRJ-13's retry on Windows; removes `tmp` when the
+// rename finally fails.
+void renameOver(const fs::path& tmp, const fs::path& path) {
     // PRJ-13: on Windows, replacing a file fails ("Access is denied", "being used by another
     // process") while another program holds it or the new file open for a moment: a virus
     // scanner, the search indexer, a sync client. os.replace (MDATK) fails the save then; the
@@ -248,6 +250,45 @@ void replaceFile(const fs::path& path, std::string_view text) {
         fs::remove(tmp, ignored);  // no stray <name>.tmp next to the project
         throw;
     }
+}
+
+}  // namespace
+
+void replaceFile(const fs::path& path, std::string_view text) {
+    fs::path tmp = path;
+    tmp += ".tmp";
+    writeTextFile(tmp, text);
+    renameOver(tmp, path);
+}
+
+void replaceFileBytes(const fs::path& path, std::string_view bytes, bool executable) {
+    fs::path tmp = path;
+    tmp += ".tmp";
+    {
+        errno = 0;
+        File file = openFile(tmp, "wb");
+        if (!file) {
+            throwFileError("cannot open the file for writing", tmp, errno);
+        }
+        if (std::fwrite(bytes.data(), 1, bytes.size(), file.get()) != bytes.size() || std::fflush(file.get()) != 0) {
+            const int error = errno;
+            file.reset();
+            std::error_code ignored;
+            fs::remove(tmp, ignored);
+            throwFileError("cannot write the file", tmp, error);
+        }
+    }
+#ifndef _WIN32
+    if (executable && ::chmod(tmp.c_str(), 0755) != 0) {  // os.chmod(tmp, 0o755)
+        const int error = errno;
+        std::error_code ignored;
+        fs::remove(tmp, ignored);
+        throwFileError("cannot make the file executable", tmp, error);
+    }
+#else
+    (void)executable;  // Windows has no executable bit
+#endif
+    renameOver(tmp, path);
 }
 
 struct ProjectLock::State {
@@ -508,6 +549,10 @@ void saveProject(const fs::path& path, const Project& project, const TomlDocFunc
         text += logPart;
     }
     detail::replaceFile(path, text);
+}
+
+void writeFileAtomically(const fs::path& path, std::string_view bytes, bool executable) {
+    detail::replaceFileBytes(path, bytes, executable);
 }
 
 void writeParamsLog(const fs::path& path, const Project& project, const Value& run) {

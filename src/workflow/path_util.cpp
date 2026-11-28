@@ -50,7 +50,7 @@ bool isAbsolutePath(std::string_view path) {
 
 std::string joinPath(std::string_view base, std::string_view path) {
 #ifdef _WIN32
-    return core::ntpath::join(base, path);
+    return core::ntpath::generic(core::ntpath::join(base, path));  // stored paths are in generic form there
 #else
     return core::posixpath::join(base, path);
 #endif
@@ -77,6 +77,14 @@ std::string relativePosixPath(std::string_view path, std::string_view start) {
         out += pa[k];
     }
     return out.empty() ? std::string(".") : out;
+}
+
+std::string absolutePath(std::string_view path) {
+#ifdef _WIN32
+    return core::ntpath::abspath(path, core::currentDirectory());
+#else
+    return core::posixpath::abspath(path, core::currentDirectory());
+#endif
 }
 
 std::string handPickedPath(std::string_view path) {

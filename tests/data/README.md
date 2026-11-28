@@ -1286,7 +1286,9 @@ is resolved with: a new project's, or none), `fixtures` (plan-folder path -> fil
 into the plan folder first), `mdatk_test` (the MDATK test it follows, where one does) and `result`:
 
 * `issues`: `[node id ("" for the plan), level, message, keys]` in `Plan.all_issues()` order; `order`;
-* `steps`: per node `label`, `ok`, `describe`, `resources`, `folder`, `inputs` / `outputs` as port values
+* `steps`: per node `label`, `ok`, `describe`, `resources`, `ports` (the step type's `inputs` and `outputs`
+  for the step's settings, `input_ports(s)` / `output_ports(s)`: `[name, label, kinds, optional, multiple,
+  tooltip]` each), `folder`, `inputs` / `outputs` as port values
   (`paths`, `kind`, `data` (an RNA model as its chains, dot-bracket and pairs), `source`, `source_label`),
   and for steps that generate `files`: `[{name, role, description, text}]` (`text`: the id in `texts/`, the
   text as written: a final newline added when the generator gave none, `eol_added`). A step with errors is

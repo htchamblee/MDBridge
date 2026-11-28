@@ -30,11 +30,13 @@ add_library(mdbridge_workflow STATIC
     context.cpp
     helpers.cpp
     include/mdbridge/workflow/context.hpp
+    include/mdbridge/workflow/plan.hpp
     include/mdbridge/workflow/rna.hpp
     include/mdbridge/workflow/tables.hpp
     include/mdbridge/workflow/text.hpp
     path_util.cpp
     path_util.hpp
+    plan.cpp
     rna.cpp
     tables.cpp
     tables.inc
