@@ -6,8 +6,10 @@
 add_library(mdbridge_workflow STATIC
     context.cpp
     include/mdbridge/workflow/context.hpp
+    include/mdbridge/workflow/plan.hpp
     path_util.cpp
-    path_util.hpp)
+    path_util.hpp
+    plan.cpp)
 add_library(mdbridge::workflow ALIAS mdbridge_workflow)
 target_include_directories(mdbridge_workflow PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(mdbridge_workflow PUBLIC mdbridge::core)

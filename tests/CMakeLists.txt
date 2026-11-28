@@ -95,6 +95,15 @@ mdbridge_target_warnings(mdbridge_lua_host_tests)
 gtest_discover_tests(mdbridge_lua_host_tests DISCOVERY_MODE PRE_TEST)
 add_test(NAME lua_lint_bundled_generators COMMAND mdbridge_lua_lint "${PROJECT_SOURCE_DIR}/src/workflow/lua")
 
+# workflow: the plan engine (milestone 7 W1-A; docs/specs/m7-plan.md 4.3): the step context, graph
+# edits, resolution, writing, master script, summary, templates and wizard plans with C++ stub
+# generators, and every case of tests/data/workflow replayed through the engine (test_plan_cases.cpp)
+add_executable(mdbridge_workflow_tests workflow/test_plan.cpp workflow/test_plan_cases.cpp)
+target_link_libraries(mdbridge_workflow_tests PRIVATE mdbridge::workflow GTest::gtest_main)
+target_compile_definitions(mdbridge_workflow_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+mdbridge_target_warnings(mdbridge_workflow_tests)
+gtest_discover_tests(mdbridge_workflow_tests DISCOVERY_MODE PRE_TEST)
+
 # analysis: the framework (registry, instance ids, labels, cache keys, runner, common helpers) as
 # MDATK computes it (data/analysis, tests/parity/make_analysis_framework_cases.py), the analyses
 # against MDATK's runs (tests/parity/make_analysis_cases.py), MDATK's spatial helpers
