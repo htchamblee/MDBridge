@@ -1,0 +1,78 @@
+{
+"fortran_float": [
+{"result": "0.0", "x": {"float": "0x0.0p+0"}},
+{"result": "0.0", "x": {"float": "-0x0.0p+0"}},
+{"result": "10.0", "x": {"float": "0x1.4000000000000p+3"}},
+{"result": "0.002", "x": {"float": "0x1.0624dd2f1a9fcp-9"}},
+{"result": "1.0e-6", "x": {"float": "0x1.0c6f7a0b5ed8dp-20"}},
+{"result": "0.0001", "x": {"float": "0x1.a36e2eb1c432dp-14"}},
+{"result": "9.9999e-5", "x": {"float": "0x1.a36d1bd105b06p-14"}},
+{"result": "1.0e7", "x": {"float": "0x1.312d000000000p+23"}},
+{"result": "9999999.0", "x": {"float": "0x1.312cfe0000000p+23"}},
+{"result": "1.234568e7", "x": {"float": "0x1.78c29dccccccdp+23"}},
+{"result": "2.5", "x": {"float": "0x1.4000000000000p+1"}},
+{"result": "-300.0", "x": {"float": "-0x1.2c00000000000p+8"}},
+{"result": "0.30000000000000004", "x": {"float": "0x1.3333333333334p-2"}},
+{"result": "1.0e-5", "x": {"float": "0x1.4f8b588e368f1p-17"}},
+{"result": "1.25e-5", "x": {"float": "0x1.a36e2eb1c432dp-17"}},
+{"result": "123.456", "x": {"float": "0x1.edd2f1a9fbe77p+6"}},
+{"result": "1.0e22", "x": {"float": "0x1.0f0cf064dd592p+73"}},
+{"result": "1.0e-300", "x": {"float": "0x1.56e1fc2f8f359p-997"}},
+{"result": "-1.234567e-5", "x": {"float": "-0x1.9e407f6f7473ap-17"}},
+{"result": "3.0e-10", "x": {"float": "0x1.49da7e361ce4cp-32"}},
+{"result": "0.33333333333333", "x": {"float": "0x1.5555555555519p-2"}},
+{"result": "5.0", "x": {"float": "0x1.4000000000000p+2"}},
+{"error": "fortran_float: expected a finite number, got nan", "mdatk": "not enough values to unpack (expected 2, got 1)", "x": {"float": "nan"}},
+{"error": "fortran_float: expected a finite number, got inf", "mdatk": "not enough values to unpack (expected 2, got 1)", "x": {"float": "inf"}},
+{"error": "fortran_float: expected a finite number, got -inf", "mdatk": "not enough values to unpack (expected 2, got 1)", "x": {"float": "-inf"}}
+],
+"shell_quote": [
+{"result": "''", "text": ""},
+{"result": "abc", "text": "abc"},
+{"result": "'a b'", "text": "a b"},
+{"result": "'it'\"'\"'s'", "text": "it's"},
+{"result": "'/tmp/my dir/x.pdb'", "text": "/tmp/my dir/x.pdb"},
+{"result": "@%+=:,./-_", "text": "@%+=:,./-_"},
+{"result": "'a$b'", "text": "a$b"},
+{"result": "Hélix", "text": "Hélix"},
+{"result": "'é x'", "text": "é x"},
+{"result": "'a\nb'", "text": "a\nb"},
+{"result": "'x;y'", "text": "x;y"},
+{"result": "'*'", "text": "*"},
+{"result": "'~/x'", "text": "~/x"},
+{"result": "''\"'\"''", "text": "'"},
+{"result": "''\"'\"''\"'\"''", "text": "''"},
+{"result": "٣", "text": "٣"},
+{"result": "a_b", "text": "a_b"},
+{"result": "-n", "text": "-n"}
+],
+"extra": [
+{"flags": [], "lines": [], "text": ""},
+{"flags": [], "lines": [], "text": "\n"},
+{"flags": ["a", "b"], "lines": ["a", "b"], "text": "a\nb"},
+{"flags": ["a", "b"], "lines": ["  a", "  b"], "text": "  a  \n\n  b\t\n"},
+{"flags": ["x", "-a 1", "-b#c"], "lines": ["x # y", "#c", "  -a 1 # note", "-b#c"], "text": "x # y\n#c\n  -a 1 # note\n-b#c"},
+{"flags": ["a", "b", "c", "d", "e"], "lines": ["a", "b", "c", "d", "e"], "text": "a\r\nb\rc de"},
+{"flags": [], "lines": [], "text": "\t\n 　 \n"},
+{"flags": ["--flag", "--other\\"], "lines": ["--flag  # two", "  --other\\", "# whole line"], "text": "--flag  # two\n  --other\\\n# whole line"},
+{"flags": ["a#b c"], "lines": ["a#b c #d"], "text": "a#b c #d"},
+{"flags": [], "lines": ["　#x"], "text": "　#x"},
+{"flags": ["a"], "lines": ["a　#x"], "text": "a　#x"}
+],
+"env_lines": [
+{"conda_env": "", "env_setup": "", "lines": []},
+{"conda_env": "  AmberTools26 ", "env_setup": "", "lines": ["eval \"$(conda shell.bash hook)\"", "conda activate AmberTools26"]},
+{"conda_env": "", "env_setup": "module load amber\n\n  source x.sh  \n", "lines": ["module load amber", "  source x.sh"]},
+{"conda_env": "env", "env_setup": "a\r\nb  ", "lines": ["eval \"$(conda shell.bash hook)\"", "conda activate env", "a", "b"]},
+{"conda_env": "\t", "env_setup": " \n", "lines": []}
+],
+"script_header": [
+{"conda_env": "", "env_setup": "", "lines": ["#!/bin/bash", "# Amber system build", "# Project demo, step 01 - written by MDBridge <VERSION> on <DATE>.", "# MDBridge only writes this script; review it, then run it with: bash demo_01_amber-build_x.sh", "", "set -eo pipefail", "cd \"$(dirname \"$0\")\"", ""], "notes": [], "project": "demo", "script": "demo_01_amber-build_x.sh", "step": 1, "title": "Amber system build"},
+{"conda_env": "Amber", "env_setup": "module load x", "lines": ["#!/bin/bash", "# SimRNA", "# Project my project, step 12 - written by MDBridge <VERSION> on <DATE>.", "# MDBridge only writes this script; review it, then run it with: bash s.sh", "# a note", "# WARNING: b", "", "set -eo pipefail", "cd \"$(dirname \"$0\")\"", "", "# Environment", "eval \"$(conda shell.bash hook)\"", "conda activate Amber", "module load x", ""], "notes": ["a note", "WARNING: b"], "project": "my project", "script": "s.sh", "step": 12, "title": "SimRNA"},
+{"conda_env": "", "env_setup": "", "lines": ["#!/bin/bash", "# Título", "# Project p, step 03 - written by MDBridge <VERSION> on <DATE>.", "# MDBridge only writes this script; review it, then run it with: bash t.sh", "# ", "", "set -eo pipefail", "cd \"$(dirname \"$0\")\"", ""], "notes": [""], "project": "p", "script": "t.sh", "step": 3, "title": "Título"}
+],
+"require_file": [
+{"line": "[ -s \"RNA_CP.lib\" ] || { echo \"ERROR: the CP helper did not write RNA_CP.lib\" >&2; exit 1; }", "path": "RNA_CP.lib", "what": "the CP helper"},
+{"line": "[ -s \"a b.pdb\" ] || { echo \"ERROR: pdbtools did not write a b.pdb\" >&2; exit 1; }", "path": "a b.pdb", "what": "pdbtools"}
+]
+}
