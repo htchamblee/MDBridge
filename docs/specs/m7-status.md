@@ -33,13 +33,18 @@ own `steps/` folder and from folders listed in the project, not only from the us
   WR-01 ... WR-06.
 - CI: the regenerate job's limit is 150 min (the same generators took 60 and 101 min on two runners).
 
-## Wave 2: in progress (from 513481e)
+## Wave 2: merged (4b4b934; CI pending)
 
-W2-A Amber (`amber-build`, `amber-restraints`, `amber-md`; WG-01, WG-04 ... WG-06, WG-11, WG-22, D9),
-W2-B GROMACS and VMD (WG-09, WG-21), W2-C modelling (FARFAR2, SimRNA, RNAMake, the structure builder
-with milestone 6's non-Watson-Crick pairings; WG-07 ... WG-10, WG-18 ... WG-20; D6) and W2-D
-refinement and planning (restraint dictionaries, Phenix / Coot, note, input file, the analysis
-step) run in parallel. W2-E (the `workflow` commands) starts when their generators land.
+Every step type of MDATK 0.0.4.1 is a bundled Lua generator matching MDATK's recorded cases byte for
+byte under two Lua hash seeds, every written script passes `bash -n`:
+- W2-A Amber (`amber-build`, `amber-restraints`, `amber-md`, `secstruct.lua`, `amber_common.lua`, the
+  restraints core in C++): WG-01, WG-04 ... WG-06, WG-10, WG-11 (D13), WG-22, D9, AM-01 ... AM-03.
+- W2-B GROMACS and VMD: WG-01, WG-09, WG-21, GV-01, GV-02 (MDATK 0.0.10's chain qualifiers).
+- W2-C modelling (FARFAR2, SimRNA, RNAMake, the structure builder): WG-07 ... WG-10, WG-18 ... WG-20,
+  D6, MO-01 ... MO-03.
+- W2-D refinement and planning (restraint dictionaries, Phenix / Coot, note, input file, analysis):
+  D3, RF-01 ... RF-06 (RF-06: the analysis step is labelled "MDBridge analysis").
+W2-E (the `workflow` commands) is next.
 
 ## Decided along the way
 
@@ -61,8 +66,13 @@ step) run in parallel. W2-E (the `workflow` commands) starts when their generato
 - The `mdatk` step type's label becomes "MDBridge analysis" (owner, 2026-11-28: "the label should
   become “MDBridge analysis”"); its key stays `mdatk`, so saved projects keep loading.
 
-## Review in progress
+## The Lua sandbox: reviewed and hardened (merged at 4b4b934)
 
-An independent security review of the Lua sandbox (user steps shipped with a project run inside
-MDBridge, D8): escapes, file access beyond a step's inputs, network, resource limits, and the
-names of the files a step returns.
+An independent review (user steps shipped with a project run inside MDBridge, D8) found that a step
+could write and read any file (its file names and `ctx.existing_path` were unchecked), run unbounded
+in C library calls, allocate beyond the memory cap in C++, and more. Fixed: LUA-10 ... LUA-20 (time and
+memory budgets over C and C++ work, a wall-clock limit and a per-plan limit with cancel, read-only
+views and pcall, PubChem only when the step's setting asks, control characters escaped, determinism)
+and WP-04 / WP-05 (generated file names stay in the step folder; plan writes refuse symbolic links).
+Each attack has a test. Left for W3-D: one step-type registry per project (no cross-project name
+takeover); open owner questions below.
