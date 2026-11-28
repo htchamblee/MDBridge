@@ -215,6 +215,27 @@ def _patch_names():
 
 
 # ---------------------------------------------------------------------------------------------
+# The schema changes alone, for the generators that record MDATK's schema and normalisation without
+# the rest of the workflow patches (tools/gen_step_types.py: the defaults; make_step_type_cases.py:
+# coerce and normalise; make_workflow_goldens.py: the defaults). Both are idempotent.
+
+def apply_schema_defaults():
+    """D9 (MDATK 0.0.5.1): "Separate HO and O2 Lennard-Jones types first" (amber-build split_types)
+    is on by default."""
+    from mdatk.workflows import amber
+
+    for section in amber.AmberBuildTool.sections:
+        for opt in section.options:
+            if opt.key == "split_types":
+                opt.default = True
+
+
+def apply_coerce():
+    """D13 / WG-11 and WG-12: Option.coerce refuses non-finite numbers (see _patch_coerce)."""
+    _patch_coerce()
+
+
+# ---------------------------------------------------------------------------------------------
 # D13 / WG-11, WG-12
 
 def _patch_coerce():
@@ -222,6 +243,8 @@ def _patch_coerce():
 
     from mdatk.workflows import schema
 
+    if getattr(schema.Option.coerce, "_mdbridge_finite", False):
+        return
     coerce = schema.Option.coerce
 
     def coerce_finite(self, value):
@@ -238,6 +261,7 @@ def _patch_coerce():
                     raise ValueError("cannot convert float infinity to integer")
         return coerce(self, value)
 
+    coerce_finite._mdbridge_finite = True
     schema.Option.coerce = coerce_finite
 
 
@@ -531,11 +555,7 @@ def _patch_amber_build():
     A = amber.AmberBuildTool
     amber.count_solute_residues = count_solute_residues  # WG-06
 
-    # D9: split_types on by default
-    for section in A.sections:
-        for opt in section.options:
-            if opt.key == "split_types":
-                opt.default = True
+    apply_schema_defaults()  # D9: split_types on by default
 
     # D9: frcmod with both ion type names, pair terms of the twins
     mg_params.frcmod_text = _frcmod_text

@@ -593,7 +593,7 @@ bph0 = true
 # tleap merges atom types with equal LJ parameters: HO shares its LJ type with water HW and O2 with
 # base carbonyl O, so without this the HO-O2 / HO-OS pairs also change water-H and carbonyl-O
 # interactions.
-split_types = false
+split_types = true
 # Hydrogen mass repartitioning: ParmEd HMassRepartition (hydrogens 3.024 Da) so MD can use a 4 fs
 # time step with SHAKE.
 hmr = false

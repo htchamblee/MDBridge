@@ -11,6 +11,10 @@ and options, plus CATEGORIES and FILE_KINDS:
 
 Values keep their Python type (tagged JSON, see tests/parity/make_step_type_cases.py); tuples
 become arrays. Both outputs are deterministic; the build needs no Python.
+
+MDBridge's changes of MDATK's schema are applied first (tests/parity/improvements_workflow.py
+apply_schema_defaults): owner decision D9, amber-build's "Separate HO and O2 Lennard-Jones types
+first" (split_types) on by default, as MDATK 0.0.5.1 has it (docs/DIFFERENCES.md D9).
 """
 
 from __future__ import annotations
@@ -373,6 +377,10 @@ def main() -> int:
     sys.path.insert(0, os.path.abspath(sys.argv[1]))
     from mdatk.workflows import registry, schema
 
+    sys.path.insert(0, os.path.join(ROOT, "tests", "parity"))
+    import improvements_workflow  # D9: MDBridge's schema defaults
+
+    improvements_workflow.apply_schema_defaults()
     os.makedirs(os.path.dirname(JSON_OUT), exist_ok=True)
     with open(JSON_OUT, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(dump(registry, schema), fh, indent=1, ensure_ascii=False)

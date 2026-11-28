@@ -5,7 +5,9 @@ settings comments of projectfile.py), computed by MDATK v0.0.4.1.
     python3 -I -B tests/parity/make_step_type_cases.py MDATK_CHECKOUT OUT_DIR
 
 Run with Python 3.13 (float() parsing and the Unicode data depend on the version). Nothing is
-written into the checkout; synthetic step types are registered in this process only.
+written into the checkout; synthetic step types are registered in this process only. MDBridge's
+schema changes are applied (improvements_workflow.py: D9's split_types default; D13 / WG-11, a float
+setting that is NaN or infinite is refused, and WG-12's ValueError for an integer given as infinity).
 Writes into OUT_DIR (tests/data/step-types), JSON, UTF-8:
 
 * ``coerce_cases.json``        Option.coerce of many inputs for an option of every shape used by the
@@ -55,6 +57,11 @@ from mdatk import projectfile as PF  # noqa: E402
 from mdatk.workflows import registry, schema  # noqa: E402
 from mdatk.workflows.base import Tool  # noqa: E402
 from mdatk.workflows.schema import Option, Section  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import improvements_workflow  # noqa: E402  MDBridge's schema changes (D9 default, D13 / WG-11 coerce)
+
+improvements_workflow.apply_schema_defaults()
+improvements_workflow.apply_coerce()
 
 OUT = os.path.abspath(sys.argv[2])
 os.makedirs(OUT, exist_ok=True)

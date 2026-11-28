@@ -59,15 +59,7 @@ const std::string kRootMark = "<ROOT>";
 
 // Cases that cannot pass before a later package lands: name -> why.
 const std::map<std::string, std::string>& pendingCases() {
-    static const std::map<std::string, std::string> pending{
-        // WG-11 / D13: core::Option::coerce refuses NaN and infinity (milestone 7 W2-A changes core)
-        {"tool:amber-build:buffer=nan", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-        {"tool:amber-build:buffer=inf", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-        {"tool:amber-build:buffer=-inf", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-        {"tool:amber-md:stages.3.dt=nan", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-        {"tool:amber-md:stages.3.dt=inf", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-        {"tool:amber-md:stages.3.dt=-inf", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-    };
+    static const std::map<std::string, std::string> pending{};
     return pending;
 }
 

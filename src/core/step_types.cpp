@@ -12,6 +12,7 @@
 #include <system_error>
 #include <utility>
 
+#include "mdbridge/core/json.hpp"
 #include "mdbridge/core/log.hpp"
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/text.hpp"
@@ -315,6 +316,11 @@ Value Option::coerce(const Value& value) const {
             number = *parsed;
         } else {
             throw std::invalid_argument(notNumber);  // bool, datetime, list, table
+        }
+        if (kind == OptionKind::Float && !std::isfinite(number)) {
+            // WG-11 / D13: MDATK accepts NaN and infinity (its range checks are false for NaN) and
+            // the scripts then fail; refused here, so a project's value falls back to the default
+            throw std::invalid_argument(key + ": expected a finite number, got " + pythonFloatRepr(number));
         }
         if (kind == OptionKind::Int) {
             // int(number): Python raises ValueError for NaN and OverflowError (which normalise
