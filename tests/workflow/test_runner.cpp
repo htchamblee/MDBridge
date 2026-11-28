@@ -237,6 +237,10 @@ TEST(Runner, KeyboardInterruptStopsTheScriptAndKeepsOutput) {
     ASSERT_EQ(log.size(), 1u);
     EXPECT_EQ(field(log[0], "status"), "cancelled");
     EXPECT_NE(field(log[0], "output").find("start"), std::string::npos);
+    // Ctrl-C at the runner's own line: no script starts, nothing is logged
+    options.onLine = [](const std::string&) { throw core::Cancelled(); };
+    EXPECT_THROW(wf::runJobs({job(2, "never", tmp / "slow.sh")}, options), wf::ScriptCancelled);
+    EXPECT_EQ(core::readLog(proj).size(), 1u);
 }
 
 // ---- fake scripts: hang, ignore SIGTERM, fail to start, break the output ----------------------------

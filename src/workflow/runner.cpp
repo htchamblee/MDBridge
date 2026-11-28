@@ -501,7 +501,13 @@ std::vector<ScriptResult> runJobs(const std::vector<ScriptJob>& jobs, const Runn
         } catch (const core::Cancelled&) {
             state(index, JobState::Cancelled);
             rest(index, JobState::Cancelled);
-            throw;
+            try {
+                throw;
+            } catch (const ScriptCancelled&) {
+                throw;
+            } catch (const core::Cancelled&) {  // Ctrl-C at the runner's own line: no script ran
+                throw ScriptCancelled("script run interrupted", "");
+            }
         } catch (...) {
             state(index, JobState::Failed);
             rest(index, JobState::Skipped);

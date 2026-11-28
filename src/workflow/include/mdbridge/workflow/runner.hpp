@@ -201,8 +201,8 @@ struct RunSelection {
 
 // The steps of `ids` (all by default) a run starts, as `workflow run` and the planner's Run… decide
 // (MDATK 0.1.0 cli._run_plan_scripts): the selected steps that write files and have errors or whose
-// generator failed (WP-01) are `broken`, the selected steps that read from them (through
-// connections) are `notStarted`, the rest run. With checkFiles, `stale` lists those of the rest whose
+// generator failed (WP-01) are `broken`, the selected steps that read from them or from any other
+// step with errors (through connections, directly or not; WR-01) are `notStarted`, the rest run. With checkFiles, `stale` lists those of the rest whose
 // files differ from what plan.files() generates now (dates and versions masked) or are missing
 // (D14: the caller runs nothing then, unless forced). Generates the files of the selected steps.
 RunSelection selectRun(Plan& plan, const Selection& ids = std::nullopt, bool checkFiles = true);

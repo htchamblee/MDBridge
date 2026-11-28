@@ -4066,7 +4066,9 @@ cli_cases.json once W2-E's command exists.
   to 0.1.2 look for steps with errors only among the selected steps, so `workflow run --step 3` (or a
   *Run…* of one box) still runs step 03 when step 01, which it reads from, has errors. MDBridge
   leaves out every selected step with a step with errors upstream (`Plan::brokenSources`), with the
-  same line. *Tested:* `RunSelection.StepsWithErrorsAndTheirReaders` (the selection `m` alone).
+  same line, and `workflow run` exits 1 then too (tests/parity/improvements_workflow.py records the
+  same rule for the command; no committed case changes). *Tested:*
+  `RunSelection.StepsWithErrorsAndTheirReaders` (the selection `m` alone).
 - **WG-13: scripts written with other settings are not run** (owner decision D14). MDATK runs
   whatever is on disk (runner.py:88-128), so after a settings change without *Write* the old script
   runs under the new step's title and citations. Before a run every selected step's files are

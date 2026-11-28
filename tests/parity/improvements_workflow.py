@@ -32,7 +32,9 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
          "<a>, <b>, which have errors") instead of its bash / run-separately lines; `workflow run`
          (apply_cli) reports each selected step with errors ("error: <label> has errors and was not
          run: <errors>"), does not start the steps that read from it ("<label>: not started (it reads
-         from a step with errors)"), runs the others and exits 1 (MDATK 0.1.0 cli._run_plan_scripts)
+         from a step with errors)"), runs the others and exits 1 (MDATK 0.1.0 cli._run_plan_scripts);
+         WR-01: also a selected step that reads from a step with errors outside the selection (MDATK
+         0.1.0 runs it)
   WG-03  (MDATK 0.1.2 Plan._check_shared_outputs) an output file that another step writes too is an
          error of the later step: "output 'best': <path> is also written by <label>; give one of them
          another file name" (pairs with the same step number and tag keep MDATK's own error)
@@ -1290,26 +1292,40 @@ def apply_cli():
 
         chosen = [n for n in list(plan.order) + [n for n in plan.steps if n not in plan.order]
                   if ids is None or n in ids]
-        broken = [n for n in chosen if plan.steps[n].tool is not None and plan.steps[n].tool.generates
-                  and not plan.steps[n].ok]
-        if broken:
-            readers = {}
-            for e in plan.workflow.edges:
-                readers.setdefault(e.source, set()).add(e.target)
-            after, todo = set(), list(broken)
+
+        def has_errors(nid):
+            step = plan.steps[nid]
+            return step.tool is not None and step.tool.generates and not step.ok
+
+        broken = [n for n in chosen if has_errors(n)]
+        # WR-01 (MDBridge): a selected step that reads from a step with errors outside the selection is not
+        # started either (MDATK 0.1.0 looks among the selected steps only)
+        sources = {}
+        for e in plan.workflow.edges:
+            sources.setdefault(e.target, set()).add(e.source)
+
+        def reads_from_errors(nid):
+            seen, todo = set(), list(sources.get(nid, ()))
             while todo:
-                for nid in readers.get(todo.pop(), ()):
-                    if nid not in after:
-                        after.add(nid)
-                        todo.append(nid)
+                cur = todo.pop()
+                if cur in seen or cur not in plan.steps:
+                    continue
+                seen.add(cur)
+                if has_errors(cur):
+                    return True
+                todo += sources.get(cur, ())
+            return False
+
+        not_started = [n for n in chosen if n not in broken and reads_from_errors(n)]
+        if broken or not_started:
             for nid in broken:
                 why = "; ".join(i.message for i in plan.steps[nid].issues if i.level == "error")
                 print(f"error: {plan.steps[nid].label} has errors and was not run: {why}", file=sys.stderr)
-            for nid in chosen:
+            for nid in not_started:
                 step = plan.steps[nid]
-                if nid in after and nid not in broken and step.tool is not None and step.tool.generates:
+                if step.tool is not None and step.tool.generates:
                     print(f"{step.label}: not started (it reads from a step with errors)", file=sys.stderr)
-            ids = [n for n in chosen if n not in broken and n not in after]
+            ids = [n for n in chosen if n not in broken and n not in not_started]
         if not force:
             stale = stale_steps(plan, ids)
             if stale:
@@ -1319,7 +1335,7 @@ def apply_cli():
                 return 1
         jobs = plan_jobs(plan, ids)
         if not jobs:
-            if broken:
+            if broken or not_started:
                 return 1
             print("no scripts to run", file=sys.stderr)
             return 1
@@ -1330,7 +1346,7 @@ def apply_cli():
             return 1
         for path in separate_scripts(plan, ids):
             print(f"not started (run separately): {path}")
-        return 1 if broken else 0
+        return 1 if broken or not_started else 0
 
     cli._run_plan_scripts = _run_plan_scripts
 
