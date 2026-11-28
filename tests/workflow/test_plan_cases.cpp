@@ -2,10 +2,11 @@
 // (tests/data/workflow; MDATK v0.0.4.1 with MDBridge's improvements, tests/data/README.md
 // "workflow").
 //
-// The step generators are milestone 7 wave 2; until they land, each step type is a replay stub: a C++
-// Generator registered like a step, which gives back what MDATK's generator gave in that case (its
-// ports for the settings, its check issues, its output values, its files without the citation block,
-// its box text and resources). Everything the engine adds is computed here and compared with MDATK's:
+// The step types with a bundled generator (src/workflow/lua/steps/*.lua, milestone 7 wave 2) run it:
+// every case is checked under two Lua string-hash seeds, and their ports, box text and resources are
+// compared with MDATK's too. Each other step type is a replay stub: a C++ Generator registered like a
+// step, which gives back what MDATK's generator gave in that case (its ports for the settings, its
+// check issues, its output values, its files without the citation block, its box text and resources). Everything the engine adds is computed here and compared with MDATK's:
 // the order, the labels, the inputs from connections and hand-picked files (with their kinds and the
 // "file not found" warnings), every issue of the engine and its position among the generator's, the
 // sources of the output values, the folders, the shared-name checks (WG-03), the citation block in the
@@ -41,6 +42,8 @@
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/workflow/context.hpp"
+#include "mdbridge/workflow/lua/host.hpp"
+#include "mdbridge/workflow/lua/step.hpp"
 #include "mdbridge/workflow/plan.hpp"
 
 namespace {
@@ -351,10 +354,42 @@ private:
     std::shared_ptr<ReplayData> m_data;
 };
 
-wf::Generators replayRegistry(const std::shared_ptr<ReplayData>& data) {
+// The two Lua string-hash seeds every case runs under (docs/specs/m7-plan.md 4.3, risk 1).
+constexpr unsigned int kSeeds[] = {wf::lua::kDefaultHashSeed, 0x5bd1e995u};
+
+// The bundled generators, loaded once per hash seed.
+const std::vector<std::shared_ptr<wf::lua::LuaStep>>& bundledSteps(unsigned int seed) {
+    static std::map<unsigned int, std::vector<std::shared_ptr<wf::lua::LuaStep>>> loaded;
+    auto it = loaded.find(seed);
+    if (it == loaded.end()) {
+        wf::lua::LoadOptions options;
+        options.origin = wf::lua::StepOrigin::BuiltIn;
+        options.state.hashSeed = seed;
+        std::vector<std::shared_ptr<wf::lua::LuaStep>> steps;
+        for (const wf::lua::BundledFile& file : wf::lua::bundledFiles()) {
+            for (auto& step : wf::lua::loadStepFile(std::string(file.name), file.text, options)) {
+                steps.push_back(std::move(step));
+            }
+        }
+        it = loaded.emplace(seed, std::move(steps)).first;
+    }
+    return it->second;
+}
+
+bool isBundled(std::string_view stepType) {
+    const auto& steps = bundledSteps(kSeeds[0]);
+    return std::any_of(steps.begin(), steps.end(), [&](const auto& s) { return s->name() == stepType; });
+}
+
+// Replay stubs for every step type, and the bundled generators (with that hash seed) instead of the
+// stubs of their step types.
+wf::Generators replayRegistry(const std::shared_ptr<ReplayData>& data, unsigned int seed = kSeeds[0]) {
     wf::Generators registry;
     for (const core::StepType& type : core::stepTypes()) {
         registry.add(std::make_shared<ReplayGenerator>(type.name, data));
+    }
+    for (const auto& step : bundledSteps(seed)) {
+        registry.add(step);
     }
     return registry;
 }
@@ -589,7 +624,16 @@ Value issuesPlain(const wf::Plan& plan, const Rooting& r) {
     return Value(std::move(out));
 }
 
-void runPlanCase(const Value& c) {
+Value portsPlain(const std::vector<core::Port>& ports) {
+    Array out;
+    for (const core::Port& p : ports) {
+        out.emplace_back(Array{Value(p.name), Value(p.label), strings(p.kinds), Value(p.optional), Value(p.multiple),
+                               Value(p.tooltip)});
+    }
+    return Value(std::move(out));
+}
+
+void runPlanCase(const Value& c, unsigned int seed) {
     TempDir tmp;
     const fs::path root = tmp.path() / "plan";
     fs::create_directories(root);
@@ -607,7 +651,7 @@ void runPlanCase(const Value& c) {
     for (const std::string& p : problems) {
         ADD_FAILURE() << p;
     }
-    const wf::Generators registry = replayRegistry(data);
+    const wf::Generators registry = replayRegistry(data, seed);
     wf::PlanOptions options;
     options.root = r.root;
     options.groups = groupsFrom(member(c, "groups"));
@@ -631,6 +675,19 @@ void runPlanCase(const Value& c) {
         }
         if (rec.find("outputs") != nullptr) {
             EXPECT_EQ(json(portValuesToPlain(step->outputs, r)), json(member(rec, "outputs")));
+        }
+        // a bundled generator's ports, box text and resources (the stubs give back the recorded ones)
+        if (step->generator != nullptr && isBundled(step->node.tool)) {
+            if (const Value* ports = rec.find("ports")) {
+                EXPECT_EQ(json(portsPlain(step->inputPorts)), json(member(*ports, "inputs")));
+                EXPECT_EQ(json(portsPlain(step->outputPorts)), json(member(*ports, "outputs")));
+            }
+            if (rec.find("describe") != nullptr) {
+                EXPECT_EQ(r.unroot(step->generator->describe(step->settings)), str(rec, "describe"));
+            }
+            if (rec.find("resources") != nullptr) {
+                EXPECT_EQ(json(strings(step->generator->resources(step->settings))), json(member(rec, "resources")));
+            }
         }
     }
 
@@ -889,8 +946,11 @@ TEST_P(WorkflowCases, MatchesMdatk) {
     mdbridge::test::FakeClock clock(mdbridge::test::localDateTime(2026, 10, 15, 14, 32, 0));
     if (id.group == "graph") {
         runGraphCase(*c);
-    } else {
-        runPlanCase(*c);
+        return;
+    }
+    for (const unsigned int seed : kSeeds) {
+        SCOPED_TRACE("Lua hash seed " + std::to_string(seed));
+        runPlanCase(*c, seed);
     }
 }
 

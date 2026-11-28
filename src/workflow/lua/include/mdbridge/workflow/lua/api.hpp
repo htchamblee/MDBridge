@@ -5,6 +5,8 @@
 // writes them as Python does (risk 1 of the plan).
 //
 //   mdb.api                      1 (kApiVersion)
+//   mdb.program_name, mdb.program_version   "MDBridge" and its version, for the "written by
+//                                MDBridge <version>" texts (MDATK's PROJECT_ABBREV, __version__; D11)
 //   mdb.null, mdb.sorted_pairs   (host.hpp)
 //   mdb.dict(init), mdb.list(t), mdb.tuple(...)   an insertion-ordered dict (Python's), an array,
 //                                a tuple (written "(a, b)" by repr and helper texts)

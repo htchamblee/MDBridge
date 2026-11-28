@@ -30,6 +30,7 @@
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/selections.hpp"
 #include "mdbridge/core/text.hpp"
+#include "mdbridge/version.hpp"
 #include "mdbridge/workflow/lua/convert.hpp"
 #include "mdbridge/workflow/rna.hpp"
 #include "mdbridge/workflow/tables.hpp"
@@ -1673,6 +1674,11 @@ void install(lua_State* L, ApiServices services) {
     const int mdb = lua_gettop(L);
     lua_pushinteger(L, static_cast<lua_Integer>(kApiVersion));
     lua_setfield(L, mdb, "api");
+    // the program that writes the files (owner decision D11: MDATK's PROJECT_ABBREV and __version__)
+    pushString(L, kName);
+    lua_setfield(L, mdb, "program_name");
+    pushString(L, kVersion);
+    lua_setfield(L, mdb, "program_version");
     setFunctions(L, {{"dict", mdbDict}, {"list", mdbList}, {"tuple", mdbTuple}, {"issue", mdbIssue},
                      {"file", mdbFile}, {"port", mdbPort}, {"error_message", mdbErrorMessage},
                      {"helper", mdbHelper}, {"read_text", mdbReadText}, {"pubchem", mdbPubchem}});
