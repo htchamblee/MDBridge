@@ -2,12 +2,14 @@
 // schema.py of MDATK v0.0.4.1.
 #include "mdbridge/workflow/context.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <stdexcept>
 #include <system_error>
 
 #include "mdbridge/core/naming.hpp"
 #include "mdbridge/core/paths.hpp"
+#include "mdbridge/core/project_file.hpp"
 #include "mdbridge/core/python.hpp"
 #include "path_util.hpp"
 
@@ -58,6 +60,126 @@ PortValue* findPort(PortValues& values, std::string_view port) {
     }
     return nullptr;
 }
+
+// ---- generated names (WP-04) -----------------------------------------------------------------------
+
+namespace {
+
+char lowerAscii(char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; }
+
+bool endsWithIgnoringCase(std::string_view text, std::string_view suffix) {
+    if (text.size() < suffix.size()) {
+        return false;
+    }
+    for (std::size_t k = 0; k < suffix.size(); ++k) {
+        if (lowerAscii(text[text.size() - suffix.size() + k]) != lowerAscii(suffix[k])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// CON, PRN, AUX, NUL, COM1-9 and LPT1-9 (also with the superscript digits ¹ ² ³), as the part's
+// name before its first dot (and trailing spaces): Windows opens the device instead of a file.
+bool isReservedOnWindows(std::string_view part) {
+    std::string stem(part.substr(0, part.find('.')));
+    while (!stem.empty() && stem.back() == ' ') {
+        stem.pop_back();
+    }
+    for (char& c : stem) {
+        c = lowerAscii(c);
+    }
+    if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul") {
+        return true;
+    }
+    if (stem.size() >= 4 && (stem.compare(0, 3, "com") == 0 || stem.compare(0, 3, "lpt") == 0)) {
+        const std::string digit = stem.substr(3);
+        return (digit.size() == 1 && digit[0] >= '1' && digit[0] <= '9') || digit == "\xc2\xb9" ||
+               digit == "\xc2\xb2" || digit == "\xc2\xb3";
+    }
+    return false;
+}
+
+}  // namespace
+
+std::string generatedNameProblem(std::string_view name) {
+    if (name.empty()) {
+        return "is empty";
+    }
+    if (name.size() > 1024) {
+        return "is longer than 1024 bytes";
+    }
+    if (name.front() == '/') {
+        return "is absolute";
+    }
+    for (const char c : name) {
+        const auto b = static_cast<unsigned char>(c);
+        if (b < 0x20 || b == 0x7f) {
+            return "holds a control character";
+        }
+        if (c == '\\' || c == ':' || c == '<' || c == '>' || c == '"' || c == '|' || c == '?' || c == '*') {
+            return std::string("holds the character '") + c + "', which Windows does not take in file names";
+        }
+    }
+    std::size_t start = 0;
+    for (;;) {
+        const std::size_t end = name.find('/', start);
+        const std::string_view part = name.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start);
+        if (part == "..") {
+            return "leaves the step folder ('..')";
+        }
+        if (part.empty() || part == ".") {
+            return "has an empty or '.' part";
+        }
+        if (part.size() > 255) {
+            return "has a part longer than 255 bytes";
+        }
+        if (part.back() == '.' || part.back() == ' ') {
+            return "has a part that ends in a dot or a space (Windows drops them)";
+        }
+        if (isReservedOnWindows(part)) {
+            return "names a device on Windows ('" + std::string(part.substr(0, part.find('.'))) + "')";
+        }
+        if (end == std::string_view::npos) {
+            break;
+        }
+        start = end + 1;
+    }
+    if (endsWithIgnoringCase(name, core::kProjectSuffix)) {
+        return "is a project file (" + std::string(core::kProjectSuffix) + ")";
+    }
+    return {};
+}
+
+// ---- generator limits (LUA-11) -----------------------------------------------------------------------
+
+namespace {
+
+thread_local GeneratorScope::Shared* t_scope = nullptr;
+
+}  // namespace
+
+GeneratorScope::GeneratorScope(const GeneratorLimits& limits) {
+    if (t_scope != nullptr) {
+        return;
+    }
+    m_shared = std::make_unique<Shared>();
+    m_shared->cancel = limits.cancel;
+    const double seconds = limits.seconds > 0 ? std::min(limits.seconds, 1.0e7) : 1.0e7;
+    m_shared->deadline = std::chrono::steady_clock::now() +
+                         std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(seconds));
+    m_shared->instructionsLeft.store(limits.instructions);
+    m_shared->pubchemLeft.store(limits.pubchemLookups);
+    t_scope = m_shared.get();
+}
+
+GeneratorScope::~GeneratorScope() {
+    if (m_shared != nullptr) {
+        t_scope = nullptr;
+    }
+}
+
+GeneratorScope::Shared* GeneratorScope::current() noexcept { return t_scope; }
 
 bool GeneratedFile::executable() const { return role == kRoleRun || role == kRoleRunSeparate || role == kRoleHelper; }
 

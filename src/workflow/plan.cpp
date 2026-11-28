@@ -139,14 +139,27 @@ std::string settingText(const Value* v) {
     return core::pythonStrip(core::pythonStr(*v));
 }
 
-void writeText(const std::string& path, const std::string& text, bool executable) {
-    const std::filesystem::path p = core::pathFromUtf8(path);
-    std::filesystem::create_directories(p.parent_path());
+// The file `rel` (plan-relative) under the plan folder `root`: never through a symbolic link or a
+// junction between the two (WP-05).
+void writeText(const std::string& root, const std::string& rel, const std::string& text, bool executable) {
+    const std::filesystem::path base = core::pathFromUtf8(root);
     if (!text.empty() && text.back() == '\n') {
-        core::writeFileAtomically(p, text, executable);
+        core::writeFileInside(base, rel, text, executable);
     } else {
-        core::writeFileAtomically(p, text + "\n", executable);
+        core::writeFileInside(base, rel, text + "\n", executable);
     }
+}
+
+// The key of a plan-relative path for "also written by": ASCII case folded, as Windows and macOS
+// compare names (WP-04)
+std::string pathKey(const std::string& rel) {
+    std::string key = rel;
+    for (char& c : key) {
+        if (c >= 'A' && c <= 'Z') {
+            c = static_cast<char>(c - 'A' + 'a');
+        }
+    }
+    return key;
 }
 
 void setSkipped(std::vector<std::pair<std::string, std::string>>& skipped, const std::string& id, std::string why) {
@@ -219,6 +232,7 @@ Plan::Plan(core::WorkflowParams workflow, PlanOptions options)
     }
     m_project = core::sanitizeProject(m_workflow.project_name);
     m_today = isoDate(core::clockNow());
+    const GeneratorScope scope(m_options.limits);
     resolve();
 }
 
@@ -596,6 +610,7 @@ bool Plan::selected(const Selection& ids, const std::string& id) const {
 }
 
 std::vector<std::string> Plan::stepResources(std::string_view id) const {
+    const GeneratorScope scope(m_options.limits);
     const ResolvedStep& s = at(id);
     if (s.generator == nullptr) {
         return {};
@@ -620,6 +635,12 @@ void Plan::generateStep(ResolvedStep& step) {
     step.generated = true;
     try {
         std::vector<GeneratedFile> files = step.generator->generate(step.settings, *step.ctx);
+        for (const GeneratedFile& f : files) {  // WP-04: every generator, C++ ones too
+            const std::string problem = generatedNameProblem(f.name);
+            if (!problem.empty()) {
+                throw std::runtime_error("the file name " + repr(f.name) + " " + problem);
+            }
+        }
         const std::vector<std::string> cite = core::citations::commentLines(stepResources(step.node.id));
         if (!cite.empty()) {
             for (GeneratedFile& f : files) {
@@ -652,6 +673,7 @@ void Plan::generateStep(ResolvedStep& step) {
 }
 
 const std::vector<GeneratedFile>& Plan::files(std::string_view id) {
+    const GeneratorScope scope(m_options.limits);
     static const std::vector<GeneratedFile> kNone;
     ResolvedStep* s = find(id);
     if (s == nullptr || !s->generates() || !s->ok() || !s->ctx) {
@@ -662,6 +684,7 @@ const std::vector<GeneratedFile>& Plan::files(std::string_view id) {
 }
 
 std::vector<std::pair<std::string, std::vector<GeneratedFile>>> Plan::generate(const Selection& ids) {
+    const GeneratorScope scope(m_options.limits);
     std::vector<std::pair<std::string, std::vector<GeneratedFile>>> out;
     for (const std::string& id : m_order) {
         if (!selected(ids, id)) {
@@ -681,6 +704,7 @@ WriteReport Plan::write(const Selection& ids, bool master) {
     if (m_root.empty()) {
         throw std::invalid_argument("no plan folder set");
     }
+    const GeneratorScope scope(m_options.limits);
     WriteReport report;
     report.root = m_root;
     std::vector<std::string> targets;
@@ -708,16 +732,31 @@ WriteReport Plan::write(const Selection& ids, bool master) {
             setSkipped(report.skipped, id, "internal error while writing this step: " + s.generateError);
         }
     }
+    // WP-04: every generator's names (C++ ones too) are checked again here; the plan's own files and
+    // a name that differs from another one only in case count as the same file
+    const std::string masterRel = core::fileName(m_project, 0, "plan", m_stamp, "sh");
+    const std::string summaryRel = core::fileName(m_project, 0, "plan", m_stamp, "md");
     std::map<std::string, std::string> paths;
     for (const auto& [id, files] : generated) {
         const StepContext& ctx = *find(id)->ctx;
         for (const GeneratedFile& f : files) {
+            const std::string problem = generatedNameProblem(f.name);
+            if (!problem.empty()) {
+                setSkipped(report.skipped, id, "internal error while writing this step: the file name " +
+                                                   repr(f.name) + " " + problem);
+                continue;
+            }
             const std::string rel = ctx.fromOwn(f.name);
-            auto it = paths.find(rel);
+            const std::string key = pathKey(rel);
+            if (key == pathKey(masterRel) || key == pathKey(summaryRel)) {
+                setSkipped(report.skipped, id, rel + " is the plan's own master script or summary");
+                continue;
+            }
+            auto it = paths.find(key);
             if (it != paths.end()) {
                 setSkipped(report.skipped, id, rel + " is also written by " + find(it->second)->label);
             }
-            paths.emplace(rel, id);
+            paths.emplace(key, id);
         }
     }
     for (const auto& [id, files] : generated) {
@@ -726,8 +765,9 @@ WriteReport Plan::write(const Selection& ids, bool master) {
         }
         const StepContext& ctx = *find(id)->ctx;
         for (const GeneratedFile& f : files) {
-            const std::string path = detail::joinPath(m_root, ctx.fromOwn(f.name));
-            writeText(path, f.content, f.executable());
+            const std::string rel = ctx.fromOwn(f.name);
+            const std::string path = detail::joinPath(m_root, rel);
+            writeText(m_root, rel, f.content, f.executable());
             report.written.push_back(path);
         }
     }
@@ -736,10 +776,10 @@ WriteReport Plan::write(const Selection& ids, bool master) {
         report.newStamp = m_stamp;
     }
     if (master && !ids) {
-        report.master = detail::joinPath(m_root, core::fileName(m_project, 0, "plan", m_stamp, "sh"));
-        writeText(report.master, masterScript(), true);
-        report.summary = detail::joinPath(m_root, core::fileName(m_project, 0, "plan", m_stamp, "md"));
-        writeText(report.summary, summaryText(), false);
+        report.master = detail::joinPath(m_root, masterRel);
+        writeText(m_root, masterRel, masterScript(), true);
+        report.summary = detail::joinPath(m_root, summaryRel);
+        writeText(m_root, summaryRel, summaryText(), false);
         report.written.push_back(report.master);
         report.written.push_back(report.summary);
     }
@@ -747,6 +787,7 @@ WriteReport Plan::write(const Selection& ids, bool master) {
 }
 
 std::string Plan::masterScript() {
+    const GeneratorScope scope(m_options.limits);
     std::vector<std::string> lines{
         "#!/bin/bash",
         "# Master script of plan " + m_project + " - written by " + writtenBy() + " on " + m_today + ".",
@@ -796,6 +837,7 @@ std::string Plan::masterScript() {
 }
 
 std::string Plan::summaryText() {
+    const GeneratorScope scope(m_options.limits);
     for (const std::string& id : m_order) {
         ResolvedStep& step = *find(id);
         if (step.generates() && step.ok()) {
@@ -880,6 +922,7 @@ std::string Plan::summaryText() {
 // ---- the runner's view -----------------------------------------------------------------------------
 
 std::vector<ScriptJob> Plan::jobs(const Selection& ids) {
+    const GeneratorScope scope(m_options.limits);
     std::vector<ScriptJob> out;
     for (const std::string& id : m_order) {
         if (!selected(ids, id)) {
@@ -901,6 +944,7 @@ std::vector<ScriptJob> Plan::jobs(const Selection& ids) {
 }
 
 std::vector<std::string> Plan::separateScripts(const Selection& ids) {
+    const GeneratorScope scope(m_options.limits);
     std::vector<std::string> out;
     for (const std::string& id : m_order) {
         if (!selected(ids, id) || !find(id)->ctx) {

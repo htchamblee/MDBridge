@@ -13,6 +13,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QString>
+#include <QThread>
 #include <QTimer>
 #include <QUrl>
 #include <QVariant>
@@ -22,6 +23,15 @@ namespace mdbridge::app {
 namespace {
 
 HttpReply qtGet(const std::string& url, const HttpHeaders& headers, double timeoutSeconds) {
+    // LUA-18: never a nested event loop inside a running one (the window's): events delivered inside
+    // it could re-enter the code that asked (a generator's call holds its file's lock). The window
+    // looks compounds up on a worker thread; asked inside a running event loop, the lookup fails.
+    if (QThread::currentThread()->loopLevel() > 0) {
+        HttpReply refused;
+        refused.outcome = HttpReply::Outcome::Failed;
+        refused.error = "network lookups are not made inside the window's event loop (use a worker thread)";
+        return refused;
+    }
     std::unique_ptr<QCoreApplication> own;
     if (QCoreApplication::instance() == nullptr) {
         static int argc = 1;
@@ -53,7 +63,8 @@ HttpReply qtGet(const std::string& url, const HttpHeaders& headers, double timeo
     });
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
     const double ms = std::ceil(timeoutSeconds * 1000.0);
-    timer.start(ms >= 2147483647.0 ? 2147483647 : ms < 1.0 ? 1 : static_cast<int>(ms));
+    // LUA-18: NaN (every comparison false) waits 1 ms instead of converting NaN to int (undefined)
+    timer.start(!(ms >= 1.0) ? 1 : ms >= 2147483647.0 ? 2147483647 : static_cast<int>(ms));
     if (!reply->isFinished()) {
         loop.exec();
     }

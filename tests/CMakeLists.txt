@@ -98,7 +98,7 @@ add_test(NAME lua_lint_bundled_generators COMMAND mdbridge_lua_lint "${PROJECT_S
 # workflow: the plan engine (milestone 7 W1-A; docs/specs/m7-plan.md 4.3): the step context, graph
 # edits, resolution, writing, master script, summary, templates and wizard plans with C++ stub
 # generators, and every case of tests/data/workflow replayed through the engine (test_plan_cases.cpp)
-add_executable(mdbridge_workflow_tests workflow/test_plan.cpp workflow/test_plan_cases.cpp)
+add_executable(mdbridge_workflow_tests workflow/test_plan.cpp workflow/test_plan_cases.cpp workflow/test_plan_security.cpp)
 target_link_libraries(mdbridge_workflow_tests PRIVATE mdbridge::workflow GTest::gtest_main)
 target_compile_definitions(mdbridge_workflow_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 mdbridge_target_warnings(mdbridge_workflow_tests)
@@ -116,8 +116,9 @@ gtest_discover_tests(mdbridge_workflow_runner_tests DISCOVERY_MODE PRE_TEST)
 # workflow: the Lua API of the generators and what it binds (milestone 7 W1-B; docs/specs/m7-plan.md 4.4,
 # 4.5): rna.py's port, Python's formatting and the shell helpers, the Mg2+ texts, the helper scripts
 # (tests/data/lua-api from tests/parity/make_lua_api_cases.py), the mdb.* functions, the sandbox's
-# pattern limits and the registry of Lua steps
-add_executable(mdbridge_lua_api_tests workflow/test_lua_api.cpp workflow/test_rna.cpp workflow/test_workflow_text.cpp)
+# pattern limits and the registry of Lua steps; the defences of the sandbox (test_lua_security.cpp)
+add_executable(mdbridge_lua_api_tests workflow/test_lua_api.cpp workflow/test_lua_security.cpp workflow/test_rna.cpp
+    workflow/test_workflow_text.cpp)
 target_include_directories(mdbridge_lua_api_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
 target_link_libraries(mdbridge_lua_api_tests PRIVATE mdbridge::lua_api mdbridge::workflow GTest::gtest_main)
 target_compile_definitions(mdbridge_lua_api_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")

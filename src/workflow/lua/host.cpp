@@ -3,6 +3,8 @@
 #include "mdbridge/workflow/lua/host.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -30,13 +32,27 @@ struct Control : detail::SeedSource {
     std::string file;           // State::file()
     std::string chunkShortSrc;  // how Lua names the file in messages (lua_Debug::short_src)
     std::size_t used = 0;       // bytes allocated
+    std::size_t cpp = 0;        // C++ bytes host functions hold (Reservation, LUA-12)
     std::size_t limit = 0;      // Limits::memoryBytes
     std::uint64_t executed = 0;  // instructions of the current call
     std::uint64_t budget = 0;    // Limits::instructions
     bool active = false;         // inside State::protect
     bool closing = false;        // lua_close: finalizers get no budget
     bool timeExceeded = false;
-    bool outOfMemory = false;    // a memory error seen (and passed on) by pcall / xpcall / load
+    bool cancelled = false;      // RunControl::cancel seen (LUA-11)
+    // LUA-16: out of memory, sticky for the call: set when the allocator refuses a block twice (Lua
+    // retries once after a full collection) or a host function runs out of memory; a refusal that
+    // was not retried yet (retryPending) counts too, so a __close handler that raises during the
+    // unwinding cannot turn the memory error into an ordinary one that pcall catches
+    bool outOfMemory = false;
+    bool retryPending = false;
+    const void* retryBlock = nullptr;
+    std::size_t retrySize = 0;
+    bool internalError = false;  // a C++ exception crossed Lua's frames (LUA-13)
+    // the wall-clock deadline of the call and the shared run control (LUA-11)
+    std::chrono::steady_clock::time_point deadline;
+    bool hasDeadline = false;
+    const RunControl* run = nullptr;
     // where the budget ran out, and the error the message handler saw
     std::string timeFile;
     int timeLine = 0;
@@ -46,6 +62,10 @@ struct Control : detail::SeedSource {
     std::string errorMessage;
     PrintSink print;   // Options::print
     int printed = 0;   // lines printed in the current call
+    std::size_t printedBytes = 0;
+
+    bool outOfMemoryNow() const noexcept { return outOfMemory || retryPending; }
+    bool limitReached() const noexcept { return outOfMemoryNow() || timeExceeded || cancelled || internalError; }
 };
 
 Control& control(lua_State* L) {
@@ -62,12 +82,35 @@ void* allocate(void* data, void* block, std::size_t oldSize, std::size_t newSize
         c.used -= old;
         return nullptr;
     }
-    if (newSize > old && newSize - old > c.limit - std::min(c.used, c.limit)) {
-        return nullptr;  // over the cap: Lua collects garbage and tries again, then raises LUA_ERRMEM
+    const bool retry = c.retryPending && block == c.retryBlock && newSize == c.retrySize;
+    if (newSize > old && newSize - old > c.limit - std::min(c.used + c.cpp, c.limit)) {
+        // over the cap: Lua collects garbage and tries once more, then raises LUA_ERRMEM (LUA-16)
+        if (retry) {
+            c.outOfMemory = true;
+            c.retryPending = false;
+        } else {
+            c.retryPending = true;
+            c.retryBlock = block;
+            c.retrySize = newSize;
+        }
+        return nullptr;
     }
     void* grown = std::realloc(block, newSize);
     if (grown == nullptr) {
-        return newSize <= old ? block : nullptr;  // Lua assumes that shrinking never fails
+        if (newSize <= old) {
+            return block;  // Lua assumes that shrinking never fails
+        }
+        c.retryPending = !retry;
+        c.outOfMemory = c.outOfMemory || retry;
+        c.retryBlock = block;
+        c.retrySize = newSize;
+        return nullptr;
+    }
+    if (retry) {
+        c.retryPending = false;  // the collection made room
+    }
+    if (newSize > old && c.active) {
+        c.executed += (newSize - old) / detail::kBytesPerInstruction;  // LUA-10: checked by the next hook
     }
     c.used = c.used - old + newSize;
     return grown;
@@ -120,13 +163,32 @@ bool splitLocation(std::string_view message, std::string_view shortSrc, int& lin
     std::abort();  // not reached: lua_error throws
 }
 
+// Raises "was cancelled" (LUA-11).
+[[noreturn]] void cancelled(lua_State* L, Control& c) {
+    c.cancelled = true;
+    lua_pushlstring(L, kCancelled.data(), kCancelled.size());
+    lua_error(L);
+    std::abort();  // not reached: lua_error throws
+}
+
+// The checks of the count hook and of charged work: the budget, then the run control's flag and
+// the deadline (LUA-11).
+void checkLimits(lua_State* L, Control& c, lua_Debug* ar) {
+    if (c.closing || c.executed > c.budget) {
+        outOfTime(L, c, ar);
+    }
+    if (c.run != nullptr && c.run->cancel != nullptr && c.run->cancel->load(std::memory_order_relaxed)) {
+        cancelled(L, c);
+    }
+    if (c.hasDeadline && std::chrono::steady_clock::now() >= c.deadline) {
+        outOfTime(L, c, ar);
+    }
+}
+
 void countHook(lua_State* L, lua_Debug* ar) {
     Control& c = control(L);
     c.executed += kInstructionStep;
-    if (!c.closing && c.executed <= c.budget) {
-        return;
-    }
-    outOfTime(L, c, ar);
+    checkLimits(L, c, ar);
 }
 
 // The message handler of State::protect: records the file, line and text of the error.
@@ -195,13 +257,21 @@ int panic(lua_State* L) {
 
 // --- the sandbox's replacements -------------------------------------------------------------------
 
-// After a protected call inside the sandbox: running out of time or memory is passed on.
+// After a protected call inside the sandbox: running out of time or memory, a cancel and an
+// exception that crossed Lua's frames are passed on. The last has no Lua error object (the value on
+// the stack is whatever was there, LUA-13): it is replaced by a message.
 void passLimits(lua_State* L, int status) {
     Control& c = control(L);
     if (status == LUA_ERRMEM) {
         c.outOfMemory = true;
     }
-    if (status != LUA_OK && (c.outOfMemory || c.timeExceeded)) {
+    if (status != LUA_OK && status != LUA_ERRRUN && status != LUA_ERRMEM && status != LUA_ERRERR) {
+        c.internalError = true;
+        lua_settop(L, 0);
+        lua_pushliteral(L, "internal error: an exception crossed the Lua interpreter");
+        lua_error(L);
+    }
+    if (status != LUA_OK && c.limitReached()) {
         lua_error(L);
     }
 }
@@ -222,7 +292,7 @@ int sandboxPcall(lua_State* L) {
 // stopped.
 int xpcallHandler(lua_State* L) {
     const Control& c = control(L);
-    if (c.timeExceeded || c.outOfMemory) {
+    if (c.limitReached()) {
         lua_settop(L, 1);
         return 1;
     }
@@ -257,12 +327,28 @@ int sandboxLoad(lua_State* L) {
     }
     std::size_t size = 0;
     const char* text = lua_tolstring(L, 1, &size);
-    const char* chunkName = luaL_optstring(L, 2, text);
+    std::size_t nameSize = 0;
+    const char* given = luaL_optlstring(L, 2, nullptr, &nameSize);
     (void)luaL_optstring(L, 3, "t");  // accepted for compatibility; the mode is always "t"
     const bool hasEnv = !lua_isnone(L, 4);
-    const int status = luaL_loadbufferx(L, text, size, chunkName, "t");
+    detail::chargeInstructions(L, size);  // LUA-10: the parser's work over the text
+    // LUA-14: a chunk is named after the generator file that loads it, so that "@steps/other.lua"
+    // cannot make an error look like another file's
+    Control& c = control(L);
+    std::string chunkName;
+    try {
+        std::string_view name = given != nullptr ? std::string_view(given, nameSize) : std::string_view("text");
+        if (!name.empty() && (name.front() == '=' || name.front() == '@')) {
+            name.remove_prefix(1);
+        }
+        chunkName = "=" + c.file + " (load " + displayText(name, 60) + ")";
+    } catch (const std::bad_alloc&) {
+        c.outOfMemory = true;
+        return luaL_error(L, "%s", kOutOfMemory.data());
+    }
+    const int status = luaL_loadbufferx(L, text, size, chunkName.c_str(), "t");
     if (status == LUA_ERRMEM) {
-        control(L).outOfMemory = true;
+        c.outOfMemory = true;
         return lua_error(L);
     }
     if (status != LUA_OK) {
@@ -306,24 +392,24 @@ int sandboxRandomseed(lua_State* L) {
     return lua_gettop(L);
 }
 
-// print(...): luaL_tolstring of each argument, separated by tabs, as one line of the log (LUA-07)
-int sandboxPrint(lua_State* L) {
+// print(...): luaL_tolstring of each argument, separated by tabs, to the program's log (LUA-07):
+// each line of the text as one line of the log, made safe to show (displayText), at most
+// kMaxPrintLineBytes per line and kMaxPrintBytes per call (LUA-12, LUA-14)
+int printLines(lua_State* L) {
     Control& c = control(L);
     const int n = lua_gettop(L);
-    luaL_Buffer buffer;
-    luaL_buffinit(L, &buffer);
-    for (int i = 1; i <= n; ++i) {
-        luaL_tolstring(L, i, nullptr);
-        if (i > 1) {
-            luaL_addchar(&buffer, '\t');
-        }
-        luaL_addvalue(&buffer);
-    }
-    luaL_pushresult(&buffer);
-    std::size_t size = 0;
-    const char* text = lua_tolstring(L, -1, &size);
     if (c.printed > kMaxPrintLines) {
         return 0;
+    }
+    std::string text;
+    for (int i = 1; i <= n && text.size() <= kMaxPrintBytes; ++i) {
+        std::size_t size = 0;
+        const char* part = luaL_tolstring(L, i, &size);
+        if (i > 1) {
+            text += '\t';
+        }
+        text.append(part, std::min(size, kMaxPrintBytes + 1));
+        lua_pop(L, 1);
     }
     std::string file = c.file;
     int line = 0;
@@ -332,17 +418,36 @@ int sandboxPrint(lua_State* L) {
         file = sourceName(ar);
         line = ar.currentline;
     }
-    std::string message = ++c.printed > kMaxPrintLines ? std::string("... (further output of print left out)")
-                                                       : std::string(text, size);
-    return guarded(L, [&] {
+    const auto emit = [&](const std::string& message) {
         if (c.print) {
             c.print(file, line, message);
         } else {
             core::logMessage(core::LogLevel::Warning,
                              file + (line > 0 ? ":" + std::to_string(line) : std::string()) + ": " + message);
         }
-        return 0;
-    });
+    };
+    std::size_t start = 0;
+    for (;;) {
+        const std::size_t end = text.find('\n', start);
+        const std::string_view piece = std::string_view(text).substr(start, end == std::string::npos ? std::string::npos : end - start);
+        if (++c.printed > kMaxPrintLines || c.printedBytes >= kMaxPrintBytes) {
+            c.printed = kMaxPrintLines + 1;
+            emit("... (further output of print left out)");
+            break;
+        }
+        std::string shown = displayText(piece, std::min(kMaxPrintLineBytes, kMaxPrintBytes - c.printedBytes));
+        c.printedBytes += shown.size();
+        emit(shown);
+        if (end == std::string::npos) {
+            break;
+        }
+        start = end + 1;
+    }
+    return 0;
+}
+
+int sandboxPrint(lua_State* L) {
+    return guarded(L, [L] { return printLines(L); });
 }
 
 // rawset(t, k, v): a read-only view refuses it as an assignment does; an mdb.dict records the key
@@ -436,6 +541,7 @@ void openSandbox(lua_State* L, Control& c, const std::string& chunkName) {
     lua_setfield(L, -2, "dump");  // binary chunks cannot be loaded anyway
     lua_pop(L, 1);
     detail::installPatterns(L);
+    detail::installBudgetedLibraries(L);
 
     lua_getglobal(L, LUA_MATHLIBNAME);  // a fixed seed instead of the clock's and the state's address
     lua_getfield(L, -1, "randomseed");
@@ -511,6 +617,8 @@ std::string Error::issueText() const {
             return std::string(kIssuePrefix) + std::string(kOutOfTime);
         case Kind::OutOfMemory:
             return std::string(kIssuePrefix) + std::string(kOutOfMemory);
+        case Kind::Cancelled:
+            return std::string(kIssuePrefix) + std::string(kCancelled);
         default:
             return std::string(kIssuePrefix) + what();
     }
@@ -543,15 +651,111 @@ const std::string& stateFile(lua_State* L) {
 
 void chargeInstructions(lua_State* L, std::uint64_t count) {
     Control& c = control(L);
-    c.executed += count;
+    c.executed = count > std::numeric_limits<std::uint64_t>::max() - c.executed ? std::numeric_limits<std::uint64_t>::max()
+                                                                                : c.executed + count;
     if (c.closing || c.executed > c.budget) {
         lua_Debug ar;
-        const bool located = lua_getstack(L, 1, &ar) != 0;  // the Lua function that called the matcher
+        const bool located = lua_getstack(L, 1, &ar) != 0;  // the Lua function that called the C function
         outOfTime(L, c, located ? &ar : nullptr);
     }
 }
 
+void chargeBytes(lua_State* L, std::size_t bytes) {
+    chargeInstructions(L, static_cast<std::uint64_t>(bytes / kBytesPerInstruction));
+}
+
+void reserveBytes(lua_State* L, std::size_t bytes) {
+    Control& c = control(L);
+    if (bytes > c.limit - std::min(c.used + c.cpp, c.limit)) {
+        c.outOfMemory = true;
+        throw Error(Error::Kind::OutOfMemory, c.file, 0, std::string(kOutOfMemory));
+    }
+    c.cpp += bytes;
+}
+
+std::size_t memoryLeft(lua_State* L) noexcept {
+    const Control& c = control(L);
+    return c.limit - std::min(c.used + c.cpp, c.limit);
+}
+
+void releaseBytes(lua_State* L, std::size_t bytes) noexcept {
+    Control& c = control(L);
+    c.cpp -= std::min(bytes, c.cpp);
+}
+
 }  // namespace detail
+
+void markOutOfMemory(lua_State* L) noexcept {
+    control(L).outOfMemory = true;
+}
+
+std::string displayText(std::string_view text, std::size_t maxBytes) {
+    static constexpr char kHex[] = "0123456789abcdef";
+    std::string out;
+    out.reserve(std::min(text.size(), maxBytes) + 8);
+    const auto byteEscape = [&](unsigned char b) {
+        out += "\\x";
+        out += kHex[b >> 4];
+        out += kHex[b & 15];
+    };
+    std::size_t i = 0;
+    while (i < text.size()) {
+        const std::size_t before = out.size();
+        const auto b = static_cast<unsigned char>(text[i]);
+        std::size_t length = 1;
+        char32_t code = b;
+        if (b >= 0x80) {
+            // a well-formed UTF-8 sequence (no overlong forms, no surrogates), else one stray byte
+            length = b >= 0xc2 && b <= 0xdf ? 2 : b >= 0xe0 && b <= 0xef ? 3 : b >= 0xf0 && b <= 0xf4 ? 4 : 0;
+            code = length == 2 ? b & 0x1fu : length == 3 ? b & 0x0fu : b & 0x07u;
+            for (std::size_t k = 1; k < length; ++k) {
+                const auto next = i + k < text.size() ? static_cast<unsigned char>(text[i + k]) : 0u;
+                if ((next & 0xc0u) != 0x80u) {
+                    length = 0;
+                    break;
+                }
+                code = (code << 6) | (next & 0x3fu);
+            }
+            if ((length == 3 && (code < 0x800 || (code >= 0xd800 && code <= 0xdfff))) ||
+                (length == 4 && (code < 0x10000 || code > 0x10ffff))) {
+                length = 0;
+            }
+        }
+        if (length == 0) {
+            byteEscape(b);
+            length = 1;
+        } else if (code == U'\n') {
+            out += "\\n";
+        } else if (code == U'\r') {
+            out += "\\r";
+        } else if ((code < 0x20 && code != U'\t') || code == 0x7f) {
+            byteEscape(b);
+        } else if ((code >= 0x80 && code <= 0x9f) || code == 0x2028 || code == 0x2029 ||
+                   (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069) ||
+                   code == 0x061c || code == 0x200e || code == 0x200f) {
+            char buffer[16];
+            std::snprintf(buffer, sizeof buffer, "\\u{%04x}", static_cast<unsigned>(code));
+            out += buffer;
+        } else {
+            out.append(text.data() + i, length);
+        }
+        if (out.size() > maxBytes) {  // cut at a character, "..." included in maxBytes
+            out.resize(before);
+            while (!out.empty() && out.size() + 3 > maxBytes) {  // a whole character at a time
+                while (!out.empty() && (static_cast<unsigned char>(out.back()) & 0xc0u) == 0x80u) {
+                    out.pop_back();  // continuation bytes
+                }
+                if (!out.empty()) {
+                    out.pop_back();  // an ASCII byte or the first byte of the character
+                }
+            }
+            out += "...";
+            break;
+        }
+        i += length;
+    }
+    return out;
+}
 
 State::State(std::string fileName, Options options) : m_impl(std::make_shared<Impl>()) {
     Impl& impl = *m_impl;
@@ -581,6 +785,10 @@ const Options& State::options() const noexcept {
     return m_impl->options;
 }
 
+void State::setRunControl(const RunControl* control) noexcept {
+    m_impl->control.run = control;
+}
+
 std::size_t State::memoryInUse() const noexcept {
     return m_impl->control.used;
 }
@@ -604,11 +812,53 @@ void State::protect(const std::function<void(lua_State*)>& body) {
     c.executed = 0;
     c.budget = impl.options.limits.instructions;
     c.timeExceeded = false;
+    c.cancelled = false;
     c.outOfMemory = false;
+    c.retryPending = false;
+    c.internalError = false;
     c.timeFile.clear();
     c.timeLine = 0;
     c.handled = false;
     c.printed = 0;
+    c.printedBytes = 0;
+    // LUA-11: the deadline of the call (the earlier of its own and the run's), the run's pool
+    const auto now = std::chrono::steady_clock::now();
+    c.hasDeadline = false;
+    if (impl.options.limits.seconds > 0) {
+        c.deadline = now + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                               std::chrono::duration<double>(std::min(impl.options.limits.seconds, 1.0e6)));
+        c.hasDeadline = true;
+    }
+    std::atomic<std::uint64_t>* pool = nullptr;
+    if (const RunControl* run = c.run) {
+        if (run->deadline && (!c.hasDeadline || *run->deadline < c.deadline)) {
+            c.deadline = *run->deadline;
+            c.hasDeadline = true;
+        }
+        if (run->cancel != nullptr && run->cancel->load(std::memory_order_relaxed)) {
+            throw Error(Error::Kind::Cancelled, c.file, 0, std::string(kCancelled));
+        }
+        pool = run->instructionsLeft;
+        if (pool != nullptr) {
+            c.budget = std::min(c.budget, pool->load(std::memory_order_relaxed));
+        }
+    }
+    if ((c.hasDeadline && now >= c.deadline) || (pool != nullptr && c.budget == 0)) {
+        throw Error(Error::Kind::OutOfTime, c.file, 0, std::string(kOutOfTime));
+    }
+    struct TakeFromPool {
+        Control& c;
+        std::atomic<std::uint64_t>* pool;
+        ~TakeFromPool() {
+            if (pool == nullptr) {
+                return;
+            }
+            const std::uint64_t used = std::min(c.executed, c.budget);
+            std::uint64_t left = pool->load(std::memory_order_relaxed);
+            while (!pool->compare_exchange_weak(left, left - std::min(left, used), std::memory_order_relaxed)) {
+            }
+        }
+    } take{c, pool};
     ProtectedCall call;
     call.body = &body;
     lua_pushcfunction(L, messageHandler);
@@ -620,11 +870,19 @@ void State::protect(const std::function<void(lua_State*)>& body) {
         object = lua_tostring(L, -1);
     }
     lua_settop(L, base);
+    if (c.internalError || (status != LUA_OK && status != LUA_ERRRUN && status != LUA_ERRMEM && status != LUA_ERRERR)) {
+        // a C function let a C++ exception cross Lua's frames: never the case for the host's own
+        // functions (safe / guarded, LUA-13); the error object is meaningless then
+        throw Error(Error::Kind::Runtime, c.file, 0, "internal error: an exception crossed the Lua interpreter");
+    }
     if (c.timeExceeded) {  // also when the error was swallowed (e.g. by a finalizer)
         const bool located = c.timeLine > 0;
         throw Error(Error::Kind::OutOfTime, located ? c.timeFile : c.file, c.timeLine, std::string(kOutOfTime));
     }
-    if (status == LUA_ERRMEM || c.outOfMemory) {
+    if (c.cancelled) {
+        throw Error(Error::Kind::Cancelled, c.file, 0, std::string(kCancelled));
+    }
+    if (status == LUA_ERRMEM || (status != LUA_OK && c.outOfMemoryNow()) || c.outOfMemory) {
         lua_pushcfunction(L, collectGarbage);  // give the memory back for the next call
         lua_pcall(L, 0, 0, 0);
         lua_settop(L, base);
@@ -635,10 +893,6 @@ void State::protect(const std::function<void(lua_State*)>& body) {
     }
     if (status == LUA_ERRERR) {
         throw Error(Error::Kind::Runtime, c.file, 0, "error in error handling: " + object);
-    }
-    if (status != LUA_OK) {  // a C++ exception crossed Lua's frames (a C function without guarded)
-        throw Error(Error::Kind::Runtime, c.file, 0,
-                    object.empty() ? std::string("internal error: an exception crossed the Lua interpreter") : object);
     }
     if (call.exception) {
         std::rethrow_exception(call.exception);

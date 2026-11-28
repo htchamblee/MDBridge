@@ -3924,6 +3924,133 @@ the plan, not an MDATK design.
   `WorkflowText.BaseHelpersAsMdatk` and `LuaApiText.BaseHelpersAsMdatk` (`text_cases.json`, MDATK's
   message under `mdatk`).
 
+### The sandbox against a project from someone else (security review, 2026-11-28)
+
+A project can carry its own steps (`steps/*.lua`, owner decision D8), and they run while the
+planner checks, previews and writes a plan. A security review of the sandbox (head eaca9e7) found
+ways for such a file to write and read files outside the project, to run without end or past the
+memory cap, and to confuse the terminal; LUA-10 ... LUA-20, WP-04 and WP-05 close them. MDATK's
+generators are trusted Python modules of the program itself, so no MDATK version (0.0.4.1 to 0.1.2)
+has any of these defences: they follow the plan's threat model (4.5), not an MDATK design. Built-in
+generators are held to the same rules where a rule costs nothing (defence in depth). Every test
+below runs the attack the review found (`sandbox-review` probes) and expects it to fail; with the
+code before these entries each of them wrote, read, hung, crashed or leaked as described.
+
+- **LUA-10 Work done in C counts against the budget.** LUA-01's hook only sees VM instructions, so
+  C loops escaped it: `table.move({}, 1, math.maxinteger - 1, 1)` ran ~9.2e18 steps without
+  allocating, and 200 `string.rep("x", 1e8)` took 47 s on 1 600 instructions. Now the allocator
+  charges every byte the state allocates (one instruction per 16 bytes, checked by the next hook),
+  which bounds `..`, `string.format`, `table.concat`, `gsub`, `rep` and every other function that
+  builds data, and the functions whose C loops allocate nothing charge their work before or while
+  they do it (`src/workflow/lua/budget.cpp`): `string.rep` its repetitions, `table.move` its range,
+  `table.insert` / `table.remove` each element they shift (ports of Lua 5.4.9's, so a lying `__len`
+  with C metamethods cannot run them without end), `table.sort` each comparison (a port with the
+  same results and messages), `string.byte`, `table.unpack`, `utf8.codepoint`, `select` their
+  results, `utf8.len` / `offset`, `string.pack` / `unpack` / `packsize`, `tonumber` and `load`
+  their text, the API's C++ functions their string arguments (LUA-12). A generator that stays
+  within LUA-01's 100 million instructions is unaffected. *Tested:* test_lua_security.cpp
+  (SandboxTime.WorkInCRunsOutOfTime: move, rep, empty rep, insert / remove with a lying `__len`,
+  sort, utf8.len, tonumber, load each end with "ran out of time" within seconds).
+- **LUA-11 A deadline, a Cancel and a limit per plan.** The budget was per call only (about six
+  calls per step, each up to 1e8 instructions), and some VM instructions do work in proportion to
+  their data (comparing two long strings). Each call now also has a wall-clock limit
+  (`Limits::seconds`, 20 s by default, checked by the hook), and the calls of one plan operation
+  (resolving a plan, generating or writing it) share `workflow::GeneratorLimits` (PlanOptions::
+  limits: 300 s and 4e9 instructions together, and a Cancel flag the window can set; the plan opens a
+  `GeneratorScope` per operation, LuaStep::call applies it through `lua::RunControl`). Past the
+  deadline or the pool a call ends with "the generator ran out of time"; after Cancel with
+  `internal error while checking this step: the generator was cancelled` (Error::Kind::Cancelled),
+  and later calls do not start. *Tested:* test_lua_security.cpp (SandboxTime.AWallClockDeadline,
+  ACancelFlagAndAPoolOfInstructions: Cancel from another thread stops a running loop,
+  APlanSharesItsLimitsAcrossSteps: six endless checks end within the plan's second).
+- **LUA-12 C++ memory counts against the memory cap.** The cap covered Lua's allocator only: a table
+  reached many times (`local t = {"x"} for i = 1, 40 do t = {t, t} end`) became a value of 2^40
+  parts (22 levels: 787 MB, 30: the out-of-memory killer), `mdb.text.format("1500000000d", 1)`
+  allocated 1.97 GB, `mdb.rna.split` built (chains - 1) copies of its separator, one `print` wrote
+  4.95 GB, the PubChem cache grew without end and `mdb.read_text` held four copies of a 64 MiB file
+  as UTF-32. Host functions now reserve the C++ memory they hold in the same accounting as Lua's
+  (`detail::Reservation`): the conversion to a value counts each part it builds (so the table above
+  runs out of memory, or time, at the cap; a shared table that fits converts as before),
+  `mdb.text.repr` walks a value once and counts its text, `mdb.rna.split` reserves its result,
+  `mdb.read_text` decodes in pieces, `mdb.chem.read_model` reads at most 64 MiB and reserves four
+  bytes per byte of it, every string argument of an API function is reserved six times (copies,
+  UTF-32). Format specs take widths and precisions up to 100 000 (`the format width 1500000000 is
+  larger than 100000 (MDBridge's limit)`; Python takes any). `print` writes at most 2 000 bytes per
+  line and 32 KiB per call (then `... (further output of print left out)`); the PubChem cache keeps
+  the latest 256 answers. *Tested:* test_lua_security.cpp (SandboxMemory.*).
+- **LUA-13 No C++ exception crosses the interpreter.** Many mdb functions converted their arguments
+  outside `guarded`, so a C++ exception unwound through Lua's frames; `pcall` then returned whatever
+  was on the stack, which could be the data table behind a read-only view (the review changed
+  `mdb.amber.default_strip` through it). Every mdb function and metamethod now runs inside
+  `guarded` (registered through one dispatcher), out-of-memory exceptions mark the state out of
+  memory, and an exception that still crossed Lua's frames (a host bug) ends the call with
+  `internal error: an exception crossed the Lua interpreter` instead of handing anything to the
+  script. *Tested:* test_lua_security.cpp (SandboxErrors.ConversionErrorsCannotLeakTheTablesBehindViews).
+- **LUA-14 Text from a generator is made safe to show.** `print`, issue messages, file
+  descriptions, `describe`, a user step's labels and tooltips, and error messages reached the
+  terminal and the log unchanged: ESC sequences cleared the screen or set the window title, and an
+  embedded newline forged a line `fake.lua:1: error: ...`. Control characters, DEL, C1, the
+  Unicode line separators and bidirectional controls are now written as escapes (`\x1b`, `\n`,
+  `\u{202e}`; `lua::displayText`), `print` writes each line of its text as its own prefixed line,
+  a user step's names and keys with control characters are refused, and a chunk loaded with
+  `load(text, "@steps/amber.lua")` is named `<file> (load steps/amber.lua)` in errors, so it cannot
+  pose as another file. Generated file contents are not changed. *Tested:* test_lua_security.cpp
+  (SandboxText.ControlCharactersAreEscapedAtTheSinks), test_lua_host.cpp
+  (LuaHostErrors.ErrorsOfLoadedChunksNameTheChunk).
+- **LUA-15 Sorting does not depend on the locale or the clock.** Lua compares strings with
+  `strcoll`, and the window sets the locale from the environment, so `<` and `table.sort` could
+  order names differently on two machines; and `table.sort` takes a "random" pivot from `clock()`
+  and `time()` after an unbalanced partition, so ties and inconsistent comparison functions could
+  sort differently from run to run. `lvm.c` now compares by bytes (`lua_determinism.hpp`, included
+  before it as `lua_seed.hpp` is before `lstate.c`; the vendored files stay unmodified) and the
+  sort (budget.cpp's port, and the vendored one) uses Lua's own recommended fixed value `~0`.
+  *Tested:* test_lua_security.cpp (SandboxDeterminism.*; the locale test runs where a locale with
+  another collation is installed).
+- **LUA-16 `pcall` cannot swallow running out of memory.** A `__close` handler that raised while a
+  memory error unwound turned it into an ordinary error that `pcall` caught (the review caught it
+  three times in a row). The allocator now marks the call out of memory when it refuses a block
+  (cleared only when Lua's retry after a full collection succeeds), and `pcall` / `xpcall` pass the
+  error on whatever status Lua reports. *Tested:* test_lua_security.cpp
+  (SandboxErrors.CloseHandlersCannotSwallowOutOfMemory).
+- **LUA-17 `ctx.existing_path` gives handles to files inside the plan folder only.** It took any
+  path (`/etc/passwd`, `../id_rsa`, symbolic links), and `mdb.read_text` read what it named. It now
+  gives a handle only for a regular file under the plan folder that is not reached through a
+  symbolic link (or junction) or `..` out of it, for every generator (the built-in amber-build reads
+  its CP frcmod, extra libraries and `loadOff` files there, as the cases have them); otherwise nil.
+  The step's own inputs come through `ctx.existing(port)` as before. A new `ctx.path_kind(key)`
+  says `"file"`, `"folder"` or `"missing"` for one of the step's settings of kind file (or its path
+  settings), resolved as hand-picked files are, without a handle (the existing-file step's
+  check), and nil for any other key. A file a setting names outside the plan folder is therefore no
+  longer read (MDATK reads it; owner question in the security fix's report). *Tested:*
+  test_lua_security.cpp (SandboxFiles.ExistingPathOnlyInsideThePlanFolder,
+  PathKindReportsFileSettingsWithoutAHandle), test_lua_api.cpp (LuaApiContext.FieldsAndMethods).
+- **LUA-18 `mdb.pubchem` as the plan specifies it.** It checked only `ctx.preview`: any step could
+  make any number of lookups of any text (percent-encoded into the URL, so a file's contents could
+  leave through it), with any timeout (up to 24.8 days; NaN was undefined behaviour in the Qt
+  transport), and the Qt transport ran a nested event loop that could re-enter the planner on the
+  window's thread. Now a step declares the setting that switches lookups on (`pubchem_setting =
+  "<key>"` in its table, a setting of kind bool, checked when the file loads) and `mdb.pubchem`
+  refuses unless that setting is true and the files are written; an id is digits or a name of up
+  to 64 letters, digits, spaces and `- , . ' ( ) [ ] +`; the timeout is clamped to 1-60 s and NaN
+  refused; at most 8 lookups per call and `GeneratorLimits::pubchemLookups` (32) per plan
+  operation; the Qt transport refuses to run inside a running event loop (the window looks
+  compounds up on a worker thread) and waits 1 ms for a NaN timeout. *Tested:*
+  test_lua_security.cpp (SandboxPubchem.*), test_lua_api.cpp
+  (LuaApiPubchem.OnlyWhenWrittenAndThroughTheProgram).
+- **LUA-19 Two small bugs.** A back reference to a position capture (`string.find("aa", "()%1")`)
+  charged `(size_t)-2 / 16` steps and ran out of time; it gives no match now, as Lua 5.4.9 does. A
+  user step's option `digits` (NaN, 1e300) was cast to int unchecked; it must be a whole number
+  from 0 to 15 (`'digits' is not a whole number from 0 to 15`). *Tested:* test_lua_security.cpp
+  (SandboxBugs.*).
+- **LUA-20 A user step's outputs are files in the plan folder or its own inputs.** A user step's
+  `mdb.port({"/home/v/.ssh/id_rsa"}, ...)` became the next step's input, which `ctx.existing`
+  then opened. A user step's port paths must follow WP-04's rules for a plan-relative path (no
+  absolute path, no `..`) or be one of its own input files passed on; otherwise its
+  `output_values` fails (`output_values of step 'x' returned for 'out' the path '...' is absolute
+  ...`). Built-in steps keep MDATK's port paths (an existing-file step or amber-md passes a
+  hand-picked absolute file on). *Tested:* test_lua_security.cpp
+  (SandboxFiles.AUserStepsPortsStayInThePlanFolder).
+
 ## Workflow: RNA sequences and secondary structures (src/workflow/rna.cpp; milestone 7 W1-B)
 
 `workflow/rna.hpp` ports MDATK's `mdatk/workflows/rna.py` (unchanged up to MDATK 0.1.2), which the
@@ -4031,6 +4158,30 @@ master + summary + stamp, plan saved in the project) with C++ stub generators.
   path on Windows ("Windows paths"); MDATK's Windows build joins with `\`. On Linux and macOS
   nothing changes. *Tested:* test_plan.cpp runs on Windows CI with the paths in generic form; the
   cases (POSIX paths) run on Linux and macOS.
+- **WP-04: generated files stay in their step folder.** MDATK joins a generated file's name to the
+  step folder as it comes (plan.py:471), so a name such as `/home/v/.bashrc` (an absolute second
+  argument replaces the first), `../../x` or, on Windows, `C:\...` or `\\host\share\...` wrote
+  anywhere, and `./x` and `x` slipped past the "also written by" check. A generated name must now be
+  a relative POSIX path whose parts are not empty, `.` or `..`, without control characters, `\`,
+  `:` and the other characters Windows refuses (`< > " | ? *`), no part a Windows device name
+  (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`, with any extension) or ending in a dot or
+  a space, not a project file (`.mdatk.toml`), at most 255 bytes per part
+  (`workflow::generatedNameProblem`). LuaStep::generate refuses such a name, the plan checks the
+  names of every generator again (C++ ones too) and skips the step with `internal error while
+  writing this step: the file name '../x' leaves the step folder ('..')`; names that differ only in
+  case count as one file, and a step's file cannot be the master script or the summary. *Tested:*
+  test_lua_security.cpp (SandboxNames.*), test_plan_security.cpp (PlanWriteNames.*).
+- **WP-05: plan writes never follow a symbolic link.** MDATK (and MDBridge before) wrote
+  `<path>.tmp` with an ordinary open, which follows a link, and created the step folders through
+  links, so a plan folder unpacked from an archive with `01_x/<name>.sh.tmp -> ~/.bashrc` or `01_x
+  -> ~/.config/autostart` overwrote files outside it, even with built-in steps only. The temporary
+  file is now `<path>.<16 random hex>.tmp`, created exclusively without following a link (`O_CREAT
+  | O_EXCL | O_NOFOLLOW`; on Windows `_O_CREAT | _O_EXCL`), for project saves too; and a plan file is
+  written only when neither it nor any folder between the plan folder and it is a symbolic link or
+  a junction (`core::writeFileInside`; otherwise the write stops with `refusing to write through a
+  symbolic link`). The plan folder itself may be a link. *Tested:* test_plan_security.cpp
+  (PlanWriteLinks.*: a linked step folder, a linked script, a planted temporary file, a project
+  save), test_plan.cpp (PlanWrite.AtomicFilesWithoutLeftovers).
 
 ## Workflow: the runner (src/workflow/runner.cpp, src/core/process.cpp; milestone 7 W1-C)
 

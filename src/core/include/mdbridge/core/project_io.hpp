@@ -4,7 +4,7 @@
 //
 // A saved project file is the commented settings text (projectText) followed, when the old file
 // had one, by its step log copied byte for byte. The log starts at the marker line that ends complete
-// TOML settings, so the marker pasted into the notes is no log (MDATK 0.1.0; DIFFERENCES PRJ-10). Saves are atomic (<path>.tmp, then rename) and
+// TOML settings, so the marker pasted into the notes is no log (MDATK 0.1.0; DIFFERENCES PRJ-10). Saves are atomic (a temporary file, then rename) and
 // exclude each other, and appends to the step log, across threads and processes: a global mutex
 // and, on Linux, flock() on the lock file .<name>.lock next to the project (the lock MDATK takes,
 // so MDATK and MDBridge can work on the same project).
@@ -60,10 +60,19 @@ std::optional<std::string> projectDoc(const std::vector<std::string>& path,
 // written as given) and the complete settings. Atomic, not locked.
 void writeParamsLog(const std::filesystem::path& path, const Project& project, const Value& run);
 
-// Writes `bytes` unchanged (no line-end conversion) to <path>.tmp, gives it mode 0755 when
+// Writes `bytes` unchanged (no line-end conversion) to a temporary file next to `path`
+// (<path>.<random>.tmp, created exclusively, never through a link: WP-05), gives it mode 0755 when
 // `executable` (POSIX), and renames it over `path` as project saves do: on Windows retried for up
-// to 2 s while another program holds the file (PRJ-13), <path>.tmp removed when it fails. The
-// workflow module writes every plan file so (WG-14). Throws std::filesystem::filesystem_error.
+// to 2 s while another program holds the file (PRJ-13), the temporary file removed when it fails.
+// Throws std::filesystem::filesystem_error.
 void writeFileAtomically(const std::filesystem::path& path, std::string_view bytes, bool executable = false);
+
+// writeFileAtomically for the file `relative` ('/'-separated parts, none empty, "." or "..") under
+// the folder `root`, creating the folders between; refuses with std::filesystem::filesystem_error
+// (operation_not_permitted) when the file or any folder between `root` and it is a symbolic link or
+// a junction (WP-05: a plan folder from an archive cannot redirect a write outside it). The
+// workflow module writes every plan file so (WG-14).
+void writeFileInside(const std::filesystem::path& root, std::string_view relative, std::string_view bytes,
+                     bool executable = false);
 
 }  // namespace mdbridge::core

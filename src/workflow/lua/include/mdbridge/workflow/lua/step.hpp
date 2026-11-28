@@ -18,6 +18,7 @@
 //     generate = function(s, ctx) return {mdb.file(ctx.name("mine", "sh"), "...", "run")} end,
 //     describe = function(s) return "..." end,
 //     resources = function(s) return {"amber"} end,
+//     pubchem_setting = "pubchem_fetch",  -- a setting of kind bool: mdb.pubchem only while it is on
 //     input_ports = function(s) ... end, output_ports = function(s) ... end,
 //     references = {...},            -- user steps: their own citations (kept for the citation table)
 //   }
@@ -30,7 +31,12 @@
 // Every call runs with a fresh instruction budget; the generator's errors (also running out of time
 // or memory) are thrown as GeneratorError, which the plan reports as the step's issue "internal
 // error while checking this step: <what()>" (LUA-01). A LuaStep may be called from several threads:
-// the calls of one file's steps are serialised.
+// the calls of one file's steps are serialised. Inside a workflow::GeneratorScope (the plan opens
+// one per operation) the calls share its deadline, instruction pool, Cancel flag and PubChem
+// lookups (LUA-11, LUA-18). The texts a step gives the program (issues, descriptions, labels,
+// errors) are made safe to show (displayText, LUA-14); a user step's names and keys with control
+// characters are refused. generate's file names follow workflow::generatedNameProblem (WP-04) and
+// a user step's output port paths stay in the plan folder or are its own inputs (LUA-20).
 
 #include <cstdint>
 #include <memory>
@@ -81,7 +87,7 @@ public:
     struct File;  // the loaded file: its state, source hash, versions (shared by its steps)
 
     LuaStep(std::shared_ptr<File> file, Ref table, std::string name, std::optional<core::StepType> declared,
-            core::Value references);
+            core::Value references, std::string pubchemSetting = {});
     ~LuaStep() override;
 
     // The generator file's name (a user step's path, or "steps/<name>.lua" for a bundled one), the
@@ -95,6 +101,9 @@ public:
     const std::optional<core::StepType>& declaredType() const { return m_declared; }
     // The citations a user step declares (`references`; Null when none), as given.
     const core::Value& references() const { return m_references; }
+    // The step table's `pubchem_setting`: the setting of kind bool that lets its calls use
+    // mdb.pubchem ("" when none: mdb.pubchem refuses; LUA-18).
+    const std::string& pubchemSetting() const { return m_pubchemSetting; }
 
     std::vector<core::Port> inputPorts(const core::Table& settings) const override;
     std::vector<core::Port> outputPorts(const core::Table& settings) const override;
@@ -112,6 +121,7 @@ private:
     Ref m_table;
     std::optional<core::StepType> m_declared;
     core::Value m_references;
+    std::string m_pubchemSetting;
 };
 
 // Runs the generator file `source` named `file` in a new sandboxed state with the API and returns

@@ -21,8 +21,15 @@
 #include "mdbridge/version.hpp"
 #include "project_internal.hpp"
 
+#include <atomic>
+#include <random>
+
 #ifdef _WIN32
 #include <cwchar>
+#include <fcntl.h>
+#include <io.h>
+#include <share.h>
+#include <sys/stat.h>
 #else
 #include <fcntl.h>
 #include <sys/file.h>
@@ -252,43 +259,170 @@ void renameOver(const fs::path& tmp, const fs::path& path) {
     }
 }
 
-}  // namespace
+// WP-05: a temporary file next to `path` with a name nobody can foresee (<name>.<16 hex>.tmp),
+// created exclusively and never through a symbolic link (O_CREAT | O_EXCL | O_NOFOLLOW; on Windows
+// _O_CREAT | _O_EXCL, which fails on any existing name, links included). A <path>.tmp that a project
+// archive carries as a link to another file is never opened.
+fs::path createTemporary(const fs::path& path, int& fd, bool executable) {
+    static std::atomic<unsigned> counter{0};
+    static const unsigned seed = std::random_device{}();
+    std::mt19937_64 random(static_cast<std::uint64_t>(seed) ^
+                           (static_cast<std::uint64_t>(counter.fetch_add(1)) << 32) ^
+                           static_cast<std::uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()));
+    for (int attempt = 0; attempt < 16; ++attempt) {
+        char suffix[24];
+        std::snprintf(suffix, sizeof suffix, ".%016llx.tmp", static_cast<unsigned long long>(random()));
+        fs::path tmp = path;
+        tmp += suffix;
+#ifdef _WIN32
+        (void)executable;
+        const errno_t error = _wsopen_s(&fd, tmp.c_str(), _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY | _O_NOINHERIT,
+                                        _SH_DENYNO, _S_IREAD | _S_IWRITE);
+        if (error == 0) {
+            return tmp;
+        }
+        if (error != EEXIST) {
+            throwFileError("cannot open the file for writing", tmp, error);
+        }
+#else
+        fd = ::open(tmp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, executable ? 0755 : 0666);
+        if (fd >= 0) {
+            return tmp;
+        }
+        if (errno != EEXIST) {
+            throwFileError("cannot open the file for writing", tmp, errno);
+        }
+#endif
+    }
+    throwFileError("cannot create a temporary file", path, EEXIST);
+}
 
-void replaceFile(const fs::path& path, std::string_view text) {
-    fs::path tmp = path;
-    tmp += ".tmp";
-    writeTextFile(tmp, text);
+// Writes `bytes` into a new temporary file next to `path` and renames it over `path`.
+void replaceWithBytes(const fs::path& path, std::string_view bytes, bool executable) {
+    int fd = -1;
+    const fs::path tmp = createTemporary(path, fd, executable);
+    const auto fail = [&](const char* what, int error) {
+        std::error_code ignored;
+        fs::remove(tmp, ignored);
+        throwFileError(what, tmp, error);
+    };
+    std::size_t done = 0;
+    while (done < bytes.size()) {
+        const std::size_t chunk = std::min<std::size_t>(bytes.size() - done, std::size_t{1} << 30);
+#ifdef _WIN32
+        const int n = _write(fd, bytes.data() + done, static_cast<unsigned>(chunk));
+#else
+        const ssize_t n = ::write(fd, bytes.data() + done, chunk);
+        if (n < 0 && errno == EINTR) {
+            continue;
+        }
+#endif
+        if (n <= 0) {
+            const int error = errno;
+#ifdef _WIN32
+            _close(fd);
+#else
+            ::close(fd);
+#endif
+            fail("cannot write the file", error);
+        }
+        done += static_cast<std::size_t>(n);
+    }
+#ifdef _WIN32
+    const bool closed = _close(fd) == 0;
+#else
+    // os.chmod(tmp, 0o755), whatever the umask (MDATK's plan writer)
+    if (executable && ::fchmod(fd, 0755) != 0) {
+        const int error = errno;
+        ::close(fd);
+        fail("cannot make the file executable", error);
+    }
+    const bool closed = ::close(fd) == 0;
+#endif
+    if (!closed) {
+        fail("cannot write the file", errno);
+    }
     renameOver(tmp, path);
 }
 
-void replaceFileBytes(const fs::path& path, std::string_view bytes, bool executable) {
-    fs::path tmp = path;
-    tmp += ".tmp";
-    {
-        errno = 0;
-        File file = openFile(tmp, "wb");
-        if (!file) {
-            throwFileError("cannot open the file for writing", tmp, errno);
-        }
-        if (std::fwrite(bytes.data(), 1, bytes.size(), file.get()) != bytes.size() || std::fflush(file.get()) != 0) {
-            const int error = errno;
-            file.reset();
-            std::error_code ignored;
-            fs::remove(tmp, ignored);
-            throwFileError("cannot write the file", tmp, error);
-        }
+// A symbolic link, or on Windows a junction (WP-05).
+bool isLink(const fs::file_status& status) {
+#ifdef _MSC_VER
+    if (status.type() == fs::file_type::junction) {
+        return true;
     }
-#ifndef _WIN32
-    if (executable && ::chmod(tmp.c_str(), 0755) != 0) {  // os.chmod(tmp, 0o755)
-        const int error = errno;
-        std::error_code ignored;
-        fs::remove(tmp, ignored);
-        throwFileError("cannot make the file executable", tmp, error);
-    }
-#else
-    (void)executable;  // Windows has no executable bit
 #endif
-    renameOver(tmp, path);
+    return fs::is_symlink(status);
+}
+
+[[noreturn]] void refuseLink(const fs::path& path, const char* what) {
+    throw fs::filesystem_error(what, path, std::make_error_code(std::errc::operation_not_permitted));
+}
+
+}  // namespace
+
+void replaceFile(const fs::path& path, std::string_view text) {
+#ifdef _WIN32
+    std::string data;
+    data.reserve(text.size() + text.size() / 32);
+    for (const char c : text) {
+        if (c == '\n') {
+            data += '\r';
+        }
+        data += c;
+    }
+    replaceWithBytes(path, data, false);
+#else
+    replaceWithBytes(path, text, false);
+#endif
+}
+
+void replaceFileBytes(const fs::path& path, std::string_view bytes, bool executable) {
+    replaceWithBytes(path, bytes, executable);
+}
+
+void replaceFileInside(const fs::path& root, std::string_view relative, std::string_view bytes, bool executable) {
+    if (relative.empty() || relative.front() == '/') {
+        throw fs::filesystem_error("not a path inside the plan folder", pathFromUtf8(relative),
+                                   std::make_error_code(std::errc::invalid_argument));
+    }
+    std::error_code made;
+    fs::create_directories(root, made);  // the plan folder itself (it may be a link)
+    fs::path at = root;
+    std::size_t start = 0;
+    for (;;) {
+        const std::size_t end = relative.find('/', start);
+        const std::string_view part = relative.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start);
+        if (part.empty() || part == "." || part == "..") {
+            throw fs::filesystem_error("not a path inside the plan folder", pathFromUtf8(relative),
+                                       std::make_error_code(std::errc::invalid_argument));
+        }
+        at /= pathFromUtf8(part);
+        std::error_code error;
+        fs::file_status status = fs::symlink_status(at, error);
+        if (end == std::string_view::npos) {  // the file itself
+            if (isLink(status)) {
+                refuseLink(at, "refusing to write over a symbolic link");
+            }
+            if (fs::exists(status) && !fs::is_regular_file(status)) {
+                throw fs::filesystem_error("cannot write the file", at, std::make_error_code(std::errc::is_a_directory));
+            }
+            break;
+        }
+        if (!fs::exists(status)) {
+            fs::create_directory(at, error);  // a folder made at the same time by another writer is fine
+            status = fs::symlink_status(at, error);
+        }
+        if (isLink(status)) {
+            refuseLink(at, "refusing to write through a symbolic link");
+        }
+        if (!fs::is_directory(status)) {
+            throw fs::filesystem_error("cannot create the folder", at,
+                                       error ? error : std::make_error_code(std::errc::not_a_directory));
+        }
+        start = end + 1;
+    }
+    replaceWithBytes(at, bytes, executable);
 }
 
 struct ProjectLock::State {
@@ -553,6 +687,10 @@ void saveProject(const fs::path& path, const Project& project, const TomlDocFunc
 
 void writeFileAtomically(const fs::path& path, std::string_view bytes, bool executable) {
     detail::replaceFileBytes(path, bytes, executable);
+}
+
+void writeFileInside(const fs::path& root, std::string_view relative, std::string_view bytes, bool executable) {
+    detail::replaceFileInside(root, relative, bytes, executable);
 }
 
 void writeParamsLog(const fs::path& path, const Project& project, const Value& run) {

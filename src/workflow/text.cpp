@@ -36,6 +36,10 @@ struct Spec {
     char type = 0;
 };
 
+// LUA-12: the largest width and precision of a format spec (Python takes any up to Py_ssize_t, which
+// lets one call allocate gigabytes)
+constexpr std::int64_t kMaxFormatWidth = 100000;
+
 bool isAlign(char32_t c) {
     return c == U'<' || c == U'>' || c == U'=' || c == U'^';
 }
@@ -95,6 +99,10 @@ Spec parseSpec(std::string_view text, char defaultAlign, std::string_view typeNa
         ++at;
     }
     s.width = readNumber(spec, at);
+    if (s.width > kMaxFormatWidth) {  // LUA-12: Python pads to any width; a generator's fields are short
+        throw FormatError("the format width " + std::to_string(s.width) + " is larger than " +
+                          std::to_string(kMaxFormatWidth) + " (MDBridge's limit)");
+    }
     if (at < spec.size() && (spec[at] == U',' || spec[at] == U'_')) {
         s.grouping = static_cast<char>(spec[at]);
         ++at;
@@ -107,6 +115,10 @@ Spec parseSpec(std::string_view text, char defaultAlign, std::string_view typeNa
         s.precision = readNumber(spec, at);
         if (s.precision < 0) {
             throw FormatError("Format specifier missing precision");
+        }
+        if (s.precision > kMaxFormatWidth) {
+            throw FormatError("the format precision " + std::to_string(s.precision) + " is larger than " +
+                              std::to_string(kMaxFormatWidth) + " (MDBridge's limit)");
         }
     }
     if (spec.size() - at > 1) {

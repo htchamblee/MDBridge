@@ -3,6 +3,7 @@
 #include "mdbridge/workflow/lua/step.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <set>
 #include <string>
@@ -12,6 +13,7 @@
 #include <lua.h>
 
 #include "mdbridge/core/hash.hpp"
+#include "mdbridge/core/naming.hpp"
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/workflow/lua/convert.hpp"
 
@@ -56,6 +58,7 @@ struct Reader {
         const Value* value = table.find(key);
         return value != nullptr && !value->isNull() ? value : nullptr;
     }
+    // A text the program shows (a label, a tooltip ...): made safe to show (LUA-14).
     std::string text(const Value& table, std::string_view key, std::string_view fallback = {}) const {
         const Value* value = field(table, key);
         if (value == nullptr) {
@@ -64,13 +67,22 @@ struct Reader {
         if (!value->isString()) {
             fail("'" + std::string(key) + "' is not a string");
         }
-        return *value->get<std::string>();
+        return displayText(*value->get<std::string>());
     }
+    // A name (a key, a port's name): refused with control characters (LUA-14).
     std::string required(const Value& table, std::string_view key) const {
         if (field(table, key) == nullptr) {
             fail("'" + std::string(key) + "' is missing");
         }
-        return text(table, key);
+        const Value* value = field(table, key);
+        if (!value->isString()) {
+            fail("'" + std::string(key) + "' is not a string");
+        }
+        const std::string& name = *value->get<std::string>();
+        if (displayText(name, name.size() + 16) != name) {
+            fail("'" + std::string(key) + "' " + repr(displayText(name, 80)) + " holds control characters");
+        }
+        return name;
     }
     bool flag(const Value& table, std::string_view key, bool fallback) const {
         const Value* value = field(table, key);
@@ -174,7 +186,12 @@ core::Option readOption(const std::string& file, const std::string& step, const 
     option.minimum = r.number(value, "minimum");
     option.maximum = r.number(value, "maximum");
     option.step = r.number(value, "step");
-    option.digits = static_cast<int>(r.number(value, "digits").value_or(0));
+    // LUA-19: a whole number of decimals the window can show (a NaN or 1e300 cast to int is undefined)
+    const double digits = r.number(value, "digits").value_or(0.0);
+    if (!(digits >= 0.0 && digits <= 15.0) || digits != std::floor(digits)) {
+        r.fail("'digits' is not a whole number from 0 to 15");
+    }
+    option.digits = static_cast<int>(digits);
     option.optional = r.flag(value, "optional", false);
     option.placeholder = r.text(value, "placeholder");
     option.unit = r.text(value, "unit");
@@ -326,6 +343,39 @@ std::vector<std::string> resultStrings(const std::string& file, const std::strin
     return out;
 }
 
+// LUA-20 (user steps): a port path is a plain plan-relative path that stays in the plan folder
+// (generatedNameProblem's rules), or one of the step's own input files passed on as it is.
+std::string portPathProblem(const std::string& path, const StepContext& ctx) {
+    for (const auto& [port, value] : ctx.inputs) {
+        (void)port;
+        if (std::find(value.paths.begin(), value.paths.end(), path) != value.paths.end()) {
+            return {};
+        }
+    }
+    const std::string problem = generatedNameProblem(path);
+    return problem.empty() ? std::string() : "the path " + repr(displayText(path, 200)) + " " + problem +
+                                                 " (a user step's outputs are files in the plan folder, or its "
+                                                 "own inputs)";
+}
+
+// The keys of the step type's settings of kind file (ctx.path_kind, ctx.existing_path) and its
+// path settings.
+std::vector<std::string> fileSettingKeys(const core::StepType& type) {
+    std::vector<std::string> keys = type.pathSettings;
+    for (const core::Section& section : type.sections) {
+        if (section.repeat) {
+            continue;
+        }
+        for (const core::Option& option : section.options) {
+            if (option.kind == core::OptionKind::File &&
+                std::find(keys.begin(), keys.end(), option.key) == keys.end()) {
+                keys.push_back(option.key);
+            }
+        }
+    }
+    return keys;
+}
+
 std::set<std::string>& builtInNames() {
     static std::set<std::string> names = [] {
         std::set<std::string> out;
@@ -357,12 +407,13 @@ struct LuaStep::File {
 };
 
 LuaStep::LuaStep(std::shared_ptr<File> file, Ref table, std::string name, std::optional<core::StepType> declared,
-                 core::Value references)
+                 core::Value references, std::string pubchemSetting)
     : Generator(std::move(name)),
       m_file(std::move(file)),
       m_table(std::move(table)),
       m_declared(std::move(declared)),
-      m_references(std::move(references)) {}
+      m_references(std::move(references)),
+      m_pubchemSetting(std::move(pubchemSetting)) {}
 
 LuaStep::~LuaStep() {
     // the reference belongs to the file's state: release it while holding the file's lock
@@ -392,7 +443,37 @@ StepOrigin LuaStep::origin() const {
 
 std::optional<core::Value> LuaStep::call(std::string_view function, const core::Table& settings,
                                          const StepContext* ctx) const {
+    // LUA-11: the limits of the plan operation this call is part of
+    GeneratorScope::Shared* scope = GeneratorScope::current();
+    RunControl run;
+    if (scope != nullptr) {
+        run.cancel = scope->cancel;
+        run.deadline = scope->deadline;
+        run.instructionsLeft = &scope->instructionsLeft;
+    }
+    CallOptions options;
+    if (ctx != nullptr) {
+        options.settings = &settings;
+        const core::StepType* type = m_declared ? &*m_declared : core::findStepType(name());
+        if (type != nullptr) {
+            options.fileSettings = fileSettingKeys(*type);
+        }
+        // LUA-18: lookups only when the step's own setting of kind bool asks
+        if (!m_pubchemSetting.empty()) {
+            for (const auto& [key, value] : settings) {
+                if (key == m_pubchemSetting && value.get<bool>() != nullptr && *value.get<bool>()) {
+                    options.pubchem = true;
+                }
+            }
+        }
+        options.pubchemLeft = scope != nullptr ? &scope->pubchemLeft : nullptr;
+    }
     const std::lock_guard<std::mutex> lock(m_file->mutex);
+    struct RunScope {
+        State& state;
+        ~RunScope() { state.setRunControl(nullptr); }
+    } runScope{m_file->state};
+    m_file->state.setRunControl(scope != nullptr ? &run : nullptr);
     std::optional<core::Value> result;
     try {
         m_file->state.protect([&](lua_State* L) {
@@ -404,7 +485,7 @@ std::optional<core::Value> LuaStep::call(std::string_view function, const core::
             }
             valueToLua(L, Value(settings), Access::ReadOnly);
             if (ctx != nullptr) {
-                CallContext context(L, *ctx);
+                CallContext context(L, *ctx, std::move(options));
                 context.push();
                 lua_call(L, 2, 1);
                 result = luaToValue(L, -1, std::string(function) + "'s result");
@@ -414,7 +495,8 @@ std::optional<core::Value> LuaStep::call(std::string_view function, const core::
             }
         });
     } catch (const Error& error) {
-        throw GeneratorError(error.kind(), error.issueText().substr(kIssuePrefix.size()));
+        // LUA-14: the generator's text, made safe to show
+        throw GeneratorError(error.kind(), displayText(error.issueText().substr(kIssuePrefix.size())));
     }
     return result;
 }
@@ -458,6 +540,10 @@ std::vector<Issue> LuaStep::check(const core::Table& settings, const StepContext
         issue.message = resultText(file(), name(), "check", record, "message", true);
         const Value* keys = record.find("keys");
         issue.keys = resultStrings(file(), name(), "check", keys != nullptr ? *keys : Value(), "keys");
+        issue.message = displayText(issue.message);  // LUA-14
+        for (std::string& key : issue.keys) {
+            key = displayText(key, 200);
+        }
         if (issue.level != kError && issue.level != kWarning && issue.level != kInfo) {
             badResult(file(), name(), "check", "an issue of unknown level " + repr(issue.level));
         }
@@ -484,6 +570,14 @@ PortValues LuaStep::outputValues(const core::Table& settings, const StepContext&
         const Value* paths = record.find("paths");
         value.paths = resultStrings(file(), name(), "output_values", paths != nullptr ? *paths : Value(), "paths");
         value.kind = resultText(file(), name(), "output_values", record, "kind", true);
+        if (origin() == StepOrigin::User) {
+            for (const std::string& path : value.paths) {
+                const std::string problem = portPathProblem(path, ctx);
+                if (!problem.empty()) {
+                    badResult(file(), name(), "output_values", "for " + repr(port) + " " + problem);
+                }
+            }
+        }
         if (const Value* data = record.find("data"); data != nullptr && !data->isNull()) {
             if (const Table* facts = data->get<Table>()) {
                 value.data = *facts;
@@ -520,7 +614,12 @@ std::vector<GeneratedFile> LuaStep::generate(const core::Table& settings, const 
         generated.content = resultText(file(), name(), "generate", record, "content", true);
         const std::string role = resultText(file(), name(), "generate", record, "role", false);
         generated.role = role.empty() ? std::string(kRoleInput) : role;
-        generated.description = resultText(file(), name(), "generate", record, "description", false);
+        generated.description = displayText(resultText(file(), name(), "generate", record, "description", false));
+        // WP-04: a name that stays in the step folder, for every generator (the plan checks again)
+        const std::string problem = generatedNameProblem(generated.name);
+        if (!problem.empty()) {
+            badResult(file(), name(), "generate", "the file name " + repr(displayText(generated.name, 200)) + ", which " + problem);
+        }
         out.push_back(std::move(generated));
     }
     return out;
@@ -537,7 +636,7 @@ std::string LuaStep::describe(const core::Table& settings) const {
     if (!result->isString()) {
         badResult(file(), name(), "describe", "something other than a string");
     }
-    return *result->get<std::string>();
+    return displayText(*result->get<std::string>());  // LUA-14
 }
 
 std::vector<std::string> LuaStep::resources(const core::Table& settings) const {
@@ -565,6 +664,7 @@ std::vector<std::shared_ptr<LuaStep>> loadStepFile(const std::string& file, std:
         std::string name;
         std::optional<core::StepType> schema;
         Value references;
+        std::string pubchemSetting;
     };
     std::vector<Declared> declared;
     loaded->state.protect([&](lua_State* L) {
@@ -614,6 +714,9 @@ std::vector<std::shared_ptr<LuaStep>> loadStepFile(const std::string& file, std:
             Declared d;
             d.name = lua_tostring(L, -1);
             lua_pop(L, 1);
+            if (displayText(d.name, d.name.size() + 16) != d.name) {  // LUA-14
+                bad(file, "the step name " + repr(displayText(d.name, 80)) + " holds control characters");
+            }
             for (const std::string_view function : kFunctions) {
                 lua_pushlstring(L, function.data(), function.size());
                 const int type = lua_rawget(L, step);
@@ -634,6 +737,15 @@ std::vector<std::shared_ptr<LuaStep>> loadStepFile(const std::string& file, std:
             lua_getfield(L, step, "references");
             d.references = luaToValue(L, -1, "the step's references");
             lua_pop(L, 1);
+            // LUA-18: the setting (of kind bool) that switches mdb.pubchem on
+            lua_pushliteral(L, "pubchem_setting");
+            const int pubchemType = lua_rawget(L, step);
+            if (pubchemType == LUA_TSTRING) {
+                d.pubchemSetting = lua_tostring(L, -1);
+            } else if (pubchemType != LUA_TNIL) {
+                bad(file, "'pubchem_setting' of step " + repr(d.name) + " is not the name of a setting");
+            }
+            lua_pop(L, 1);
             if (options.origin == StepOrigin::BuiltIn) {
                 if (!fields.empty()) {
                     bad(file, "the built-in step " + repr(d.name) + " takes its schema from MDBridge (D2): remove '" +
@@ -649,8 +761,25 @@ std::vector<std::shared_ptr<LuaStep>> loadStepFile(const std::string& file, std:
     });
     std::vector<std::shared_ptr<LuaStep>> steps;
     for (Declared& d : declared) {
+        if (!d.pubchemSetting.empty()) {
+            const core::StepType* type = d.schema ? &*d.schema : core::findStepType(d.name);
+            bool isBool = false;
+            if (type != nullptr) {
+                for (const core::Section& section : type->sections) {
+                    for (const core::Option& candidate : section.options) {
+                        if (!section.repeat && candidate.key == d.pubchemSetting) {
+                            isBool = candidate.kind == core::OptionKind::Bool;
+                        }
+                    }
+                }
+            }
+            if (type != nullptr && !isBool) {
+                bad(file, "'pubchem_setting' of step " + repr(d.name) + " names no setting of kind bool (" +
+                              repr(d.pubchemSetting) + ")");
+            }
+        }
         steps.push_back(std::make_shared<LuaStep>(loaded, std::move(d.table), std::move(d.name), std::move(d.schema),
-                                                  std::move(d.references)));
+                                                  std::move(d.references), std::move(d.pubchemSetting)));
     }
     return steps;
 }
