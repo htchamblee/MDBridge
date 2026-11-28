@@ -60,12 +60,33 @@ add_library(mdbridge_lua_host STATIC
     include/mdbridge/workflow/lua/host.hpp
     include/mdbridge/workflow/lua/lint.hpp
     lint.cpp
-    lua_seed.hpp)
+    lua_seed.hpp
+    patterns.cpp)
 add_library(mdbridge::lua_host ALIAS mdbridge_lua_host)
 target_include_directories(mdbridge_lua_host PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(mdbridge_lua_host PUBLIC mdbridge::core mdbridge_lua)
 target_compile_features(mdbridge_lua_host PUBLIC cxx_std_20)
 mdbridge_target_warnings(mdbridge_lua_host)
+
+# The Lua API of the step generators (api.cpp: docs/specs/m7-plan.md 4.4) and the step types written
+# in Lua (step.cpp: workflow::LuaStep, loading generator files, registering user steps); the bundled
+# generator files (steps/*.lua) are compiled in (cmake/EmbedTexts.cmake). Milestone 7 W1-B.
+include(EmbedTexts)
+file(GLOB bundled_steps CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/steps/*.lua")
+list(SORT bundled_steps)
+mdbridge_embed_texts("${CMAKE_CURRENT_BINARY_DIR}/generated/bundled_steps.inc" kBundledSteps
+    FILES ${bundled_steps} BASE "${CMAKE_CURRENT_SOURCE_DIR}")
+add_library(mdbridge_lua_api STATIC
+    api.cpp
+    include/mdbridge/workflow/lua/api.hpp
+    include/mdbridge/workflow/lua/step.hpp
+    step.cpp)
+add_library(mdbridge::lua_api ALIAS mdbridge_lua_api)
+target_include_directories(mdbridge_lua_api PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+target_link_libraries(mdbridge_lua_api PUBLIC mdbridge::lua_host mdbridge::workflow PRIVATE mdbridge::chem)
+target_compile_features(mdbridge_lua_api PUBLIC cxx_std_20)
+mdbridge_target_warnings(mdbridge_lua_api)
 
 # The determinism lint as a program: `mdbridge_lua_lint FILE_OR_FOLDER...` prints each finding as
 # "file:line:column: rule: message" and exits with 1 if there is any (ctest runs it over the bundled

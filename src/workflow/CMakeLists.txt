@@ -1,17 +1,55 @@
 # workflow: the Project Planner's engine (docs/specs/m7-plan.md section 6): the step context and the
 # generator interface (context.*), the plan (plan.*: resolution, writing, the master script and the
-# summary, templates, the stand-alone wizard's plans, graph edits). No Qt. The Lua host is
-# src/workflow/lua (mdbridge_lua_host).
+# summary, templates, the stand-alone wizard's plans, graph edits); and what the generators share
+# without Lua: the RNA sequence / secondary-structure helpers (rna.cpp, a port of MDATK's rna.py),
+# Python's text formatting and the shell helpers (text.cpp), the generated tables (tables.cpp:
+# tables.inc from tools/gen_workflow_tables.py) and the embedded helper scripts (helpers/*.py from
+# tools/extract_workflow_helpers.py, compiled in). No Qt. The Lua host and API are src/workflow/lua
+# (mdbridge_lua_host, mdbridge_lua_api).
+include(EmbedTexts)
+
+# The helper texts as tools/extract_workflow_helpers.py stored them; each is checked against
+# helpers.sha256 here, so an edited copy stops the configuration (owner decision D4: byte for byte)
+set(workflow_helper_dir "${CMAKE_CURRENT_SOURCE_DIR}/helpers")
+file(STRINGS "${workflow_helper_dir}/helpers.sha256" helper_sums)
+set(workflow_helpers)
+foreach(line IN LISTS helper_sums)
+    string(REGEX MATCH "^([0-9a-f]+)  (.+)$" matched "${line}")
+    file(SHA256 "${workflow_helper_dir}/${CMAKE_MATCH_2}" actual)
+    if(NOT actual STREQUAL CMAKE_MATCH_1)
+        message(FATAL_ERROR "src/workflow/helpers/${CMAKE_MATCH_2} differs from helpers.sha256 "
+                            "(recreate it with tools/extract_workflow_helpers.py)")
+    endif()
+    list(APPEND workflow_helpers "${workflow_helper_dir}/${CMAKE_MATCH_2}")
+endforeach()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${workflow_helper_dir}/helpers.sha256")
+mdbridge_embed_texts("${CMAKE_CURRENT_BINARY_DIR}/generated/helper_texts.inc" kHelperTexts
+    FILES ${workflow_helpers} BASE "${workflow_helper_dir}")
 
 add_library(mdbridge_workflow STATIC
     context.cpp
+    helpers.cpp
     include/mdbridge/workflow/context.hpp
     include/mdbridge/workflow/plan.hpp
+    include/mdbridge/workflow/rna.hpp
+    include/mdbridge/workflow/tables.hpp
+    include/mdbridge/workflow/text.hpp
     path_util.cpp
     path_util.hpp
-    plan.cpp)
+    plan.cpp
+    rna.cpp
+    tables.cpp
+    tables.inc
+    text.cpp)
 add_library(mdbridge::workflow ALIAS mdbridge_workflow)
-target_include_directories(mdbridge_workflow PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(mdbridge_workflow PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_link_libraries(mdbridge_workflow PUBLIC mdbridge::core)
 target_compile_features(mdbridge_workflow PUBLIC cxx_std_20)
 mdbridge_target_warnings(mdbridge_workflow)
+# the Mg2+ parameters are converted with Python's order of operations: no fused multiply-adds
+if(MSVC)
+    set_source_files_properties(tables.cpp PROPERTIES COMPILE_OPTIONS /fp:precise)
+else()
+    set_source_files_properties(tables.cpp PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
+endif()

@@ -3,9 +3,9 @@
 // output must not depend on Lua's hash order, Lua's number formatting or anything outside the
 // sandbox. It reads the tokens of a file (no Lua state) and reports:
 //
-//   library    os, io, debug, package, coroutine, require, dofile, loadfile, print, warn,
-//              collectgarbage, rawset (and Lua 5.1's loadstring, setfenv, getfenv, module, unpack):
-//              not in the sandbox at all
+//   library    os, io, debug, package, coroutine, require, dofile, loadfile, warn, collectgarbage
+//              (and Lua 5.1's loadstring, setfenv, getfenv, module, unpack): not in the sandbox at
+//              all; print: only the log sees it (user steps may print, bundled generators do not)
 //   pairs      pairs and next: the order of a map's keys follows its hashes; use ipairs over arrays
 //              or mdb.sorted_pairs
 //   tostring   tostring: Lua writes floats unlike Python (%.14g); numbers go through mdb.text

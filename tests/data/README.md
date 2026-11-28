@@ -1346,6 +1346,28 @@ first write fixes), written by MDATK itself (`make_workflow_goldens.py`, without
 the project file). `gui/workflow/` holds MDATK's `tests/test_workflow_gui.py` scenarios as action scripts
 (`make_gui_cases.py`, section "gui"; actions `wf.*`, need `workflow`).
 
+## lua-api: the Lua API of the generators (milestone 7, W1-B)
+
+`tests/parity/make_lua_api_cases.py` records what the Lua API (`mdb.*`, `src/workflow/lua/api.cpp`) and
+the C++ it binds (`src/workflow/rna.cpp`, `text.cpp`, `tables.cpp`) must give, for
+`tests/workflow/test_lua_api.cpp`, `test_rna.cpp` and `test_workflow_text.cpp` (docs/specs/m7-plan.md 4.4).
+MDATK v0.0.4.1 runs with D11 only (`improvements_workflow._patch_names`: "MDBridge <VERSION>", dates
+`<DATE>`).
+
+| File | Content |
+|---|---|
+| `lua-api/format_cases.json` | Python 3.13's `format(value, spec)` and the f-string conversions `!r` / `!s` / `!a` (with a spec after them) for ints, floats (rounding ties, exponent switches, negative zero, NaN, infinity), strings, bools, None, a list and a dict, over 97 specs of the mini-language (fill, align, sign, `z`, `#`, `0`, width, grouping, precision, every type, and refused ones with Python's message): the first row lists the specs and conversions, each further row a value and its results (or `{"error": message}`) |
+| `lua-api/text_cases.json` | `base.py`: `fortran_float` (LUA-09: NaN and infinity refused with a message, MDATK's crash kept under `mdatk`), `shell_quote`, `extra_lines`, `extra_flags`, `env_lines`, `script_header` (masked), `require_file` |
+| `lua-api/rna_cases.json` | `rna.py`: `parse_sequence` in every accepted form and its errors (Unicode white space, line breaks, FASTA headers, chain ids; RNA-01 and RNA-02 with MDATK's result under `mdatk`), `strip_spacers`, `parse_dotbracket`, models with `stems`, `classify_pairs` (wobble off / on; RNA-03), `fasta_text`, `secstruct_text`, `split`, `ranges`; `stems` of pair lists; `HBOND_ATOMS`, `CANONICAL`, `WOBBLE` |
+| `lua-api/mg_cases.json` | `mg_params.py` `frcmod_text` and `parmed_lines` of every microMg / nanoMg set, with and without Cl- |
+| `lua-api/embed_cases.json` | `scripts.embed` of each of the six helpers with the constants MDATK's steps give (tuples and dicts in order) and edge constants; values tagged (`{"float": hex}`, `{"tuple": [...]}`, `{"dict": [[key, value], ...]}`) |
+
+```bash
+python3 -I -B tests/parity/make_lua_api_cases.py /tmp/mdatk tests/data/lua-api
+```
+
+Standard library only; the output is the same with any `PYTHONHASHSEED`.
+
 ## Checking that the data is reproducible
 
 `tests/parity/regenerate_all.py` runs every generator above (and `tools/gen_*.py`) in this order

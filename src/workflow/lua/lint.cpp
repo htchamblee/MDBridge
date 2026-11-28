@@ -33,7 +33,7 @@ constexpr std::array kMissing = {
     std::string_view("os"),       std::string_view("io"),       std::string_view("debug"),
     std::string_view("package"),  std::string_view("coroutine"), std::string_view("require"),
     std::string_view("dofile"),   std::string_view("loadfile"), std::string_view("print"),
-    std::string_view("warn"),     std::string_view("collectgarbage"), std::string_view("rawset"),
+    std::string_view("warn"),     std::string_view("collectgarbage"),
     std::string_view("loadstring"), std::string_view("setfenv"), std::string_view("getfenv"),
     std::string_view("module"),   std::string_view("unpack")};
 
@@ -386,10 +386,13 @@ public:
             if (!isFree(i)) {
                 continue;
             }
-            if (contains(kMissing, token.text)) {
+            if (token.text == "print") {  // in the sandbox for user steps (LUA-07), not for bundled ones
+                add(token, "library",
+                    "'print' writes to the log only: a bundled generator reports with mdb.issue");
+            } else if (contains(kMissing, token.text)) {
                 add(token, "library",
                     "'" + token.text + "' does not exist in the sandbox (no os, io, debug, package or coroutine "
-                                       "library, no files, printing or modules)");
+                                       "library, no files or modules)");
             } else if (token.text == "pairs" || token.text == "next") {
                 add(token, "pairs",
                     "'" + token.text + "' visits keys in hash order: iterate arrays with ipairs and maps with "

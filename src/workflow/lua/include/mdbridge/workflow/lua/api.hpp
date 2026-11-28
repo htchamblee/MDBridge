@@ -1,0 +1,76 @@
+#pragma once
+// The Lua API of the step generators, version 1 (docs/specs/m7-plan.md 4.4): the `mdb` table a
+// generator file sees beside string, table, math and utf8 (host.hpp), and the `ctx` object of each
+// call. Values cross as core::Value (convert.hpp); numbers reach text only through mdb.text, which
+// writes them as Python does (risk 1 of the plan).
+//
+//   mdb.api                      1 (kApiVersion)
+//   mdb.null, mdb.sorted_pairs   (host.hpp)
+//   mdb.dict(init), mdb.list(t), mdb.tuple(...)   an insertion-ordered dict (Python's), an array,
+//                                a tuple (written "(a, b)" by repr and helper texts)
+//   mdb.issue(level, message, keys), mdb.file(name, content, role, description),
+//   mdb.port(paths, kind, data)  the records check / generate / output_values return
+//   mdb.error_message(e)         the message of an error raised by an mdb function (or e itself)
+//   mdb.text                     format, repr, str, ascii, fortran_float, shell_quote, extra_lines,
+//                                extra_flags, env_lines, script_header, require_file, strip, lstrip,
+//                                rstrip, splitlines, split, lower, utf8.len, utf8.slice
+//   mdb.helper(name, constants, call, doc, imports)   an embedded helper script (embed)
+//   mdb.rna                      rna.py (workflow/rna.hpp)
+//   mdb.chem                     chem/generator_api.hpp; files as ctx.existing handles
+//   mdb.read_text(handle)        a file's text (UTF-8, errors replaced, universal newlines)
+//   mdb.selections.parse_residue_ranges, mdb.mg, mdb.amber, mdb.citations.has
+//   mdb.pubchem(id, timeout)     the program's PubChem lookup; refused while ctx.preview
+//
+// Errors of the mdb functions (MDATK's ValueError, PdbError, OSError ...) are raised as tables
+// {type = "ValueError", message = "..."} whose tostring is the message, so a generator that catches
+// one with pcall reads MDATK's message as it is (mdb.error_message); uncaught, the step's issue is
+// "internal error while checking this step: <file>:<line>: <message>".
+
+#include <cstdint>
+#include <functional>
+#include <string>
+
+#include "mdbridge/workflow/context.hpp"
+#include "mdbridge/workflow/lua/host.hpp"
+
+struct lua_State;
+
+namespace mdbridge::workflow::lua {
+
+// The version of the API this MDBridge provides (a generator file's `api`).
+inline constexpr std::int64_t kApiVersion = 1;
+
+// What the API needs from the program.
+struct ApiServices {
+    // mdb.pubchem: the SMILES of a PubChem compound (all digits: a CID, else a name) within the
+    // timeout; throws std::exception with the message (io::DictionaryError of
+    // app::fetchPubchemSmiles). Empty: mdb.pubchem raises "PubChem lookups need the mdbridge program
+    // (this one was built without network access)".
+    std::function<std::string(const std::string& id, double timeoutSeconds)> pubchem;
+};
+
+// Adds the API to `state` (its `mdb` table). Call once, before the generator file runs.
+void installApi(State& state, ApiServices services = {});
+
+// The step context of the current call: while a CallContext lives, `ctx` objects pushed with
+// push() read `context`; afterwards every ctx object of the call refuses to be used ("ctx is used
+// after its call has returned"). Use inside State::protect, one at a time per state.
+class CallContext {
+public:
+    CallContext(lua_State* L, const StepContext& context);
+    ~CallContext();
+    CallContext(const CallContext&) = delete;
+    CallContext& operator=(const CallContext&) = delete;
+
+    // Pushes the ctx object.
+    void push();
+
+private:
+    lua_State* m_L;
+    void* m_data;  // the state's API data
+};
+
+// The text of an error value raised in Lua: an mdb error's message, a string, or its tostring.
+std::string errorMessage(lua_State* L, int index);
+
+}  // namespace mdbridge::workflow::lua

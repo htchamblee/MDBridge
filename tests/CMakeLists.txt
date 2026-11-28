@@ -104,6 +104,17 @@ target_compile_definitions(mdbridge_workflow_tests PRIVATE MDBRIDGE_TEST_DATA="$
 mdbridge_target_warnings(mdbridge_workflow_tests)
 gtest_discover_tests(mdbridge_workflow_tests DISCOVERY_MODE PRE_TEST)
 
+# workflow: the Lua API of the generators and what it binds (milestone 7 W1-B; docs/specs/m7-plan.md 4.4,
+# 4.5): rna.py's port, Python's formatting and the shell helpers, the Mg2+ texts, the helper scripts
+# (tests/data/lua-api from tests/parity/make_lua_api_cases.py), the mdb.* functions, the sandbox's
+# pattern limits and the registry of Lua steps
+add_executable(mdbridge_lua_api_tests workflow/test_lua_api.cpp workflow/test_rna.cpp workflow/test_workflow_text.cpp)
+target_include_directories(mdbridge_lua_api_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
+target_link_libraries(mdbridge_lua_api_tests PRIVATE mdbridge::lua_api mdbridge::workflow GTest::gtest_main)
+target_compile_definitions(mdbridge_lua_api_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+mdbridge_target_warnings(mdbridge_lua_api_tests)
+gtest_discover_tests(mdbridge_lua_api_tests DISCOVERY_MODE PRE_TEST)
+
 # analysis: the framework (registry, instance ids, labels, cache keys, runner, common helpers) as
 # MDATK computes it (data/analysis, tests/parity/make_analysis_framework_cases.py), the analyses
 # against MDATK's runs (tests/parity/make_analysis_cases.py), MDATK's spatial helpers

@@ -3850,6 +3850,106 @@ the plan, not an MDATK design.
   floats, libraries outside the sandbox). `LuaHostHashSeed.*` runs a generator under two seeds and
   compares the bytes; `LuaLint.*` tests the lint.
 
+- **LUA-03 A pathological pattern runs out of time instead of hanging.** Lua matches patterns in
+  C, where the count hook that enforces LUA-01's budget never runs: its backtracking matcher takes
+  exponential time (`("a"):rep(40):find(("a*"):rep(40) .. "b")` does not end) and a plain `find`
+  of a long needle in a long subject takes the product of their lengths, so neither the budget nor
+  `pcall` could stop a generator stuck there (Python's `re` has the same catastrophic backtracking;
+  no MDATK version limits it). MDBridge replaces `string.find`, `match`, `gmatch` and `gsub` by a
+  port of Lua 5.4.9's matcher (`src/workflow/lua/patterns.cpp`, under Lua's MIT licence) that
+  charges every step (a call of the matcher, a character a repetition or `%b` looks at, a byte a
+  plain search compares) to the call's budget: such a call ends with "the generator ran out of
+  time" at its line. Results, captures and error messages are Lua's. Character classes (`%a`, `%s`
+  ...) are ASCII's, as in the C locale, whatever the process locale is (Lua's own matcher follows
+  it for bytes beyond ASCII, and the window's Qt sets the locale from the environment). Tested by
+  `LuaSandboxPatterns.*` (`tests/workflow/test_lua_api.cpp`: five pathological calls; a corpus of
+  patterns, inits and replacements against Lua's own string library; ASCII classes).
+- **LUA-04 An empty table is an empty list or an empty dict by what the API expects.** Lua has one
+  `{}`; Python generators return `[]` and `{}`. Where MDATK's generators can return an empty value
+  it is a dict for port data (`PortValue` default; the structure builder's `{}` outside helix mode),
+  for `output_values` (the restraint dictionaries without codes) and for templates' values and
+  `requires`, and a list for issues, their keys, paths, files and resources. The API converts by
+  that expectation (`mdb.port`'s data, `output_values`' result, a user step's schema: a dict;
+  `check`, `generate`, `resources`, keys, paths: a list); elsewhere an unmarked empty table stays an
+  empty list (W0-B's rule), and `mdb.dict()` makes an empty dict. Neither the project file nor the
+  step log holds values a generator returns (settings are normalised from the schema, the log is
+  written by the runner), and the plan summary shows only paths, so the choice shows only in port
+  values (the plan cases of W0-A record `"data": {}`). Tested by `LuaApiRecords.IssueFilePort`,
+  `LuaSandboxValues.EmptyTablesAndKeyOrder`, `LuaStep.AUserStepDeclaresItsSchemaAndRuns`.
+- **LUA-05 Keys keep MDATK's order where it reaches output; bytes only as the fallback.** Python
+  dicts keep insertion order, and MDATK's order reaches files and port values: `embed` writes its
+  constants in the dict's order and dicts as their repr (helix.py's `BONDS` in `HBOND_ATOMS` order
+  GC, CG, AU, UA, GU, UG; sorted by bytes they would read AU, CG, GC, GU, UA, UG), port data in the
+  order it was built (amber-build's `nbfix, hmr, c4, mg_pairs, box, ...`), `output_values` port by
+  port. Sorting a plain Lua table's keys by bytes (W0-B) gives MDATK's order only where MDATK's dict
+  was sorted already (the Mg²⁺ sets' pair types are). So `mdb.dict` is a Python dict (insertion
+  order, a removed key re-added at the end; `mdb.dict{{k, v}, ...}` in the given order); values that
+  come from C++ (the settings, `ctx.data`, `mdb.amber`, `mdb.rna.HBOND_ATOMS`) keep their order and
+  `mdb.dict(view)` copies it; `mdb.tuple` writes Python tuples; `output_values` is put in the order
+  of the step's output ports; plain tables are sorted by bytes. Bundled generators use `mdb.dict`
+  wherever MDATK's dict order reaches a file or a port value (the lint already refuses `pairs`).
+  Tested by `LuaApiText.TuplesAndDictsInRepr`, `LuaApiText.HelpersAsEmbedWritesThem` (MDATK's
+  `embed` output with its constants), `LuaSandboxValues.EmptyTablesAndKeyOrder`,
+  `LuaApiTables.AmberTablesAreReadOnlyInMdatksOrder`.
+- **LUA-06 The string-hash seed stays fixed; the tests vary it.** The program seeds every state
+  with the fixed `kDefaultHashSeed`, so a user step that iterates a map with `pairs` (hash order)
+  writes the same bytes in every run and on every machine; a seed that changed per run would turn
+  such an accidental order into output that changes. The tests run generators under two seeds
+  (`Options::hashSeed`) and compare the bytes, which shows that no bundled output depends on it
+  (`LuaSandboxValues.AGeneratorGivesTheSameBytesUnderTwoSeeds`, `LuaHostHashSeed.*`; wave 2 runs
+  every generator case twice, plan 4.3). MDATK's dicts do not depend on string hashes (Python
+  randomises them per process, but only set order follows them).
+- **LUA-07 `print` writes to the log.** MDATK's generators are Python: a stray `print` goes to the
+  program's standard output, in the middle of `workflow check`'s JSON. The sandbox's `print` writes
+  `<file>:<line>: <text>` (the arguments as Lua's `tostring` gives them, separated by tabs) to
+  MDBridge's log as a warning, which the command line prints on stderr and the window in its log;
+  it never reaches generated files, issues or standard output, and at most 100 lines per call are
+  written (then "... (further output of print left out)"). It is there for user-step authors;
+  bundled generators may not print (the lint's `library` rule). Tested by
+  `LuaSandboxPrint.PrintGoesToTheLog`; the lint by `LuaLint.*`.
+- **LUA-08 `rawset`, `rawget`, `rawlen` and `next` respect read-only views.** W0-B removed `rawset`
+  because it bypasses a read-only view's `__newindex`: the value would land in the view's empty
+  proxy, visible to the generator and lost to the plan. A user step then lost a common Lua idiom
+  (tables of its own with `__index` / `__newindex` that store with `rawset`, memo tables), and
+  `rawget`, `rawlen` and `next` saw a view as empty (`next(s) == nil` for any settings). Now all four
+  exist: on a read-only view `rawset` raises the assignment's "attempt to modify a read-only table",
+  on an `mdb.dict` it assigns (and records the key's order); `rawget`, `rawlen` and `next` read a
+  view's or dict's data; plain tables get Lua's functions. Tested by
+  `LuaSandboxRaw.RawFunctionsWorkAndKeepViewsReadOnly`, `LuaHostSandbox.OnlyTheSandboxLibrariesExist`.
+- **LUA-09 `fortran_float` of NaN or infinity names the problem.** MDATK's `fortran_float`
+  (base.py:296-314) ends with "not enough values to unpack (expected 2, got 1)" for NaN and
+  infinity. Non-finite settings are refused when they are read (WG-11, D13), but a generator can
+  still compute one: `mdb.text.fortran_float` raises "fortran_float: expected a finite number, got
+  nan" instead (the step's issue names the generator's line). Tested by
+  `WorkflowText.BaseHelpersAsMdatk` and `LuaApiText.BaseHelpersAsMdatk` (`text_cases.json`, MDATK's
+  message under `mdatk`).
+
+## Workflow: RNA sequences and secondary structures (src/workflow/rna.cpp; milestone 7 W1-B)
+
+`workflow/rna.hpp` ports MDATK's `mdatk/workflows/rna.py` (unchanged up to MDATK 0.1.2), which the
+generators (`mdb.rna`) and `workflow restraints` use. Expected data: `tests/data/lua-api/rna_cases.json`
+(`tests/parity/make_lua_api_cases.py`, MDATK v0.0.4.1; the improved result where these entries apply,
+MDATK's own under `mdatk`); tests: `tests/workflow/test_rna.cpp`, `LuaApiRna.AsTheCppPort`. No later
+MDATK changes these, so they follow no MDATK design.
+
+- **RNA-01 A sequence with other characters names them as typed.** rna.py upper-cases the text with
+  Python's full case mapping before it looks for characters other than A, C, G, U (T read as U), so
+  "ACGUé" is refused with "...: É" and "ACGUß" with "...: S", a letter that is not in the text.
+  MDBridge upper-cases ASCII letters only (no other character becomes a base either way, checked
+  over every code point) and names the others as typed: "...: é", "...: ß". Which sequences are
+  accepted does not change.
+- **RNA-02 Chains without an id are named A-Z, a-z, 0-9.** rna.py names unlabelled chains with the
+  next unused character from "A" on and goes on past "Z" with "[", "\", "]" ... (a 27th strand gets
+  chain "["), which neither PDB files, FARFAR2's `A:1-6` ranges nor rna.py's own FASTA headers read
+  back. MDBridge continues with a-z and 0-9 (the characters an explicit chain id may have) and
+  refuses a 63rd chain: "too many chains: at most 62 (chain ids A-Z, a-z, 0-9)". Up to 26 chains
+  nothing changes.
+- **RNA-03 A residue outside the sequence is an error that says so.** `RNAModel.base` indexes the
+  sequence string, so pairs without a sequence (a dot-bracket and no sequence; MDATK's WG-10 case)
+  fail with Python's "string index out of range", and residue 0 silently gives the last base.
+  MDBridge raises "residue N is not in the sequence (M residues)" (WG-10's planner message comes
+  before it in the steps that need it).
+
 ## Workflow: the plan engine (src/workflow/plan.cpp, context.cpp; milestone 7 W1-A)
 
 MDATK's `mdatk/workflows/plan.py` (resolution, writing, master script, summary, templates, the
