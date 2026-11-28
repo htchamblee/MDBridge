@@ -4019,7 +4019,8 @@ master + summary + stamp, plan saved in the project) with C++ stub generators.
   dictionaries' renaming, D6: the structure builder) get, after their `Type:` line (which then ends
   with Markdown's two spaces), ``MDBridge: `mdbridge` from PATH (MDBRIDGE in the scripts overrides
   it)``; when MDBridge runs as an AppImage, the scripts and this line name its path instead
-  (``MDBridge: `<path>` (...)``, provisional wording). MDATK 0.0.4.1's scripts run its embedded copies
+  (``MDBridge: `<path>`, the AppImage that wrote the plan (MDBRIDGE in the scripts overrides it)``,
+  D6 as WG-18 settles it). MDATK 0.0.4.1's scripts run its embedded copies
   or `python3 -m mdatk` and its summary says nothing. The line is placed per step (the test side's
   patch in improvements_workflow.py finds a step's section by its heading, which two steps with the
   same label would share; the engine never confuses them). *Tested:* plan.json
@@ -4261,6 +4262,121 @@ sequence WG-10 (implemented in `secstruct.lua`).
   out; the retyped CP library keeps it to O3' / O5'` (keys cp_source, nbfix19). MDATK 0.1.2 warns
   about O4' only for DNA. *Tested:* `tool:amber-build:cp_source=frcmod`,
   `tool:amber-build:fixture:cp_frcmod-new-types`, `AmberMdatkTests.MgPairsCoverCpTypesAndWarn`.
+
+## Workflow: the modelling step types (src/workflow/lua/steps: farfar2.lua, simrna.lua, rnamake.lua, structure-builder.lua; milestone 7 W2-C)
+
+MDATK v0.0.4.1's `farfar2.py` (farfar2, farfar2-models), `simrna.py`, `rnamake.py` and `buildstep.py`
+(structure-builder), MDATK's own code, ported to Lua generators (plan 4.4; the schemas stay core's,
+D2). Every case of their groups in tests/data/workflow, and of the templates and plan cases that use
+them, runs through the real generator and the plan engine and equals MDATK's with these fixes, byte
+for byte (files, issues and their order, ports through the connections, outputs, box text, resources,
+master, summary), under two Lua string-hash seeds (`tests/workflow/test_plan_cases.cpp`, which uses
+the bundled generator of every step type that has one, replay stubs for the others).
+`tests/workflow/test_modelling.cpp` holds the counterparts of MDATK's tests of these steps
+(test_workflows.py: FARFAR2 files and flags, FARFAR2 models with a fake Rosetta, SimRNA files,
+RNAMake commands, bash -n of every script; test_builder.py: the two planner-step tests) and runs the
+scripts with stand-in programs for the fixes below. The test side is `improvements_workflow.py`
+(`_patch_modelling`, `_patch_builder`, `_patch_secondary_structure`). The API keeps an
+`output_values` result made with `mdb.dict` in its own order (SimRNA's `trajectory, best, models`,
+MDATK's dict order, which is not the order of its ports); plain tables still follow the ports.
+Hand-picked inputs in these scripts' command lines are written through `shell_quote` (WG-01, MDATK
+0.1.0: the RNAMake scaffold, the SimRNA start PDB, the FARFAR2 models' silent files, the builder's
+model and map as before); the rna_denovo flags file keeps them as written, as MDATK 0.1.2 does.
+
+- **WG-07: FARFAR2 and SimRNA runs that all fail fail the step** (MDATK 0.1.0, ported). MDATK
+  0.0.4.1's run scripts have no `set -e`, report a failed run with an `echo` and end with `xargs`, so
+  the step ends with status 0 when every rna_denovo / SimRNA run failed, and the master script goes on
+  to the models step with nothing to read. Now a failed run returns 1 and leaves a mark in a temporary
+  folder (`$FAILED`), the xargs line ends with `|| true`, and the script ends with `ERROR: every
+  rna_denovo run failed (see above)` (SimRNA: `every SimRNA run failed`) and status 1 when every run
+  failed, or warns `WARNING: N of M rna_denovo runs failed (see above): their models are missing`
+  (SimRNA: `... their trajectories are missing`) and goes on. *Tested:* the cases
+  (farfar2:*, simrna:*, the templates); `Farfar2.RunScriptReportsFailedRuns`,
+  `SimRna.RunScriptReportsFailedRunsAndWritesTheTrajectory` (stand-in rna_denovo / SimRNA failing
+  always or for odd seeds).
+- **WG-08: SimRNA's clustering finds the first frame without a silent exit** (MDATK 0.1.0).
+  `REF=$(ls runs/r*/*-000001.pdb 2>/dev/null | head -n 1)` under `set -eo pipefail` ends the script
+  without a message when `ls` gets SIGPIPE (many runs) or finds nothing; it reads `... | head -n 1 ||
+  true` now, so the next line's `ERROR: no first-frame PDB found in runs/` is what a user sees.
+  *Tested:* the simrna cases; `SimRna.ClusterScriptRemovesEarlierClusters`.
+- **WG-09 (modelling steps): each script removes its own earlier outputs first** (MDATK 0.1.0). The
+  SimRNA clustering globs `<all>_thrs*_clust[0-9][0-9].trafl`, so the clusters of an earlier run with
+  another threshold were rebuilt as models; the FARFAR2 models and their list and the RNAMake designs
+  of an earlier run stayed beside the new ones as outputs. The clustering script now removes
+  `<all>_thrs*_clust* <project>_<NN>_model-[0-9]*_<stamp>.pdb` before clustering, the FARFAR2 models
+  script `rm -f <models>.txt <project>_<NN>_model-[0-9]*_<stamp>.pdb` before extracting, the RNAMake
+  script `rm -f design.*.pdb <project>_<NN>_design-[0-9]*_<stamp>.pdb` before designing (with design
+  PDBs on). (The VMD movie frames: W2-B.) *Tested:* the cases; `Farfar2Models.ScriptRunsWithFakeRosetta`,
+  `SimRna.ClusterScriptRemovesEarlierClusters`, `Rnamake.ScriptRemovesEarlierDesigns`.
+- **WG-10: a secondary-structure file without a sequence is an error that says so** (MDATK 0.1.0).
+  MDATK 0.0.4.1 reads a file with the dot-bracket line only and no sequence typed into a model
+  without chains and fails later with `internal error while checking this step: string index out of
+  range`. The shared reader (`secstruct.lua`, W2-A's module, used by amber-restraints, simrna and
+  phenix-rsr) gives `the secondary-structure file has no sequence line: type the sequence` (keys
+  `sequence`, `input:<port>`); a typed sequence is used with the file's dot-bracket. *Tested:* the cases
+  simrna:fixture:hairpin_no_sequence (and `+typed`), the same fixtures of amber-restraints and
+  phenix-rsr; `SimRna.SecondaryStructureFileWithoutSequence`.
+- **WG-18 / D6: the structure builder's script runs MDBridge, the same on every machine** (owner
+  decision D6; no MDATK version changes it). MDATK writes `python3 -m mdatk build ...`, or the path in
+  `$APPIMAGE` when the writing program is a frozen build, so one plan writes different scripts
+  depending on how the program was started. The script now starts with
+  `# MDBridge structure builder: <what>`, notes `MDBridge must be on PATH, or MDBRIDGE must name the
+  program.`, sets MDBRIDGE after its header (`# MDBridge: the mdbridge program on PATH, unless MDBRIDGE
+  names another`, `MDBRIDGE="${MDBRIDGE:-mdbridge}"`), runs `"$MDBRIDGE" build helix / mutate / fit
+  ...` with MDATK's arguments and checks `ERROR: mdbridge build did not write ...`. When MDBridge runs
+  as an AppImage (Linux: the runtime's `APPIMAGE` and `APPDIR`; `workflow::mdbridgeProgram()`, which
+  the program passes as `PlanOptions::mdbridge`), the script names that AppImage instead: the note
+  `MDBridge is the AppImage that wrote this script, unless MDBRIDGE names another program.`, the
+  comment `# MDBridge: the AppImage that wrote this script, unless MDBRIDGE names another` and
+  `MDBRIDGE="${MDBRIDGE:-<path>}"` (a path with characters other than letters, digits and
+  `@%+=:,./-_` as `[ -n "${MDBRIDGE:-}" ] || MDBRIDGE='<path>'`, since bash reads `'` as a quote even
+  inside `"${...:-...}"`); the plan summary says ``MDBridge: `<path>`, the AppImage that wrote the
+  plan (MDBRIDGE in the scripts overrides it)`` under the step (WP-02). On Windows the scripts run on
+  Linux / WSL, where the .exe means nothing: `mdbridge` from PATH. A Python setting other than
+  `python3` keeps MDATK's script (`<python> -m mdatk build ...`, MDATK's title, note and check), so a
+  user who runs MDATK's builder can still choose it. Every script that runs MDBridge gets these lines
+  from one place (`mdb.text.mdbridge_lines(ctx)`, `text::mdbridgeLines`, which the summary's check
+  uses too). *Tested:* the structure-builder cases (python=python3.12 keeps MDATK's text);
+  `StructureBuilder.ScriptsRunTheAppImageThatWroteThem` (a path with a space, `'`, `$`, `` ` `` and
+  `}`: the script runs that program, MDBRIDGE overrides it, the summary line sits under that step
+  only), `StructureBuilder.ProgramIsTheAppImageWhenRunningAsOne`,
+  `StructureBuilder.PlannerStepChecksAndScript`, `PlanSummary.NotesProgramAndChecks`.
+- **WG-19: the FARFAR2 models script annotates every model** (MDATK 0.1.0). The DSSR loop globbed
+  `<project>_<NN>_model-[0-9][0-9]_<stamp>.pdb` while the models are numbered `%02d`, so models 100
+  and later were never annotated; it globs `model-[0-9]*` now (the same pattern as WG-09's
+  removal). *Tested:* the cases farfar2-models:n_models=105 (and `+json`);
+  `Farfar2Models.DssrAnnotatesModelsFrom100On` (101 models, all annotated).
+- **WG-20: SimRNA without clustering writes the trajectory it promises** (MDATK 0.1.0). The step's
+  output `trajectory` is `<project>_<NN>_simrna-all_<stamp>.trafl`, which only the clustering script
+  wrote, so with clustering off a step reading it got nothing. The run script then ends with `# all
+  replica trajectories of all runs`, `cat runs/r*/*.trafl > <all>.trafl` and the check that it was
+  written. *Tested:* the case simrna:cluster=False;
+  `SimRna.RunScriptReportsFailedRunsAndWritesTheTrajectory`.
+- **MO-01: FARFAR2's existing FASTA and secstruct files are not read when the plan is checked.** With
+  *Write FASTA and secstruct* off, MDATK opens the files named in the settings at plan time relative
+  to the program's current folder (`open(path)`), while the flags file gives them to rna_denovo
+  relative to the step folder, so a relative name gave the model of another file or none. MDBridge's
+  generators read only their own inputs (ctx.existing handles of connected or hand-picked input
+  files; the API's file access after the security review), so a named file is treated as MDATK
+  treats a file it cannot read: no model in the port data, no length on the box, and *All helix
+  residues* asks for a secondary structure (type it, or use *Write FASTA and secstruct*). The flags
+  and the runs use the files as before. *Tested:* `Farfar2.ExistingFilesAreNotReadAtPlanTime`; the
+  case farfar2:make_inputs=False (empty names, as MDATK).
+- **MO-02: RNAMake base pairs and SimRNA restraint keywords are read in ASCII.** MDATK matches a base
+  pair with Python's `\d`, which also takes other Unicode digits (`A٢٢٢-A251`), and upper-cases a
+  restraint keyword with Unicode rules (`ſlope` reads as SLOPE); RNAMake and SimRNA read neither.
+  MDBridge takes ASCII digits and compares the keywords in ASCII upper case, so such settings get the
+  step's existing error / warning (`'A٢٢٢-A251' is not a base pair like A222-A251`, `restraint line
+  not understood: ...`). Settings of ASCII text behave as in MDATK (every case). *Tested:*
+  `Rnamake.Commands`, `SimRna.Files` (lower-case keywords pass, `ſlope` is not understood), the
+  rnamake and simrna cases.
+- **MO-03: the planner step refuses what the builder refuses.** The step's helix checks are the
+  builder's (`check_helix`), so milestone 6's refusals reach the planner: a hh duplex of other bases
+  than A (CH-19: MDATK 0.0.4.1's planner test expects a "mismatched" warning there), Hoogsteen
+  strands with pyrimidines on strand 1 and the kinds RNA does not form (CH-18) are the step's errors
+  with the builder's messages, so the plan does not write a script that would fail. *Tested:*
+  `StructureBuilder.PairingsAndTriplexesInThePlannerStep` (MDATK's planner part of
+  test_pairing_cli_and_planner_step, the hh expectation per CH-19), the structure-builder cases.
 
 ## Planned (from the improvement register; add each entry here when it lands)
 

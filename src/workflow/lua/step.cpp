@@ -11,6 +11,7 @@
 #include <lauxlib.h>
 #include <lua.h>
 
+#include "host_internal.hpp"
 #include "mdbridge/core/hash.hpp"
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/workflow/lua/convert.hpp"
@@ -391,7 +392,7 @@ StepOrigin LuaStep::origin() const {
 }
 
 std::optional<core::Value> LuaStep::call(std::string_view function, const core::Table& settings,
-                                         const StepContext* ctx) const {
+                                         const StepContext* ctx, bool* isDict) const {
     const std::lock_guard<std::mutex> lock(m_file->mutex);
     std::optional<core::Value> result;
     try {
@@ -407,11 +408,13 @@ std::optional<core::Value> LuaStep::call(std::string_view function, const core::
                 CallContext context(L, *ctx);
                 context.push();
                 lua_call(L, 2, 1);
-                result = luaToValue(L, -1, std::string(function) + "'s result");
             } else {
                 lua_call(L, 1, 1);
-                result = luaToValue(L, -1, std::string(function) + "'s result");
             }
+            if (isDict != nullptr) {
+                *isDict = detail::proxyKind(L, -1) == detail::Proxy::Dict;
+            }
+            result = luaToValue(L, -1, std::string(function) + "'s result");
         });
     } catch (const Error& error) {
         throw GeneratorError(error.kind(), error.issueText().substr(kIssuePrefix.size()));
@@ -467,7 +470,8 @@ std::vector<Issue> LuaStep::check(const core::Table& settings, const StepContext
 }
 
 PortValues LuaStep::outputValues(const core::Table& settings, const StepContext& ctx) const {
-    const std::optional<Value> result = call("output_values", settings, &ctx);
+    bool isDict = false;
+    const std::optional<Value> result = call("output_values", settings, &ctx, &isDict);
     PortValues values;
     if (!result || result->isNull() || (result->isArray() && result->size() == 0)) {
         return values;  // an empty Lua table: no outputs (LUA-04)
@@ -493,7 +497,12 @@ PortValues LuaStep::outputValues(const core::Table& settings, const StepContext&
         }
         values.emplace_back(port, std::move(value));
     }
-    // in the order of the output ports, as a Python dict built port by port has them; others after
+    // an mdb.dict in its own order (MDATK's dict where it was not built port by port: simrna's
+    // trajectory, best, models); a plain table in the order of the output ports, as a Python dict
+    // built port by port has them, others after
+    if (isDict) {
+        return values;
+    }
     const std::vector<core::Port> ports = outputPorts(settings);
     std::stable_sort(values.begin(), values.end(), [&ports](const auto& a, const auto& b) {
         const auto rank = [&ports](const std::string& port) {

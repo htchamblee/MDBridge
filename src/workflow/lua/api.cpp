@@ -23,6 +23,7 @@
 
 #include "host_internal.hpp"
 #include "mdbridge/chem/generator_api.hpp"
+#include "mdbridge/chem/mutate.hpp"
 #include "mdbridge/core/citations.hpp"
 #include "mdbridge/core/errors.hpp"
 #include "mdbridge/core/json.hpp"
@@ -595,6 +596,21 @@ int textRequireFile(lua_State* L) {
     return 1;
 }
 
+// mdbridge_lines(ctx or program): the lines that set MDBRIDGE in a script that runs MDBridge (D3, D6)
+int textMdbridgeLines(lua_State* L) {
+    std::string program;
+    if (lua_type(L, 1) == LUA_TSTRING) {
+        program = argString(L, 1);
+    } else {
+        luaL_checkany(L, 1);
+        lua_getfield(L, 1, "mdbridge");
+        program = argString(L, -1);
+        lua_pop(L, 1);
+    }
+    pushValue(L, strings(text::mdbridgeLines(program)));
+    return 1;
+}
+
 int textStrip(lua_State* L) {
     pushString(L, core::pythonStrip(argString(L, 1)));
     return 1;
@@ -1161,6 +1177,23 @@ int chemCheckSmiles(lua_State* L) {
     const std::string smiles = argString(L, 2);
     return api(L, [&] {
         pushValue(L, strings(chem::generator::checkSmiles(code, smiles)));
+        return 1;
+    });
+}
+
+// parse_mutations(spec): builder.parse_mutations, the mutations as {chain, resseq, icode, base, where}
+int chemParseMutations(lua_State* L) {
+    const std::string spec = optString(L, 1);
+    return api(L, [&] {
+        Array out;
+        for (const chem::Mutation& m : chem::parseMutations(spec)) {
+            out.emplace_back(Table{{"chain", Value(m.chain)},
+                                   {"resseq", Value(m.resseq)},
+                                   {"icode", Value(m.icode)},
+                                   {"base", Value(std::string(1, m.base))},
+                                   {"where", Value(m.where())}});
+        }
+        pushValue(L, Value(std::move(out)));
         return 1;
     });
 }
@@ -1846,7 +1879,7 @@ void install(lua_State* L, ApiServices services) {
                      {"extra_lines", textExtraLines}, {"extra_flags", textExtraFlags}, {"env_lines", textEnvLines},
                      {"script_header", textScriptHeader}, {"require_file", textRequireFile}, {"strip", textStrip},
                      {"lstrip", textLstrip}, {"rstrip", textRstrip}, {"splitlines", textSplitlines},
-                     {"split", textSplit}, {"lower", textLower}});
+                     {"split", textSplit}, {"lower", textLower}, {"mdbridge_lines", textMdbridgeLines}});
     lua_createtable(L, 0, 2);
     setFunctions(L, {{"len", utf8Len}, {"slice", utf8Slice}});
     lua_setfield(L, -2, "utf8");
@@ -1869,7 +1902,8 @@ void install(lua_State* L, ApiServices services) {
                      {"helix_kind", chemHelixKind}, {"pair_types", chemPairTypes},
                      {"parse_sequence", chemParseSequence}, {"resolve_partner", chemResolvePartner},
                      {"resolve_third", chemResolveThird}, {"components", chemComponents},
-                     {"check_smiles", chemCheckSmiles}, {"parse_smiles", chemParseSmiles}});
+                     {"check_smiles", chemCheckSmiles}, {"parse_smiles", chemParseSmiles},
+                     {"parse_mutations", chemParseMutations}});
     for (const auto& [name, value] : {std::pair<const char*, int>{"WATSON_CRICK", chem::kWatsonCrick},
                                       {"WOBBLE", chem::kWobble},
                                       {"OTHER", chem::kOther}}) {

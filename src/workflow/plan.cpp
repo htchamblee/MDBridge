@@ -18,8 +18,10 @@
 #include "mdbridge/core/project_file.hpp"
 #include "mdbridge/core/project_io.hpp"
 #include "mdbridge/core/python.hpp"
+#include "mdbridge/core/process.hpp"
 #include "mdbridge/core/text.hpp"
 #include "mdbridge/version.hpp"
+#include "mdbridge/workflow/text.hpp"
 #include "path_util.hpp"
 
 namespace mdbridge::workflow {
@@ -163,8 +165,8 @@ bool isSkipped(const std::vector<std::pair<std::string, std::string>>& skipped, 
     return std::any_of(skipped.begin(), skipped.end(), [&](const auto& p) { return p.first == id; });
 }
 
-// The text after MDBRIDGE="${MDBRIDGE:-...}" that scripts running MDBridge carry (D3, D6).
-std::string mdbridgeLine(const std::string& program) { return "MDBRIDGE=\"${MDBRIDGE:-" + program + "}\""; }
+// The MDBRIDGE="${MDBRIDGE:-...}" line that scripts running MDBridge carry (D3, D6).
+std::string mdbridgeLine(const std::string& program) { return text::mdbridgeLines(program).at(1); }
 
 bool usesMdbridge(const std::vector<GeneratedFile>& files, const std::string& program) {
     const std::string line = mdbridgeLine(program);
@@ -173,16 +175,29 @@ bool usesMdbridge(const std::vector<GeneratedFile>& files, const std::string& pr
 }
 
 std::string mdbridgeSummary(const std::string& program) {
-    if (program == "mdbridge") {
+    if (program == text::kMdbridgeOnPath) {
         return "MDBridge: `mdbridge` from PATH (MDBRIDGE in the scripts overrides it)";
     }
-    // PROVISIONAL (D6, an AppImage): its own path; owner question in the W1-A report
-    return "MDBridge: `" + program + "` (MDBRIDGE in the scripts overrides it)";
+    // D6: the AppImage that wrote the plan, by its path
+    return "MDBridge: `" + program + "`, the AppImage that wrote the plan (MDBRIDGE in the scripts overrides it)";
 }
 
 }  // namespace
 
 // ---- names ---------------------------------------------------------------------------------------
+
+std::string mdbridgeProgram() {
+#ifdef _WIN32
+    return std::string(text::kMdbridgeOnPath);
+#else
+    // the AppImage runtime sets APPIMAGE (the image's path) and APPDIR (its mount point)
+    const std::string appimage = core::process::environmentVariable("APPIMAGE");
+    if (!appimage.empty() && appimage.front() == '/' && !core::process::environmentVariable("APPDIR").empty()) {
+        return appimage;
+    }
+    return std::string(text::kMdbridgeOnPath);
+#endif
+}
 
 std::string stepTitle(const core::PlanNode& node) {
     const core::StepType* type = core::findStepType(node.tool);

@@ -111,7 +111,10 @@ public:
 
 private:
     // Calls the step's function `name` with the settings (and ctx); nullopt when the step has none.
-    std::optional<core::Value> call(std::string_view name, const core::Table& settings, const StepContext* ctx) const;
+    // `isDict` (when given) tells whether the result was an mdb.dict (whose key order is the
+    // generator's).
+    std::optional<core::Value> call(std::string_view name, const core::Table& settings, const StepContext* ctx,
+                                    bool* isDict = nullptr) const;
 
     std::shared_ptr<File> m_file;
     Ref m_table;

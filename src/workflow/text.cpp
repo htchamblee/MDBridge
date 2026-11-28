@@ -732,6 +732,18 @@ std::string requireFile(std::string_view path, std::string_view what) {
            std::string(path) + "\" >&2; exit 1; }";
 }
 
+std::vector<std::string> mdbridgeLines(std::string_view program) {
+    const bool onPath = program == kMdbridgeOnPath;
+    const std::string quoted = shellQuote(program);
+    // a path of ordinary characters reads as itself inside "${...:-...}"; any other is assigned
+    // quoted (bash reads ' as a quote even inside a double-quoted ${...:-...})
+    std::string assignment = quoted == program ? "MDBRIDGE=\"${MDBRIDGE:-" + quoted + "}\""
+                                        : "[ -n \"${MDBRIDGE:-}\" ] || MDBRIDGE=" + quoted;
+    return {onPath ? "# MDBridge: the mdbridge program on PATH, unless MDBRIDGE names another"
+                   : "# MDBridge: the AppImage that wrote this script, unless MDBRIDGE names another",
+            std::move(assignment), ""};
+}
+
 std::string embed(std::string_view body, std::span<const std::string> constantLines, std::string_view call,
                   std::string_view doc, std::span<const std::string> imports) {
     std::string out = "#!/usr/bin/env python3\n\"\"\"" + core::pythonStrip(doc) + "\n\"\"\"\n\n";
