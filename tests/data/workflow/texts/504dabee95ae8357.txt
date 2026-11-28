@@ -19,4 +19,4 @@ Files written: `golden_03_phenix-rsr_20261015-1432.sh`
 
 Checks:
 - WARNING: Density map: file not found (yet): /golden/inputs/map.map
-- WARNING: Phenix does not recognise the residue names LG5 x2, LG x2, LC x2, LA x2, LU x2, LC3 x2 (Amber-style names); convert with 'mdatk pdb clean --scheme ccd' first
+- WARNING: Phenix does not recognise the residue names G5 x2, C3 x2 (Amber-style names); convert with 'mdbridge pdb clean --scheme ccd' first

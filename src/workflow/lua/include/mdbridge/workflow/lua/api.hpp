@@ -5,6 +5,7 @@
 // writes them as Python does (risk 1 of the plan).
 //
 //   mdb.api                      1 (kApiVersion)
+//   mdb.program, mdb.version     "MDBridge" and its version ("written by MDBridge <version>", D11)
 //   mdb.null, mdb.sorted_pairs   (host.hpp)
 //   mdb.dict(init), mdb.list(t), mdb.tuple(...)   an insertion-ordered dict (Python's), an array,
 //                                a tuple (written "(a, b)" by repr and helper texts)
@@ -16,8 +17,12 @@
 //                                rstrip, splitlines, split, lower, utf8.len, utf8.slice
 //   mdb.helper(name, constants, call, doc, imports)   an embedded helper script (embed)
 //   mdb.rna                      rna.py (workflow/rna.hpp)
-//   mdb.chem                     chem/generator_api.hpp; files as ctx.existing handles
+//   mdb.chem                     chem/generator_api.hpp; files as ctx.existing handles (and
+//                                parse_residue_name: io::parseResidueName, nil for other names)
 //   mdb.read_text(handle)        a file's text (UTF-8, errors replaced, universal newlines)
+//   mdb.hand_picked_path(path)   os.path.abspath(os.path.expanduser(path)), as the plan resolves
+//                                hand-picked files (an existing-file step's path)
+//   mdb.file_kinds               FILE_KINDS (core::fileKinds): ordered id -> {label, extensions}
 //   mdb.selections.parse_residue_ranges, mdb.mg, mdb.amber, mdb.citations.has
 //   mdb.pubchem(id, timeout)     the program's PubChem lookup; refused while ctx.preview
 //

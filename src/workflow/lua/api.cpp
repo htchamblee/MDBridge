@@ -29,11 +29,14 @@
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/selections.hpp"
+#include "mdbridge/core/step_types.hpp"
 #include "mdbridge/core/text.hpp"
+#include "mdbridge/version.hpp"
 #include "mdbridge/workflow/lua/convert.hpp"
 #include "mdbridge/workflow/rna.hpp"
 #include "mdbridge/workflow/tables.hpp"
 #include "mdbridge/workflow/text.hpp"
+#include "../path_util.hpp"
 
 namespace mdbridge::workflow::lua {
 
@@ -1143,7 +1146,8 @@ int chemComponents(lua_State* L) {
                                  {"terminal", Value(c.terminal)},
                                  {"name", Value(c.name)},
                                  {"smiles", Value(c.smiles)},
-                                 {"is_variant", Value(chem::generator::isVariant(c))}}));
+                                 {"is_variant", Value(chem::generator::isVariant(c))},
+                                 {"leaving", strings(c.leaving)}}));
         detail::dictAssign(L, dict);
     }
     return 1;
@@ -1156,6 +1160,22 @@ int chemCheckSmiles(lua_State* L) {
         pushValue(L, strings(chem::generator::checkSmiles(code, smiles)));
         return 1;
     });
+}
+
+// parse_residue_name(name): pdbtools.parse_residue_name, {base, sugar, chirality, terminal, component}
+// of a nucleotide name (A, LG5, 0C3, DT ...), nil for other names
+int chemParseResidueName(lua_State* L) {
+    const std::optional<io::ResidueName> name = io::parseResidueName(argString(L, 1));
+    if (!name) {
+        lua_pushnil(L);
+        return 1;
+    }
+    pushValue(L, Value(Table{{"base", Value(std::string(1, name->base))},
+                             {"sugar", Value(name->sugar)},
+                             {"chirality", Value(std::string(1, name->chirality))},
+                             {"terminal", Value(name->terminal)},
+                             {"component", Value(name->component)}}));
+    return 1;
 }
 
 // parse_smiles(smiles): raises for a SMILES MDATK cannot read; the number of heavy atoms
@@ -1182,6 +1202,25 @@ int selectionsParseResidueRanges(lua_State* L) {
         pushValue(L, Value(std::move(out)));
         return 1;
     });
+}
+
+// hand_picked_path(path): os.path.abspath(os.path.expanduser(path)), as the plan resolves the files
+// chosen for an input (an existing-file step's path; "" stays "")
+int mdbHandPickedPath(lua_State* L) {
+    const std::string path = argString(L, 1);
+    pushString(L, path.empty() ? std::string() : workflow::detail::handPickedPath(path));
+    return 1;
+}
+
+// mdb.file_kinds: FILE_KINDS of schema.py (core::fileKinds), an ordered dict id -> {label, extensions}
+void pushFileKinds(lua_State* L) {
+    pushDict(L);
+    const int dict = lua_gettop(L);
+    for (const core::FileKindInfo& kind : core::fileKinds()) {
+        pushString(L, kind.id);
+        pushValue(L, Value(Table{{"label", Value(kind.label)}, {"extensions", strings(kind.extensions)}}));
+        detail::dictAssign(L, dict);
+    }
 }
 
 int citationsHas(lua_State* L) {
@@ -1673,9 +1712,18 @@ void install(lua_State* L, ApiServices services) {
     const int mdb = lua_gettop(L);
     lua_pushinteger(L, static_cast<lua_Integer>(kApiVersion));
     lua_setfield(L, mdb, "api");
+    // the program and its version, for the "written by MDBridge <version>" lines of program inputs
+    // (owner decision D11; script headers have mdb.text.script_header)
+    pushString(L, kName);
+    lua_setfield(L, mdb, "program");
+    pushString(L, kVersion);
+    lua_setfield(L, mdb, "version");
     setFunctions(L, {{"dict", mdbDict}, {"list", mdbList}, {"tuple", mdbTuple}, {"issue", mdbIssue},
                      {"file", mdbFile}, {"port", mdbPort}, {"error_message", mdbErrorMessage},
-                     {"helper", mdbHelper}, {"read_text", mdbReadText}, {"pubchem", mdbPubchem}});
+                     {"helper", mdbHelper}, {"read_text", mdbReadText}, {"pubchem", mdbPubchem},
+                     {"hand_picked_path", mdbHandPickedPath}});
+    pushFileKinds(L);
+    lua_setfield(L, mdb, "file_kinds");
 
     lua_createtable(L, 0, 24);  // mdb.text
     setFunctions(L, {{"format", textFormat}, {"repr", textRepr}, {"str", textStr}, {"ascii", textAscii},
@@ -1706,7 +1754,8 @@ void install(lua_State* L, ApiServices services) {
                      {"helix_kind", chemHelixKind}, {"pair_types", chemPairTypes},
                      {"parse_sequence", chemParseSequence}, {"resolve_partner", chemResolvePartner},
                      {"resolve_third", chemResolveThird}, {"components", chemComponents},
-                     {"check_smiles", chemCheckSmiles}, {"parse_smiles", chemParseSmiles}});
+                     {"check_smiles", chemCheckSmiles}, {"parse_smiles", chemParseSmiles},
+                     {"parse_residue_name", chemParseResidueName}});
     for (const auto& [name, value] : {std::pair<const char*, int>{"WATSON_CRICK", chem::kWatsonCrick},
                                       {"WOBBLE", chem::kWobble},
                                       {"OTHER", chem::kOther}}) {

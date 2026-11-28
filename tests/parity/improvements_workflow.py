@@ -106,6 +106,16 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
          plan first" (missing: "... its files are not written yet; write the plan first"), and nothing
          runs (exit 1), unless --force (a new option of `workflow run`) runs them anyway
 
+  RF-01  (W2-D; milestone 6 D13: messages that name the program say MDBridge) the restraint
+         dictionaries' SMILES table is MDBridge's: "SMILES of 0A5 (MDBridge table)", "# 0A5: ... - SMILES
+         from the MDBridge table", "XYZ is not in MDBridge's table: ...", "(use the MDBridge table for
+         the phosphodiester form)"
+  RF-02  (W2-D; milestone 6 D13) the refinement steps' fixes name MDBridge's commands: "convert with
+         'mdbridge pdb clean --scheme ccd' first", "... with 'mdbridge pdb clean --scheme ccd'", "annotate
+         it with 'mdbridge pdb annotate'"
+  RF-03  (W2-D; CH-14) Phenix's stacking from the annotation: "the annotation has no STACK records (they
+         come from MDATK's barnaba engine; 'mdbridge pdb annotate' writes none)"
+
 Not patched here: WG-14 (Windows file locks), WG-16 (ending programs a script left running) and
 D12 (Windows does not run scripts) are behaviour of the writer and the runner, tested in C++; WG-15
 (New stamp) is new_stamp_after() below, used by make_workflow_cases.py; WG-17 (Windows paths) needs a
@@ -171,6 +181,7 @@ def apply_mdatk():
     _patch_modelling()
     _patch_builder()
     _patch_dicts()
+    _patch_refine_names()
     _patch_plan()
 
 
@@ -1076,6 +1087,68 @@ def _patch_dicts():
         return _replace_file(files, script, _insert_mdbridge(text))
 
     D.generate = generate_d3
+
+
+# ---------------------------------------------------------------------------------------------
+# restraint dictionaries and refinement: RF-01, RF-02, RF-03 (W2-D)
+
+RF_TEXTS = [
+    ("MDATK's table", "MDBridge's table"),  # RF-01
+    ("the MDATK table", "the MDBridge table"),
+    ("'mdatk pdb clean --scheme ccd'", "'mdbridge pdb clean --scheme ccd'"),  # RF-02
+    ("'mdatk pdb annotate'", "'mdbridge pdb annotate'"),
+    ("the annotation has no STACK records (they come from the barnaba engine)",  # RF-03
+     "the annotation has no STACK records (they come from MDATK's barnaba engine; 'mdbridge pdb annotate' "
+     "writes none)"),
+]
+
+
+def rf_text(text: str) -> str:
+    for old, new in RF_TEXTS:
+        text = text.replace(old, new)
+    return text
+
+
+def _rf_issues(issues):
+    import dataclasses
+
+    return [dataclasses.replace(i, message=rf_text(i.message)) for i in issues]
+
+
+def _patch_refine_names():
+    import dataclasses
+
+    from mdatk.workflows import dictstep, refine
+
+    D = next(v for v in vars(dictstep).values() if isinstance(v, type) and getattr(v, "name", "") == "restraint-dicts")
+    check, smiles, generate = D.check, D._smiles, D.generate
+
+    def check_rf(self, s, ctx):
+        return _rf_issues(check(self, s, ctx))
+
+    def smiles_rf(self, s, codes, preview=False):
+        out, notes = smiles(self, s, codes, preview)
+        return ({c: (v, "MDBridge table" if origin == "MDATK table" else origin) for c, (v, origin) in out.items()},
+                [rf_text(n) for n in notes])
+
+    def generate_rf(self, s, ctx):
+        return [dataclasses.replace(f, description=rf_text(f.description)) for f in generate(self, s, ctx)]
+
+    D.check, D._smiles, D.generate = check_rf, smiles_rf, generate_rf
+
+    model_issues = refine.model_issues
+
+    def model_issues_rf(s, ctx, program):
+        return _rf_issues(model_issues(s, ctx, program))
+
+    refine.model_issues = model_issues_rf
+    annotation_pairs = refine.PhenixRSRTool._annotation_pairs
+
+    def annotation_pairs_rf(self, s, ctx):
+        pairs, stacks, source, issues = annotation_pairs(self, s, ctx)
+        return pairs, stacks, source, _rf_issues(issues)
+
+    refine.PhenixRSRTool._annotation_pairs = annotation_pairs_rf
 
 
 # ---------------------------------------------------------------------------------------------

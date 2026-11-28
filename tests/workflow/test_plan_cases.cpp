@@ -2,10 +2,12 @@
 // (tests/data/workflow; MDATK v0.0.4.1 with MDBridge's improvements, tests/data/README.md
 // "workflow").
 //
-// The step generators are milestone 7 wave 2; until they land, each step type is a replay stub: a C++
-// Generator registered like a step, which gives back what MDATK's generator gave in that case (its
-// ports for the settings, its check issues, its output values, its files without the citation block,
-// its box text and resources). Everything the engine adds is computed here and compared with MDATK's:
+// A step type with a bundled Lua generator (src/workflow/lua/steps, milestone 7 wave 2) runs it, under
+// two Lua string-hash seeds, each of which must give MDATK's bytes; every other step type is a replay
+// stub: a C++ Generator registered like a step, which gives back what MDATK's generator gave in that
+// case (its ports for the settings, its check issues, its output values, its files without the
+// citation block, its box text and resources). Everything the engine adds is computed here and
+// compared with MDATK's:
 // the order, the labels, the inputs from connections and hand-picked files (with their kinds and the
 // "file not found" warnings), every issue of the engine and its position among the generator's, the
 // sources of the output values, the folders, the shared-name checks (WG-03), the citation block in the
@@ -41,6 +43,7 @@
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/workflow/context.hpp"
+#include "mdbridge/workflow/lua/step.hpp"
 #include "mdbridge/workflow/plan.hpp"
 
 namespace {
@@ -351,10 +354,40 @@ private:
     std::shared_ptr<ReplayData> m_data;
 };
 
-wf::Generators replayRegistry(const std::shared_ptr<ReplayData>& data) {
+// The bundled Lua generators, loaded once per string-hash seed.
+const wf::Generators& bundledGenerators(unsigned int seed) {
+    static std::map<unsigned int, std::unique_ptr<wf::Generators>> loaded;
+    auto it = loaded.find(seed);
+    if (it == loaded.end()) {
+        auto registry = std::make_unique<wf::Generators>();
+        wf::lua::LoadOptions options;
+        options.state.hashSeed = seed;
+        wf::lua::registerBuiltInSteps(*registry, options);
+        it = loaded.emplace(seed, std::move(registry)).first;
+    }
+    return *it->second;
+}
+
+// The seeds every case with a bundled generator runs under.
+const std::vector<unsigned int>& hashSeeds() {
+    static const std::vector<unsigned int> seeds{wf::lua::kDefaultHashSeed, 0x9e3779b9u};
+    return seeds;
+}
+
+// Whether `tool` has a bundled Lua generator.
+bool bundled(const std::string& tool) { return bundledGenerators(hashSeeds().front()).find(tool) != nullptr; }
+
+// The bundled generator of each step type that has one (seed `seed`), the replay stub for the others.
+wf::Generators replayRegistry(const std::shared_ptr<ReplayData>& data, unsigned int seed = wf::lua::kDefaultHashSeed) {
     wf::Generators registry;
+    const wf::Generators& real = bundledGenerators(seed);
     for (const core::StepType& type : core::stepTypes()) {
-        registry.add(std::make_shared<ReplayGenerator>(type.name, data));
+        if (const wf::Generator* generator = real.find(type.name)) {
+            // the bundled registry lives as long as the program: a reference without ownership
+            registry.add(std::shared_ptr<const wf::Generator>(generator, [](const wf::Generator*) {}));
+        } else {
+            registry.add(std::make_shared<ReplayGenerator>(type.name, data));
+        }
     }
     return registry;
 }
@@ -589,7 +622,8 @@ Value issuesPlain(const wf::Plan& plan, const Rooting& r) {
     return Value(std::move(out));
 }
 
-void runPlanCase(const Value& c) {
+void runPlanCase(const Value& c, unsigned int seed) {
+    SCOPED_TRACE("Lua string-hash seed " + std::to_string(seed));
     TempDir tmp;
     const fs::path root = tmp.path() / "plan";
     fs::create_directories(root);
@@ -607,7 +641,7 @@ void runPlanCase(const Value& c) {
     for (const std::string& p : problems) {
         ADD_FAILURE() << p;
     }
-    const wf::Generators registry = replayRegistry(data);
+    const wf::Generators registry = replayRegistry(data, seed);
     wf::PlanOptions options;
     options.root = r.root;
     options.groups = groupsFrom(member(c, "groups"));
@@ -889,8 +923,18 @@ TEST_P(WorkflowCases, MatchesMdatk) {
     mdbridge::test::FakeClock clock(mdbridge::test::localDateTime(2026, 10, 15, 14, 32, 0));
     if (id.group == "graph") {
         runGraphCase(*c);
-    } else {
-        runPlanCase(*c);
+        return;
+    }
+    // a case with a step type of a bundled generator runs under each seed, the others once
+    bool real = false;
+    for (const Value& n : arr(member(member(*c, "workflow"), "nodes"))) {
+        real = real || bundled(str(n, "tool"));
+    }
+    for (const unsigned int seed : hashSeeds()) {
+        runPlanCase(*c, seed);
+        if (!real) {
+            break;
+        }
     }
 }
 

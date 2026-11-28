@@ -21,14 +21,14 @@ MDBRIDGE="${MDBRIDGE:-mdbridge}"
 
 command -v phenix.elbow >/dev/null || { echo "ERROR: phenix.elbow not found on PATH" >&2; exit 1; }
 
-# 0A5: L-ADENOSINE (5'-TERMINAL, 5'-OH) - SMILES from the MDATK table
+# 0A5: L-ADENOSINE (5'-TERMINAL, 5'-OH) - SMILES from the MDBridge table
 rm -rf work_0A5 && mkdir -p work_0A5
 ( cd work_0A5 && phenix.elbow ../golden_03_0A5_20261015-1432.smi --id=0A5 --output=0A5 ) > work_0A5/phenix.elbow.log 2>&1 \
     || { echo "ERROR: phenix.elbow failed for 0A5 (see work_0A5/phenix.elbow.log)" >&2; exit 1; }
 "$MDBRIDGE" dict finish work_0A5 --code 0A5 --group RNA -o golden_03_0A5_20261015-1432.cif
 [ -s "golden_03_0A5_20261015-1432.cif" ] || { echo "ERROR: mdbridge dict finish did not write golden_03_0A5_20261015-1432.cif" >&2; exit 1; }
 
-# 0A3: L-ADENOSINE-5'-MONOPHOSPHATE (3'-TERMINAL, NO OP3) - SMILES from the MDATK table
+# 0A3: L-ADENOSINE-5'-MONOPHOSPHATE (3'-TERMINAL, NO OP3) - SMILES from the MDBridge table
 # generated with the leaving atom OP3; 'finish' removes it
 rm -rf work_0A3 && mkdir -p work_0A3
 ( cd work_0A3 && phenix.elbow ../golden_03_0A3_20261015-1432.smi --id=0A3 --output=0A3 ) > work_0A3/phenix.elbow.log 2>&1 \
@@ -36,14 +36,14 @@ rm -rf work_0A3 && mkdir -p work_0A3
 "$MDBRIDGE" dict finish work_0A3 --code 0A3 --group RNA -o golden_03_0A3_20261015-1432.cif
 [ -s "golden_03_0A3_20261015-1432.cif" ] || { echo "ERROR: mdbridge dict finish did not write golden_03_0A3_20261015-1432.cif" >&2; exit 1; }
 
-# 0C5: L-CYTIDINE (5'-TERMINAL, 5'-OH) - SMILES from the MDATK table
+# 0C5: L-CYTIDINE (5'-TERMINAL, 5'-OH) - SMILES from the MDBridge table
 rm -rf work_0C5 && mkdir -p work_0C5
 ( cd work_0C5 && phenix.elbow ../golden_03_0C5_20261015-1432.smi --id=0C5 --output=0C5 ) > work_0C5/phenix.elbow.log 2>&1 \
     || { echo "ERROR: phenix.elbow failed for 0C5 (see work_0C5/phenix.elbow.log)" >&2; exit 1; }
 "$MDBRIDGE" dict finish work_0C5 --code 0C5 --group RNA -o golden_03_0C5_20261015-1432.cif
 [ -s "golden_03_0C5_20261015-1432.cif" ] || { echo "ERROR: mdbridge dict finish did not write golden_03_0C5_20261015-1432.cif" >&2; exit 1; }
 
-# 0C3: L-CYTIDINE-5'-MONOPHOSPHATE (3'-TERMINAL, NO OP3) - SMILES from the MDATK table
+# 0C3: L-CYTIDINE-5'-MONOPHOSPHATE (3'-TERMINAL, NO OP3) - SMILES from the MDBridge table
 # generated with the leaving atom OP3; 'finish' removes it
 rm -rf work_0C3 && mkdir -p work_0C3
 ( cd work_0C3 && phenix.elbow ../golden_03_0C3_20261015-1432.smi --id=0C3 --output=0C3 ) > work_0C3/phenix.elbow.log 2>&1 \
@@ -51,14 +51,14 @@ rm -rf work_0C3 && mkdir -p work_0C3
 "$MDBRIDGE" dict finish work_0C3 --code 0C3 --group RNA -o golden_03_0C3_20261015-1432.cif
 [ -s "golden_03_0C3_20261015-1432.cif" ] || { echo "ERROR: mdbridge dict finish did not write golden_03_0C3_20261015-1432.cif" >&2; exit 1; }
 
-# 0G5: L-GUANOSINE (5'-TERMINAL, 5'-OH) - SMILES from the MDATK table
+# 0G5: L-GUANOSINE (5'-TERMINAL, 5'-OH) - SMILES from the MDBridge table
 rm -rf work_0G5 && mkdir -p work_0G5
 ( cd work_0G5 && phenix.elbow ../golden_03_0G5_20261015-1432.smi --id=0G5 --output=0G5 ) > work_0G5/phenix.elbow.log 2>&1 \
     || { echo "ERROR: phenix.elbow failed for 0G5 (see work_0G5/phenix.elbow.log)" >&2; exit 1; }
 "$MDBRIDGE" dict finish work_0G5 --code 0G5 --group RNA -o golden_03_0G5_20261015-1432.cif
 [ -s "golden_03_0G5_20261015-1432.cif" ] || { echo "ERROR: mdbridge dict finish did not write golden_03_0G5_20261015-1432.cif" >&2; exit 1; }
 
-# 0G3: L-GUANOSINE-5'-MONOPHOSPHATE (3'-TERMINAL, NO OP3) - SMILES from the MDATK table
+# 0G3: L-GUANOSINE-5'-MONOPHOSPHATE (3'-TERMINAL, NO OP3) - SMILES from the MDBridge table
 # generated with the leaving atom OP3; 'finish' removes it
 rm -rf work_0G3 && mkdir -p work_0G3
 ( cd work_0G3 && phenix.elbow ../golden_03_0G3_20261015-1432.smi --id=0G3 --output=0G3 ) > work_0G3/phenix.elbow.log 2>&1 \
@@ -66,14 +66,14 @@ rm -rf work_0G3 && mkdir -p work_0G3
 "$MDBRIDGE" dict finish work_0G3 --code 0G3 --group RNA -o golden_03_0G3_20261015-1432.cif
 [ -s "golden_03_0G3_20261015-1432.cif" ] || { echo "ERROR: mdbridge dict finish did not write golden_03_0G3_20261015-1432.cif" >&2; exit 1; }
 
-# 0U5: L-URIDINE (5'-TERMINAL, 5'-OH) - SMILES from the MDATK table
+# 0U5: L-URIDINE (5'-TERMINAL, 5'-OH) - SMILES from the MDBridge table
 rm -rf work_0U5 && mkdir -p work_0U5
 ( cd work_0U5 && phenix.elbow ../golden_03_0U5_20261015-1432.smi --id=0U5 --output=0U5 ) > work_0U5/phenix.elbow.log 2>&1 \
     || { echo "ERROR: phenix.elbow failed for 0U5 (see work_0U5/phenix.elbow.log)" >&2; exit 1; }
 "$MDBRIDGE" dict finish work_0U5 --code 0U5 --group RNA -o golden_03_0U5_20261015-1432.cif
 [ -s "golden_03_0U5_20261015-1432.cif" ] || { echo "ERROR: mdbridge dict finish did not write golden_03_0U5_20261015-1432.cif" >&2; exit 1; }
 
-# 0U3: L-URIDINE-5'-MONOPHOSPHATE (3'-TERMINAL, NO OP3) - SMILES from the MDATK table
+# 0U3: L-URIDINE-5'-MONOPHOSPHATE (3'-TERMINAL, NO OP3) - SMILES from the MDBridge table
 # generated with the leaving atom OP3; 'finish' removes it
 rm -rf work_0U3 && mkdir -p work_0U3
 ( cd work_0U3 && phenix.elbow ../golden_03_0U3_20261015-1432.smi --id=0U3 --output=0U3 ) > work_0U3/phenix.elbow.log 2>&1 \
