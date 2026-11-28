@@ -421,6 +421,9 @@ STEPS = [
     # every template and step type with one change at a time, the plan-time checks on fixtures it writes
     # (and on topology/demo_dry.parm7), plan-level cases and graph edits; texts stored once by SHA-256
     case_step("workflow_cases", "make_workflow_cases.py", "workflow"),
+    # the Lua API of the generators (milestone 7 W1-B): Python's format specs, base.py's helpers, rna.py,
+    # mg_params.py's texts and the helper scripts as embed writes them
+    case_step("lua_api", "make_lua_api_cases.py", "lua-api"),
     # the commands of the command line on files the steps above wrote (demo system, loader, export
     # and map files, the parameter log of projects/, the chem steps' maps and dictionaries, the workflow
     # fixtures)

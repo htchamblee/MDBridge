@@ -6,7 +6,7 @@
 // and its backtracking matcher can take exponential time: ("a"):rep(40):find(("a*"):rep(40) .. "b")
 // would not end, and a plain find of a long needle in a long subject takes the product of their
 // lengths. This file is a port of the pattern matcher of Lua 5.4.9's lstrlib.c (MIT licence,
-// Copyright (C) 1994-2025 Lua.org, PUC-Rio; packaging/licenses/lua-LICENSE.txt) that behaves the same
+// Copyright (C) 1994-2026 Lua.org, PUC-Rio; packaging/licenses/lua-LICENSE.txt) that behaves the same
 // (results, captures, errors and their messages) with two changes: every step of the matcher (a call
 // of match(), a character a repetition or %b looks at, a byte a plain search compares) is charged to
 // the budget, so such a call ends with "the generator ran out of time"; and the character classes

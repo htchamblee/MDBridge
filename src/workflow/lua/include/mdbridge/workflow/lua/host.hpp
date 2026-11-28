@@ -9,8 +9,8 @@
 // per call), never into generated files or issues (LUA-07). rawset refuses read-only views as an
 // assignment does and assigns to an mdb.dict as an assignment does; rawget, rawlen and next read
 // their data (LUA-08). string.find, match, gmatch and gsub count their work against the
-// instruction budget and classify characters as the C locale does (LUA-03). `math.random` starts from a fixed seed and `math.randomseed` needs an
-// explicit one (no seeding from the clock). `string.dump` is removed. The io, os, package, debug and
+// instruction budget and classify characters as the C locale does (LUA-03). `math.random` starts
+// from a fixed seed and `math.randomseed` needs an explicit one (no seeding from the clock). `string.dump` is removed. The io, os, package, debug and
 // coroutine libraries are not even compiled in. `pcall` and `xpcall` cannot catch running out of time
 // or memory: those errors always reach the host (and xpcall's handler is not called for them).
 // `setmetatable` refuses metatables with `__gc`: Lua runs finalizers with hooks off, where the
@@ -18,7 +18,7 @@
 //
 // `mdb` holds `mdb.null` (core::Value's null inside arrays and tables) and `mdb.sorted_pairs(t)` (the
 // keys of `t` in sorted order: numbers, then strings by bytes); the API of section 4.4 is added on top
-// of this host (milestone 7 W1-B).
+// of this host (api.hpp).
 //
 // A State is not thread-safe; different States may be used on different threads at the same time.
 

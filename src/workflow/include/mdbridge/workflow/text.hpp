@@ -45,7 +45,7 @@ std::string repr(const core::Value& value);
 // zero, repr in [1e-4, 1e7) (from "%.6f" without trailing zeros when repr has an exponent), else the
 // mantissa of "%.6e" without trailing zeros and the exponent as a plain integer. MDATK raised "not
 // enough values to unpack" for NaN and infinity; this throws FormatError("fortran_float: expected a
-// finite number, got nan") instead (DIFFERENCES LUA-08).
+// finite number, got nan") instead (DIFFERENCES LUA-09).
 std::string fortranFloat(double x);
 
 // base.py shell_quote: the text unchanged when it is not empty and every character is alphanumeric

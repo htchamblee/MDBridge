@@ -136,7 +136,7 @@ def text_cases():
     fortran = []
     for x in numbers:
         case = {"x": tag(x), **outcome(base.fortran_float, x)}
-        if not math.isfinite(x):  # LUA-08: a clear message instead of "not enough values to unpack"
+        if not math.isfinite(x):  # LUA-09: a clear message instead of "not enough values to unpack"
             case["mdatk"] = case.pop("error")
             case["error"] = f"fortran_float: expected a finite number, got {x!r}"
         fortran.append(case)
