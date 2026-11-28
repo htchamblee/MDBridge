@@ -3864,7 +3864,7 @@ the plan, not an MDATK design.
   it for bytes beyond ASCII, and the window's Qt sets the locale from the environment). Tested by
   `LuaSandboxPatterns.*` (`tests/workflow/test_lua_api.cpp`: five pathological calls; a corpus of
   patterns, inits and replacements against Lua's own string library; ASCII classes).
-- **LUA-04 An empty table is an empty list or an empty dict by what the API expects.** Lua has one
+- **LUA-04 An empty table is an empty list or an empty dict by what the API expects.** (confirmed by the owner, 2026-11-28) Lua has one
   `{}`; Python generators return `[]` and `{}`. Where MDATK's generators can return an empty value
   it is a dict for port data (`PortValue` default; the structure builder's `{}` outside helix mode),
   for `output_values` (the restraint dictionaries without codes) and for templates' values and
@@ -3876,7 +3876,7 @@ the plan, not an MDATK design.
   written by the runner), and the plan summary shows only paths, so the choice shows only in port
   values (the plan cases of W0-A record `"data": {}`). Tested by `LuaApiRecords.IssueFilePort`,
   `LuaSandboxValues.EmptyTablesAndKeyOrder`, `LuaStep.AUserStepDeclaresItsSchemaAndRuns`.
-- **LUA-05 Keys keep MDATK's order where it reaches output; bytes only as the fallback.** Python
+- **LUA-05 Keys keep MDATK's order where it reaches output; bytes only as the fallback.** (confirmed by the owner, 2026-11-28) Python
   dicts keep insertion order, and MDATK's order reaches files and port values: `embed` writes its
   constants in the dict's order and dicts as their repr (helix.py's `BONDS` in `HBOND_ATOMS` order
   GC, CG, AU, UA, GU, UG; sorted by bytes they would read AU, CG, GC, GU, UA, UG), port data in the
@@ -3899,7 +3899,7 @@ the plan, not an MDATK design.
   (`LuaSandboxValues.AGeneratorGivesTheSameBytesUnderTwoSeeds`, `LuaHostHashSeed.*`; wave 2 runs
   every generator case twice, plan 4.3). MDATK's dicts do not depend on string hashes (Python
   randomises them per process, but only set order follows them).
-- **LUA-07 `print` writes to the log.** MDATK's generators are Python: a stray `print` goes to the
+- **LUA-07 `print` writes to the log.** (confirmed by the owner, 2026-11-28) MDATK's generators are Python: a stray `print` goes to the
   program's standard output, in the middle of `workflow check`'s JSON. The sandbox's `print` writes
   `<file>:<line>: <text>` (the arguments as Lua's `tostring` gives them, separated by tabs) to
   MDBridge's log as a warning, which the command line prints on stderr and the window in its log;
@@ -3907,7 +3907,7 @@ the plan, not an MDATK design.
   written (then "... (further output of print left out)"). It is there for user-step authors;
   bundled generators may not print (the lint's `library` rule). Tested by
   `LuaSandboxPrint.PrintGoesToTheLog`; the lint by `LuaLint.*`.
-- **LUA-08 `rawset`, `rawget`, `rawlen` and `next` respect read-only views.** W0-B removed `rawset`
+- **LUA-08 `rawset`, `rawget`, `rawlen` and `next` respect read-only views.** (confirmed by the owner, 2026-11-28) W0-B removed `rawset`
   because it bypasses a read-only view's `__newindex`: the value would land in the view's empty
   proxy, visible to the generator and lost to the plan. A user step then lost a common Lua idiom
   (tables of its own with `__index` / `__newindex` that store with `rawset`, memo tables), and
