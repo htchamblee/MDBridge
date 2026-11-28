@@ -648,6 +648,9 @@ def run_case(c, root, texts, IW, PlanNode, PlanEdge, WorkflowParams, ResidueGrou
     def issue(i):
         return [i.level, unroot(i.message), list(i.keys)]
 
+    def port_record(p):
+        return [p.name, p.label, list(p.kinds), p.optional, p.multiple, p.tooltip]
+
     def port_value(pv):
         return back({"paths": list(pv.paths), "kind": pv.kind, "data": jsonable(pv.data), "source": pv.source,
                      "source_label": pv.source_label})
@@ -660,6 +663,8 @@ def run_case(c, root, texts, IW, PlanNode, PlanEdge, WorkflowParams, ResidueGrou
         if step.tool is not None:
             rec["describe"] = unroot(step.tool.describe(step.settings))
             rec["resources"] = list(step.tool.resources(step.settings))
+            rec["ports"] = {"inputs": [port_record(p) for p in step.tool.input_ports(step.settings)],
+                            "outputs": [port_record(p) for p in step.tool.output_ports(step.settings)]}
             if step.ctx is not None:
                 rec["folder"] = step.ctx.folder
                 rec["inputs"] = {k: port_value(v) for k, v in step.ctx.inputs.items()}

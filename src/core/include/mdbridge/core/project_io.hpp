@@ -60,4 +60,10 @@ std::optional<std::string> projectDoc(const std::vector<std::string>& path,
 // written as given) and the complete settings. Atomic, not locked.
 void writeParamsLog(const std::filesystem::path& path, const Project& project, const Value& run);
 
+// Writes `bytes` unchanged (no line-end conversion) to <path>.tmp, gives it mode 0755 when
+// `executable` (POSIX), and renames it over `path` as project saves do: on Windows retried for up
+// to 2 s while another program holds the file (PRJ-13), <path>.tmp removed when it fails. The
+// workflow module writes every plan file so (WG-14). Throws std::filesystem::filesystem_error.
+void writeFileAtomically(const std::filesystem::path& path, std::string_view bytes, bool executable = false);
+
 }  // namespace mdbridge::core
