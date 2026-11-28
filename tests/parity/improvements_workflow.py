@@ -67,6 +67,14 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
   WG-21  (MDATK 0.1.0 gmx_posre.is_nucleic) the GROMACS position-restraint helper takes the L-DNA residue
          names LDA LDC LDG LDT (and their terminal / N variants) for nucleic acid: an L-DNA strand got no
          restraints; every name recognised before is recognised as before (the helper's only change, D4)
+  GV-01  (MDBridge's own) a residue group's colour that is not "#" and six hexadecimal digits is drawn
+         grey in the VMD script, as one of another length already is (MDATK: int(c, 16) raised a
+         ValueError, so the step wrote no files; unchanged in 0.1.2)
+  GV-02  (MDATK 0.0.10 vmd.residue_selection, unchanged in 0.1.2) the VMD script keeps a residue
+         group's chain qualifiers: "A:30-40" is "chain A and resid 30 to 40" (0.0.4.1 dropped the
+         chain, so a group of chain A coloured every chain's residues 30-40), items of several chains
+         and unqualified ones "(resid 1 to 12) or (chain A and resid 30 to 40)"; residue numbers are
+         ASCII digits (Python's regular expressions also took other scripts' digits, which VMD cannot read)
   WG-18  (D6) the structure builder's script starts MDBridge, "$MDBRIDGE" build ..., unless the step's
          Python setting names another interpreter (then MDATK's "<python> -m mdatk" stays); the plan
          summary records the program under each step that runs it (see D3)
@@ -194,6 +202,7 @@ def apply_mdatk():
     _patch_am03()
     _patch_amber_md()
     _patch_modelling()
+    _patch_vmd_groups()
     _patch_builder()
     _patch_dicts()
     _patch_refine_names()
@@ -1146,6 +1155,45 @@ def _patch_modelling():
                                                              "rm -f frames/frame.*.tga" + line))
 
     V.generate = generate_vmd
+
+
+# ---------------------------------------------------------------------------------------------
+# VMD: GV-01, GV-02
+
+_VMD_QUALIFIED = re.compile(r"([A-Za-z][A-Za-z0-9]*):(-?[0-9]+)(?:[-:](-?[0-9]+))?")  # MDATK's "A:30-40"
+
+
+def vmd_residue_selection(residues: str) -> str:
+    """GV-02 (MDATK 0.0.10 vmd.residue_selection): '1-12, 20, A:30-40' -> '(resid 1 to 12 20) or (chain A
+    and resid 30 to 40)'; plain ranges alone give 'resid 1 to 12 20'; '' when an item is not a range."""
+    by_chain = {}  # chain ("": none) -> resid items, in the order given
+    for tok in re.split(r"[,\s]+", (residues or "").strip()):
+        if not tok:
+            continue
+        q = _VMD_QUALIFIED.fullmatch(tok)
+        m = re.fullmatch(r"(-?[0-9]+)(?:-(-?[0-9]+))?", tok.split(":")[-1])  # unqualified: read as before
+        if not (q or m):
+            return ""
+        chain, a, b = q.groups() if q else ("", *m.groups())
+        by_chain.setdefault(chain, []).append(f"{a} to {b}" if b else a)
+    parts = [f"chain {c} and resid {' '.join(items)}" if c else f"resid {' '.join(items)}"
+             for c, items in by_chain.items()]
+    return parts[0] if len(parts) == 1 else " or ".join(f"({p})" for p in parts)
+
+
+def vmd_hex_rgb(color: str):
+    """GV-01: grey for a colour that is not six hexadecimal digits after its '#'."""
+    c = (color or "#888888").lstrip("#")
+    if not re.fullmatch(r"[0-9A-Fa-f]{6}", c):
+        return (0.5, 0.5, 0.5)
+    return tuple(int(c[k:k + 2], 16) / 255.0 for k in (0, 2, 4))
+
+
+def _patch_vmd_groups():
+    from mdatk.workflows import vmd
+
+    vmd.residue_selection = vmd_residue_selection
+    vmd._hex_rgb = vmd_hex_rgb
 
 
 # ---------------------------------------------------------------------------------------------

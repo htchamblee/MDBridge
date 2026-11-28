@@ -117,6 +117,14 @@ target_compile_definitions(mdbridge_workflow_refine_tests PRIVATE MDBRIDGE_TEST_
 add_dependencies(mdbridge_workflow_refine_tests mdbridge_commands_cli)
 mdbridge_target_warnings(mdbridge_workflow_refine_tests)
 gtest_discover_tests(mdbridge_workflow_refine_tests DISCOVERY_MODE PRE_TEST)
+# workflow: the GROMACS and VMD step types (milestone 7 W2-B; docs/specs/m7-plan.md 4.3): MDATK's tests of
+# them, the helpers run with python3, the scripts checked with bash -n (their byte-for-byte cases run
+# in mdbridge_workflow_tests)
+add_executable(mdbridge_workflow_gromacs_vmd_tests workflow/test_gromacs_vmd.cpp)
+target_link_libraries(mdbridge_workflow_gromacs_vmd_tests PRIVATE mdbridge::workflow mdbridge::lua_api GTest::gtest_main)
+target_compile_definitions(mdbridge_workflow_gromacs_vmd_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+mdbridge_target_warnings(mdbridge_workflow_gromacs_vmd_tests)
+gtest_discover_tests(mdbridge_workflow_gromacs_vmd_tests DISCOVERY_MODE PRE_TEST)
 
 # workflow: the runner of the plan's scripts (milestone 7 W1-C): MDATK's runner tests (test_projectfile.py),
 # fake scripts that pass, fail, hang and leave programs running (WG-16), the scripts' environment, the

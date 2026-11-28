@@ -252,6 +252,15 @@ def extra_tool_cases(tool_case, add, TOOLS):
     tool_case("structure-builder", "mode=fit+resolution", {"mode": "fit", "resolution": 4.0})
     tool_case("farfar2", "typed-ss+stems", dict(ss, input_res_mode="stems"), optional=False)
     tool_case("farfar2-models", "n_models=105", {"n_models": 105, "cluster": False}, items=["WG-19"])
+    # VMD: residue groups with chain qualifiers (GV-02) and colours that are not #rrggbb (GV-01)
+    chain_groups = [{"name": name, "residues": residues, "selection": "", "color": color}
+                    for name, residues, color in (("Aptamer", "A:1-12", "#2a78d6"), ("Target", "B:1-12, 20", "#eb6834"),
+                                                  ("Mixed", "1-4, A:5-6 B:7:9, x:3", "#3c9d5d"),
+                                                  ("Bad", "A:1-", "#000000"), ("Plain", "13-24", "#ffffff"))]
+    tool_case("vmd", "chain-groups", {}, items=["GV-02"], groups_=chain_groups)
+    colour_groups = [{"name": f"g{k}", "residues": str(k), "selection": "", "color": color}
+                     for k, color in enumerate(("#2a78d6", "#abc", "red", "#zz0000", "", "##FF8000", "#12345g"), 1)]
+    tool_case("vmd", "group-colours", {}, items=["GV-01"], groups_=colour_groups)
     tool_case("farfar2-models", "n_models=105+json", {"n_models": 105, "dssr_json": True}, items=["WG-19"])
 
     # amber-md: segments, production, continuation, ramps (WG-04, WG-05)

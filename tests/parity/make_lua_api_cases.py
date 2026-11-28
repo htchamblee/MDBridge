@@ -14,7 +14,8 @@ OUT_DIR is tests/data/lua-api. It writes (tests/data/README.md, section "lua-api
   rna_cases.json     rna.py parse_sequence, strip_spacers, parse_dotbracket, build_model, stems,
                      classify_pairs, fasta_text, secstruct_text, RNAModel.split / ranges / pair_type
   mg_cases.json      mg_params.py frcmod_text and parmed_lines of every set (with and without Cl-)
-  embed_cases.json   scripts.embed of each helper with constants as MDATK's steps give them
+  embed_cases.json   scripts.embed of each helper with constants as MDATK's steps give them (posre with
+                     WG-21's is_nucleic, improvements_workflow.POSRE_NEW)
 
 Values are tagged where JSON cannot hold them: {"float": float.hex()} for every float, {"tuple": [...]}
 for a tuple, {"dict": [[key, value], ...]} for a dict (keys in order). An error is {"error": message}.
@@ -347,9 +348,11 @@ def embed_cases():
     ]
     cases = []
     for name, module, constants, call, doc, imports in specs:
+        text = scripts.embed(module, constants, call, doc, imports)
+        if name == "posre":  # WG-21 (MDATK 0.1.0): the helper as MDBridge writes it
+            text = improvements_workflow._sub(text, improvements_workflow.POSRE_OLD, improvements_workflow.POSRE_NEW)
         cases.append({"helper": name, "constants": tag(constants), "call": call, "doc": doc, "imports": list(imports),
-                      "constant_lines": [f"{k} = {v!r}" for k, v in constants.items()],
-                      "text": scripts.embed(module, constants, call, doc, imports)})
+                      "constant_lines": [f"{k} = {v!r}" for k, v in constants.items()], "text": text})
     write("embed_cases.json", {"embed": cases})
 
 

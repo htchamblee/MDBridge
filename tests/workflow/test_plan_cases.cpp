@@ -367,6 +367,13 @@ const std::vector<std::shared_ptr<lua::LuaStep>>& bundledSteps(unsigned int seed
     return it->second;
 }
 
+// Whether `stepType` has a bundled Lua generator (milestone 7 W2-B: its ports, box text and resources
+// are compared too)
+bool isBundled(std::string_view stepType) {
+    const auto& steps = bundledSteps(lua::kDefaultHashSeed);
+    return std::any_of(steps.begin(), steps.end(), [&](const auto& s) { return s->name() == stepType; });
+}
+
 // The hash seed of the current run of a case (each case runs under two, plan risk 1).
 unsigned int& currentSeed() {
     static unsigned int seed = lua::kDefaultHashSeed;
@@ -617,6 +624,15 @@ Value issuesPlain(const wf::Plan& plan, const Rooting& r) {
     return Value(std::move(out));
 }
 
+Value portsPlain(const std::vector<core::Port>& ports) {
+    Array out;
+    for (const core::Port& p : ports) {
+        out.emplace_back(Array{Value(p.name), Value(p.label), strings(p.kinds), Value(p.optional), Value(p.multiple),
+                               Value(p.tooltip)});
+    }
+    return Value(std::move(out));
+}
+
 void runPlanCase(const Value& c) {
     TempDir tmp;
     const fs::path root = tmp.path() / "plan";
@@ -659,6 +675,19 @@ void runPlanCase(const Value& c) {
         }
         if (rec.find("outputs") != nullptr) {
             EXPECT_EQ(json(portValuesToPlain(step->outputs, r)), json(member(rec, "outputs")));
+        }
+        // a bundled generator's ports, box text and resources (the stubs give back the recorded ones)
+        if (step->generator != nullptr && isBundled(step->node.tool)) {
+            if (const Value* ports = rec.find("ports")) {
+                EXPECT_EQ(json(portsPlain(step->inputPorts)), json(member(*ports, "inputs")));
+                EXPECT_EQ(json(portsPlain(step->outputPorts)), json(member(*ports, "outputs")));
+            }
+            if (rec.find("describe") != nullptr) {
+                EXPECT_EQ(r.unroot(step->generator->describe(step->settings)), str(rec, "describe"));
+            }
+            if (rec.find("resources") != nullptr) {
+                EXPECT_EQ(json(strings(step->generator->resources(step->settings))), json(member(rec, "resources")));
+            }
         }
     }
 

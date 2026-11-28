@@ -25,6 +25,12 @@ Checks (a failure writes nothing):
 * the published numbers in the helpers equal data/sources/nbfix: the CP Lennard-Jones values and
   masses (cp_types.tsv) in cp_retype.py, the TIP4P/2005 constants (tip4p2005.tsv) in tip4p2005.py.
 
+Then the WG items of docs/specs/m7-plan.md section 5 that change a helper are applied to its body
+(PATCHES below; D4: "each changed only by a WG item"), each naming the MDATK version whose text it
+takes: WG-21, posre's `is_nucleic` takes the L-DNA names (MDATK 0.1.0's lines, unchanged in 0.1.2).
+A patch whose MDATK text is not found exactly once stops the tool. helpers.sha256 holds the sums of
+the bodies as written, patches applied.
+
 The two large embedded copies (pdbtools.py, dictionaries.py) are not extracted: owner decision D3
 replaces them with calls to `mdbridge pdb clean` / `dict finish`. Standard library only.
 """
@@ -53,6 +59,19 @@ HELPERS = {
     "convert": ("amber2gmx", {"ALLOW_NBFIX_LOSS": False}, "main(sys.argv[1:], ALLOW_NBFIX_LOSS)"),
     "posre": ("gmx_posre", {"ITP_PATTERN": "demo_04_posre-{mol}_20261127-1200.itp", "FORCE": 1000.0},
               "main(sys.argv[1:], ITP_PATTERN, FORCE)"),
+}
+# helper -> [(item, MDATK 0.0.4.1's lines, the lines MDBridge writes)]; improvements_workflow.py
+# (POSRE_OLD / POSRE_NEW) applies WG-21 to MDATK's output on the test side with the same texts
+PATCHES = {
+    "posre": [("WG-21 (MDATK 0.1.0 gmx_posre.is_nucleic)",
+               """    if len(core) > 1 and core[0] in "RDL":
+        core = core[1:]
+""",
+               """    if len(core) > 2 and core.startswith("LD"):  # L-DNA: LDA LDC LDG LDT (the units of MDATK's L-DNA library)
+        core = core[2:]
+    elif len(core) > 1 and core[0] in "RDL":
+        core = core[1:]
+""")],
 }
 DOCS = ["Prepare an RNA PDB for tleap - written by MDATK 0.0.4.1.\n\nUsage: python3 THIS_SCRIPT IN OUT",
         "  one line with spaces around  \n", "Two\nlines"]
@@ -84,6 +103,16 @@ def assemble(body: str, constants: dict, call: str, doc: str, imports=()) -> str
     out += [f"{key} = {value!r}" for key, value in constants.items()]
     out += ["", "", 'if __name__ == "__main__":', f"    sys.exit({call})", ""]
     return "\n".join(out)
+
+
+def patched(name: str, body: str, problems: list) -> str:
+    """The body with the WG patches of PATCHES[name] applied."""
+    for item, old, new in PATCHES.get(name, ()):
+        if body.count(old) != 1:
+            problems.append(f"{name}: {item}: MDATK's text to replace is not found exactly once")
+            continue
+        body = body.replace(old, new)
+    return body
 
 
 def load(path: str, name: str):
@@ -156,6 +185,9 @@ def main(argv=None) -> int:
                         problems.append(f"{name}: the rebuilt script differs from MDATK's embed output")
                     cases += 1
         print(f"{name:<10} {module_name}.py: {body.count(chr(10))} lines, {cases} embed cases equal")
+        bodies[name] = patched(name, body, problems)
+        for item, _old, _new in PATCHES.get(name, ()):
+            print(f"{'':<10} patched: {item}")
     problems += check_numbers(sources)
     for p in problems:
         print("DIFFERENCE: " + p)

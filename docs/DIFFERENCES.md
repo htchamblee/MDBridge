@@ -4454,6 +4454,59 @@ MDBridge's own unless named.
   missing file (the output still names the path, as MDATK's). *Tested:*
   `PlanningSteps.ExistingFileFollowsItsKindAndPath`.
 
+## Workflow: the GROMACS and VMD steps (src/workflow/lua/steps/gromacs.lua, vmd.lua; milestone 7 W2-B)
+
+MDATK's `mdatk/workflows/gromacs.py` and `vmd.py` as bundled Lua generators (their schemas stay core's,
+owner decision D2), with the helper scripts `convert.py` (amber2gmx) and `posre.py` (gmx_posre) written
+from `src/workflow/helpers` (D4). Every gromacs and vmd case of `tests/data/workflow`, and every template
+and plan case with such a step, runs through the real generators in `tests/workflow/test_plan_cases.cpp`
+under two Lua string-hash seeds: files, issues and their order, ports, output values, box text and
+resources equal MDATK's with these fixes. `tests/workflow/test_gromacs_vmd.cpp` holds the counterparts of
+MDATK's tests of the two step types (test_workflows.py: GROMACS mdp / checks, Mg pairs reach GROMACS,
+`amber2gmx` pairs and `gmx_posre` run with python3 on the helpers as written, VMD and groups, every
+script passes `bash -n` and every helper compiles).
+
+- **WG-01 (GROMACS): hand-picked paths with spaces stay one word** (MDATK 0.1.0, which quotes the
+  conversion's and grompp's paths with `shell_quote`). MDATK 0.0.4.1 writes `python3 convert.py /my
+  inputs/topology.parm7 ...`, `acpype -p ...` and, without a conversion, `grompp -c /my data/sys.gro -r
+  ... -p /my data/sys.top` unquoted, so the shell splits them. Every path in a line of the GROMACS
+  scripts goes through `shell_quote` (unchanged text for ordinary paths; an empty one stays empty, as
+  MDATK writes it); the mdp files and the VMD Tcl script (which brace-quotes its paths) are unchanged.
+  *Tested:* gromacs.json (tool:gromacs:spaced-paths), vmd.json (tool:vmd:spaced-paths);
+  `Gromacs.HandPickedPathsWithSpacesAreQuoted` (conversion none, ParmEd and acpype, a quote in a name).
+- **WG-09 (VMD): a movie is made of this run's frames only** (MDATK 0.1.0's line, unchanged in
+  0.1.2). The movie script renders `frames/frame.%05d.tga` and joins every such file, so a run with
+  fewer frames than an earlier one ended with the earlier run's last frames. The script removes them
+  first: `# the frames of an earlier run go first`, `rm -f frames/frame.*.tga`, before VMD starts.
+  *Tested:* vmd.json (tool:vmd:render=movie); `Vmd.MovieRemovesTheFramesOfAnEarlierRun` (the script run
+  with stand-ins for vmd and ffmpeg after an earlier run's frame).
+- **WG-21: L-DNA residues get GROMACS position restraints** (MDATK 0.1.0's `gmx_posre.is_nucleic`,
+  unchanged in 0.1.2). The helper took LDA, LDT3 ... for something other than nucleic acid, so an L-DNA
+  strand ran unrestrained in every stage with `-DPOSRES`. An `LD` prefix before the base letter now
+  counts like the `R` / `D` / `L` prefixes; every name recognised before is recognised as before. This is
+  the helper's only change (D4): `tools/extract_workflow_helpers.py` applies it to MDATK 0.0.4.1's body
+  (its `PATCHES`, the text of MDATK 0.1.0) after checking the unpatched body against MDATK's `embed`, and
+  `helpers.sha256` holds the patched body's sum. *Tested:* every gromacs case with position restraints
+  (the helper's text); lua-api/embed_cases.json (posre); `GromacsHelpers.PosreRestrainsLDna` (old and new
+  names through `is_nucleic`, an L-DNA topology through the helper's command line).
+- **GV-01: a residue-group colour that is not `#rrggbb` is drawn grey** (MDBridge's own; MDATK 0.1.2
+  unchanged). MDATK draws a colour of another length grey (0.5, 0.5, 0.5), but one of six characters
+  that are not all hexadecimal digits (`#zz0000`, `#12345g`) raised `ValueError: invalid literal for
+  int() with base 16`, so the VMD step wrote no files. Such a colour is grey too, as is one whose pairs
+  Python's `int` read with a sign or a space (`#+f+f+f`). *Tested:*
+  vmd.json (tool:vmd:group-colours, MDATK's crash recorded under `mdatk`);
+  `Vmd.GroupColoursThatAreNotHexAreGrey`.
+- **GV-02: a residue group's chain qualifiers reach the VMD selection** (MDATK 0.0.10's
+  `residue_selection`, unchanged in 0.1.2). MDATK 0.0.4.1 dropped the chain of `A:30-40` and selected
+  `resid 30 to 40`, so a group of one strand of a duplex whose strands are both numbered from 1 coloured
+  both strands. Now `A:30-40` (also `A:30:40`) is `chain A and resid 30 to 40`, and a group with items of
+  several chains, or with and without one, joins them: `(resid 1 to 12 20) or (chain A and resid 30 to
+  40)`; plain ranges give the text as before. An item that is not a number or range still leaves the
+  group out. Residue numbers are ASCII digits (Python's `\d` also took the digits of other scripts, which
+  VMD cannot read). 0.0.10's translation of chain-group *selections* (`chainID A and resid 1:40`) belongs
+  to its chain groups, a later feature, and is not ported. *Tested:* vmd.json (tool:vmd:chain-groups);
+  `Vmd.ResidueSelectionsOfGroups`.
+
 ## Planned (from the improvement register; add each entry here when it lands)
 
 None: every FIX and ASK item of the improvement register (docs/IMPROVEMENTS.md) has landed

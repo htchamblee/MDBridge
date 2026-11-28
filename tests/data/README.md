@@ -1269,7 +1269,7 @@ sixteen step types, the plan, its master script and summary, the templates, the 
 records what it writes, for `src/workflow` (`tests/workflow/*.cpp`, docs/specs/m7-plan.md 4.2 and 4.3).
 The case design is MDATK 0.1.2's `tests/golden.py` (the owner's code) with full texts. MDATK runs with
 MDBridge's workflow improvements (`tests/parity/improvements_workflow.py`: WG-01 ... WG-21 of the plan's
-section 5 and the owner decisions D3, D6, D9, D11, D13, D14, each named in that file with the MDATK version
+section 5, the owner decisions D3, D6, D9, D11, D13, D14 and the step types' own fixes (GV-01, GV-02 ...), each named in that file with the MDATK version
 whose design it follows; it applies `improvements_chem.py` and `improvements_citations.py` first, since the
 plan-time checks read files with the chem layer and the scripts cite with MDBridge's table), and once more
 as MDATK v0.0.4.1, whose output is recorded where it differs (beyond D11's program name).
