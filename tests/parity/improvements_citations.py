@@ -25,6 +25,10 @@ apply_mdatk() alone.
           follow the settings' ones in the parameter log and the render step's log entry
           (_patch_run_citations); Cordero et al. 2008 joins the table.
   RN-16   (kept here too) VTK is never cited: "vtk" means MDBridge's Vulkan renderer.
+  AM-02   (milestone 7 W2-A) NBfix19 (resource nbfix19) cites its own paper, Mlynsky et al. 2026
+          (doi:10.1021/acs.jctc.6c00924), after Kuhrova et al. 2019 (RESOURCE_KEYS)
+  WG-22   (milestone 7 W2-A) the CHARMM22 ions of TIP4P-D water (resource ions_charmm22, Beglov &
+          Roux 1994) join the table; the Amber build cites them (improvements_workflow.py)
 
 Every function mirrors the C++ rule (src/core/citations.cpp pipelineResources) exactly.
 """
@@ -170,6 +174,40 @@ ADDED_REFERENCES = [
         "url": "",
         "verified": "crossref:https://api.crossref.org/works/10.1126/science.abe6523",
     },
+    # milestone 7 W2-A (DIFFERENCES AM-02): NBfix19's own source, the paper that refines gHBfix19 into the
+    # NBfix pair terms MDATK writes (its Supporting Information has the parmed_NBfix19.in;
+    # data/sources/nbfix), cited beside Kuhrova et al. 2019; WG-22: the CHARMM22 ions AmberTools loads
+    # with TIP4P-D water (frcmod.ions_charmm22, "Ion parameters from CHARMM22. Beglov D & Roux B (1994)")
+    {
+        "key": "mlynsky2026",
+        "text": (
+            "Mlýnský V., Kührová P., Bussi G., Otyepka M., Šponer J., Banáš P. J. Chem. Theory Comput. 2026, 22, "
+            "9154-9166. doi:10.1021/acs.jctc.6c00924"
+        ),
+        "bibtex": (
+            "@article{mlynsky2026,\n  author = {Mlýnský, V. and Kührová, P. and Bussi, G. and Otyepka, M. and "
+            "Šponer, J. and Banáš, P.},\n  title = {{From {gHBfix} to {NBfix}: Reweighting-Driven Refinement of "
+            "Hydrogen-Bond Interactions in {RNA} Force Fields}},\n  journal = {Journal of Chemical Theory and "
+            "Computation},\n  year = {2026},\n  volume = {22},\n  number = {17},\n  pages = {9154--9166},\n  "
+            "doi = {10.1021/acs.jctc.6c00924}\n}"
+        ),
+        "doi": "10.1021/acs.jctc.6c00924",
+        "url": "",
+        "verified": "crossref:https://api.crossref.org/works/10.1021/acs.jctc.6c00924",
+    },
+    {
+        "key": "beglov1994",
+        "text": "Beglov D., Roux B. J. Chem. Phys. 1994, 100, 9050-9063. doi:10.1063/1.466711",
+        "bibtex": (
+            "@article{beglov1994,\n  author = {Beglov, D. and Roux, B.},\n  title = {{Finite representation of an "
+            "infinite bulk system: Solvent boundary potential for computer simulations}},\n  journal = {The Journal "
+            "of Chemical Physics},\n  year = {1994},\n  volume = {100},\n  number = {12},\n  pages = "
+            "{9050--9063},\n  doi = {10.1063/1.466711}\n}"
+        ),
+        "doi": "10.1063/1.466711",
+        "url": "",
+        "verified": "crossref:https://api.crossref.org/works/10.1063/1.466711",
+    },
 ]
 
 ADDED_RESOURCES = [
@@ -204,14 +242,29 @@ ADDED_RESOURCES = [
         "note": "Base triples, stacking and helix of the Hoogsteen duplex and the pyrimidine-motif triplex in the "
                 "structure builder.",
     },
+    # WG-22 (milestone 7 W2-A): with TIP4P-D water the Amber build cites the ions tleap loads with it
+    {
+        "id": "ions_charmm22",
+        "name": "CHARMM22 ions (Beglov-Roux)",
+        "keys": ["beglov1994"],
+        "note": "Na+, K+, Cl- and Mg2+ of AmberTools' frcmod.ions_charmm22, which leaprc.water.tip4pd loads "
+                "(TIP4P-D water; the DESRES RNA force field sources it).",
+    },
 ]
+
+# AM-02 (milestone 7 W2-A): resources whose references MDBridge extends, id -> the keys in order. NBfix19
+# cites its own paper (Mlynsky et al. 2026) beside the gHBfix19 paper MDATK cites.
+RESOURCE_KEYS = {
+    "nbfix19": ["kuhrova2019", "mlynsky2026"],
+}
 
 
 def patch_data(references, resources):
     """MDATK's REFERENCE_DATA / RESOURCE_DATA as MDBridge has them: new lists, MDATK's order with
-    CIT-01's removals, the additions at the end."""
+    CIT-01's removals and AM-02's references of a resource, the additions at the end."""
     refs = [dict(r) for r in references if r["key"] not in REMOVED_REFERENCES]
-    res = [dict(r) for r in resources if r["id"] not in REMOVED_RESOURCES]
+    res = [dict(r, keys=list(RESOURCE_KEYS.get(r["id"], r["keys"]))) for r in resources
+           if r["id"] not in REMOVED_RESOURCES]
     refs += [dict(r) for r in ADDED_REFERENCES]
     res += [dict(r) for r in ADDED_RESOURCES]
     return refs, res

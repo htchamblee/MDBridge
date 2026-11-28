@@ -119,8 +119,12 @@ function M.lrna_pair_lines(nbfix19, bph0, bridging)
     return out
 end
 
--- D3 / D6: how the scripts start MDBridge
+-- D3 / D6: how the scripts start MDBridge: mdb.text.mdbridge_lines (W2-C's text::mdbridgeLines, which
+-- also writes an AppImage's path) where the API has it; else the lines for the program on PATH
 function M.mdbridge_lines(ctx)
+    if mdb.text.mdbridge_lines ~= nil then
+        return mdb.text.mdbridge_lines(ctx)
+    end
     return {"# MDBridge: the mdbridge program on PATH, unless MDBRIDGE names another",
             'MDBRIDGE="${MDBRIDGE:-' .. ctx.mdbridge .. '}"', ""}
 end

@@ -188,7 +188,9 @@ python3 -I -B tests/parity/make_model_cases.py /tmp/mdatk tests/data/project-mod
 ```
 
 `step-types/` holds the step types of MDATK's Project Planner and what MDATK computes with them
-(`tests/core/test_step_types.cpp`). Values are tagged JSON (`{"t": "float", "hex": float.hex()}`,
+(`tests/core/test_step_types.cpp`), with MDBridge's schema changes applied by both generators
+(`improvements_workflow.apply_schema_defaults` / `apply_coerce`: D9's split_types default, WG-11's
+refusal of NaN and infinity). Values are tagged JSON (`{"t": "float", "hex": float.hex()}`,
 `{"t": "str", "v": text}`, ...; see the top of the generator):
 
 | File | Content |
@@ -1342,8 +1344,8 @@ until W2-E lands the commands: plans in project files written by the case, the d
 arguments, one fails), and their texts masked as above (`{wstamp}` for the stamp of a plan written without
 one, from the clock). `project-file/workflow/` gains `golden_nondefault.mdatk.toml` (every step type with
 every option changed, scratch records, the naming keys) and `golden_written_stamp.mdatk.toml` (the stamp a
-first write fixes), written by MDATK itself (`make_workflow_goldens.py`, without the improvements: they test
-the project file). `gui/workflow/` holds MDATK's `tests/test_workflow_gui.py` scenarios as action scripts
+first write fixes), written by MDATK itself (`make_workflow_goldens.py`, without the improvements but with D9's schema
+default: they test the project file). `gui/workflow/` holds MDATK's `tests/test_workflow_gui.py` scenarios as action scripts
 (`make_gui_cases.py`, section "gui"; actions `wf.*`, need `workflow`).
 
 ## lua-api: the Lua API of the generators (milestone 7, W1-B)

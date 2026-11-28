@@ -11,6 +11,7 @@
 --   WG-06  (MDATK 0.1.0) the solute residue count as tleap reads residues
 --   WG-22  with TIP4P-D water tleap loads the CHARMM22 ions (frcmod.ions_charmm22): cited as such,
 --          with an info
+--   AM-03  an own CP frcmod with NBfix19: a warning that the HO-OS pair reaches the ribose O4'
 --   AM-01  relative file names of the settings (an own CP frcmod, extra libraries) are looked up in
 --          the plan folder and the step folder
 
@@ -676,6 +677,12 @@ local function frcmod_new_types(path, ctx)
     return found
 end
 
+-- AM-03: with an own CP frcmod the masks stay @%O2 / @%OS, and OS also types the ribose O4' (the CP
+-- library retypes only O3' / O5' to OR: cp-lib.py RETYPE), which NBfix19's published pairs leave out
+local O4_WARNING = "with an own CP frcmod the NBfix19 pair 'changeLJPair @%HO @%OS' also acts on the ribose O4' "
+    .. "(atom type OS, as O3' and O5'), which the published pairs (bridging and non-bridging phosphate oxygens, "
+    .. "@%OR / @%OP of the CP library) leave out; the retyped CP library keeps it to O3' / O5'"
+
 local SPLIT_WARNING = "tleap gives HO the same Lennard-Jones type as water HW (both zero) and O2 the same as carbonyl "
     .. "O, so the NBfix19 'changeLJPair @%HO ...' lines also apply to every water hydrogen (and "
     .. "carbonyl O) for the whole run; tick 'Separate HO and O2 Lennard-Jones types first' unless you "
@@ -702,6 +709,9 @@ local function check(s, ctx)
                 .. "correction has no effect; add a CP residue library under 'Extra "
                 .. "residue libraries'", {"cp_frcmod", "extra_libs"})
         end
+    end
+    if cp_frcmod(s) and s.nbfix19 then  -- AM-03
+        issue(out, "warning", O4_WARNING, {"cp_source", "nbfix19"})
     end
     if s.rna_ff == "shaw" and s.water ~= "tip4pd" and s.water ~= "none" then
         issue(out, "warning", "the DESRES RNA force field was parameterised with TIP4P-D water", {"rna_ff", "water"})
