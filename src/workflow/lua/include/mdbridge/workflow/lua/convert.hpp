@@ -55,6 +55,17 @@ bool isNull(lua_State* L, int index);
 // otherwise). For the mdb API: e.g. an empty dict that a generator returns.
 void markKind(lua_State* L, int index, core::Value::Type kind);
 
+// Marks the table at `index` as a tuple: an array that mdb.text.repr and mdb.helper write as a
+// Python tuple, "(1, 2)" (mdb.tuple). luaToValue gives an Array (a Value has no tuples).
+void markTuple(lua_State* L, int index);
+bool isTuple(lua_State* L, int index);
+
+// Pushes a new mdb.dict: a table with string keys that keeps the order in which they were added,
+// as a Python dict does (assigning nil removes a key; adding it again puts it at the end). It is a
+// proxy: `pairs` visits the keys in that order, luaToValue gives a Table in that order, rawset /
+// rawget / next work on its data (host.hpp). A key that is not a string raises an error.
+void pushDict(lua_State* L);
+
 // mdb.sorted_pairs(t), a lua_CFunction: the iterator triple of a generic `for` over the table (or
 // read-only view) `t` in key order: numbers ascending, then strings by bytes; other key types raise
 // an error.

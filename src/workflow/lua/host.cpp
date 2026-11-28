@@ -17,6 +17,7 @@
 
 #include "host_internal.hpp"
 #include "lua_seed.hpp"
+#include "mdbridge/core/log.hpp"
 #include "mdbridge/workflow/lua/convert.hpp"
 
 namespace mdbridge::workflow::lua {
@@ -43,6 +44,8 @@ struct Control : detail::SeedSource {
     std::string errorFile;
     int errorLine = 0;
     std::string errorMessage;
+    PrintSink print;   // Options::print
+    int printed = 0;   // lines printed in the current call
 };
 
 Control& control(lua_State* L) {
@@ -100,16 +103,12 @@ bool splitLocation(std::string_view message, std::string_view shortSrc, int& lin
     return true;
 }
 
-void countHook(lua_State* L, lua_Debug* ar) {
-    Control& c = control(L);
-    c.executed += kInstructionStep;
-    if (!c.closing && c.executed <= c.budget) {
-        return;
-    }
+// Raises "ran out of time", recording where the budget ran out (`ar`: the running Lua function).
+[[noreturn]] void outOfTime(lua_State* L, Control& c, lua_Debug* ar) {
     if (!c.timeExceeded) {
         c.timeExceeded = true;
         try {
-            if (lua_getinfo(L, "Sl", ar) != 0 && ar->currentline > 0) {
+            if (ar != nullptr && lua_getinfo(L, "Sl", ar) != 0 && ar->currentline > 0) {
                 c.timeFile = sourceName(*ar);
                 c.timeLine = ar->currentline;
             }
@@ -118,6 +117,16 @@ void countHook(lua_State* L, lua_Debug* ar) {
     }
     lua_pushlstring(L, kOutOfTime.data(), kOutOfTime.size());
     lua_error(L);
+    std::abort();  // not reached: lua_error throws
+}
+
+void countHook(lua_State* L, lua_Debug* ar) {
+    Control& c = control(L);
+    c.executed += kInstructionStep;
+    if (!c.closing && c.executed <= c.budget) {
+        return;
+    }
+    outOfTime(L, c, ar);
 }
 
 // The message handler of State::protect: records the file, line and text of the error.
@@ -297,6 +306,100 @@ int sandboxRandomseed(lua_State* L) {
     return lua_gettop(L);
 }
 
+// print(...): luaL_tolstring of each argument, separated by tabs, as one line of the log (LUA-07)
+int sandboxPrint(lua_State* L) {
+    Control& c = control(L);
+    const int n = lua_gettop(L);
+    luaL_Buffer buffer;
+    luaL_buffinit(L, &buffer);
+    for (int i = 1; i <= n; ++i) {
+        luaL_tolstring(L, i, nullptr);
+        if (i > 1) {
+            luaL_addchar(&buffer, '\t');
+        }
+        luaL_addvalue(&buffer);
+    }
+    luaL_pushresult(&buffer);
+    std::size_t size = 0;
+    const char* text = lua_tolstring(L, -1, &size);
+    if (c.printed > kMaxPrintLines) {
+        return 0;
+    }
+    std::string file = c.file;
+    int line = 0;
+    lua_Debug ar;
+    if (lua_getstack(L, 1, &ar) != 0 && lua_getinfo(L, "Sl", &ar) != 0 && ar.currentline > 0) {
+        file = sourceName(ar);
+        line = ar.currentline;
+    }
+    std::string message = ++c.printed > kMaxPrintLines ? std::string("... (further output of print left out)")
+                                                       : std::string(text, size);
+    return guarded(L, [&] {
+        if (c.print) {
+            c.print(file, line, message);
+        } else {
+            core::logMessage(core::LogLevel::Warning,
+                             file + (line > 0 ? ":" + std::to_string(line) : std::string()) + ": " + message);
+        }
+        return 0;
+    });
+}
+
+// rawset(t, k, v): a read-only view refuses it as an assignment does; an mdb.dict records the key
+// as an assignment does (LUA-08). Plain tables: Lua's rawset.
+int sandboxRawset(lua_State* L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    luaL_checkany(L, 2);
+    luaL_checkany(L, 3);
+    lua_settop(L, 3);
+    switch (detail::proxyKind(L, 1)) {
+        case detail::Proxy::ReadOnly:
+            return luaL_error(L, "attempt to modify a read-only table");
+        case detail::Proxy::Dict:
+            detail::dictAssign(L, 1);
+            lua_settop(L, 1);
+            return 1;
+        case detail::Proxy::None:
+            break;
+    }
+    lua_rawset(L, 1);
+    return 1;
+}
+
+// rawget, rawlen and next read the data of a view or mdb.dict (their proxies are empty tables)
+int sandboxRawget(lua_State* L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    luaL_checkany(L, 2);
+    lua_settop(L, 2);
+    detail::pushProxyData(L, 1);
+    lua_replace(L, 1);
+    lua_rawget(L, 1);
+    return 1;
+}
+
+int sandboxRawlen(lua_State* L) {
+    const int t = lua_type(L, 1);
+    luaL_argexpected(L, t == LUA_TTABLE || t == LUA_TSTRING, 1, "table or string");
+    if (t == LUA_TTABLE) {
+        detail::pushProxyData(L, 1);
+        lua_replace(L, 1);
+    }
+    lua_pushinteger(L, static_cast<lua_Integer>(lua_rawlen(L, 1)));
+    return 1;
+}
+
+int sandboxNext(lua_State* L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    lua_settop(L, 2);
+    detail::pushProxyData(L, 1);
+    lua_replace(L, 1);
+    if (lua_next(L, 1) != 0) {
+        return 2;
+    }
+    lua_pushnil(L);
+    return 1;
+}
+
 void openSandbox(lua_State* L, Control& c, const std::string& chunkName) {
     luaL_requiref(L, LUA_GNAME, luaopen_base, 1);
     luaL_requiref(L, LUA_STRLIBNAME, luaopen_string, 1);
@@ -304,10 +407,20 @@ void openSandbox(lua_State* L, Control& c, const std::string& chunkName) {
     luaL_requiref(L, LUA_MATHLIBNAME, luaopen_math, 1);
     luaL_requiref(L, LUA_UTF8LIBNAME, luaopen_utf8, 1);
     lua_settop(L, 0);
-    for (const char* name : {"dofile", "loadfile", "print", "warn", "collectgarbage", "rawset"}) {
+    for (const char* name : {"dofile", "loadfile", "warn", "collectgarbage"}) {
         lua_pushnil(L);
         lua_setglobal(L, name);
     }
+    lua_pushcfunction(L, sandboxPrint);
+    lua_setglobal(L, "print");
+    lua_pushcfunction(L, sandboxRawset);
+    lua_setglobal(L, "rawset");
+    lua_pushcfunction(L, sandboxRawget);
+    lua_setglobal(L, "rawget");
+    lua_pushcfunction(L, sandboxRawlen);
+    lua_setglobal(L, "rawlen");
+    lua_pushcfunction(L, sandboxNext);
+    lua_setglobal(L, "next");
     lua_pushcfunction(L, sandboxLoad);
     lua_setglobal(L, "load");
     lua_pushcfunction(L, sandboxPcall);
@@ -322,6 +435,7 @@ void openSandbox(lua_State* L, Control& c, const std::string& chunkName) {
     lua_pushnil(L);
     lua_setfield(L, -2, "dump");  // binary chunks cannot be loaded anyway
     lua_pop(L, 1);
+    detail::installPatterns(L);
 
     lua_getglobal(L, LUA_MATHLIBNAME);  // a fixed seed instead of the clock's and the state's address
     lua_getfield(L, -1, "randomseed");
@@ -427,6 +541,16 @@ const std::string& stateFile(lua_State* L) {
     return control(L).file;
 }
 
+void chargeInstructions(lua_State* L, std::uint64_t count) {
+    Control& c = control(L);
+    c.executed += count;
+    if (c.closing || c.executed > c.budget) {
+        lua_Debug ar;
+        const bool located = lua_getstack(L, 1, &ar) != 0;  // the Lua function that called the matcher
+        outOfTime(L, c, located ? &ar : nullptr);
+    }
+}
+
 }  // namespace detail
 
 State::State(std::string fileName, Options options) : m_impl(std::make_shared<Impl>()) {
@@ -436,6 +560,7 @@ State::State(std::string fileName, Options options) : m_impl(std::make_shared<Im
     c.file = std::move(fileName);
     c.hashSeed = options.hashSeed;
     c.limit = options.limits.memoryBytes;
+    c.print = options.print;
     impl.chunkName = "@" + c.file;
     impl.L = lua_newstate(allocate, static_cast<detail::SeedSource*>(&c));
     if (impl.L == nullptr) {
@@ -483,6 +608,7 @@ void State::protect(const std::function<void(lua_State*)>& body) {
     c.timeFile.clear();
     c.timeLine = 0;
     c.handled = false;
+    c.printed = 0;
     ProtectedCall call;
     call.body = &body;
     lua_pushcfunction(L, messageHandler);

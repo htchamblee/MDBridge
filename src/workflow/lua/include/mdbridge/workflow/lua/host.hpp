@@ -4,8 +4,12 @@
 // the file and line, and core::Value <-> Lua conversion (convert.hpp).
 //
 // Sandbox: the globals hold only `mdb`, `string`, `table`, `math`, `utf8` and the base functions
-// without dofile, loadfile, print, warn, collectgarbage and rawset. `load` reads text only (mode "t",
-// whatever the caller asks). `math.random` starts from a fixed seed and `math.randomseed` needs an
+// without dofile, loadfile, warn and collectgarbage. `load` reads text only (mode "t", whatever the
+// caller asks). `print` writes to the program's log (Options::print; at most kMaxPrintLines lines
+// per call), never into generated files or issues (LUA-07). rawset refuses read-only views as an
+// assignment does and assigns to an mdb.dict as an assignment does; rawget, rawlen and next read
+// their data (LUA-08). string.find, match, gmatch and gsub count their work against the
+// instruction budget and classify characters as the C locale does (LUA-03). `math.random` starts from a fixed seed and `math.randomseed` needs an
 // explicit one (no seeding from the clock). `string.dump` is removed. The io, os, package, debug and
 // coroutine libraries are not even compiled in. `pcall` and `xpcall` cannot catch running out of time
 // or memory: those errors always reach the host (and xpcall's handler is not called for them).
@@ -51,9 +55,19 @@ inline constexpr int kInstructionStep = 1000;
 // same in every run; tests run generators under two seeds to show that no output depends on it.
 inline constexpr unsigned int kDefaultHashSeed = 0x4d444231u;  // "MDB1"
 
+// Where the sandbox's `print` writes: one call per printed line, with the file and line of the
+// Lua code that printed (0 when unknown). An empty sink writes core::logMessage(Warning,
+// "<file>:<line>: <text>"), which the command line prints on stderr and the window in its log.
+using PrintSink = std::function<void(const std::string& file, int line, const std::string& text)>;
+
+// Lines `print` writes per call from C++; the next one reads "... (further output of print left
+// out)" and the rest is dropped.
+inline constexpr int kMaxPrintLines = 100;
+
 struct Options {
     Limits limits;
     unsigned int hashSeed = kDefaultHashSeed;
+    PrintSink print;
 };
 
 // The texts of the step's issue when a generator exceeds a limit (plan 4.5), after the plan's

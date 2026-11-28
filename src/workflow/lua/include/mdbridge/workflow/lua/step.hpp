@@ -1,0 +1,144 @@
+#pragma once
+// Step types written in Lua (docs/specs/m7-plan.md 4.4, 4.5): workflow::LuaStep, the Generator of a
+// step table a generator file returns, and the loading and registration of generator files.
+//
+// A generator file returns one table: a step, or several under `steps`. The table declares the Lua
+// API version it was written for and its own version, then the step:
+//
+//   return {
+//     api = 1, version = "1.0",
+//     name = "my-step", label = "My step", category = "Analysis", tag = "mine",
+//     description = "What it does.", generates = true, path_settings = {"input_file"},
+//     inputs = {{name = "structure", label = "Structure", kinds = {"pdb"}}},
+//     outputs = {...},
+//     sections = {{key = "main", title = "Settings", options = {{key = "n", label = "Count", kind = "int",
+//                  default = 1}}}},
+//     check = function(s, ctx) return {mdb.issue("warning", "...", {"n"})} end,
+//     output_values = function(s, ctx) return {out = mdb.port({ctx.own("x", "pdb")}, "pdb")} end,
+//     generate = function(s, ctx) return {mdb.file(ctx.name("mine", "sh"), "...", "run")} end,
+//     describe = function(s) return "..." end,
+//     resources = function(s) return {"amber"} end,
+//     input_ports = function(s) ... end, output_ports = function(s) ... end,
+//     references = {...},            -- user steps: their own citations (kept for the citation table)
+//   }
+//
+// Built-in steps (the files compiled in from src/workflow/lua/steps) take their schema from core
+// (step_types.inc, owner decision D2) and declare only `api`, `version`, `name` and the functions;
+// user steps declare their schema with core::Option / Section / Port's fields, and a user step
+// cannot take the name of a built-in one (MDATK's "bad or duplicate tool name 'x'").
+//
+// Every call runs with a fresh instruction budget; the generator's errors (also running out of time
+// or memory) are thrown as GeneratorError, which the plan reports as the step's issue "internal
+// error while checking this step: <what()>" (LUA-01). A LuaStep may be called from several threads:
+// the calls of one file's steps are serialised.
+
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "mdbridge/core/step_types.hpp"
+#include "mdbridge/core/value.hpp"
+#include "mdbridge/workflow/context.hpp"
+#include "mdbridge/workflow/lua/api.hpp"
+#include "mdbridge/workflow/lua/host.hpp"
+
+namespace mdbridge::workflow::lua {
+
+// A generator file that does not declare a step properly: "<file>: <message>" (MDATK raised
+// ValueError at import for a bad tool).
+class StepFileError : public std::invalid_argument {
+public:
+    using std::invalid_argument::invalid_argument;
+};
+
+// An error of a generator's call: what() is lua::Error::issueText() without its "internal error
+// while checking this step: " prefix (the plan adds it): "<file>:<line>: <message>", or "the
+// generator ran out of time / memory".
+class GeneratorError : public std::runtime_error {
+public:
+    GeneratorError(Error::Kind kind, const std::string& what) : std::runtime_error(what), m_kind(kind) {}
+    Error::Kind kind() const noexcept { return m_kind; }
+
+private:
+    Error::Kind m_kind;
+};
+
+enum class StepOrigin { BuiltIn, User };
+
+struct LoadOptions {
+    Options state;           // limits, hash seed, print sink
+    ApiServices services;    // PubChem
+    StepOrigin origin = StepOrigin::User;
+};
+
+class LuaStep final : public Generator {
+public:
+    struct File;  // the loaded file: its state, source hash, versions (shared by its steps)
+
+    LuaStep(std::shared_ptr<File> file, Ref table, std::string name, std::optional<core::StepType> declared,
+            core::Value references);
+    ~LuaStep() override;
+
+    // The generator file's name (a user step's path, or "steps/<name>.lua" for a bundled one), the
+    // SHA-256 of its text (hex; the step log records both, plan 4.5), its `api` and `version`.
+    const std::string& file() const;
+    const std::string& sha256() const;
+    std::int64_t api() const;
+    const std::string& version() const;
+    StepOrigin origin() const;
+    // The schema a user step declares (built-in steps: nullopt, theirs is core's).
+    const std::optional<core::StepType>& declaredType() const { return m_declared; }
+    // The citations a user step declares (`references`; Null when none), as given.
+    const core::Value& references() const { return m_references; }
+
+    std::vector<core::Port> inputPorts(const core::Table& settings) const override;
+    std::vector<core::Port> outputPorts(const core::Table& settings) const override;
+    std::vector<Issue> check(const core::Table& settings, const StepContext& ctx) const override;
+    PortValues outputValues(const core::Table& settings, const StepContext& ctx) const override;
+    std::vector<GeneratedFile> generate(const core::Table& settings, const StepContext& ctx) const override;
+    std::string describe(const core::Table& settings) const override;
+    std::vector<std::string> resources(const core::Table& settings) const override;
+
+private:
+    // Calls the step's function `name` with the settings (and ctx); nullopt when the step has none.
+    std::optional<core::Value> call(std::string_view name, const core::Table& settings, const StepContext* ctx) const;
+
+    std::shared_ptr<File> m_file;
+    Ref m_table;
+    std::optional<core::StepType> m_declared;
+    core::Value m_references;
+};
+
+// Runs the generator file `source` named `file` in a new sandboxed state with the API and returns
+// its steps. Throws Error (syntax, runtime, limits) and StepFileError (a declaration that does not
+// fit: no or a newer `api`, no `version`, a missing name, schema fields of a built-in step, bad
+// options ...), each naming the file.
+std::vector<std::shared_ptr<LuaStep>> loadStepFile(const std::string& file, std::string_view source,
+                                                   const LoadOptions& options = {});
+
+// Whether `name` is a step type MDBridge itself has (the built-ins of core's step_types.inc).
+bool isBuiltInStepType(std::string_view name);
+
+// Registers a user step: its schema with core::registerStepType and its behaviour in `registry`.
+// Throws StepFileError("<file>: bad or duplicate tool name 'x'") for the name of a built-in step or
+// of a step registered before, and core's errors for the schema (duplicate option keys).
+void registerUserStep(const std::shared_ptr<LuaStep>& step, Generators& registry = generators());
+
+// The bundled generator files (src/workflow/lua/steps/*.lua compiled in): their names
+// ("steps/amber.lua") and texts.
+struct BundledFile {
+    std::string_view name;
+    std::string_view text;
+};
+std::span<const BundledFile> bundledFiles();
+
+// Loads every bundled file (origin BuiltIn) and adds its steps to `registry`. Throws as
+// loadStepFile, and StepFileError for a bundled step that core has no schema for.
+void registerBuiltInSteps(Generators& registry = generators(), LoadOptions options = {});
+
+}  // namespace mdbridge::workflow::lua

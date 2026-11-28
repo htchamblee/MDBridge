@@ -104,9 +104,10 @@ TEST(LuaHostSandbox, OnlyTheSandboxLibrariesExist) {
                type(dofile), type(loadfile), type(print), type(warn), type(collectgarbage), type(rawset),
                type(string.dump), type(getmetatable("").__index.dump), type(loadstring), type(unpack)
     )");
+    // print and rawset exist (LUA-07, LUA-08), the others not at all
     const std::vector<std::string> expected = {"table", "table", "table", "table", "table", "nil", "nil",
-                                               "nil",   "nil",   "nil",   "nil",   "nil",   "nil", "nil",
-                                               "nil",   "nil",   "nil",   "nil",   "nil",   "nil", "nil"};
+                                               "nil",   "nil",   "nil",   "nil",   "nil",   "nil", "function",
+                                               "nil",   "nil",   "function", "nil", "nil",  "nil", "nil"};
     ASSERT_EQ(types.size(), expected.size());
     for (std::size_t i = 0; i < expected.size(); ++i) {
         EXPECT_EQ(str(types[i]), expected[i]) << "result " << i + 1;

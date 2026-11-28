@@ -30,12 +30,14 @@ namespace {
 char kKindsKey = 0;
 char kOrdersKey = 0;
 char kViewsKey = 0;
+char kDictsKey = 0;
 char kNullSentinel = 0;
 constexpr const char* kDateTimeMeta = "mdbridge.datetime";
 constexpr const char* kReadOnlyMessage = "attempt to modify a read-only table";
 
 constexpr lua_Integer kArrayKind = 1;
 constexpr lua_Integer kTableKind = 2;
+constexpr lua_Integer kTupleKind = 3;  // an array that mdb.text.repr writes as a Python tuple
 
 void* sentinel() { return &kNullSentinel; }
 
@@ -168,6 +170,100 @@ void wrapReadOnly(lua_State* L) {
     lua_pushvalue(L, data);
     setMark(L, &kViewsKey, -2);  // views[proxy] = data
     lua_replace(L, data);
+}
+
+// --- mdb.dict: tables that keep the order in which their keys were added ---------------------------------
+
+// Pushes the order sequence of the data table at `data`, creating it when there is none.
+void pushOrder(lua_State* L, int data) {
+    data = lua_absindex(L, data);
+    if (getMark(L, &kOrdersKey, data) != LUA_TTABLE) {
+        lua_pop(L, 1);
+        lua_createtable(L, 0, 0);
+        lua_pushvalue(L, -1);
+        setMark(L, &kOrdersKey, data);
+    }
+}
+
+// data[key] = value for the dict whose data table is at `data`, key and value at the top (popped)
+void assignData(lua_State* L, int data) {
+    data = lua_absindex(L, data);
+    const int key = lua_absindex(L, -2);
+    const int value = lua_absindex(L, -1);
+    if (lua_type(L, key) != LUA_TSTRING) {
+        luaL_error(L, "mdb.dict keys are strings, not %s values", luaL_typename(L, key));
+    }
+    lua_pushvalue(L, key);
+    const bool present = lua_rawget(L, data) != LUA_TNIL;
+    lua_pop(L, 1);
+    const bool removing = lua_isnil(L, value);
+    if (present == removing) {  // a new key is added at the end; a removed key leaves the order
+        pushOrder(L, data);
+        const int order = lua_gettop(L);
+        const auto n = static_cast<lua_Integer>(lua_rawlen(L, order));
+        if (removing) {
+            lua_Integer at = 1;
+            for (; at <= n; ++at) {
+                lua_rawgeti(L, order, at);
+                const bool same = lua_rawequal(L, -1, key) != 0;
+                lua_pop(L, 1);
+                if (same) {
+                    break;
+                }
+            }
+            for (; at < n; ++at) {
+                lua_rawgeti(L, order, at + 1);
+                lua_rawseti(L, order, at);
+            }
+            if (n > 0) {
+                lua_pushnil(L);
+                lua_rawseti(L, order, n);
+            }
+        } else {
+            lua_pushvalue(L, key);
+            lua_rawseti(L, order, n + 1);
+        }
+        lua_pop(L, 1);
+    }
+    lua_pushvalue(L, key);
+    lua_pushvalue(L, value);
+    lua_rawset(L, data);
+    lua_pop(L, 2);
+}
+
+int dictNewIndex(lua_State* L) {  // proxy, key, value; upvalue: the data table
+    lua_pushvalue(L, lua_upvalueindex(1));
+    lua_insert(L, 2);  // proxy, data, key, value
+    assignData(L, 2);
+    return 0;
+}
+
+// The iterator of a dict's __pairs: upvalues data, order, position; keys whose value was removed are
+// skipped
+int dictNext(lua_State* L) {
+    for (;;) {
+        const lua_Integer position = lua_tointeger(L, lua_upvalueindex(3)) + 1;
+        lua_pushinteger(L, position);
+        lua_replace(L, lua_upvalueindex(3));
+        if (lua_rawgeti(L, lua_upvalueindex(2), position) == LUA_TNIL) {
+            return 1;
+        }
+        lua_pushvalue(L, -1);
+        if (lua_rawget(L, lua_upvalueindex(1)) != LUA_TNIL) {
+            return 2;
+        }
+        lua_pop(L, 2);
+    }
+}
+
+int dictPairs(lua_State* L) {  // upvalue: the data table
+    lua_pushvalue(L, lua_upvalueindex(1));
+    pushOrder(L, -1);
+    lua_pushinteger(L, 0);
+    lua_pushcclosure(L, dictNext, 3);
+    lua_pushnil(L);
+    lua_pushnil(L);
+    return 3;
 }
 
 // --- DateTime ------------------------------------------------------------------------------------
@@ -382,7 +478,7 @@ private:
             throw fail("a table with both integer and string keys cannot be converted to a value");
         }
         core::Value result;
-        if (kind == kArrayKind || (kind != kTableKind && !hasStrings)) {
+        if (kind == kArrayKind || kind == kTupleKind || (kind != kTableKind && !hasStrings)) {
             if (hasStrings) {
                 throw fail("an array with string keys cannot be converted to a value");
             }
@@ -520,6 +616,56 @@ void markKind(lua_State* L, int index, core::Value::Type kind) {
     lua_pop(L, 1);
 }
 
+void markTuple(lua_State* L, int index) {
+    ensureStack(L, 5);
+    index = lua_absindex(L, index);
+    lua_pushvalue(L, index);
+    resolveView(L, -1);
+    lua_pushinteger(L, kTupleKind);
+    setMark(L, &kKindsKey, -2);
+    lua_pop(L, 1);
+}
+
+bool isTuple(lua_State* L, int index) {
+    ensureStack(L, 5);
+    lua_pushvalue(L, index);
+    resolveView(L, -1);
+    const bool tuple = lua_type(L, -1) == LUA_TTABLE && kindOf(L, -1) == kTupleKind;
+    lua_pop(L, 1);
+    return tuple;
+}
+
+void pushDict(lua_State* L) {
+    ensureStack(L, 8);
+    lua_createtable(L, 0, 0);  // the data
+    const int data = lua_gettop(L);
+    lua_pushinteger(L, kTableKind);
+    setMark(L, &kKindsKey, data);
+    lua_createtable(L, 0, 0);
+    setMark(L, &kOrdersKey, data);
+    lua_createtable(L, 0, 0);  // the proxy
+    lua_createtable(L, 0, 5);  // its metatable
+    lua_pushvalue(L, data);
+    lua_setfield(L, -2, "__index");
+    lua_pushvalue(L, data);
+    lua_pushcclosure(L, dictNewIndex, 1);
+    lua_setfield(L, -2, "__newindex");
+    lua_pushvalue(L, data);
+    lua_pushcclosure(L, viewLength, 1);
+    lua_setfield(L, -2, "__len");
+    lua_pushvalue(L, data);
+    lua_pushcclosure(L, dictPairs, 1);
+    lua_setfield(L, -2, "__pairs");
+    lua_pushliteral(L, "mdb.dict");
+    lua_setfield(L, -2, "__metatable");
+    lua_setmetatable(L, -2);
+    lua_pushvalue(L, data);
+    setMark(L, &kViewsKey, -2);  // views[proxy] = data
+    lua_pushboolean(L, 1);
+    setMark(L, &kDictsKey, -2);  // dicts[proxy] = true
+    lua_replace(L, data);
+}
+
 int sortedPairs(lua_State* L) {
     luaL_checktype(L, 1, LUA_TTABLE);
     lua_settop(L, 1);
@@ -578,8 +724,35 @@ int sortedPairs(lua_State* L) {
 
 namespace detail {
 
+Proxy proxyKind(lua_State* L, int index) {
+    if (lua_type(L, index) != LUA_TTABLE) {
+        return Proxy::None;
+    }
+    if (getMark(L, &kDictsKey, index) != LUA_TNIL) {
+        lua_pop(L, 1);
+        return Proxy::Dict;
+    }
+    lua_pop(L, 1);
+    const bool view = getMark(L, &kViewsKey, index) == LUA_TTABLE;
+    lua_pop(L, 1);
+    return view ? Proxy::ReadOnly : Proxy::None;
+}
+
+void pushProxyData(lua_State* L, int index) {
+    lua_pushvalue(L, index);
+    resolveView(L, -1);
+}
+
+void dictAssign(lua_State* L, int index) {
+    index = lua_absindex(L, index);
+    pushProxyData(L, index);
+    lua_insert(L, -3);  // data, key, value
+    assignData(L, -3);
+    lua_pop(L, 1);
+}
+
 void installConversion(lua_State* L) {
-    for (char* key : {&kKindsKey, &kOrdersKey, &kViewsKey}) {
+    for (char* key : {&kKindsKey, &kOrdersKey, &kViewsKey, &kDictsKey}) {
         lua_createtable(L, 0, 0);
         lua_createtable(L, 0, 1);
         lua_pushliteral(L, "k");

@@ -49,7 +49,7 @@ TEST(LuaLint, LibrariesOutsideTheSandbox) {
     EXPECT_EQ(findings("local f = io.open('x')\nos.time()\nprint(debug.traceback())\n"),
               (Findings{"1:11 library", "2:1 library", "3:1 library", "3:7 library"}));
     EXPECT_EQ(findings("require('x') dofile('a') loadfile('b') collectgarbage() rawset(t, 1, 2) package.path = ''"),
-              (Findings{"1:1 library", "1:14 library", "1:26 library", "1:40 library", "1:57 library", "1:73 library"}));
+              (Findings{"1:1 library", "1:14 library", "1:26 library", "1:40 library", "1:73 library"}));
     EXPECT_EQ(findings("coroutine.wrap(f) unpack(t) setfenv(1, {}) warn('x')"),
               (Findings{"1:1 library", "1:19 library", "1:29 library", "1:44 library"}));
     EXPECT_EQ(findings("x.os = 1 y:print() local t = { io = 1, debug = 2 } goto print ::os::"), Findings{});
@@ -110,11 +110,13 @@ TEST(LuaLint, UnfinishedStringsAndComments) {
 
 TEST(LuaLint, LineEndingsAndFormatting) {
     EXPECT_EQ(findings("local a = 1\r\nlocal b = tostring(a)\r\n"), Findings{"2:11 tostring"});
-    const std::vector<LintFinding> found = lint("\n  print(1)");
-    ASSERT_EQ(found.size(), 1u);
+    const std::vector<LintFinding> found = lint("\n  print(1) dofile('x')");
+    ASSERT_EQ(found.size(), 2u);
     EXPECT_EQ(formatFinding("steps/x.lua", found[0]),
-              "steps/x.lua:2:3: library: 'print' does not exist in the sandbox (no os, io, debug, package or "
-              "coroutine library, no files, printing or modules)");
+              "steps/x.lua:2:3: library: 'print' writes to the log only: a bundled generator reports with mdb.issue");
+    EXPECT_EQ(formatFinding("steps/x.lua", found[1]),
+              "steps/x.lua:2:12: library: 'dofile' does not exist in the sandbox (no os, io, debug, package or "
+              "coroutine library, no files or modules)");
 }
 
 }  // namespace
