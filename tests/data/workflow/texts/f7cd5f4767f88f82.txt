@@ -83,9 +83,9 @@ Outputs:
 
 Files written: `golden_05_min1_20261015-1432.in`, `golden_05_min2_20261015-1432.in`, `golden_05_heat_20261015-1432.in`, `golden_05_eq_20261015-1432.in`, `golden_05_eq-free_20261015-1432.in`, `golden_05_prod_20261015-1432.in`, `golden_05_amber-md_20261015-1432.sh`, `golden_05_amber-prod_20261015-1432.sh`
 
-## MDATK analysis
+## MDBridge analysis
 
-Type: MDATK analysis
+Type: MDBridge analysis
 
 Inputs:
 - topology: `03_amber-build/golden_03_parmed_20261015-1432.parm7` (from 05 · Amber · MD stages)

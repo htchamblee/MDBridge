@@ -445,7 +445,7 @@ TEST(PlanResolve, AmberPlanChainsFileNames) {  // test_amber_plan_chains_file_na
     ASSERT_NE(traj, nullptr);
     EXPECT_EQ(traj->paths, (std::vector<std::string>{"03_amber-md/apt1_03_prod_20261015-1432.nc"}));
     EXPECT_EQ(traj->source, "n3");
-    EXPECT_EQ(plan.at("n4").label, "MDATK analysis");
+    EXPECT_EQ(plan.at("n4").label, "MDBridge analysis");  // RF-06
     // the root as the engine keeps it: absolute, with '/' (WP-03; on Windows the current drive comes first)
     EXPECT_EQ(plan.at("n1").ctx->root, fs::absolute("/tmp/mdbridge-plan").generic_string());
     EXPECT_EQ(plan.at("n1").ctx->today, "2026-10-15");

@@ -49,9 +49,9 @@ Outputs:
 
 Files written: `apt1_03_min1_20261015-1432.in`, `apt1_03_min2_20261015-1432.in`, `apt1_03_heat_20261015-1432.in`, `apt1_03_eq_20261015-1432.in`, `apt1_03_eq-free_20261015-1432.in`, `apt1_03_prod_20261015-1432.in`, `apt1_03_amber-md_20261015-1432.sh`, `apt1_03_amber-prod_20261015-1432.sh`
 
-## MDATK analysis
+## MDBridge analysis
 
-Type: MDATK analysis
+Type: MDBridge analysis
 
 Inputs:
 - topology: `01_amber-build/apt1_01_parmed_20261015-1432.parm7` (from 03 · Amber · MD stages)

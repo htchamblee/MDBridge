@@ -3350,7 +3350,7 @@ StepType stepTypeInputFile() {
 StepType stepTypeMdatk() {
     return StepType{
         .name = "mdatk",
-        .label = "MDATK analysis",
+        .label = "MDBridge analysis",
         .category = "Analysis",
         .tag = "mdatk",
         .description =

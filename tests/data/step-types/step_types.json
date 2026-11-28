@@ -8361,7 +8361,7 @@
   },
   {
    "name": "mdatk",
-   "label": "MDATK analysis",
+   "label": "MDBridge analysis",
    "category": "Analysis",
    "tag": "mdatk",
    "description": "Marks the topology and trajectory this project analyses; 'Use for analysis' in the planner copies their paths into Input & cleaning.",

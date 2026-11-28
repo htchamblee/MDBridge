@@ -56,9 +56,9 @@ Files written: `golden_02_min1_20261015-1432.in`, `golden_02_min2_20261015-1432.
 Checks:
 - WARNING: Restraints (DISANG): file not found (yet): /golden/inputs/h.dist
 
-## MDATK analysis
+## MDBridge analysis
 
-Type: MDATK analysis
+Type: MDBridge analysis
 
 Inputs:
 - topology: `01_amber-build/golden_01_parmed_20261015-1432.parm7` (from 02 · Amber · MD stages)

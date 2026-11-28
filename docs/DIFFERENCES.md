@@ -4453,6 +4453,14 @@ MDBridge's own unless named.
   MDBridge's check asks for a file and warns "file not found (yet): <path>" for a folder as for a
   missing file (the output still names the path, as MDATK's). *Tested:*
   `PlanningSteps.ExistingFileFollowsItsKindAndPath`.
+- **RF-06: the analysis step is labelled "MDBridge analysis"** (owner decision of 2026-11-28: "the
+  label should become “MDBridge analysis”"). MDATK's step type `mdatk` is labelled "MDATK analysis"
+  (misc.py `AnalysisTool.label`); in MDBridge the step hands its files to MDBridge's own analysis,
+  so its label in the planner, the step lists, master scripts and summaries says so. The step type's
+  key stays `mdatk`, so projects saved by MDATK and MDBridge keep loading. *Tested:* the label comes
+  from `tools/gen_step_types.py` (`src/core/step_types.inc`, `tests/data/step-types`) with MDATK's
+  schema patched as the expected data are (improvements_workflow.py `apply_schema_defaults`), so
+  every workflow case with the step expects it; `PlanResolve.AmberPlanChainsFileNames`.
 
 ## Workflow: the GROMACS and VMD steps (src/workflow/lua/steps/gromacs.lua, vmd.lua; milestone 7 W2-B)
 

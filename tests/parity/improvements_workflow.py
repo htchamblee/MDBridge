@@ -13,9 +13,9 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
          script", "# --- settings written by MDBridge ---" (every text MDATK builds from PROJECT_ABBREV
          and __version__ in mdatk/workflows, and embed's settings line); the version is written as
          <VERSION> and every date (YYYY-MM-DD) as <DATE> (mask(); MDATK 0.1.2 tests/golden.py
-         normalises the same way, VERSION_RE / DATE_RE). Literal "MDATK" texts (step labels such as
-         "MDATK analysis", messages) stay as MDATK has them, except the restraint dictionaries' table
-         and the commands the refinement steps name (RF-01, RF-02)
+         normalises the same way, VERSION_RE / DATE_RE). Literal "MDATK" texts (messages) stay as MDATK has them,
+         except the restraint dictionaries' table and the commands the refinement steps name (RF-01,
+         RF-02) and the analysis step's label, "MDBridge analysis" (RF-06, apply_schema_defaults)
   D13    (WG-11) a float setting that is NaN or infinite is refused by Option.coerce: "buffer: expected
          a finite number, got nan" (inf, -inf), so normalise() falls back to the default with that
          warning and the command line reports it; MDATK 0.1.2 has not changed it
@@ -256,13 +256,15 @@ def _patch_names():
 
 def apply_schema_defaults():
     """D9 (MDATK 0.0.5.1): "Separate HO and O2 Lennard-Jones types first" (amber-build split_types)
-    is on by default."""
-    from mdatk.workflows import amber
+    is on by default. RF-06 (owner decision of 2026-11-28): the analysis step (key mdatk) is labelled
+    "MDBridge analysis"."""
+    from mdatk.workflows import amber, misc
 
     for section in amber.AmberBuildTool.sections:
         for opt in section.options:
             if opt.key == "split_types":
                 opt.default = True
+    misc.AnalysisTool.label = "MDBridge analysis"  # RF-06
 
 
 def apply_coerce():
