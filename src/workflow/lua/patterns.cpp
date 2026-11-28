@@ -266,9 +266,14 @@ const char* endCapture(MatchState* ms, const char* s, const char* p) {
 
 const char* matchCapture(MatchState* ms, const char* s, int l) {
     l = checkCapture(ms, l);
+    // a position capture's length is CAP_POSITION, (size_t)-2 here: never enough subject left, so
+    // no match, as Lua 5.4.9 gives (LUA-19: it is checked before the comparison is charged)
     const auto len = static_cast<std::size_t>(ms->capture[l].len);
+    if (static_cast<std::size_t>(ms->srcEnd - s) < len) {
+        return nullptr;
+    }
     ms->step(len / 16);
-    if (static_cast<std::size_t>(ms->srcEnd - s) >= len && std::memcmp(ms->capture[l].init, s, len) == 0) {
+    if (std::memcmp(ms->capture[l].init, s, len) == 0) {
         return s + len;
     }
     return nullptr;

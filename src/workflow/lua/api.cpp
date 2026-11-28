@@ -3,10 +3,12 @@
 #include "mdbridge/workflow/lua/api.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <mutex>
@@ -55,12 +57,17 @@ constexpr const char* kErrorMeta = "mdbridge.error";
 constexpr const char* kCtxMeta = "mdbridge.ctx";
 constexpr const char* kFileMeta = "mdbridge.file";
 constexpr std::size_t kMaxReadBytes = std::size_t{64} << 20;
+// The C++ memory a model read by mdb.chem.read_model takes per byte of its file, at most (an
+// estimate for the reservation against the memory cap, LUA-12)
+constexpr std::size_t kModelBytesPerByte = 4;
 
 // What the API keeps per state (a full userdata in the registry, finalized by lua_close).
 struct ApiData {
     ApiServices services;
     const StepContext* context = nullptr;  // the current call's, while a CallContext lives
     std::uint64_t generation = 0;          // of the current (or last) call
+    CallOptions options;                   // the current call's
+    int pubchemCalls = 0;                  // lookups of the current call (LUA-18)
 };
 
 struct CtxBox {
@@ -125,12 +132,42 @@ int api(lua_State* L, Body&& body) {
         type = "KeyError";
         message = e.what();
     } catch (const std::bad_alloc&) {
-        throw;  // the host reports running out of memory
+        throw;  // the host reports running out of memory (safe / guarded)
+    } catch (const Error&) {
+        throw;  // the host's own errors (out of memory, conversions) keep their kind
     } catch (const std::exception& e) {
         type = "Error";
         message = e.what();
     }
     raiseError(L, type, message);
+}
+
+// An mdb function runs inside guarded (no C++ exception crosses Lua's frames, LUA-13), with the
+// copies and UTF-32 decodings its string arguments may need counted against the memory cap and
+// their bytes against the budget (LUA-10, LUA-12).
+// Every mdb function and metamethod is registered so (pushFunction): a C closure whose upvalue
+// holds the C++ function, which runs in the closure's own frame (none of them has upvalues), so its
+// errors name it as before.
+int dispatch(lua_State* L) {
+    const lua_CFunction body = *static_cast<const lua_CFunction*>(lua_touserdata(L, lua_upvalueindex(1)));
+    return guarded(L, [L, body] {
+        std::size_t bytes = 0;
+        for (int i = 1, n = lua_gettop(L); i <= n; ++i) {
+            if (lua_type(L, i) == LUA_TSTRING) {
+                bytes += lua_rawlen(L, i);
+            }
+        }
+        detail::Reservation held(L);
+        if (bytes > 0) {
+            held.grow(bytes * 6);
+        }
+        return body(L);
+    });
+}
+
+void pushFunction(lua_State* L, lua_CFunction function) {
+    *static_cast<lua_CFunction*>(lua_newuserdatauv(L, sizeof(lua_CFunction), 0)) = function;
+    lua_pushcclosure(L, dispatch, 1);
 }
 
 // --- arguments ------------------------------------------------------------------------------------------
@@ -249,9 +286,21 @@ void pushStringTuple(lua_State* L, std::span<const std::string_view> items) {
 
 // --- Python repr of Lua values (tuples, ordered dicts) ---------------------------------------------------
 
-std::string pyRepr(lua_State* L, int index, int depth);
+// LUA-12: repr walks the value once (the shape of each table without converting it again), and the
+// text it builds is counted against the memory cap as it grows.
+struct ReprState {
+    explicit ReprState(lua_State* L) : held(L) {}
+    detail::Reservation held;
+    std::string out;
+    void add(std::string_view text) {
+        out += text;
+        held.atLeast(out.size());
+    }
+};
 
-std::string tableRepr(lua_State* L, int index, int depth) {
+void pyRepr(lua_State* L, int index, int depth, ReprState& r);
+
+void tableRepr(lua_State* L, int index, int depth, ReprState& r) {
     if (depth >= kMaxDepth) {
         luaL_error(L, "repr: the value is nested more than %d levels deep", kMaxDepth);
     }
@@ -260,61 +309,66 @@ std::string tableRepr(lua_State* L, int index, int depth) {
     const bool tuple = isTuple(L, index);
     detail::pushProxyData(L, index);
     const int data = lua_gettop(L);
-    std::string out;
     if (tuple) {
         const auto n = static_cast<lua_Integer>(lua_rawlen(L, data));
-        out = "(";
+        r.add("(");
         for (lua_Integer i = 1; i <= n; ++i) {
             lua_rawgeti(L, data, i);
             if (i > 1) {
-                out += ", ";
+                r.add(", ");
             }
-            out += pyRepr(L, -1, depth + 1);
+            pyRepr(L, -1, depth + 1, r);
             lua_pop(L, 1);
         }
-        out += n == 1 ? ",)" : ")";
+        r.add(n == 1 ? ",)" : ")");
     } else {
         // the kind and the order of the keys as a Value has them
-        const Value shape = luaToValue(L, data, "repr");
-        if (const Table* table = shape.get<Table>()) {
-            out = "{";
+        const detail::TableShape shape = detail::tableShape(L, data, "repr");
+        if (shape.isTable) {
+            r.add("{");
             bool first = true;
-            for (const auto& [key, element] : *table) {
-                (void)element;
+            for (const std::string& key : shape.keys) {
                 if (!first) {
-                    out += ", ";
+                    r.add(", ");
                 }
                 first = false;
                 pushString(L, key);
                 lua_rawget(L, data);
-                out += core::pythonStringRepr(key) + ": " + pyRepr(L, -1, depth + 1);
+                r.add(core::pythonStringRepr(key));
+                r.add(": ");
+                pyRepr(L, -1, depth + 1, r);
                 lua_pop(L, 1);
             }
-            out += "}";
+            r.add("}");
         } else {
-            const std::size_t n = shape.size();
-            out = "[";
-            for (std::size_t i = 1; i <= n; ++i) {
+            r.add("[");
+            for (std::size_t i = 1; i <= shape.length; ++i) {
                 lua_rawgeti(L, data, static_cast<lua_Integer>(i));
                 if (i > 1) {
-                    out += ", ";
+                    r.add(", ");
                 }
-                out += pyRepr(L, -1, depth + 1);
+                pyRepr(L, -1, depth + 1, r);
                 lua_pop(L, 1);
             }
-            out += "]";
+            r.add("]");
         }
     }
     lua_pop(L, 1);  // data
-    return out;
+}
+
+void pyRepr(lua_State* L, int index, int depth, ReprState& r) {
+    index = lua_absindex(L, index);
+    if (lua_type(L, index) == LUA_TTABLE) {
+        tableRepr(L, index, depth, r);
+        return;
+    }
+    r.add(core::pythonRepr(luaToValue(L, index, "repr")));
 }
 
 std::string pyRepr(lua_State* L, int index, int depth) {
-    index = lua_absindex(L, index);
-    if (lua_type(L, index) == LUA_TTABLE) {
-        return tableRepr(L, index, depth);
-    }
-    return core::pythonRepr(luaToValue(L, index, "repr"));
+    ReprState r(L);
+    pyRepr(L, index, depth, r);
+    return std::move(r.out);
 }
 
 // The value at `index` as a Value (for scalars; repr and str take tables from Lua itself).
@@ -875,7 +929,11 @@ int rnaChainOf(lua_State* L) {
 
 int rnaSplit(lua_State* L) {
     const rna::Model model = modelArg(L, 1);
-    pushString(L, model.split(argString(L, 2), optString(L, 3, " ")));
+    const std::string text = argString(L, 2);
+    const std::string separator = optString(L, 3, " ");
+    // LUA-12: the result's size first ((chains - 1) separators and at most the text)
+    detail::Reservation held(L, text.size() + (model.chains.empty() ? 0 : model.chains.size() - 1) * separator.size());
+    pushString(L, model.split(text, separator));
     return 1;
 }
 
@@ -919,40 +977,69 @@ int fileToString(lua_State* L) {
     return 1;
 }
 
-// open(path, encoding="utf-8", errors="replace").read(): invalid UTF-8 as U+FFFD, universal newlines
+// Where `bytes` may be cut for decoding piece by piece (LUA-12): before a byte that starts a
+// character, or one that follows three continuation bytes (whatever came before has ended there).
+// The pieces then decode as the whole does (core::decodeUtf8, Python's errors="replace").
+std::size_t decodeBoundary(std::string_view bytes, std::size_t at) {
+    const auto continuation = [&](std::size_t k) { return (static_cast<unsigned char>(bytes[k]) & 0xc0u) == 0x80u; };
+    for (; at < bytes.size(); ++at) {
+        if (!continuation(at) || (at >= 3 && continuation(at - 1) && continuation(at - 2) && continuation(at - 3))) {
+            return at;
+        }
+    }
+    return bytes.size();
+}
+
+// The file at `path` (a handle's) when it is a regular file of at most kMaxReadBytes, its bytes
+// counted against the memory cap.
+std::string readBytes(lua_State* L, const std::string& path, detail::Reservation& held) {
+    std::error_code error;
+    const std::filesystem::path file = core::pathFromUtf8(path);
+    const std::uintmax_t size = std::filesystem::file_size(file, error);
+    if (error) {
+        throw std::filesystem::filesystem_error("read", file, error);
+    }
+    if (size > kMaxReadBytes) {
+        throw std::runtime_error(path + ": the file is larger than " + std::to_string(kMaxReadBytes >> 20) +
+                                 " MiB, more than a generator reads");
+    }
+    held.grow(static_cast<std::size_t>(size));
+    std::ifstream in(file, std::ios::binary);
+    if (!in) {
+        throw std::filesystem::filesystem_error("open", file, std::make_error_code(std::errc::permission_denied));
+    }
+    std::string bytes(static_cast<std::size_t>(size), '\0');
+    in.read(bytes.data(), static_cast<std::streamsize>(size));
+    bytes.resize(static_cast<std::size_t>(in.gcount()));
+    (void)L;
+    return bytes;
+}
+
+// open(path, encoding="utf-8", errors="replace").read(): invalid UTF-8 as U+FFFD, universal newlines;
+// decoded in pieces, so that the C++ memory stays near the size of the file (LUA-12)
 int mdbReadText(lua_State* L) {
     const std::string path = fileArg(L, 1);
     return api(L, [&] {
-        std::error_code error;
-        const std::filesystem::path file = core::pathFromUtf8(path);
-        const std::uintmax_t size = std::filesystem::file_size(file, error);
-        if (error) {
-            throw std::filesystem::filesystem_error("read", file, error);
-        }
-        if (size > kMaxReadBytes) {
-            throw std::runtime_error(path + ": the file is larger than " + std::to_string(kMaxReadBytes >> 20) +
-                                     " MiB, more than a generator reads");
-        }
-        std::ifstream in(file, std::ios::binary);
-        if (!in) {
-            throw std::filesystem::filesystem_error("open", file, std::make_error_code(std::errc::permission_denied));
-        }
-        std::ostringstream bytes;
-        bytes << in.rdbuf();
-        const std::u32string codes = core::decodeUtf8(bytes.str());
-        std::u32string text;
-        text.reserve(codes.size());
-        for (std::size_t i = 0; i < codes.size(); ++i) {
-            if (codes[i] == U'\r') {
-                text += U'\n';
-                if (i + 1 < codes.size() && codes[i + 1] == U'\n') {
-                    ++i;
+        detail::Reservation held(L);
+        const std::string bytes = readBytes(L, path, held);
+        constexpr std::size_t kPiece = 1 << 20;
+        std::string text;
+        text.reserve(bytes.size());
+        bool lastWasCr = false;
+        for (std::size_t start = 0; start < bytes.size();) {
+            const std::size_t end = decodeBoundary(bytes, std::min(bytes.size(), start + kPiece));
+            for (const char32_t c : core::decodeUtf8(std::string_view(bytes).substr(start, end - start))) {
+                if (c == U'\n' && lastWasCr) {
+                    lastWasCr = false;
+                    continue;
                 }
-            } else {
-                text += codes[i];
+                lastWasCr = c == U'\r';
+                core::appendUtf8(text, c == U'\r' ? U'\n' : c);
             }
+            held.atLeast(bytes.size() + text.capacity());
+            start = end;
         }
-        pushString(L, core::encodeUtf8(text));
+        pushString(L, text);
         return 1;
     });
 }
@@ -1013,8 +1100,15 @@ int chemReadModel(lua_State* L) {
         lua_pop(L, 4);
     }
     return api(L, [&] {
-        const chem::generator::Model model =
-            chem::generator::readModel(core::pathFromUtf8(path), assign, lRanges, scheme, terminals);
+        // LUA-12: a model of at most kMaxReadBytes, its C++ structures counted against the memory cap
+        std::error_code error;
+        const std::uintmax_t size = std::filesystem::file_size(core::pathFromUtf8(path), error);
+        if (!error && size > kMaxReadBytes) {
+            throw std::runtime_error(path + ": the file is larger than " + std::to_string(kMaxReadBytes >> 20) +
+                                     " MiB, more than a generator reads");
+        }
+        detail::Reservation held(L, error ? 0 : static_cast<std::size_t>(size) * kModelBytesPerByte);
+        const chem::generator::Model model = chem::generator::readModel(core::pathFromUtf8(path), assign, lRanges, scheme, terminals);
         Array residues;
         for (const chem::generator::ModelResidue& residue : model.residues) {
             residues.push_back(residueValue(residue));
@@ -1417,17 +1511,36 @@ int citationsHas(lua_State* L) {
     return 1;
 }
 
-// _PUBCHEM of dictstep.py: answers by (id, timeout), kept for the program's run
-std::map<std::pair<std::string, double>, std::string>& pubchemCache(std::mutex*& lock) {
-    static std::mutex mutex;
-    static std::map<std::pair<std::string, double>, std::string> cache;
-    lock = &mutex;
+// _PUBCHEM of dictstep.py: answers by (id, timeout), kept for the program's run; at most
+// kPubchemCacheEntries (the oldest goes first, LUA-12)
+constexpr std::size_t kPubchemCacheEntries = 256;
+constexpr std::size_t kPubchemNameBytes = 64;
+
+struct PubchemCache {
+    std::mutex mutex;
+    std::map<std::pair<std::string, double>, std::string> answers;
+    std::vector<std::pair<std::string, double>> order;  // oldest first
+};
+
+PubchemCache& pubchemCache() {
+    static PubchemCache cache;
     return cache;
 }
 
+// LUA-18: a CID (digits) or a compound name of letters, digits, spaces and - , . ' ( ) [ ] +
+bool isPubchemId(std::string_view id) {
+    if (id.empty() || id.size() > kPubchemNameBytes) {
+        return false;
+    }
+    return std::all_of(id.begin(), id.end(), [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ' || c == '-' ||
+               c == ',' || c == '.' || c == '\'' || c == '(' || c == ')' || c == '[' || c == ']' || c == '+';
+    });
+}
+
 int mdbPubchem(lua_State* L) {
-    const std::string id = argString(L, 1);
-    const double timeout = isAbsent(L, 2) ? 15.0 : argNumber(L, 2);
+    const std::string id = core::pythonStrip(argString(L, 1));
+    double timeout = isAbsent(L, 2) ? 15.0 : argNumber(L, 2);
     ApiData& data = apiData(L);
     if (data.context == nullptr) {
         return luaL_error(L, "mdb.pubchem: only within a step's call (it needs ctx.preview)");
@@ -1436,24 +1549,50 @@ int mdbPubchem(lua_State* L) {
         return luaL_error(L, "mdb.pubchem: no network access while the files are previewed (ctx.preview); fetch "
                              "only when they are written");
     }
+    if (!data.options.pubchem) {
+        return luaL_error(L, "mdb.pubchem: the step's settings do not ask for PubChem lookups (the step table's "
+                             "pubchem_setting names the setting that switches them on)");
+    }
+    if (!isPubchemId(id)) {
+        return luaL_error(L, "mdb.pubchem: %s is not a PubChem CID or compound name (digits, or up to %d letters, "
+                             "digits, spaces and - , . ' ( ) [ ] +)",
+                          core::pythonStringRepr(displayText(id, 80)).c_str(), static_cast<int>(kPubchemNameBytes));
+    }
+    if (std::isnan(timeout)) {
+        return luaL_error(L, "mdb.pubchem: the timeout is not a number");
+    }
+    timeout = std::clamp(timeout, kPubchemMinSeconds, kPubchemMaxSeconds);
+    PubchemCache& cache = pubchemCache();
+    {
+        const std::lock_guard<std::mutex> guard(cache.mutex);
+        const auto found = cache.answers.find({id, timeout});
+        if (found != cache.answers.end()) {
+            pushString(L, found->second);
+            return 1;
+        }
+    }
+    if (data.pubchemCalls >= kPubchemPerCall) {
+        return luaL_error(L, "mdb.pubchem: at most %d lookups in one call", kPubchemPerCall);
+    }
+    if (data.options.pubchemLeft != nullptr && data.options.pubchemLeft->fetch_sub(1) <= 0) {
+        data.options.pubchemLeft->fetch_add(1);
+        return luaL_error(L, "mdb.pubchem: the plan has made as many PubChem lookups as it may");
+    }
+    ++data.pubchemCalls;
     return api(L, [&] {
         if (!data.services.pubchem) {
             throw io::DictionaryError("PubChem lookups need the mdbridge program (this one was built without network access)");
         }
-        std::mutex* lock = nullptr;
-        auto& cache = pubchemCache(lock);
-        {
-            const std::lock_guard<std::mutex> guard(*lock);
-            const auto found = cache.find({id, timeout});
-            if (found != cache.end()) {
-                pushString(L, found->second);
-                return 1;
-            }
-        }
         const std::string smiles = data.services.pubchem(id, timeout);
         {
-            const std::lock_guard<std::mutex> guard(*lock);
-            cache[{id, timeout}] = smiles;
+            const std::lock_guard<std::mutex> guard(cache.mutex);
+            if (cache.answers.emplace(std::make_pair(id, timeout), smiles).second) {
+                cache.order.emplace_back(id, timeout);
+                if (cache.order.size() > kPubchemCacheEntries) {
+                    cache.answers.erase(cache.order.front());
+                    cache.order.erase(cache.order.begin());
+                }
+            }
         }
         pushString(L, smiles);
         return 1;
@@ -1766,8 +1905,52 @@ int ctxExisting(lua_State* L) {
     return 1;
 }
 
+// Whether `file` (absolute, existing) lies inside `folder` once every symbolic link (and, on
+// Windows, junction) of both is resolved (LUA-17).
+bool insideFolder(const std::filesystem::path& file, const std::string& folder) {
+    if (folder.empty()) {
+        return false;
+    }
+    std::error_code error;
+    const std::filesystem::path real = std::filesystem::canonical(file, error);
+    if (error) {
+        return false;
+    }
+    const std::filesystem::path base = std::filesystem::weakly_canonical(core::pathFromUtf8(folder), error);
+    if (error || base.empty()) {
+        return false;
+    }
+    auto r = real.begin();
+    for (auto b = base.begin(); b != base.end(); ++b, ++r) {
+        if (b->empty() && std::next(b) == base.end()) {
+            break;  // a trailing separator
+        }
+        if (r == real.end() || *r != *b) {
+            return false;
+        }
+    }
+    return r != real.end();
+}
+
+// The value of the step's setting `key` when it is one of its settings of kind file ("" when empty),
+// else nullopt.
+std::optional<std::string> fileSetting(const ApiData& data, std::string_view key) {
+    const CallOptions& options = data.options;
+    if (options.settings == nullptr ||
+        std::find(options.fileSettings.begin(), options.fileSettings.end(), key) == options.fileSettings.end()) {
+        return std::nullopt;
+    }
+    for (const auto& [name, value] : *options.settings) {
+        if (name == key) {
+            return core::pythonStrip(value.stringOr());
+        }
+    }
+    return std::string();
+}
+
 // existing_path(path): a handle when `path` (absolute, or relative to the plan folder) is a regular
-// file now, else nil
+// file now that lies under the plan folder and is not reached through a symbolic link (or junction)
+// or ".." out of it (LUA-17); else nil. The step's inputs come through ctx.existing.
 int ctxExistingPath(lua_State* L) {
     int a = 0;
     const StepContext& ctx = contextOf(L, a);
@@ -1777,12 +1960,37 @@ int ctxExistingPath(lua_State* L) {
         return 1;
     }
     const std::string full = ctx.abspath(path);
+    const std::filesystem::path file = core::pathFromUtf8(full);
     std::error_code error;
-    if (std::filesystem::is_regular_file(core::pathFromUtf8(full), error)) {
+    if (std::filesystem::is_regular_file(file, error) && insideFolder(file, ctx.root)) {
         pushFileHandle(L, full);
     } else {
         lua_pushnil(L);
     }
+    return 1;
+}
+
+// path_kind(key): "file", "folder" or "missing" for the step's setting `key` of kind file, resolved as
+// the plan resolves a hand-picked file (os.path.abspath(os.path.expanduser(path))); nil for any other
+// key. What the file holds stays out of reach.
+int ctxPathKind(lua_State* L) {
+    int a = 0;
+    contextOf(L, a);
+    const std::optional<std::string> value = fileSetting(apiData(L), argString(L, a));
+    if (!value) {
+        lua_pushnil(L);
+        return 1;
+    }
+    std::error_code error;
+    const std::filesystem::path file =
+        value->empty() ? std::filesystem::path() : core::pathFromUtf8(workflow::detail::handPickedPath(*value));
+    const char* kind = "missing";
+    if (!file.empty() && std::filesystem::is_regular_file(file, error)) {
+        kind = "file";
+    } else if (!file.empty() && std::filesystem::is_directory(file, error)) {
+        kind = "folder";
+    }
+    lua_pushstring(L, kind);
     return 1;
 }
 
@@ -1799,7 +2007,7 @@ constexpr luaL_Reg kCtxMethods[] = {{"name", ctxName},           {"own", ctxOwn}
                                     {"inp", ctxInp},             {"inps", ctxInps},
                                     {"data", ctxData},           {"existing", ctxExisting},
                                     {"existing_path", ctxExistingPath}, {"source_label", ctxSourceLabel},
-                                    {nullptr, nullptr}};
+                                    {"path_kind", ctxPathKind},  {nullptr, nullptr}};
 
 char kCtxMethodsKey = 0;
 
@@ -1865,7 +2073,7 @@ int ctxToString(lua_State* L) {
 
 void setFunctions(lua_State* L, std::initializer_list<luaL_Reg> functions) {
     for (const luaL_Reg& entry : functions) {
-        lua_pushcfunction(L, entry.func);
+        pushFunction(L, entry.func);
         lua_setfield(L, -2, entry.name);
     }
 }
@@ -1875,40 +2083,40 @@ void install(lua_State* L, ApiServices services) {
     void* block = lua_newuserdatauv(L, sizeof(ApiData), 0);
     new (block) ApiData{std::move(services), nullptr, 0};
     lua_createtable(L, 0, 2);
-    lua_pushcfunction(L, apiDataGc);
+    pushFunction(L, apiDataGc);
     lua_setfield(L, -2, "__gc");
     lua_setmetatable(L, -2);
     lua_rawsetp(L, LUA_REGISTRYINDEX, &kApiKey);
 
     luaL_newmetatable(L, kErrorMeta);
-    lua_pushcfunction(L, errorToString);
+    pushFunction(L, errorToString);
     lua_setfield(L, -2, "__tostring");
     lua_pushliteral(L, "mdb.error");
     lua_setfield(L, -2, "__name");
     lua_pop(L, 1);
 
     luaL_newmetatable(L, kFileMeta);
-    lua_pushcfunction(L, fileIndex);
+    pushFunction(L, fileIndex);
     lua_setfield(L, -2, "__index");
-    lua_pushcfunction(L, fileToString);
+    pushFunction(L, fileToString);
     lua_setfield(L, -2, "__tostring");
     lua_pushliteral(L, "file");
     lua_setfield(L, -2, "__metatable");
     lua_pop(L, 1);
 
     luaL_newmetatable(L, kCtxMeta);
-    lua_pushcfunction(L, ctxIndex);
+    pushFunction(L, ctxIndex);
     lua_setfield(L, -2, "__index");
-    lua_pushcfunction(L, ctxNewIndex);
+    pushFunction(L, ctxNewIndex);
     lua_setfield(L, -2, "__newindex");
-    lua_pushcfunction(L, ctxToString);
+    pushFunction(L, ctxToString);
     lua_setfield(L, -2, "__tostring");
     lua_pushliteral(L, "ctx");
     lua_setfield(L, -2, "__metatable");
     lua_pop(L, 1);
     lua_createtable(L, 0, 12);
     for (const luaL_Reg* entry = kCtxMethods; entry->name != nullptr; ++entry) {
-        lua_pushcfunction(L, entry->func);
+        pushFunction(L, entry->func);
         lua_setfield(L, -2, entry->name);
     }
     lua_rawsetp(L, LUA_REGISTRYINDEX, &kCtxMethodsKey);
@@ -2004,15 +2212,19 @@ void installApi(State& state, ApiServices services) {
     state.protect([&](lua_State* L) { install(L, std::move(services)); });
 }
 
-CallContext::CallContext(lua_State* L, const StepContext& context) : m_L(L), m_data(&apiData(L)) {
+CallContext::CallContext(lua_State* L, const StepContext& context, CallOptions options)
+    : m_L(L), m_data(&apiData(L)) {
     ApiData& data = *static_cast<ApiData*>(m_data);
     ++data.generation;
     data.context = &context;
+    data.options = std::move(options);
+    data.pubchemCalls = 0;
 }
 
 CallContext::~CallContext() {
     ApiData& data = *static_cast<ApiData*>(m_data);
     data.context = nullptr;
+    data.options = CallOptions();
     ++data.generation;
 }
 

@@ -35,12 +35,18 @@ set_target_properties(mdbridge_lua PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # The string-hash seed comes from the host (Options::hashSeed) instead of the clock and addresses:
 # lstate.c takes luai_makeseed from lua_seed.hpp, which is included before it (Lua's own hook,
 # "#if !defined(luai_makeseed)"; the file stays unmodified)
+# The same way, lvm.c compares strings by bytes instead of with strcoll (the program's locale) and
+# ltablib.c's sort picks its pivots without the clock (lua_determinism.hpp, LUA-15).
 if(MSVC)
     set_source_files_properties("${MDBRIDGE_LUA_DIR}/src/lstate.c" PROPERTIES
         COMPILE_OPTIONS "/FI${CMAKE_CURRENT_SOURCE_DIR}/lua_seed.hpp")
+    set_source_files_properties("${MDBRIDGE_LUA_DIR}/src/lvm.c" "${MDBRIDGE_LUA_DIR}/src/ltablib.c" PROPERTIES
+        COMPILE_OPTIONS "/FI${CMAKE_CURRENT_SOURCE_DIR}/lua_determinism.hpp")
 else()
     set_source_files_properties("${MDBRIDGE_LUA_DIR}/src/lstate.c" PROPERTIES
         COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/lua_seed.hpp")
+    set_source_files_properties("${MDBRIDGE_LUA_DIR}/src/lvm.c" "${MDBRIDGE_LUA_DIR}/src/ltablib.c" PROPERTIES
+        COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/lua_determinism.hpp")
 endif()
 # Warnings: GCC 11 compiles these sources as C++ without a warning at -Wall -Wextra, which stay on
 # (not -Werror: the code is not MDBridge's to fix). MDBridge's C++ style warnings (-Wold-style-cast,
@@ -53,6 +59,7 @@ endif()
 target_compile_definitions(mdbridge_lua PRIVATE $<$<CONFIG:Debug>:LUA_USE_APICHECK>)
 
 add_library(mdbridge_lua_host STATIC
+    budget.cpp
     convert.cpp
     host.cpp
     host_internal.hpp
@@ -60,6 +67,7 @@ add_library(mdbridge_lua_host STATIC
     include/mdbridge/workflow/lua/host.hpp
     include/mdbridge/workflow/lua/lint.hpp
     lint.cpp
+    lua_determinism.hpp
     lua_seed.hpp
     patterns.cpp)
 add_library(mdbridge::lua_host ALIAS mdbridge_lua_host)

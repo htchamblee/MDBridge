@@ -61,7 +61,7 @@ std::size_t logStart(std::string_view text);
 // Throws std::filesystem::filesystem_error.
 void writeTextFile(const std::filesystem::path& path, std::string_view text, bool append = false);
 
-// Writes <path>.tmp and renames it over `path` (os.replace). On Windows a rename refused because
+// Writes a temporary file and renames it over `path` (os.replace). On Windows a rename refused because
 // another program holds either file open for a moment (a virus scanner, the indexer) is tried
 // again for up to 2 s (PRJ-13); when it still fails, <path>.tmp is removed and the error thrown.
 void replaceFile(const std::filesystem::path& path, std::string_view text);
@@ -70,6 +70,17 @@ void replaceFile(const std::filesystem::path& path, std::string_view text);
 // (POSIX; set on <path>.tmp before the rename, as MDATK's plan writer does): the files of the
 // workflow module's plans (WG-14).
 void replaceFileBytes(const std::filesystem::path& path, std::string_view bytes, bool executable);
+
+// WP-05: the temporary files of replaceFile / replaceFileBytes are <path>.<16 random hex>.tmp,
+// created exclusively and never through a symbolic link.
+//
+// replaceFileBytes for root/relative (`relative`: '/'-separated parts, none empty, "." or ".."),
+// creating the folders between one by one; refuses (std::filesystem::filesystem_error,
+// operation_not_permitted) when the file or a folder between `root` and it is a symbolic link or a
+// junction, so that a plan folder unpacked from an archive cannot make the plan write outside it.
+// `root` itself may be a link.
+void replaceFileInside(const std::filesystem::path& root, std::string_view relative, std::string_view bytes,
+                       bool executable);
 
 // projectfile._locked(path): the process-wide lock, and on POSIX flock() on .<name>.lock next to
 // the project (only the process-wide lock when that file cannot be opened). Not re-entrant across

@@ -488,6 +488,7 @@ return {
   api = 1,
   version = "1.0",
   name = "restraint-dicts",
+  pubchem_setting = "pubchem_fetch",  -- LUA-18: lookups only when this setting asks
   check = check,
   output_values = output_values,
   generate = generate,

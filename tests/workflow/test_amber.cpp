@@ -770,12 +770,16 @@ TEST(AmberMdatkTests, MgPairsCoverCpTypesAndWarn) {
                                           kStructure),
                                      "warning"),
                             "not a published combination"));
-    TempDir tmp;
-    const fs::path cp = tmp.path() / "frcmod.cp";
+    // the frcmod lies in the plan folder: generators read only files under the plan root (LUA-17)
+    const fs::path root("/tmp/mdbridge-amber-plan");
+    fs::create_directories(root);
+    const fs::path cp = root / "frcmod.cp";
     std::ofstream(cp, std::ios::binary) << "CP correction\nMASS\nOP 16.00\nOR 16.00\n\nNONB\n  OP   1.7493  0.2100\n"
                                            "  OR   1.7718  0.1700\n";
     const std::vector<std::string> warn = messages(
-        step("amber-build", Table{{"cp_source", Value("frcmod")}, {"cp_frcmod", Value(cp.string())}}, kStructure), "warning");
+        step("amber-build", Table{{"cp_source", Value("frcmod")}, {"cp_frcmod", Value("frcmod.cp")}}, kStructure), "warning");
+    std::error_code ignored;
+    fs::remove(cp, ignored);
     EXPECT_TRUE(anyContains(warn, "OP, OR") && anyContains(warn, "no effect"));
     // AM-03: NBfix19's HO-OS pair with an own CP frcmod reaches the ribose O4'
     EXPECT_TRUE(anyContains(warn, "also acts on the ribose O4'"));

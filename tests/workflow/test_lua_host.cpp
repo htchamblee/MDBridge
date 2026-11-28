@@ -256,14 +256,15 @@ TEST(LuaHostLimits, PcallAndLoadCannotCatchRunningOutOfMemory) {
     EXPECT_EQ(errorOf(state, "local ok = pcall(string.rep, 'x', 1 << 30)\nreturn ok").kind(), Error::Kind::OutOfMemory);
     EXPECT_EQ(errorOf(state, "return xpcall(string.rep, function(e) return e end, 'x', 1 << 30)").kind(),
               Error::Kind::OutOfMemory);
-    EXPECT_EQ(errorOf(state, "local source = 'return {' .. string.rep('1,', 1000000) .. '}'\n"
+    EXPECT_EQ(errorOf(state, "local source = 'return {' .. string.rep('1,', 1500000) .. '}'\n"
                              "return pcall(function() return load(source) end)")
                   .kind(),
               Error::Kind::OutOfMemory);
 }
 
 TEST(LuaHostLimits, TheStateCanBeUsedAfterALimit) {
-    State state("steps/limits.lua", withLimits(std::size_t{16} << 20, 1'000'000));
+    // the bytes allocated count against the budget too (LUA-10): 16 MiB are 1,000,000 instructions
+    State state("steps/limits.lua", withLimits(std::size_t{16} << 20, 20'000'000));
     EXPECT_EQ(errorOf(state, "local t = {} for i = 1, 1e7 do t[i] = { i } end").kind(), Error::Kind::OutOfMemory);
     EXPECT_EQ(eval1(state, "return 1 + 1"), Value(2));
     EXPECT_EQ(errorOf(state, "while true do end").kind(), Error::Kind::OutOfTime);
@@ -396,7 +397,8 @@ return M
 TEST(LuaHostErrors, ErrorsOfLoadedChunksNameTheChunk) {
     State state("steps/errors.lua");
     const Error error = errorOf(state, "local f = load('\\n error(\"in chunk\")', '=helper')\nf()\n");
-    EXPECT_EQ(error.file(), "helper");
+    // LUA-14: a loaded chunk is named after the file that loads it, so it cannot pose as another file
+    EXPECT_EQ(error.file(), "steps/errors.lua (load helper)");
     EXPECT_EQ(error.line(), 2);
     EXPECT_EQ(error.message(), "in chunk");
 }

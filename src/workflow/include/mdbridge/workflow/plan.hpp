@@ -103,6 +103,9 @@ struct PlanOptions {
     std::string mdbridge = "mdbridge";
     // StepContext::preview for every step (the wizard's live preview).
     bool preview = false;
+    // What the generator calls of each operation of the plan may use together, and the window's
+    // Cancel (LUA-11).
+    GeneratorLimits limits;
 };
 
 class Plan {
@@ -144,8 +147,13 @@ public:
     // write(): the files of every step without errors of `ids` (all steps by default); the master
     // script and the summary when `master` and the whole plan is written. Atomic per file (a
     // temporary file renamed over the old one; on Windows retried while another program holds the
-    // file, WG-14), executables with mode 0755. Throws std::invalid_argument("no plan folder set")
-    // without a root and std::filesystem::filesystem_error when a file cannot be written.
+    // file, WG-14), executables with mode 0755. A step whose generator gives a name that
+    // generatedNameProblem refuses, or the name of the master script or summary, is skipped with
+    // the reason; names that differ only in case count as the same file (WP-04). Never writes
+    // through a symbolic link or junction below the plan folder (WP-05). Throws
+    // std::invalid_argument("no plan folder set") without a root and
+    // std::filesystem::filesystem_error when a file cannot be written (or would be written through
+    // a link).
     WriteReport write(const Selection& ids = std::nullopt, bool master = true);
 
     // The master script and the summary (generating the steps' files first where needed).

@@ -30,16 +30,30 @@
 //                                MDATK's restraint_pairs / restraint_window / helix_dist (restraints.hpp)
 //   mdb.require(name)            the bundled module steps/<name>.lua (module = name), run once per
 //                                state; its table is shared by every caller in the state
-//   mdb.pubchem(id, timeout)     the program's PubChem lookup; refused while ctx.preview
+//   mdb.pubchem(id, timeout)     the program's PubChem lookup (LUA-18): only while the files are
+//                                written (not ctx.preview), only when the step's own setting asks
+//                                (CallOptions::pubchem: the step table's `pubchem_setting`, a
+//                                setting of kind bool, is true), an id of digits or a short name,
+//                                the timeout 1-60 s, kPubchemPerCall lookups per call and
+//                                GeneratorLimits::pubchemLookups per plan operation
+//
+// ctx gives handles, never paths a generator could open (plan 4.4): ctx.existing(port) for the
+// step's inputs; ctx.existing_path(path) only for a regular file under the plan folder that is not
+// reached through a symbolic link (or junction) or ".." out of it (LUA-17), for every generator;
+// ctx.path_kind(key) says "file", "folder" or
+// "missing" for a setting of kind file of the step (resolved as hand-picked inputs are), nil for any
+// other key.
 //
 // Errors of the mdb functions (MDATK's ValueError, PdbError, OSError ...) are raised as tables
 // {type = "ValueError", message = "..."} whose tostring is the message, so a generator that catches
 // one with pcall reads MDATK's message as it is (mdb.error_message); uncaught, the step's issue is
 // "internal error while checking this step: <file>:<line>: <message>".
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "mdbridge/workflow/context.hpp"
 #include "mdbridge/workflow/lua/host.hpp"
@@ -63,12 +77,30 @@ struct ApiServices {
 // Adds the API to `state` (its `mdb` table). Call once, before the generator file runs.
 void installApi(State& state, ApiServices services = {});
 
+// Lookups mdb.pubchem makes at most in one call (LUA-18); the timeout is clamped to this range.
+inline constexpr int kPubchemPerCall = 8;
+inline constexpr double kPubchemMinSeconds = 1.0;
+inline constexpr double kPubchemMaxSeconds = 60.0;
+
+// What a call may do beyond reading ctx (workflow::LuaStep fills it from the step's settings).
+struct CallOptions {
+    // The step's normalised settings and the keys of its settings of kind file and path settings
+    // (ctx.path_kind); not owned, valid for the call.
+    const core::Table* settings = nullptr;
+    std::vector<std::string> fileSettings;
+    // mdb.pubchem may look compounds up (the step's pubchem setting is on).
+    bool pubchem = false;
+    // Lookups left for the plan operation (GeneratorLimits::pubchemLookups); nullptr: no limit
+    // beyond kPubchemPerCall.
+    std::atomic<int>* pubchemLeft = nullptr;
+};
+
 // The step context of the current call: while a CallContext lives, `ctx` objects pushed with
 // push() read `context`; afterwards every ctx object of the call refuses to be used ("ctx is used
 // after its call has returned"). Use inside State::protect, one at a time per state.
 class CallContext {
 public:
-    CallContext(lua_State* L, const StepContext& context);
+    CallContext(lua_State* L, const StepContext& context, CallOptions options = {});
     ~CallContext();
     CallContext(const CallContext&) = delete;
     CallContext& operator=(const CallContext&) = delete;

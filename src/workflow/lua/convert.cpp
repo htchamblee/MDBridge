@@ -378,12 +378,102 @@ std::string keySegment(const std::string& key) {
     return segment + "\"]";
 }
 
+// The kind and key order of the data table at `data` (luaToValue's rules); `fail` raises.
+template <class Fail>
+detail::TableShape shapeOf(lua_State* L, int data, Fail&& fail) {
+    ensureStack(L, 6);
+    detail::TableShape shape;
+    const lua_Integer kind = kindOf(L, data);
+    std::vector<std::string> strings;
+    lua_Integer count = 0;
+    lua_Integer integers = 0;
+    lua_Integer minimum = std::numeric_limits<lua_Integer>::max();
+    lua_Integer maximum = std::numeric_limits<lua_Integer>::min();
+    const char* other = nullptr;  // the type of a key that is neither
+    lua_pushnil(L);
+    while (lua_next(L, data) != 0) {
+        lua_pop(L, 1);
+        ++count;
+        detail::chargeInstructions(L, 1);
+        if (lua_type(L, -1) == LUA_TSTRING) {
+            std::size_t size = 0;
+            const char* text = lua_tolstring(L, -1, &size);  // a string already: next stays valid
+            strings.emplace_back(text, size);
+        } else if (lua_isinteger(L, -1)) {
+            const lua_Integer key = lua_tointeger(L, -1);
+            ++integers;
+            minimum = std::min(minimum, key);
+            maximum = std::max(maximum, key);
+        } else if (other == nullptr) {
+            other = luaL_typename(L, -1);
+        }
+    }
+    if (other != nullptr) {
+        fail(std::string("a table with keys of type ") + other + " cannot be converted to a value");
+    }
+    const bool hasStrings = !strings.empty();
+    const bool hasIntegers = integers > 0;
+    if (hasStrings && hasIntegers) {
+        fail("a table with both integer and string keys cannot be converted to a value");
+    }
+    if (kind == kArrayKind || kind == kTupleKind || (kind != kTableKind && !hasStrings)) {
+        if (hasStrings) {
+            fail("an array with string keys cannot be converted to a value");
+        }
+        if (hasIntegers && (minimum != 1 || maximum != count)) {
+            fail("a table whose integer keys are not 1.." + std::to_string(count) + " cannot be converted to a value");
+        }
+        shape.length = static_cast<std::size_t>(count);
+        return shape;
+    }
+    if (hasIntegers) {
+        fail("a table with integer keys cannot be converted to a value with named keys");
+    }
+    shape.isTable = true;
+    std::sort(strings.begin(), strings.end());
+    detail::chargeInstructions(L, static_cast<std::uint64_t>(strings.size()));
+    std::vector<bool> used(strings.size(), false);
+    shape.keys.reserve(strings.size());
+    if (getMark(L, &kOrdersKey, data) == LUA_TTABLE) {  // the recorded order first
+        const int order = lua_gettop(L);
+        for (lua_Integer i = 1; lua_rawgeti(L, order, i) == LUA_TSTRING; ++i) {
+            std::size_t size = 0;
+            const char* text = lua_tolstring(L, -1, &size);
+            std::string key(text, size);
+            lua_pop(L, 1);
+            detail::chargeInstructions(L, 1);
+            const auto at = std::lower_bound(strings.begin(), strings.end(), key);
+            if (at != strings.end() && *at == key && !used[static_cast<std::size_t>(at - strings.begin())]) {
+                used[static_cast<std::size_t>(at - strings.begin())] = true;
+                shape.keys.push_back(std::move(key));
+            }
+        }
+        lua_pop(L, 1);  // the nil that ended the order
+    }
+    lua_pop(L, 1);  // the order table or nil
+    for (std::size_t i = 0; i < strings.size(); ++i) {
+        if (!used[i]) {
+            shape.keys.push_back(std::move(strings[i]));
+        }
+    }
+    return shape;
+}
+
+// LUA-12: the C++ memory of the Value being built is counted against the state's cap (and its
+// work against the budget) as it grows, so that a table reached many times (local t = {"x"} for i =
+// 1, 40 do t = {t, t} end) cannot make a value of 2^40 parts: the conversion ends with "ran out of
+// memory" (or time) instead.
+constexpr std::size_t kNodeBytes = sizeof(core::Value) + 16;
+constexpr std::size_t kEntryBytes = sizeof(std::pair<std::string, core::Value>) + 16;
+constexpr std::size_t kReserveEvery = 64 * 1024;
+
 class ToValue {
 public:
-    ToValue(lua_State* L, std::string_view what) : m_L(L), m_path(what) {}
+    ToValue(lua_State* L, std::string_view what) : m_L(L), m_path(what), m_reservation(L) {}
 
     core::Value convert(int index) {
         index = lua_absindex(m_L, index);
+        count(kNodeBytes);
         switch (lua_type(m_L, index)) {
             case LUA_TNONE:
             case LUA_TNIL:
@@ -398,6 +488,7 @@ public:
             case LUA_TSTRING: {
                 std::size_t size = 0;
                 const char* text = lua_tolstring(m_L, index, &size);
+                count(size);
                 return core::Value(std::string(text, size));
             }
             case LUA_TLIGHTUSERDATA:
@@ -423,35 +514,13 @@ private:
         return conversionError(m_L, m_path + ": " + message);
     }
 
-    struct Keys {
-        std::vector<std::string> strings;
-        lua_Integer count = 0;
-        lua_Integer integers = 0;
-        lua_Integer minimum = std::numeric_limits<lua_Integer>::max();
-        lua_Integer maximum = std::numeric_limits<lua_Integer>::min();
-        const char* other = nullptr;  // the type of a key that is neither
-    };
-
-    Keys keysOf(int data) {
-        Keys keys;
-        lua_pushnil(m_L);
-        while (lua_next(m_L, data) != 0) {
-            lua_pop(m_L, 1);
-            ++keys.count;
-            if (lua_type(m_L, -1) == LUA_TSTRING) {
-                std::size_t size = 0;
-                const char* text = lua_tolstring(m_L, -1, &size);  // a string already: next stays valid
-                keys.strings.emplace_back(text, size);
-            } else if (lua_isinteger(m_L, -1)) {
-                const lua_Integer key = lua_tointeger(m_L, -1);
-                ++keys.integers;
-                keys.minimum = std::min(keys.minimum, key);
-                keys.maximum = std::max(keys.maximum, key);
-            } else if (keys.other == nullptr) {
-                keys.other = luaL_typename(m_L, -1);
-            }
+    void count(std::size_t bytes) {
+        m_pending += bytes;
+        if (m_pending >= kReserveEvery) {
+            const std::size_t pending = m_pending;
+            m_pending = 0;
+            m_reservation.grow(pending);
         }
-        return keys;
     }
 
     core::Value convertTable(int index) {
@@ -467,73 +536,33 @@ private:
             throw fail("the value is nested more than " + std::to_string(kMaxDepth) + " levels deep");
         }
         m_active.push_back(identity);
-        const lua_Integer kind = kindOf(m_L, data);
-        Keys keys = keysOf(data);
-        if (keys.other != nullptr) {
-            throw fail(std::string("a table with keys of type ") + keys.other + " cannot be converted to a value");
-        }
-        const bool hasStrings = !keys.strings.empty();
-        const bool hasIntegers = keys.integers > 0;
-        if (hasStrings && hasIntegers) {
-            throw fail("a table with both integer and string keys cannot be converted to a value");
-        }
+        detail::TableShape shape = shapeOf(m_L, data, [this](const std::string& message) { throw fail(message); });
         core::Value result;
-        if (kind == kArrayKind || kind == kTupleKind || (kind != kTableKind && !hasStrings)) {
-            if (hasStrings) {
-                throw fail("an array with string keys cannot be converted to a value");
-            }
-            if (hasIntegers && (keys.minimum != 1 || keys.maximum != keys.count)) {
-                throw fail("a table whose integer keys are not 1.." + std::to_string(keys.count) +
-                           " cannot be converted to a value");
-            }
+        if (!shape.isTable) {
             core::Array array;
-            array.reserve(static_cast<std::size_t>(keys.count));
-            for (lua_Integer i = 1; i <= keys.count; ++i) {
-                lua_rawgeti(m_L, data, i);
+            array.reserve(shape.length);
+            for (std::size_t i = 1; i <= shape.length; ++i) {
+                lua_rawgeti(m_L, data, static_cast<lua_Integer>(i));
+                const std::size_t length = m_path.size();
                 m_path += "[" + std::to_string(i) + "]";
                 array.push_back(convert(-1));
-                m_path.resize(m_path.size() - std::to_string(i).size() - 2);
+                m_path.resize(length);
                 lua_pop(m_L, 1);
             }
             result = core::Value(std::move(array));
         } else {
-            if (hasIntegers) {
-                throw fail("a table with integer keys cannot be converted to a value with named keys");
-            }
             core::Table entries;
-            entries.reserve(keys.strings.size());
-            std::vector<std::string> remaining = std::move(keys.strings);
-            std::sort(remaining.begin(), remaining.end());
-            std::vector<bool> used(remaining.size(), false);
-            const auto add = [&](const std::string& key) {
+            entries.reserve(shape.keys.size());
+            for (std::string& key : shape.keys) {
+                count(kEntryBytes + key.size());
                 lua_pushlstring(m_L, key.data(), key.size());
                 lua_rawget(m_L, data);
                 const std::size_t length = m_path.size();
                 m_path += keySegment(key);
-                entries.emplace_back(key, convert(-1));
+                core::Value element = convert(-1);
                 m_path.resize(length);
                 lua_pop(m_L, 1);
-            };
-            if (getMark(m_L, &kOrdersKey, data) == LUA_TTABLE) {  // the recorded order first
-                const int order = lua_gettop(m_L);
-                for (lua_Integer i = 1; lua_rawgeti(m_L, order, i) == LUA_TSTRING; ++i) {
-                    std::size_t size = 0;
-                    const char* text = lua_tolstring(m_L, -1, &size);
-                    std::string key(text, size);
-                    lua_pop(m_L, 1);
-                    const auto at = std::lower_bound(remaining.begin(), remaining.end(), key);
-                    if (at != remaining.end() && *at == key && !used[static_cast<std::size_t>(at - remaining.begin())]) {
-                        used[static_cast<std::size_t>(at - remaining.begin())] = true;
-                        add(key);
-                    }
-                }
-                lua_pop(m_L, 1);  // the nil that ended the order
-            }
-            lua_pop(m_L, 1);  // the order table or nil
-            for (std::size_t i = 0; i < remaining.size(); ++i) {
-                if (!used[i]) {
-                    add(remaining[i]);
-                }
+                entries.emplace_back(std::move(key), std::move(element));
             }
             result = core::Value(std::move(entries));
         }
@@ -545,6 +574,8 @@ private:
     lua_State* m_L;
     std::string m_path;
     std::vector<const void*> m_active;
+    detail::Reservation m_reservation;
+    std::size_t m_pending = 0;
 };
 
 // --- mdb.sorted_pairs ----------------------------------------------------------------------------
@@ -694,7 +725,9 @@ int sortedPairs(lua_State* L) {
             keys.push_back(std::move(key));
         }
         if (bad == nullptr) {
+            detail::Reservation held(L, keys.size() * sizeof(SortKey));  // LUA-12
             std::sort(keys.begin(), keys.end());
+            detail::chargeInstructions(L, static_cast<std::uint64_t>(keys.size()) * 4);
         }
         return 0;
     });
@@ -749,6 +782,18 @@ void dictAssign(lua_State* L, int index) {
     lua_insert(L, -3);  // data, key, value
     assignData(L, -3);
     lua_pop(L, 1);
+}
+
+TableShape tableShape(lua_State* L, int index, const char* what) {
+    ensureStack(L, 8);
+    lua_pushvalue(L, index);
+    resolveView(L, -1);
+    const int data = lua_gettop(L);
+    TableShape shape = shapeOf(L, data, [L, what](const std::string& message) {
+        throw conversionError(L, std::string(what) + ": " + message);
+    });
+    lua_pop(L, 1);
+    return shape;
 }
 
 void installConversion(lua_State* L) {

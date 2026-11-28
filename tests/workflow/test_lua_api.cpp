@@ -530,7 +530,8 @@ TEST(LuaApiContext, FieldsAndMethods) {
     EXPECT_EQ(get("model_seq"), Value("GGCAUGCC"));
     EXPECT_EQ(get("existing"), Value("d_duplex.pdb"));
     EXPECT_EQ(get("missing"), Value(true));
-    EXPECT_EQ(get("existing_path"), Value(true));
+    // LUA-17: the input lies outside the plan folder ("/plan"): ctx.existing gives its handle, existing_path not
+    EXPECT_EQ(get("existing_path"), Value(false));
     EXPECT_EQ(masked(get("header").stringOr()), "# Project demo-project, step 03 - written by MDBridge <VERSION> on 2026-10-15.");
 }
 
@@ -640,7 +641,9 @@ TEST(LuaApiPubchem, OnlyWhenWrittenAndThroughTheProgram) {
         api.state.protect([&](lua_State* L) {
             api.state.push(L, module[0]);
             valueToLua(L, Value(Table{{"id", Value(id)}}), Access::ReadOnly);
-            CallContext call(L, ctx);
+            CallOptions options;
+            options.pubchem = true;  // the step's setting asks (LUA-18)
+            CallContext call(L, ctx, options);
             call.push();
             lua_call(L, 2, 1);
             result = luaToValue(L, -1);
@@ -661,7 +664,9 @@ TEST(LuaApiPubchem, OnlyWhenWrittenAndThroughTheProgram) {
     offline.state.protect([&](lua_State* L) {
         offline.state.push(L, other[0]);
         lua_pushnil(L);
-        CallContext call(L, ctx);
+        CallOptions options;
+        options.pubchem = true;
+        CallContext call(L, ctx, options);
         call.push();
         lua_call(L, 2, 1);
         result = luaToValue(L, -1);

@@ -15,6 +15,8 @@
 // (files chosen by hand). Generated scripts `cd` into their step folder first, so what a generator
 // writes into a script is relative to that folder (StepContext::rel / inp / inps).
 
+#include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -81,6 +83,7 @@ inline constexpr std::string_view kRoleInput = "input";             // a program
 inline constexpr std::string_view kRoleHelper = "helper";           // a small helper program
 
 // A file a generator writes (schema.GeneratedFile). `name` is relative to the step folder.
+// WP-04: a name is a relative POSIX path that stays in the step folder (generatedNameProblem).
 struct GeneratedFile {
     std::string name;
     std::string content;
@@ -93,6 +96,50 @@ struct GeneratedFile {
     bool isScript() const;
 
     bool operator==(const GeneratedFile&) const = default;
+};
+
+// WP-04: what is wrong with `name` as the name of a generated file, or "" when nothing is: it must
+// be a relative POSIX path ('/' between parts) whose parts are not empty, "." or "..", without NUL
+// and other control characters, '\\', ':' and the other characters Windows refuses (< > " | ? *),
+// no part a name Windows reserves (CON, PRN, AUX, NUL, COM1-9, LPT1-9, with any extension) or ending
+// in a dot or a space, not a project file (.mdatk.toml), at most 255 bytes per part and 1024 in all.
+// The text completes "the file name 'x' ...", e.g. "leaves the step folder ('..')".
+std::string generatedNameProblem(std::string_view name);
+
+// ---- limits of the generator calls -------------------------------------------------------------
+
+// What all generator calls of one plan operation (resolving a plan, generating or writing its
+// files) may use together (DIFFERENCES LUA-11): the Lua generators stop with "ran out of time" when
+// the seconds or instructions are used up, with "was cancelled" once `cancel` is set (the window's
+// Cancel), and mdb.pubchem refuses lookups past `pubchemLookups` (LUA-18).
+struct GeneratorLimits {
+    const std::atomic<bool>* cancel = nullptr;  // not owned
+    double seconds = 300.0;
+    std::uint64_t instructions = 4'000'000'000;
+    int pubchemLookups = 32;
+};
+
+// The limits in force for the generator calls this thread makes while the scope lives. The plan
+// opens one for each operation; a scope opened inside another one leaves the outer one in force.
+class GeneratorScope {
+public:
+    struct Shared {
+        const std::atomic<bool>* cancel = nullptr;
+        std::chrono::steady_clock::time_point deadline;
+        std::atomic<std::uint64_t> instructionsLeft{0};
+        std::atomic<int> pubchemLeft{0};
+    };
+
+    explicit GeneratorScope(const GeneratorLimits& limits);
+    ~GeneratorScope();
+    GeneratorScope(const GeneratorScope&) = delete;
+    GeneratorScope& operator=(const GeneratorScope&) = delete;
+
+    // The scope of this thread (nullptr outside any).
+    static Shared* current() noexcept;
+
+private:
+    std::unique_ptr<Shared> m_shared;  // null for a nested scope
 };
 
 // ---- the step context --------------------------------------------------------------------------
