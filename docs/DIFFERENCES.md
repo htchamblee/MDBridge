@@ -4378,6 +4378,82 @@ model and map as before); the rna_denovo flags file keeps them as written, as MD
   `StructureBuilder.PairingsAndTriplexesInThePlannerStep` (MDATK's planner part of
   test_pairing_cli_and_planner_step, the hh expectation per CH-19), the structure-builder cases.
 
+## Workflow: the refinement and planning step types (src/workflow/lua/steps/dicts.lua, refine.lua, misc.lua; milestone 7 W2-D)
+
+MDATK v0.0.4.1's `restraint-dicts` (dictstep.py), `phenix-rsr` and `coot-rsr` (refine.py), `note`,
+`input-file` and `mdatk` (misc.py) as bundled Lua generators (MDATK's own code, ported; the
+dot-bracket rules of phenix-rsr are W2-A's `secstruct.lua`). Every case of their groups in
+`tests/data/workflow` and the templates and plans that hold them (`cryoem-refine`,
+`plan:mdbridge-steps`, `plan:notes-and-analysis` ...) run through these generators and the plan
+engine byte for byte, under two Lua string-hash seeds (tests/workflow/test_plan_cases.cpp: a step
+type with a bundled generator runs it, the others are replayed); `tests/workflow/test_refine.cpp`
+holds the counterparts of MDATK's `test_refine.py` (21 tests), of the restraint-dicts tests of
+`test_dictionaries.py` (with the end-to-end run of the written script, a stand-in acedrg and
+`mdbridge dict finish`) and the syntax check of every script these cases write (`bash -n`, Python
+files `py_compile`). MDATK's later versions (0.1.1, 0.1.2) changed these step types only by features
+of the post-parity phase (L-DNA, folder tags, new step types: D10), so the fixes below are
+MDBridge's own unless named.
+
+- **D3 (restraint dictionaries): the script renames with `mdbridge dict finish`.** MDATK 0.0.4.1
+  writes a copy of its whole `dictionaries.py` next to the script (`<project>_<NN>_dictionaries_<stamp>.py`,
+  role helper) and runs `python3 <copy> finish ...`, so the scripts carry MDATK's dictionary table
+  (CHD-01: guanine H21 / H22 against the CCD) and none of milestone 6's fixes. MDBridge writes no
+  helper; after the header (and its environment lines) the script sets
+  `MDBRIDGE="${MDBRIDGE:-mdbridge}"` (with a comment saying so) and runs `"$MDBRIDGE" dict finish
+  <work> --code <code> --group <group> -o <out> [--keep-names]`, MDATK's arguments, checked by
+  `ERROR: mdbridge dict finish did not write <out>`; the plan summary names the program (WP-02).
+  When MDBridge runs as an AppImage the lines are W2-C's `mdb.text.mdbridge_lines` (D6: the
+  AppImage's path, quoted when it needs it). *Tested:* every restraint-dicts case and the `cryoem-refine` template;
+  `DictionariesMdatk.test_step_script_contents` (no helper, the `dict finish` lines) and
+  `test_generated_step_runs_end_to_end_with_a_fake_acedrg` (the written plan run with a stand-in
+  acedrg and the Qt-free commands program: the four finished dictionaries equal what
+  `tests/data/chem/dict_cases.json` records for `dict finish` of those inputs). MDATK's check that
+  the copied helper runs on its own has no counterpart (there is no copy).
+- **RF-01: the SMILES table is MDBridge's** (milestone 6 D13: messages that name the program say
+  MDBridge). MDATK names its own table: "SMILES of 0A5 (MDATK table)", "# 0A5: ... - SMILES from the
+  MDATK table", "XYZ is not in MDATK's table: ...", "(use the MDATK table for the phosphodiester
+  form)". In MDBridge the table is chem/dictionaries' (`mdbridge dict list`: MDATK's twelve SMILES
+  with the CCD's atoms, bonds and naming rules, CHD-01), which an MDBridge user knows by MDBridge's
+  name, so the texts say "MDBridge table" / "MDBridge's table" (the SMILES are unchanged). *Tested:* the restraint-dicts cases (file
+  descriptions and script comments; tests/parity/improvements_workflow.py patches MDATK the same
+  way), `DictionariesMdatk.test_step_checks_custom_smiles_and_pubchem_options`,
+  `test_step_pubchem_used_or_refused_when_writing`, `test_global_section_lower_case_code_and_wizard_preview`.
+- **RF-02: the refinement steps name MDBridge's commands** (milestone 6 D13). MDATK's fixes read
+  "convert with 'mdatk pdb clean --scheme ccd' first" (residue names Phenix / Coot do not know, L
+  sugars with D names), "rename them to the CCD components (0A ...) with 'mdatk pdb clean --scheme
+  ccd'" (a 5'-OH variant with a phosphate) and "annotate it with 'mdatk pdb annotate'" (no REMARK
+  950 pairs), commands an MDBridge user does not have; MDBridge names `mdbridge pdb clean --scheme
+  ccd` and `mdbridge pdb annotate`, which take the same options. *Tested:* the `fixture:annotated`,
+  `l_duplex` and `d_duplex` cases of phenix-rsr and coot-rsr,
+  `RefineMdatk.test_amber_style_and_cpptraj_names_are_flagged`,
+  `test_5prime_variant_with_a_phosphate_is_flagged`, `test_phenix_eff_from_annotation`.
+- **RF-03: Phenix's stacking restraints say where STACK records come from.** With *Stacking from
+  the annotation* on and no STACK record in the model MDATK says "the annotation has no STACK
+  records (they come from the barnaba engine)"; MDBridge's `pdb annotate` has no Barnaba engine and
+  writes no STACK records (CH-14), so the info reads "the annotation has no STACK records (they come
+  from MDATK's barnaba engine; 'mdbridge pdb annotate' writes none)". *Tested:*
+  `RefineMdatk.test_phenix_eff_from_annotation` (no case reaches it: a model with pairs is needed).
+- **RF-05: the refinement checks know the L-DNA names MDBridge reads** (follows MDATK 0.1.2
+  `refine.model_report` / `model_issues`, without 0.1.x's builder port data, D10). MDBridge reads the
+  CCD's 2'-deoxy-L-ribonucleotides 0DA 0DC 0DG 0DT and MDATK's LDA ... as L-DNA (NA-01), which MDATK
+  0.0.4.1's checks did not know: a model with 0DA got "Phenix does not recognise the residue names
+  0DA x1 ... (Amber-style names); convert with 'pdb clean --scheme ccd' first", a CCD entry Phenix and
+  Coot know, and a fix that cannot work (`pdb clean` renames RNA only, here as in MDATK). As in 0.1.2:
+  0DA 0DC 0DG 0DT are CCD entries (the "... are Chemical Component Dictionary entries" info, no
+  warning); DNA names the CCD lacks (DA5, LDA ...) get "<program> does not recognise the DNA residue
+  names DA5 x1 (Amber-style names); rename them to the CCD components DA, DC, DG, DT (L-DNA: 0DA,
+  0DC, 0DG, 0DT; no 5'/3' variants) first: 'mdbridge pdb clean' renames RNA only" and L-DNA sugars
+  under D-DNA names "N DNA residues have L sugars but D names and would be restrained as D-DNA: ...";
+  0.1.2's pointer to the builder's CCD names is left out (MDBridge's builder of 0.0.4.1 builds RNA).
+  *Tested:* `RefineDna.LdnaNamesAreCcdEntriesAndDnaNamesGetTheirOwnFix` (both steps); the same
+  messages from MDATK with improvements_workflow.py's port (checked by running it on that model; no
+  case of tests/data/workflow has DNA).
+- **RF-04: an existing-file step whose path is a folder warns.** MDATK checks the path with
+  `os.path.exists`, so a folder passes as an existing file and feeds the next step a folder;
+  MDBridge's check asks for a file and warns "file not found (yet): <path>" for a folder as for a
+  missing file (the output still names the path, as MDATK's). *Tested:*
+  `PlanningSteps.ExistingFileFollowsItsKindAndPath`.
+
 ## Planned (from the improvement register; add each entry here when it lands)
 
 None: every FIX and ASK item of the improvement register (docs/IMPROVEMENTS.md) has landed

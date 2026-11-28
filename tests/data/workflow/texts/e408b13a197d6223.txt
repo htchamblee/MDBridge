@@ -17,14 +17,14 @@ MDBRIDGE="${MDBRIDGE:-mdbridge}"
 
 command -v acedrg >/dev/null || { echo "ERROR: acedrg not found on PATH" >&2; exit 1; }
 
-# 0G5: L-GUANOSINE (5'-TERMINAL, 5'-OH) - SMILES from the MDATK table
+# 0G5: L-GUANOSINE (5'-TERMINAL, 5'-OH) - SMILES from the MDBridge table
 rm -rf work_0G5 && mkdir -p work_0G5
 ( cd work_0G5 && acedrg -i ../golden_03_0G5_20261015-1432.smi -r 0G5 -o 0G5 ) > work_0G5/acedrg.log 2>&1 \
     || { echo "ERROR: acedrg failed for 0G5 (see work_0G5/acedrg.log)" >&2; exit 1; }
 "$MDBRIDGE" dict finish work_0G5 --code 0G5 --group RNA -o golden_03_0G5_20261015-1432.cif
 [ -s "golden_03_0G5_20261015-1432.cif" ] || { echo "ERROR: mdbridge dict finish did not write golden_03_0G5_20261015-1432.cif" >&2; exit 1; }
 
-# 0A: L-ADENOSINE-5'-MONOPHOSPHATE - SMILES from the MDATK table
+# 0A: L-ADENOSINE-5'-MONOPHOSPHATE - SMILES from the MDBridge table
 rm -rf work_0A && mkdir -p work_0A
 ( cd work_0A && acedrg -i ../golden_03_0A_20261015-1432.smi -r 0A -o 0A ) > work_0A/acedrg.log 2>&1 \
     || { echo "ERROR: acedrg failed for 0A (see work_0A/acedrg.log)" >&2; exit 1; }

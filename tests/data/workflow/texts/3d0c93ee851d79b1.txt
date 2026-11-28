@@ -17,7 +17,7 @@ MDBRIDGE="${MDBRIDGE:-mdbridge}"
 
 command -v acedrg >/dev/null || { echo "ERROR: acedrg not found on PATH" >&2; exit 1; }
 
-# 0C3: L-CYTIDINE-5'-MONOPHOSPHATE (3'-TERMINAL, NO OP3) - SMILES from the MDATK table
+# 0C3: L-CYTIDINE-5'-MONOPHOSPHATE (3'-TERMINAL, NO OP3) - SMILES from the MDBridge table
 # generated with the leaving atom OP3; 'finish' removes it
 rm -rf work_0C3 && mkdir -p work_0C3
 ( cd work_0C3 && acedrg -i ../golden_03_0C3_20261015-1432.smi -r 0C3 -o 0C3 ) > work_0C3/acedrg.log 2>&1 \
@@ -25,7 +25,7 @@ rm -rf work_0C3 && mkdir -p work_0C3
 "$MDBRIDGE" dict finish work_0C3 --code 0C3 --group RNA -o golden_03_0C3_20261015-1432.cif
 [ -s "golden_03_0C3_20261015-1432.cif" ] || { echo "ERROR: mdbridge dict finish did not write golden_03_0C3_20261015-1432.cif" >&2; exit 1; }
 
-# 0G5: L-GUANOSINE (5'-TERMINAL, 5'-OH) - SMILES from the MDATK table
+# 0G5: L-GUANOSINE (5'-TERMINAL, 5'-OH) - SMILES from the MDBridge table
 rm -rf work_0G5 && mkdir -p work_0G5
 ( cd work_0G5 && acedrg -i ../golden_03_0G5_20261015-1432.smi -r 0G5 -o 0G5 ) > work_0G5/acedrg.log 2>&1 \
     || { echo "ERROR: acedrg failed for 0G5 (see work_0G5/acedrg.log)" >&2; exit 1; }

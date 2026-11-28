@@ -106,6 +106,18 @@ target_compile_definitions(mdbridge_workflow_tests PRIVATE MDBRIDGE_TEST_DATA="$
 mdbridge_target_warnings(mdbridge_workflow_tests)
 gtest_discover_tests(mdbridge_workflow_tests DISCOVERY_MODE PRE_TEST)
 
+# workflow: the refinement and planning step types through their bundled Lua generators (milestone 7
+# W2-D): MDATK's test_refine.py and the restraint-dicts tests of test_dictionaries.py, with a stand-in
+# acedrg whose dictionaries the Qt-free commands program renames (`dict finish`, D3)
+add_executable(mdbridge_workflow_refine_tests workflow/test_refine.cpp)
+target_link_libraries(mdbridge_workflow_refine_tests PRIVATE mdbridge::lua_api mdbridge::workflow mdbridge::io
+                      GTest::gtest_main)
+target_compile_definitions(mdbridge_workflow_refine_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
+                           MDBRIDGE_COMMANDS_CLI="$<TARGET_FILE:mdbridge_commands_cli>")
+add_dependencies(mdbridge_workflow_refine_tests mdbridge_commands_cli)
+mdbridge_target_warnings(mdbridge_workflow_refine_tests)
+gtest_discover_tests(mdbridge_workflow_refine_tests DISCOVERY_MODE PRE_TEST)
+
 # workflow: the runner of the plan's scripts (milestone 7 W1-C): MDATK's runner tests (test_projectfile.py),
 # fake scripts that pass, fail, hang and leave programs running (WG-16), the scripts' environment, the
 # checks before a run (WG-02, WG-13) with stub generators; Windows: the runner's message (D12)
