@@ -3850,6 +3850,88 @@ the plan, not an MDATK design.
   floats, libraries outside the sandbox). `LuaHostHashSeed.*` runs a generator under two seeds and
   compares the bytes; `LuaLint.*` tests the lint.
 
+## Workflow: the plan engine (src/workflow/plan.cpp, context.cpp; milestone 7 W1-A)
+
+MDATK's `mdatk/workflows/plan.py` (resolution, writing, master script, summary, templates, the
+stand-alone wizard's plans, graph edits) and the step context of `base.py`, in C++; the generators
+of the step types plug in through `workflow::Generator` (Lua files from milestone 7 wave 2). Every
+case of `tests/data/workflow` (make_workflow_cases.py: MDATK v0.0.4.1 with
+`tests/parity/improvements_workflow.py`) is replayed through the engine with stub generators that
+give back what MDATK's generator gave (`tests/workflow/test_plan_cases.cpp`): the order, labels,
+inputs, every issue the engine adds and its place, output sources, folders, the files written with
+their modes, skipped steps, the master script, the summary and the stamp equal MDATK's with these
+fixes. `tests/workflow/test_plan.cpp` holds the counterparts of MDATK's plan tests
+(test_workflows.py: naming, connect and order, collisions / loops / unknown step types, write +
+master + summary + stamp, plan saved in the project) with C++ stub generators.
+
+- **WG-02: the master script does not call a step that reads from a step with errors.** MDATK
+  0.0.4.1 leaves the step with errors out (`#   (not written: the step has errors)`) but still calls
+  every step after it, also those that read its files (template `amber` without a structure: `bash
+  "03_amber-md/..."` runs on files that were never made). MDBridge writes `#   (not run: reads from
+  01 · Amber · system build, which has errors)` instead of the bash and "run separately" lines of a
+  step that reads from one or more steps with errors, directly or through other steps (several:
+  `..., which have errors`); independent steps are called as before. MDATK 0.1.0 fixed `workflow
+  run` (the runner, W1-C) but not the master (0.1.2 plan.py:662-693 still calls them); this extends
+  0.1.0's rule to the master. The engine gives the runner the same relation (`Plan::brokenSources`,
+  `readersOf`). *Tested:* plan.json (plan:errors-upstream, plan:errors-two-sources), templates.json
+  (template:amber ... with dummy inputs); test_plan.cpp (PlanRunner.*).
+- **WG-03: two steps that would write the same output file is an error** (MDATK 0.1.2
+  `Plan._check_shared_outputs`, ported). Without step folders, steps that share a number write the
+  same names (SimRNA and FARFAR2 models at step 02 both promise `<project>_02_model-01_<stamp>.pdb`),
+  and MDATK 0.0.4.1 only notes `step number 02 is used by ...`, so a reader of one step's models gets
+  the other's. Each such output of the later step is the error `output 'best': <path> is also
+  written by <step>; give one of them another file name` (a pair with the same number and tag keeps
+  MDATK's own "same folder" error; files a step passes on from its inputs or file settings do not
+  count). *Tested:* plan.json (plan:shared-outputs, plan:shared-outputs+step-folders);
+  test_plan.cpp (PlanResolve.SharedOutputFilesAreErrors).
+- **WG-14: plan files are written as project files are** (PRJ-13). MDATK writes each plan file to
+  `<path>.tmp` and replaces the file with one `os.replace` (plan.py:471-478); on Windows a virus
+  scanner or the indexer holding the file makes the write fail and leaves the `.tmp` (MDATK-BUG-105;
+  MDATK 0.1.2 fixed project files only). MDBridge writes every plan file with PRJ-13's helper (new in
+  core: `writeFileAtomically`, which also sets mode 0755 on the temporary file of scripts and
+  helpers before the rename, as MDATK does): on Windows the rename is retried for up to 2 s while
+  the file is busy, and a write that fails leaves no `.tmp`. Plan files keep LF line ends on every
+  platform (MDATK writes them with `newline="\n"`). *Tested:* test_plan.cpp
+  (PlanWrite.AtomicFilesWithoutLeftovers: a file that cannot be written gives the error and no
+  `.tmp`), the cases (no `.tmp` after any write); the retry itself test_project_io.cpp (PRJ-13).
+- **WG-15: a new time stamp never repeats the current one.** The planner's *New stamp* takes the
+  time of the click (naming.py:32-33), so a second click within the same minute, or one after the
+  clock was set back, gives the current stamp again and the next write overwrites the files its
+  tooltip promises to keep. `workflow::newStampAfter(now, current)` gives the stamp of `now`, or the
+  minute after `current` when that is not later; the planner window (W3-B) uses it. Not changed in
+  MDATK 0.1.2. *Tested:* test_plan.cpp (PlanStamp.NewStampNeverRepeatsTheCurrentOne: the same
+  minute, a clock set back, rollovers of hours, days, months, years and leap days, a current value
+  that is no stamp).
+- **WP-01: a generator that fails fails its own step only.** MDATK turns an exception of a step's
+  `check` or `output_values` into the step's error `internal error while checking this step:
+  <text>` (plan.py:286-291), but one in its ports (`input_ports` / `output_ports`) ends the planner,
+  and one in `generate` ends `Plan.write` half done: the steps before it written, the rest and the
+  master and summary not. MDBridge reports a failure of the ports like one of the checks, and a
+  failure while generating as the skipped step's reason `internal error while writing this step:
+  <text>` (`workflow write` lists it under `skipped`); the other steps, the master (`#   (not
+  written: internal error while writing this step)`) and the summary (`- ERROR: internal error while
+  writing this step: <text>` under the step's checks) are written. Lua generators report their
+  errors with file and line, and running out of time or memory (LUA-01), through the same path.
+  *Tested:* test_plan.cpp (PlanResolve.GeneratorErrorsAreTheStepsIssues,
+  PlanWrite.GeneratorFailureSkipsOnlyItsStep).
+- **WP-02: the summary says which MDBridge the scripts start** (owner decisions D3 and D6). The
+  steps whose scripts run MDBridge (`MDBRIDGE="${MDBRIDGE:-mdbridge}"`, D3: the L-RNA naming and the
+  dictionaries' renaming, D6: the structure builder) get, after their `Type:` line (which then ends
+  with Markdown's two spaces), ``MDBridge: `mdbridge` from PATH (MDBRIDGE in the scripts overrides
+  it)``; when MDBridge runs as an AppImage, the scripts and this line name its path instead
+  (``MDBridge: `<path>` (...)``, provisional wording). MDATK 0.0.4.1's scripts run its embedded copies
+  or `python3 -m mdatk` and its summary says nothing. The line is placed per step (the test side's
+  patch in improvements_workflow.py finds a step's section by its heading, which two steps with the
+  same label would share; the engine never confuses them). *Tested:* plan.json
+  (plan:mdbridge-steps), every amber-build / restraint-dicts / structure-builder case's summary;
+  test_plan.cpp (PlanSummary.NotesProgramAndChecks).
+- **WP-03: on Windows plan paths are written with '/'.** Paths of hand-picked files are made
+  absolute with MDBridge's Windows rules (`ntpath.hpp`: generic form) and plan paths (written files,
+  the master, the summary, the runner's scripts) are joined in that form, as MDBridge stores every
+  path on Windows ("Windows paths"); MDATK's Windows build joins with `\`. On Linux and macOS
+  nothing changes. *Tested:* test_plan.cpp runs on Windows CI with the paths in generic form; the
+  cases (POSIX paths) run on Linux and macOS.
+
 ## Planned (from the improvement register; add each entry here when it lands)
 
 None: every FIX and ASK item of the improvement register (docs/IMPROVEMENTS.md) has landed
