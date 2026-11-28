@@ -104,6 +104,15 @@ target_compile_definitions(mdbridge_workflow_tests PRIVATE MDBRIDGE_TEST_DATA="$
 mdbridge_target_warnings(mdbridge_workflow_tests)
 gtest_discover_tests(mdbridge_workflow_tests DISCOVERY_MODE PRE_TEST)
 
+# workflow: the runner of the plan's scripts (milestone 7 W1-C): MDATK's runner tests (test_projectfile.py),
+# fake scripts that pass, fail, hang and leave programs running (WG-16), the scripts' environment, the
+# checks before a run (WG-02, WG-13) with stub generators; Windows: the runner's message (D12)
+add_executable(mdbridge_workflow_runner_tests workflow/test_runner.cpp)
+target_link_libraries(mdbridge_workflow_runner_tests PRIVATE mdbridge::workflow GTest::gtest_main)
+target_compile_definitions(mdbridge_workflow_runner_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+mdbridge_target_warnings(mdbridge_workflow_runner_tests)
+gtest_discover_tests(mdbridge_workflow_runner_tests DISCOVERY_MODE PRE_TEST)
+
 # workflow: the Lua API of the generators and what it binds (milestone 7 W1-B; docs/specs/m7-plan.md 4.4,
 # 4.5): rna.py's port, Python's formatting and the shell helpers, the Mg2+ texts, the helper scripts
 # (tests/data/lua-api from tests/parity/make_lua_api_cases.py), the mdb.* functions, the sandbox's

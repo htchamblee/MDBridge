@@ -1,7 +1,8 @@
 # workflow: the Project Planner's engine (docs/specs/m7-plan.md section 6): the step context and the
 # generator interface (context.*), the plan (plan.*: resolution, writing, the master script and the
-# summary, templates, the stand-alone wizard's plans, graph edits); and what the generators share
-# without Lua: the RNA sequence / secondary-structure helpers (rna.cpp, a port of MDATK's rna.py),
+# summary, templates, the stand-alone wizard's plans, graph edits), the runner of the plan's scripts
+# (runner.*: the checks before a run, the scripts' environment, the step-log entries); and what the
+# generators share without Lua: the RNA sequence / secondary-structure helpers (rna.cpp, a port of MDATK's rna.py),
 # Python's text formatting and the shell helpers (text.cpp), the generated tables (tables.cpp:
 # tables.inc from tools/gen_workflow_tables.py) and the embedded helper scripts (helpers/*.py from
 # tools/extract_workflow_helpers.py, compiled in). No Qt. The Lua host and API are src/workflow/lua
@@ -32,12 +33,14 @@ add_library(mdbridge_workflow STATIC
     include/mdbridge/workflow/context.hpp
     include/mdbridge/workflow/plan.hpp
     include/mdbridge/workflow/rna.hpp
+    include/mdbridge/workflow/runner.hpp
     include/mdbridge/workflow/tables.hpp
     include/mdbridge/workflow/text.hpp
     path_util.cpp
     path_util.hpp
     plan.cpp
     rna.cpp
+    runner.cpp
     tables.cpp
     tables.inc
     text.cpp)

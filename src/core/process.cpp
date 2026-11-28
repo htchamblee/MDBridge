@@ -4,9 +4,11 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <exception>
 #include <system_error>
 #include <thread>
 
@@ -16,6 +18,7 @@
 #endif
 #include <windows.h>
 #else
+#include <dirent.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
@@ -361,13 +364,33 @@ std::vector<std::string> LineSplitter::add(std::string_view chunk) {
     m_pending.append(chunk);
     std::vector<std::string> lines;
     std::size_t start = 0;
-    while (true) {
-        const std::size_t nl = m_pending.find('\n', start);
-        if (nl == std::string::npos) {
-            break;
+    if (m_mode == Mode::Stripped) {
+        while (true) {
+            const std::size_t nl = m_pending.find('\n', start);
+            if (nl == std::string::npos) {
+                break;
+            }
+            lines.push_back(rstrip(replaceInvalidUtf8(std::string_view(m_pending).substr(start, nl - start))));
+            start = nl + 1;
         }
-        lines.push_back(rstrip(replaceInvalidUtf8(std::string_view(m_pending).substr(start, nl - start))));
-        start = nl + 1;
+    } else {
+        while (true) {
+            const std::size_t end = m_pending.find_first_of("\r\n", start);
+            if (end == std::string::npos) {
+                break;
+            }
+            std::size_t next = end + 1;
+            if (m_pending[end] == '\r') {
+                if (next == m_pending.size()) {
+                    break;  // "\r\n" may be split between two chunks: wait for the next one
+                }
+                if (m_pending[next] == '\n') {
+                    ++next;
+                }
+            }
+            lines.push_back(replaceInvalidUtf8(std::string_view(m_pending).substr(start, end - start)));
+            start = next;
+        }
     }
     m_pending.erase(0, start);
     return lines;
@@ -377,7 +400,16 @@ std::optional<std::string> LineSplitter::finish() {
     if (m_pending.empty()) {
         return std::nullopt;
     }
-    std::string rest = rstrip(replaceInvalidUtf8(m_pending));
+    std::string rest;
+    if (m_mode == Mode::Stripped) {
+        rest = rstrip(replaceInvalidUtf8(m_pending));
+    } else {
+        std::string_view text(m_pending);
+        if (text.back() == '\r') {  // a lone "\r" at the end ends the line
+            text.remove_suffix(1);
+        }
+        rest = replaceInvalidUtf8(text);
+    }
     m_pending.clear();
     return rest;
 }
@@ -471,48 +503,96 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
     writer.reset();  // the child holds the write end now
 
     Result result;
-    char buffer[4096];
-    bool open = true;
-    while (open) {
-        if (!result.cancelled && options.cancelled && options.cancelled()) {
-            result.cancelled = true;
-            if (job.h != nullptr) {
-                TerminateJobObject(job.h, 1);
-            } else {
-                TerminateProcess(child.h, 1);
-            }
+    std::exception_ptr failure;  // of onOutput / cancelled: the job is ended as on a cancel
+    bool stopping = false;
+    const auto stop = [&] {
+        stopping = true;
+        if (job.h != nullptr) {
+            TerminateJobObject(job.h, 1);
+        } else {
+            TerminateProcess(child.h, 1);
         }
+    };
+    const auto checkCancel = [&] {
+        if (stopping) {
+            return;
+        }
+        try {
+            if (options.cancelled && options.cancelled()) {
+                result.cancelled = true;
+                stop();
+            }
+        } catch (...) {
+            failure = std::current_exception();
+            stop();
+        }
+    };
+    const auto jobProcesses = [&job]() -> DWORD {
+        JOBOBJECT_BASIC_ACCOUNTING_INFORMATION accounting{};
+        if (job.h == nullptr || !QueryInformationJobObject(job.h, JobObjectBasicAccountingInformation, &accounting,
+                                                           sizeof accounting, nullptr)) {
+            return 0;
+        }
+        return accounting.ActiveProcesses;
+    };
+    const DWORD pause = static_cast<DWORD>(std::max<long long>(1, options.pollInterval.count()));
+    char buffer[4096];
+    while (true) {
+        checkCancel();
         DWORD available = 0;
         if (!PeekNamedPipe(reader.h, nullptr, 0, nullptr, &available, nullptr)) {
-            open = false;  // broken pipe: every writer has ended
-            break;
+            break;  // broken pipe: every writer has ended
         }
         if (available == 0) {
             if (WaitForSingleObject(child.h, 0) == WAIT_OBJECT_0) {
                 // the program ended; grandchildren may still hold the pipe: keep reading until it breaks
-                // unless nothing is left and the job is empty
-                JOBOBJECT_BASIC_ACCOUNTING_INFORMATION accounting{};
-                if (job.h == nullptr ||
-                    !QueryInformationJobObject(job.h, JobObjectBasicAccountingInformation, &accounting,
-                                               sizeof accounting, nullptr) ||
-                    accounting.ActiveProcesses == 0) {
+                // unless nothing is left in the job (or the job is being ended)
+                if (stopping || jobProcesses() == 0) {
                     break;
                 }
             }
-            Sleep(static_cast<DWORD>(std::max<long long>(1, options.pollInterval.count())));
+            Sleep(pause);
             continue;
         }
         DWORD got = 0;
         if (!ReadFile(reader.h, buffer, std::min<DWORD>(available, static_cast<DWORD>(sizeof buffer)), &got, nullptr) || got == 0) {
             break;
         }
-        if (options.onOutput) {
-            options.onOutput(std::string_view(buffer, got));
+        if (options.onOutput && !failure) {
+            try {
+                options.onOutput(std::string_view(buffer, got));
+            } catch (...) {
+                failure = std::current_exception();
+                if (!stopping) {
+                    stop();
+                }
+            }
         }
     }
-    WaitForSingleObject(child.h, INFINITE);
+    // the program (and with untilAllEnd every process of its job) runs on with the output closed:
+    // wait, honouring a cancel
+    bool stoppedSeen = stopping;
+    ULONGLONG since = GetTickCount64();
+    while (true) {
+        checkCancel();
+        if (stopping && !stoppedSeen) {
+            stoppedSeen = true;
+            since = GetTickCount64();
+        }
+        const bool done = WaitForSingleObject(child.h, 0) == WAIT_OBJECT_0;
+        if (done && (!options.untilAllEnd || jobProcesses() == 0)) {
+            break;
+        }
+        if (done && stopping && GetTickCount64() - since > 2000) {
+            break;  // TerminateJobObject did not end everything at once: give up waiting
+        }
+        Sleep(pause);
+    }
     DWORD code = 0;
     GetExitCodeProcess(child.h, &code);
+    if (failure) {
+        std::rethrow_exception(failure);
+    }
     result.exitCode = static_cast<int>(code);
     return result;
 }
@@ -557,6 +637,79 @@ bool reap(pid_t pid, int& status, bool block) {
     }
 }
 
+// Whether a process of process group `group` is left that has not ended (a zombie that nobody
+// collects, e.g. under a container's init that reaps no orphans, does not count). kill(-group, 0)
+// says whether the group has members at all; on Linux /proc tells the zombies apart.
+bool groupAlive(pid_t group) {
+    if (::kill(-group, 0) != 0 && errno == ESRCH) {
+        return false;
+    }
+#ifdef __linux__
+    DIR* proc = ::opendir("/proc");
+    if (proc == nullptr) {
+        return true;
+    }
+    bool alive = false;
+    while (const dirent* entry = ::readdir(proc)) {
+        const char* name = entry->d_name;
+        if (*name < '1' || *name > '9' || std::strspn(name, "0123456789") != std::strlen(name)) {
+            continue;
+        }
+        const std::string path = std::string("/proc/") + name + "/stat";
+        const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
+        if (fd < 0) {
+            continue;
+        }
+        char buffer[512];
+        const ssize_t got = ::read(fd, buffer, sizeof buffer - 1);
+        ::close(fd);
+        if (got <= 0) {
+            continue;
+        }
+        buffer[got] = '\0';
+        // "pid (comm) state ppid pgrp ...": comm may hold spaces and ')', so after the last ')'
+        const char* close = std::strrchr(buffer, ')');
+        if (close == nullptr) {
+            continue;
+        }
+        char state = 0;
+        long ppid = 0, pgrp = 0;
+        if (std::sscanf(close + 1, " %c %ld %ld", &state, &ppid, &pgrp) == 3 && pgrp == group && state != 'Z' &&
+            state != 'X') {
+            alive = true;
+            break;
+        }
+    }
+    ::closedir(proc);
+    return alive;
+#else
+    return true;
+#endif
+}
+
+// The file descriptors of this process above 2 (read before fork: a child of a threaded process
+// may only make async-signal-safe calls).
+std::vector<int> openDescriptors() {
+    std::vector<int> fds;
+#ifdef __linux__
+    if (DIR* dir = ::opendir("/proc/self/fd")) {
+        while (const dirent* entry = ::readdir(dir)) {
+            const int fd = std::atoi(entry->d_name);
+            if (fd > 2) {
+                fds.push_back(fd);
+            }
+        }
+        ::closedir(dir);
+        return fds;
+    }
+#endif
+    const long max = std::min<long>(::sysconf(_SC_OPEN_MAX), 65536);
+    for (int fd = 3; fd < max; ++fd) {
+        fds.push_back(fd);
+    }
+    return fds;
+}
+
 }  // namespace
 
 Result run(const std::vector<std::string>& argv, const RunOptions& options) {
@@ -594,6 +747,7 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
     }
     envp.push_back(nullptr);
     const std::string cwd = options.workingDirectory.empty() ? std::string() : options.workingDirectory.string();
+    const bool newSession = options.newSession;
 
     int out[2] = {-1, -1};
     int err[2] = {-1, -1};
@@ -607,18 +761,31 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
         throw StartError(errnoText(code, ""));
     }
     Fd outRead(out[0]), outWrite(out[1]), errRead(err[0]), errWrite(err[1]);
+    const std::vector<int> inherited = openDescriptors();
     const pid_t pid = ::fork();
     if (pid < 0) {
         throw StartError(errnoText(errno, ""));
     }
     if (pid == 0) {
-        ::setpgid(0, 0);  // its own process group: a cancel ends conda run's children too
+        if (newSession) {
+            ::setsid();  // its own session and process group: no controlling terminal
+        } else {
+            ::setpgid(0, 0);  // its own process group: a cancel ends conda run's children too
+        }
         const int devnull = ::open("/dev/null", O_RDONLY);
         if (devnull >= 0) {
             ::dup2(devnull, 0);
         }
         ::dup2(out[1], 1);
         ::dup2(out[1], 2);
+        // close_fds: nothing else of this process reaches the program (e.g. the AppImage runtime's
+        // descriptors, which would keep the AppImage mounted while a program the script started
+        // runs); close-on-exec keeps err[1] usable until execve
+        for (int fd : inherited) {
+            if (fd != err[1]) {
+                ::fcntl(fd, F_SETFD, FD_CLOEXEC);
+            }
+        }
         int code = 0;
         if (!cwd.empty() && ::chdir(cwd.c_str()) != 0) {
             code = errno;
@@ -630,7 +797,9 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
         (void)ignored;
         ::_exit(127);
     }
-    ::setpgid(pid, pid);  // also from the parent, whichever runs first
+    if (!newSession) {
+        ::setpgid(pid, pid);  // also from the parent, whichever runs first (setsid needs the child to do it)
+    }
     outWrite.reset();
     errWrite.reset();
     int execError = 0;
@@ -645,71 +814,105 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
             throw StartError(errnoText(execError, program));
         }
     }
+    // from here on the program runs (setsid / setpgid done before execve): its group is `pid`
 
+    using Clock = std::chrono::steady_clock;
     Result result;
+    std::exception_ptr failure;  // of onOutput / cancelled: the program is stopped as on a cancel
+    bool stopping = false;
     int status = 0;
     bool exited = false;
-    std::chrono::steady_clock::time_point killAt{};
+    bool pipeOpen = true;
+    Clock::time_point killAt{};
+    Clock::time_point killedAt{};
     bool killed = false;
     char buffer[4096];
-    const int timeout = static_cast<int>(std::max<long long>(1, options.pollInterval.count()));
+    const auto interval = std::chrono::milliseconds(std::max<long long>(1, options.pollInterval.count()));
+    const int timeout = static_cast<int>(interval.count());
+    const auto stop = [&] {
+        stopping = true;
+        ::kill(-pid, SIGTERM);
+        killAt = Clock::now() + options.terminateGrace;
+    };
     while (true) {
-        if (!result.cancelled && options.cancelled && options.cancelled()) {
-            result.cancelled = true;
-            ::kill(-pid, SIGTERM);
-            killAt = std::chrono::steady_clock::now() + options.terminateGrace;
+        if (!stopping) {
+            try {
+                if (options.cancelled && options.cancelled()) {
+                    result.cancelled = true;
+                    stop();
+                }
+            } catch (...) {
+                failure = std::current_exception();
+                stop();
+            }
         }
-        if (result.cancelled && !killed && std::chrono::steady_clock::now() >= killAt) {
+        if (stopping && !killed && Clock::now() >= killAt) {
             ::kill(-pid, SIGKILL);
             killed = true;
+            killedAt = Clock::now();
         }
-        pollfd p{outRead.fd, POLLIN, 0};
-        const int ready = ::poll(&p, 1, timeout);
-        if (ready < 0) {
-            if (errno == EINTR) {
-                continue;
+        if (pipeOpen) {
+            pollfd p{outRead.fd, POLLIN, 0};
+            const int ready = ::poll(&p, 1, timeout);
+            if (ready < 0 && errno != EINTR) {
+                pipeOpen = false;
+            } else if (ready > 0) {
+                const ssize_t got = ::read(outRead.fd, buffer, sizeof buffer);
+                if (got < 0) {
+                    if (errno != EINTR && errno != EAGAIN) {
+                        pipeOpen = false;
+                    }
+                } else if (got == 0) {
+                    pipeOpen = false;  // every writer has closed the pipe
+                } else {
+                    if (options.onOutput && !failure) {
+                        try {
+                            options.onOutput(std::string_view(buffer, static_cast<std::size_t>(got)));
+                        } catch (...) {
+                            failure = std::current_exception();
+                            if (!stopping) {
+                                stop();
+                            }
+                        }
+                    }
+                    continue;  // read on while there is output
+                }
             }
-            break;
+        } else {
+            // the output is closed: check now and then (a /proc scan per check with untilAllEnd)
+            std::this_thread::sleep_for(exited && options.untilAllEnd ? std::max(interval, std::chrono::milliseconds(200))
+                                                                       : interval);
         }
-        if (ready == 0) {
-            if (!exited) {
-                exited = reap(pid, status, false);
-            }
-            if (exited && result.cancelled) {
-                break;  // a cancelled program's leftover children may keep the pipe open
+        if (!exited) {
+            exited = reap(pid, status, false);
+        }
+        if (!exited) {
+            continue;
+        }
+        if (!options.untilAllEnd) {
+            if (!pipeOpen || stopping) {
+                break;  // a stopped program's leftover children may keep the pipe open: killed below
             }
             continue;
         }
-        const ssize_t got = ::read(outRead.fd, buffer, sizeof buffer);
-        if (got < 0) {
-            if (errno == EINTR || errno == EAGAIN) {
-                continue;
+        if (!pipeOpen || stopping) {
+            const bool others = groupAlive(pid);
+            if (!others) {
+                break;  // nothing of the group is left (a holder of the pipe outside it cannot be ended)
             }
-            break;
-        }
-        if (got == 0) {
-            break;  // every writer has closed the pipe
-        }
-        if (options.onOutput) {
-            options.onOutput(std::string_view(buffer, static_cast<std::size_t>(got)));
+            if (killed && Clock::now() - killedAt > std::chrono::seconds(2)) {
+                break;  // what is left does not end even on SIGKILL (uninterruptible): give up waiting
+            }
         }
     }
     if (!exited) {
-        if (result.cancelled && !killed) {
-            // wait for the grace period, then kill
-            while (!(exited = reap(pid, status, false)) && std::chrono::steady_clock::now() < killAt) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(20));
-            }
-            if (!exited) {
-                ::kill(-pid, SIGKILL);
-            }
-        }
-        if (!exited) {
-            reap(pid, status, true);
-        }
+        reap(pid, status, true);
     }
-    if (result.cancelled) {
+    if (stopping) {
         ::kill(-pid, SIGKILL);  // whatever of its group is left
+    }
+    if (failure) {
+        std::rethrow_exception(failure);
     }
     result.exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : WIFSIGNALED(status) ? -WTERMSIG(status) : 0;
     return result;
