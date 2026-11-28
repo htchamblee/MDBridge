@@ -5,6 +5,7 @@
 // writes them as Python does (risk 1 of the plan).
 //
 //   mdb.api                      1 (kApiVersion)
+//   mdb.version                  the program's version (for "written by MDBridge <version>" texts)
 //   mdb.null, mdb.sorted_pairs   (host.hpp)
 //   mdb.dict(init), mdb.list(t), mdb.tuple(...)   an insertion-ordered dict (Python's), an array,
 //                                a tuple (written "(a, b)" by repr and helper texts)
@@ -13,10 +14,12 @@
 //   mdb.error_message(e)         the message of an error raised by an mdb function (or e itself)
 //   mdb.text                     format, repr, str, ascii, fortran_float, shell_quote, extra_lines,
 //                                extra_flags, env_lines, script_header, require_file, strip, lstrip,
-//                                rstrip, splitlines, split, lower, utf8.len, utf8.slice
+//                                rstrip, splitlines, split, lower, utf8.len, utf8.slice,
+//                                mdbridge_lines(ctx) (the lines that set MDBRIDGE, D3 / D6)
 //   mdb.helper(name, constants, call, doc, imports)   an embedded helper script (embed)
 //   mdb.rna                      rna.py (workflow/rna.hpp)
-//   mdb.chem                     chem/generator_api.hpp; files as ctx.existing handles
+//   mdb.chem                     chem/generator_api.hpp; files as ctx.existing handles; and
+//                                parse_mutations (chem/mutate.hpp)
 //   mdb.read_text(handle)        a file's text (UTF-8, errors replaced, universal newlines)
 //   mdb.selections.parse_residue_ranges, mdb.mg, mdb.amber, mdb.citations.has
 //   mdb.pubchem(id, timeout)     the program's PubChem lookup; refused while ctx.preview

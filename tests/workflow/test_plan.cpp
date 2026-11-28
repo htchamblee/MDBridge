@@ -913,7 +913,8 @@ TEST(PlanSummary, NotesProgramAndChecks) {
         EXPECT_NE(summary.find("> Aim: compare\n> \n> three runs\n\n## 01 · "), std::string::npos) << summary;
         const std::string line = program == "mdbridge"
                                      ? "MDBridge: `mdbridge` from PATH (MDBRIDGE in the scripts overrides it)"
-                                     : "MDBridge: `/opt/MDBridge.AppImage` (MDBRIDGE in the scripts overrides it)";
+                                     : "MDBridge: `/opt/MDBridge.AppImage`, the AppImage that wrote the plan (MDBRIDGE in "
+                                       "the scripts overrides it)";
         EXPECT_NE(summary.find("Type: " + core::stepType("restraint-dicts").label + "  \n" + line + "\n"), std::string::npos)
             << summary;
     }

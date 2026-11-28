@@ -2,10 +2,14 @@
 // (tests/data/workflow; MDATK v0.0.4.1 with MDBridge's improvements, tests/data/README.md
 // "workflow").
 //
-// The step generators are milestone 7 wave 2; until they land, each step type is a replay stub: a C++
-// Generator registered like a step, which gives back what MDATK's generator gave in that case (its
-// ports for the settings, its check issues, its output values, its files without the citation block,
-// its box text and resources). Everything the engine adds is computed here and compared with MDATK's:
+// The step types whose generators are bundled (src/workflow/lua/steps, milestone 7 wave 2) run their
+// real Lua generators, each case twice, under two Lua string-hash seeds (plan 4.3, LUA-06); every other
+// step type is a replay stub: a C++ Generator registered like a step, which gives back what MDATK's
+// generator gave in that case (its ports for the settings, its check issues, its output values, its
+// files without the citation block, its box text and resources). With the real generators the case
+// compares everything the generator gives too (files, issues and their order, ports through the
+// connections, outputs, the box text and resources through the summary and the citation block).
+// Everything the engine adds is computed here and compared with MDATK's:
 // the order, the labels, the inputs from connections and hand-picked files (with their kinds and the
 // "file not found" warnings), every issue of the engine and its position among the generator's, the
 // sources of the output values, the folders, the shared-name checks (WG-03), the citation block in the
@@ -41,6 +45,7 @@
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/workflow/context.hpp"
+#include "mdbridge/workflow/lua/step.hpp"
 #include "mdbridge/workflow/plan.hpp"
 
 namespace {
@@ -351,12 +356,45 @@ private:
     std::shared_ptr<ReplayData> m_data;
 };
 
-wf::Generators replayRegistry(const std::shared_ptr<ReplayData>& data) {
+// The bundled Lua generators, loaded once per string-hash seed.
+const wf::Generators& bundledGenerators(unsigned int seed) {
+    static std::map<unsigned int, wf::Generators> loaded;
+    auto it = loaded.find(seed);
+    if (it == loaded.end()) {
+        wf::Generators registry;
+        mdbridge::workflow::lua::LoadOptions options;
+        options.state.hashSeed = seed;
+        mdbridge::workflow::lua::registerBuiltInSteps(registry, options);
+        it = loaded.emplace(seed, std::move(registry)).first;
+    }
+    return it->second;
+}
+
+// The two seeds every case with a real generator runs under.
+constexpr unsigned int kSeeds[] = {mdbridge::workflow::lua::kDefaultHashSeed, 0x9e3779b9u};
+
+// Replay stubs, except for the step types with a bundled generator (the real one, loaded with `seed`).
+wf::Generators replayRegistry(const std::shared_ptr<ReplayData>& data, unsigned int seed = kSeeds[0]) {
     wf::Generators registry;
+    const wf::Generators& bundled = bundledGenerators(seed);
     for (const core::StepType& type : core::stepTypes()) {
         registry.add(std::make_shared<ReplayGenerator>(type.name, data));
     }
+    for (const std::string& name : bundled.names()) {
+        registry.add(std::shared_ptr<const wf::Generator>(std::shared_ptr<const wf::Generator>{}, bundled.find(name)));
+    }
     return registry;
+}
+
+// Whether a case's plan has a step whose real generator runs.
+bool usesBundled(const Value& workflow) {
+    const wf::Generators& bundled = bundledGenerators(kSeeds[0]);
+    for (const Value& n : arr(member(workflow, "nodes"))) {
+        if (bundled.find(str(n, "tool")) != nullptr) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // ---- reading the cases ---------------------------------------------------------------------------------
@@ -589,7 +627,7 @@ Value issuesPlain(const wf::Plan& plan, const Rooting& r) {
     return Value(std::move(out));
 }
 
-void runPlanCase(const Value& c) {
+void runPlanCase(const Value& c, unsigned int seed) {
     TempDir tmp;
     const fs::path root = tmp.path() / "plan";
     fs::create_directories(root);
@@ -607,7 +645,7 @@ void runPlanCase(const Value& c) {
     for (const std::string& p : problems) {
         ADD_FAILURE() << p;
     }
-    const wf::Generators registry = replayRegistry(data);
+    const wf::Generators registry = replayRegistry(data, seed);
     wf::PlanOptions options;
     options.root = r.root;
     options.groups = groupsFrom(member(c, "groups"));
@@ -889,8 +927,13 @@ TEST_P(WorkflowCases, MatchesMdatk) {
     mdbridge::test::FakeClock clock(mdbridge::test::localDateTime(2026, 10, 15, 14, 32, 0));
     if (id.group == "graph") {
         runGraphCase(*c);
+    } else if (usesBundled(member(*c, "workflow"))) {
+        for (const unsigned int seed : kSeeds) {
+            SCOPED_TRACE("Lua string-hash seed " + std::to_string(seed));
+            runPlanCase(*c, seed);
+        }
     } else {
-        runPlanCase(*c);
+        runPlanCase(*c, kSeeds[0]);
     }
 }
 

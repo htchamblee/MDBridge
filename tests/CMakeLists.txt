@@ -99,7 +99,7 @@ add_test(NAME lua_lint_bundled_generators COMMAND mdbridge_lua_lint "${PROJECT_S
 # edits, resolution, writing, master script, summary, templates and wizard plans with C++ stub
 # generators, and every case of tests/data/workflow replayed through the engine (test_plan_cases.cpp)
 add_executable(mdbridge_workflow_tests workflow/test_plan.cpp workflow/test_plan_cases.cpp)
-target_link_libraries(mdbridge_workflow_tests PRIVATE mdbridge::workflow GTest::gtest_main)
+target_link_libraries(mdbridge_workflow_tests PRIVATE mdbridge::lua_api mdbridge::workflow GTest::gtest_main)
 target_compile_definitions(mdbridge_workflow_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 mdbridge_target_warnings(mdbridge_workflow_tests)
 gtest_discover_tests(mdbridge_workflow_tests DISCOVERY_MODE PRE_TEST)
@@ -123,6 +123,16 @@ target_link_libraries(mdbridge_lua_api_tests PRIVATE mdbridge::lua_api mdbridge:
 target_compile_definitions(mdbridge_lua_api_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 mdbridge_target_warnings(mdbridge_lua_api_tests)
 gtest_discover_tests(mdbridge_lua_api_tests DISCOVERY_MODE PRE_TEST)
+
+# workflow: the modelling step types in Lua (milestone 7 W2-C: farfar2, farfar2-models, simrna, rnamake,
+# structure-builder): MDATK's tests of them (test_workflows.py, test_builder.py's planner steps), every
+# generated script through bash -n, the scripts run with stand-in programs (WG-07, WG-09, WG-19, WG-20,
+# D6); their cases byte for byte are test_plan_cases.cpp's
+add_executable(mdbridge_workflow_modelling_tests workflow/test_modelling.cpp)
+target_link_libraries(mdbridge_workflow_modelling_tests PRIVATE mdbridge::lua_api mdbridge::workflow GTest::gtest_main)
+target_compile_definitions(mdbridge_workflow_modelling_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+mdbridge_target_warnings(mdbridge_workflow_modelling_tests)
+gtest_discover_tests(mdbridge_workflow_modelling_tests DISCOVERY_MODE PRE_TEST)
 
 # analysis: the framework (registry, instance ids, labels, cache keys, runner, common helpers) as
 # MDATK computes it (data/analysis, tests/parity/make_analysis_framework_cases.py), the analyses

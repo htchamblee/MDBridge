@@ -82,6 +82,23 @@ std::vector<std::string> scriptHeader(std::string_view title, const HeaderNames&
 // base.py require_file: [ -s "<path>" ] || { echo "ERROR: <what> did not write <path>" >&2; exit 1; }
 std::string requireFile(std::string_view path, std::string_view what);
 
+// ---- how scripts start MDBridge (owner decisions D3 and D6) -------------------------------------------
+
+// The program name scripts use for MDBridge when it is not an AppImage: "mdbridge", found on PATH.
+inline constexpr std::string_view kMdbridgeOnPath = "mdbridge";
+
+// The lines a script that runs MDBridge carries after its header (and environment lines), with
+// `program` the StepContext::mdbridge of the plan: for "mdbridge"
+//   # MDBridge: the mdbridge program on PATH, unless MDBRIDGE names another
+//   MDBRIDGE="${MDBRIDGE:-mdbridge}"
+// and for an AppImage's path (D6)
+//   # MDBridge: the AppImage that wrote this script, unless MDBRIDGE names another
+//   MDBRIDGE="${MDBRIDGE:-/path/to/MDBridge.AppImage}"
+// then "". A path with characters other than those shellQuote leaves alone is assigned in quotes
+// instead, [ -n "${MDBRIDGE:-}" ] || MDBRIDGE='/my apps/MDBridge.AppImage', so that the shell reads
+// any path back as itself.
+std::vector<std::string> mdbridgeLines(std::string_view program);
+
 // ---- embedded helper scripts (scripts/__init__.py embed; src/workflow/helpers, owner decision D4) ----
 
 // The helper names (the tags of the files the steps write): convert, cp-lib, helix, posre, prep,

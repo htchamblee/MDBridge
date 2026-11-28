@@ -83,6 +83,12 @@ struct WriteReport {
     std::string newStamp;
 };
 
+// How the scripts of this program start MDBridge (owner decision D6; PlanOptions::mdbridge): the
+// AppImage's own path when MDBridge runs as an AppImage (Linux: the runtime's APPIMAGE and APPDIR),
+// else "mdbridge" from PATH (also on Windows, whose bash scripts run on Linux / WSL / a cluster,
+// where the program's .exe path means nothing).
+std::string mdbridgeProgram();
+
 struct PlanOptions {
     // The plan folder (made absolute against the current directory). Needed for writing; without it,
     // paths stay plan-relative.
@@ -93,7 +99,7 @@ struct PlanOptions {
     // Where the generators come from (default: workflow::generators()).
     const Generators* generators = nullptr;
     // StepContext::mdbridge and the summary's line about it (D3, D6): "mdbridge" from PATH, or the
-    // AppImage's own path.
+    // AppImage's own path (mdbridgeProgram() gives the running program's).
     std::string mdbridge = "mdbridge";
     // StepContext::preview for every step (the wizard's live preview).
     bool preview = false;
