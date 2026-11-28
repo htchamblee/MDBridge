@@ -70,11 +70,12 @@ struct Model {
 };
 
 // read_pdb(path), then assign_chirality(detect=True, l_ranges) when `assign`, then
-// convert_names(scheme) when a scheme is given. Throws filesystem_error for a missing file,
-// io::PdbError for a file that is no PDB and for bad ranges or schemes.
+// convert_names(scheme, terminals) when a scheme is given (the names pdbtools.clean writes with
+// terminal_names = `terminals`). Throws filesystem_error for a missing file, io::PdbError for a
+// file that is no PDB and for bad ranges or schemes.
 Model readModel(const std::filesystem::path& path, bool assign = true,
                 const std::optional<std::string>& lRanges = std::nullopt,
-                const std::optional<std::string>& scheme = std::nullopt);
+                const std::optional<std::string>& scheme = std::nullopt, bool terminals = true);
 
 // The dictionary codes (COMPONENTS order; only the 5' / 3' variants unless !variantsOnly) that name
 // residues of `model` (dictstep.py: the restraint dictionaries a model needs, with scheme "ccd").

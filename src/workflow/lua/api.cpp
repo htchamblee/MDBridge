@@ -30,6 +30,7 @@
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/selections.hpp"
 #include "mdbridge/core/text.hpp"
+#include "mdbridge/version.hpp"
 #include "mdbridge/workflow/lua/convert.hpp"
 #include "mdbridge/workflow/lua/step.hpp"
 #include "mdbridge/workflow/restraints.hpp"
@@ -980,6 +981,7 @@ int chemReadModel(lua_State* L) {
     bool assign = true;
     std::optional<std::string> lRanges;
     std::optional<std::string> scheme;
+    bool terminals = true;
     if (!isAbsent(L, 2)) {
         luaL_checktype(L, 2, LUA_TTABLE);
         lua_getfield(L, 2, "assign");
@@ -988,10 +990,13 @@ int chemReadModel(lua_State* L) {
         lRanges = maybeString(L, -1);
         lua_getfield(L, 2, "scheme");
         scheme = maybeString(L, -1);
-        lua_pop(L, 3);
+        lua_getfield(L, 2, "terminal_names");  // pdbtools.clean's terminal_names
+        terminals = optBool(L, -1, true);
+        lua_pop(L, 4);
     }
     return api(L, [&] {
-        const chem::generator::Model model = chem::generator::readModel(core::pathFromUtf8(path), assign, lRanges, scheme);
+        const chem::generator::Model model =
+            chem::generator::readModel(core::pathFromUtf8(path), assign, lRanges, scheme, terminals);
         Array residues;
         for (const chem::generator::ModelResidue& residue : model.residues) {
             residues.push_back(residueValue(residue));
@@ -1825,6 +1830,11 @@ void install(lua_State* L, ApiServices services) {
     const int mdb = lua_gettop(L);
     lua_pushinteger(L, static_cast<lua_Integer>(kApiVersion));
     lua_setfield(L, mdb, "api");
+    // the program and its version, for "written by MDBridge <version>" in generated files (D11)
+    lua_pushstring(L, kName);
+    lua_setfield(L, mdb, "program");
+    lua_pushstring(L, kVersion);
+    lua_setfield(L, mdb, "version");
     setFunctions(L, {{"dict", mdbDict}, {"list", mdbList}, {"tuple", mdbTuple}, {"issue", mdbIssue},
                      {"file", mdbFile}, {"port", mdbPort}, {"error_message", mdbErrorMessage},
                      {"helper", mdbHelper}, {"read_text", mdbReadText}, {"pubchem", mdbPubchem},
