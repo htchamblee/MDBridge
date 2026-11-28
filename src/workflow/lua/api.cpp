@@ -33,6 +33,8 @@
 #include "mdbridge/core/text.hpp"
 #include "mdbridge/version.hpp"
 #include "mdbridge/workflow/lua/convert.hpp"
+#include "mdbridge/workflow/lua/step.hpp"
+#include "mdbridge/workflow/restraints.hpp"
 #include "mdbridge/workflow/rna.hpp"
 #include "mdbridge/workflow/tables.hpp"
 #include "mdbridge/workflow/text.hpp"
@@ -1223,6 +1225,156 @@ void pushFileKinds(lua_State* L) {
     }
 }
 
+// --- mdb.restraints (restraints.hpp) ---------------------------------------------------------------------
+
+// restraint_options() of the settings table at `index` (MDATK reads them with s[...] / s.get)
+restraints::Settings restraintSettings(lua_State* L, int index) {
+    luaL_checktype(L, index, LUA_TTABLE);
+    restraints::Settings out;
+    const auto number = [&](const char* key, double& target) {
+        lua_getfield(L, index, key);
+        if (lua_type(L, -1) == LUA_TNUMBER) {
+            target = static_cast<double>(lua_tonumber(L, -1));
+        } else if (!lua_isnil(L, -1)) {
+            luaL_error(L, "restraint settings: '%s' is not a number", key);
+        }
+        lua_pop(L, 1);
+    };
+    lua_getfield(L, index, "wobble");
+    out.wobble = lua_toboolean(L, -1) != 0;
+    lua_pop(L, 1);
+    number("r1", out.r1);
+    number("r2", out.r2);
+    number("r3", out.r3);
+    number("r4", out.r4);
+    number("rk2", out.rk2);
+    number("rk3", out.rk3);
+    lua_getfield(L, index, "res_offset");
+    if (lua_isinteger(L, -1)) {
+        out.offset = static_cast<std::int64_t>(lua_tointeger(L, -1));
+    } else if (lua_type(L, -1) == LUA_TNUMBER) {  // int(s["res_offset"])
+        out.offset = static_cast<std::int64_t>(lua_tonumber(L, -1));
+    } else if (!lua_isnil(L, -1)) {
+        luaL_error(L, "restraint settings: 'res_offset' is not a number");
+    }
+    lua_pop(L, 1);
+    return out;
+}
+
+std::vector<rna::TypedPair> typedPairsArg(lua_State* L, int index) {
+    const Value value = luaToValue(L, index, "the pairs");
+    std::vector<rna::TypedPair> out;
+    const Array* list = value.get<Array>();
+    if (list == nullptr && value.size() != 0) {
+        luaL_error(L, "the pairs: expected a list of {i, j, type}");
+    }
+    if (list == nullptr) {
+        return out;
+    }
+    for (const Value& item : *list) {
+        const Array* pair = item.get<Array>();
+        if (pair == nullptr || pair->size() < 3 || (*pair)[0].get<std::int64_t>() == nullptr ||
+            (*pair)[1].get<std::int64_t>() == nullptr || !(*pair)[2].isString()) {
+            luaL_error(L, "the pairs: expected a list of {i, j, type}");
+        }
+        out.push_back(rna::TypedPair{*(*pair)[0].get<std::int64_t>(), *(*pair)[1].get<std::int64_t>(),
+                                     *(*pair)[2].get<std::string>()});
+    }
+    return out;
+}
+
+// pairs(model, s): restraint_pairs -> the restrainable pairs (tuples i, j, type), the issues
+int restraintsPairs(lua_State* L) {
+    const rna::Model model = modelArg(L, 1);
+    const restraints::Settings settings = restraintSettings(L, 2);
+    const auto [keep, issues] = restraints::restraintPairs(model, settings);
+    pushTypedPairs(L, keep);
+    Array records;
+    for (const Issue& issue : issues) {
+        records.emplace_back(Table{{"level", Value(issue.level)}, {"message", Value(issue.message)},
+                                   {"keys", strings(issue.keys)}});
+    }
+    pushValue(L, Value(std::move(records)));
+    return 2;
+}
+
+// window(s): restraint_window
+int restraintsWindow(lua_State* L) {
+    pushString(L, restraints::restraintWindow(restraintSettings(L, 1)));
+    return 1;
+}
+
+// disang(topology, pairs, window, offset): helix_dist.restraint_text of read_parm7_names(topology), a
+// ctx.existing handle (ValueError / OSError with MDATK's messages)
+int restraintsDisang(lua_State* L) {
+    const std::string path = fileArg(L, 1);
+    const std::vector<rna::TypedPair> pairs = typedPairsArg(L, 2);
+    const std::string window = argString(L, 3);
+    const lua_Integer offset = isAbsent(L, 4) ? 0 : luaL_checkinteger(L, 4);
+    return api(L, [&] {
+        const restraints::Parm7Names names = restraints::readParm7Names(path);
+        pushString(L, restraints::restraintText(names, pairs, window, static_cast<std::int64_t>(offset)));
+        return 1;
+    });
+}
+
+// --- mdb.require: the bundled Lua modules (src/workflow/lua/steps/<name>.lua declaring module = name) -----
+
+char kModulesKey = 0;
+
+bool moduleName(std::string_view name) {
+    return !name.empty() && std::all_of(name.begin(), name.end(), [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
+    });
+}
+
+int mdbRequire(lua_State* L) {
+    const std::string name = argString(L, 1);
+    if (!moduleName(name)) {
+        return luaL_error(L, "mdb.require: '%s' is not a module name (lower-case letters, digits and _)", name.c_str());
+    }
+    if (lua_rawgetp(L, LUA_REGISTRYINDEX, &kModulesKey) != LUA_TTABLE) {
+        lua_pop(L, 1);
+        lua_newtable(L);
+        lua_pushvalue(L, -1);
+        lua_rawsetp(L, LUA_REGISTRYINDEX, &kModulesKey);
+    }
+    const int cache = lua_gettop(L);
+    const int type = lua_getfield(L, cache, name.c_str());
+    if (type == LUA_TTABLE) {
+        return 1;
+    }
+    if (type != LUA_TNIL) {
+        return luaL_error(L, "mdb.require: module '%s' is required while it loads (a loop of mdb.require)", name.c_str());
+    }
+    lua_pop(L, 1);
+    const std::string file = "steps/" + name + ".lua";
+    const auto files = bundledFiles();
+    const auto found = std::find_if(files.begin(), files.end(), [&](const BundledFile& f) { return f.name == file; });
+    if (found == files.end()) {
+        return luaL_error(L, "mdb.require: no bundled module '%s' (%s)", name.c_str(), file.c_str());
+    }
+    lua_pushboolean(L, 0);  // loading
+    lua_setfield(L, cache, name.c_str());
+    const std::string chunk = "@" + file;
+    if (luaL_loadbufferx(L, found->text.data(), found->text.size(), chunk.c_str(), "t") != LUA_OK) {
+        return lua_error(L);
+    }
+    lua_call(L, 0, 1);
+    if (lua_type(L, -1) != LUA_TTABLE) {
+        return luaL_error(L, "mdb.require: %s does not return a table", file.c_str());
+    }
+    lua_getfield(L, -1, "module");
+    const bool declared = lua_type(L, -1) == LUA_TSTRING && argString(L, -1) == name;
+    lua_pop(L, 1);
+    if (!declared) {
+        return luaL_error(L, "mdb.require: %s does not declare module = \"%s\"", file.c_str(), name.c_str());
+    }
+    lua_pushvalue(L, -1);
+    lua_setfield(L, cache, name.c_str());
+    return 1;
+}
+
 int citationsHas(lua_State* L) {
     lua_pushboolean(L, core::citations::findResource(argString(L, 1)) != nullptr ? 1 : 0);
     return 1;
@@ -1721,7 +1873,7 @@ void install(lua_State* L, ApiServices services) {
     setFunctions(L, {{"dict", mdbDict}, {"list", mdbList}, {"tuple", mdbTuple}, {"issue", mdbIssue},
                      {"file", mdbFile}, {"port", mdbPort}, {"error_message", mdbErrorMessage},
                      {"helper", mdbHelper}, {"read_text", mdbReadText}, {"pubchem", mdbPubchem},
-                     {"hand_picked_path", mdbHandPickedPath}});
+                     {"hand_picked_path", mdbHandPickedPath}, {"require", mdbRequire}});
     pushFileKinds(L);
     lua_setfield(L, mdb, "file_kinds");
 
@@ -1773,6 +1925,10 @@ void install(lua_State* L, ApiServices services) {
     lua_createtable(L, 0, 1);
     setFunctions(L, {{"has", citationsHas}});
     lua_setfield(L, mdb, "citations");
+
+    lua_createtable(L, 0, 3);  // mdb.restraints
+    setFunctions(L, {{"pairs", restraintsPairs}, {"window", restraintsWindow}, {"disang", restraintsDisang}});
+    lua_setfield(L, mdb, "restraints");
 
     lua_createtable(L, 0, 12);  // mdb.mg
     setFunctions(L, {{"model_name", mgModelName}, {"citation", mgCitation}, {"resource", mgResource},

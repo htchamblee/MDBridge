@@ -18,9 +18,7 @@ local text = mdb.text
 local chem = mdb.chem
 
 -- the secondary-structure rules shared with amber-restraints and simrna (W2-A's module)
-local function secstruct()
-  return mdb.require("secstruct")
-end
+local secstruct = mdb.require("secstruct")
 
 -- ---- version-dependent details ------------------------------------------------------------------
 
@@ -522,7 +520,7 @@ local function explicit_pairs(s, ctx)
   if mode == "annotation" then
     return annotation_pairs(s, ctx)
   end
-  local model, source, issues = secstruct().secondary_structure(s, ctx)
+  local model, source, issues = secstruct.secondary_structure(s, ctx)
   local function add(level, message, keys)
     issues[#issues + 1] = mdb.issue(level, message, keys)
   end
