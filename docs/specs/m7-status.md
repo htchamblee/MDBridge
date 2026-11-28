@@ -56,7 +56,10 @@ step) run in parallel. W2-E (the `workflow` commands) starts when their generato
   they read from a step with errors outside the selection (WR-01); a run waits for programs a script
   left running (WG-16); `workflow run` reads the shell set-up without a terminal as MDATK 0.0.14
   (W2-E; the parity harness turns it off); the scripts get the user's own `QT_QPA_PLATFORM` (W3-A).
-- Open: the summary line for an AppImage (D6), settled in W2-C.
+- The summary line for an AppImage (D6), settled in W2-C: ``MDBridge: `<path>`, the AppImage that
+  wrote the plan (MDBRIDGE in the scripts overrides it)``.
+- The `mdatk` step type's label becomes "MDBridge analysis" (owner, 2026-11-28: "the label should
+  become “MDBridge analysis”"); its key stays `mdatk`, so saved projects keep loading.
 
 ## Review in progress
 
