@@ -14,8 +14,8 @@
 --         with the number of failed runs otherwise
 --   WG-09 (0.1.0) the models script removes the models (and their list) of an earlier run first
 --   WG-19 (0.1.0) the models script annotates every extracted model with DSSR, also models 100 on
---   MO-01 existing FASTA / secstruct files (make_inputs off) are read where the run script reads
---         them: relative to the step folder (MDATK: the program's current folder)
+--   MO-01 existing FASTA / secstruct files (make_inputs off) are not read at plan time (MDATK read
+--         them relative to the program's current folder); the runs read them as before
 
 local T = mdb.text
 local RNA = mdb.rna
@@ -113,27 +113,20 @@ end
 local farfar = { name = "farfar2" }
 local TAG = "farfar2"
 
--- The text of an existing file setting (relative to the step folder, where the run script reads it,
--- MO-01), "" for an empty setting, nil when it cannot be read (or without ctx: describe has none).
-local function setting_text(path, ctx)
+-- The text of a file setting: "" for an empty one; a named file is not read (MO-01: a generator
+-- reads only its own inputs, through ctx.existing handles), as MDATK treats a file it cannot read.
+local function setting_text(path)
     if path == "" then
         return ""
     end
-    if ctx == nil then
-        return nil
-    end
-    local handle = ctx.existing_path(string.sub(path, 1, 1) == "/" and path or normpath(ctx.from_own(path)))
-    if handle == nil then
-        return nil
-    end
-    return (attempt(true, mdb.read_text, handle))
+    return nil
 end
 
 -- FarfarTool.model: the RNA model of the settings (nil when there is none) and its issues
 local function farfar_model(s, ctx)
     if not s.make_inputs then
-        local seq = setting_text(strip(s.fasta_file), ctx)
-        local db = setting_text(strip(s.secstruct_file), ctx)
+        local seq = setting_text(strip(s.fasta_file))
+        local db = setting_text(strip(s.secstruct_file))
         if seq == nil or db == nil then
             return nil, {}
         end

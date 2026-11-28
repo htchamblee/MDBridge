@@ -4235,15 +4235,16 @@ model and map as before); the rna_denovo flags file keeps them as written, as MD
   replica trajectories of all runs`, `cat runs/r*/*.trafl > <all>.trafl` and the check that it was
   written. *Tested:* the case simrna:cluster=False;
   `SimRna.RunScriptReportsFailedRunsAndWritesTheTrajectory`.
-- **MO-01: FARFAR2's existing FASTA and secstruct files are read where the runs read them.** With
-  *Write FASTA and secstruct* off, MDATK opens the files named in the settings relative to the
-  program's current folder (`open(path)`), while the flags file gives them to rna_denovo relative to
-  the step folder; a relative name then gave the model of another file or none. MDBridge reads them
-  relative to the step folder (an absolute path as it is), so the port data, `-input_res` of *All helix
-  residues* and the checks describe the files the runs use. The planner box (`describe`, which gets no
-  step context in the Lua API) shows the length of a typed sequence only. *Tested:*
-  `Farfar2.ExistingFilesAreReadFromTheStepFolder`; the case farfar2:make_inputs=False (empty names,
-  as MDATK).
+- **MO-01: FARFAR2's existing FASTA and secstruct files are not read when the plan is checked.** With
+  *Write FASTA and secstruct* off, MDATK opens the files named in the settings at plan time relative
+  to the program's current folder (`open(path)`), while the flags file gives them to rna_denovo
+  relative to the step folder, so a relative name gave the model of another file or none. MDBridge's
+  generators read only their own inputs (ctx.existing handles of connected or hand-picked input
+  files; the API's file access after the security review), so a named file is treated as MDATK
+  treats a file it cannot read: no model in the port data, no length on the box, and *All helix
+  residues* asks for a secondary structure (type it, or use *Write FASTA and secstruct*). The flags
+  and the runs use the files as before. *Tested:* `Farfar2.ExistingFilesAreNotReadAtPlanTime`; the
+  case farfar2:make_inputs=False (empty names, as MDATK).
 - **MO-02: RNAMake base pairs and SimRNA restraint keywords are read in ASCII.** MDATK matches a base
   pair with Python's `\d`, which also takes other Unicode digits (`A٢٢٢-A251`), and upper-cases a
   restraint keyword with Unicode rules (`ſlope` reads as SLOPE); RNAMake and SimRNA read neither.

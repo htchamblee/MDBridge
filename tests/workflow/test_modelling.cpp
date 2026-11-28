@@ -362,8 +362,9 @@ TEST(Farfar2, FilesAndFlags) {
                          wf::kWarning, "-input_res is set but no fixed-helix PDB"));
 }
 
-// MO-01: existing FASTA / secstruct files are read relative to the step folder, where the runs read them
-TEST(Farfar2, ExistingFilesAreReadFromTheStepFolder) {
+// MO-01: existing FASTA / secstruct files are not read at plan time (a generator reads only its own
+// inputs); the runs read them relative to the step folder
+TEST(Farfar2, ExistingFilesAreNotReadAtPlanTime) {
     TempDir tmp;
     core::WorkflowParams w = workflow();
     const std::string id = add(w, "farfar2", Table{{"make_inputs", false}, {"fasta_file", "../inputs/x.fasta"},
@@ -373,16 +374,19 @@ TEST(Farfar2, ExistingFilesAreReadFromTheStepFolder) {
     writeFile(tmp.path() / "inputs" / "x.secstruct", "((()))\n");
     wf::Plan plan(w, planOptions(tmp.path()));
     const wf::ResolvedStep& st = plan.at(id);
-    // the model of the files: 'All helix residues' has its pairs (no "needs a secondary structure")
-    for (const wf::Issue& i : st.issues) {
-        EXPECT_NE(i.message, "'All helix residues' needs a secondary structure");
-    }
-    const Value data(wf::findPort(st.outputs, "silent")->data);
-    const Value* model = data.find("rna_model");
-    ASSERT_NE(model, nullptr);
-    EXPECT_EQ(core::toJson(member(*model, "dotbracket"), -1), "\"((()))\"");
-    const std::string flags = files(plan, id).at("apt1_01_farfar2_20261015-1432.flags");
-    EXPECT_TRUE(contains(flags, "-fasta ../../../inputs/x.fasta\n-secstruct_file ../../../inputs/x.secstruct\n"));
+    EXPECT_TRUE(std::any_of(st.issues.begin(), st.issues.end(), [](const wf::Issue& i) {
+        return i.level == wf::kError && i.message == "'All helix residues' needs a secondary structure";
+    }));
+    EXPECT_TRUE(wf::findPort(st.outputs, "silent")->data.empty());
+    EXPECT_EQ(wf::findPort(st.outputs, "fasta")->paths, std::vector<std::string>{"../inputs/x.fasta"});
+    EXPECT_EQ(generator("farfar2").describe(normalised("farfar2", Table{{"make_inputs", false}})), "12 runs × 100 models");
+    wf::StepContext ctx("apt1", 1, kStamp, "farfar2");
+    const std::vector<wf::GeneratedFile> f =
+        generator("farfar2").generate(normalised("farfar2", Table{{"make_inputs", false}, {"fasta_file", "../inputs/x.fasta"},
+                                                                  {"secstruct_file", "../inputs/x.secstruct"}}),
+                                      ctx);
+    ASSERT_EQ(f.size(), 2u);  // the flags and the script
+    EXPECT_TRUE(contains(f[0].content, "-fasta ../../../inputs/x.fasta\n-secstruct_file ../../../inputs/x.secstruct\n"));
 }
 
 #ifndef _WIN32
