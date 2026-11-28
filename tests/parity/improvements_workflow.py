@@ -14,7 +14,8 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
          and __version__ in mdatk/workflows, and embed's settings line); the version is written as
          <VERSION> and every date (YYYY-MM-DD) as <DATE> (mask(); MDATK 0.1.2 tests/golden.py
          normalises the same way, VERSION_RE / DATE_RE). Literal "MDATK" texts (step labels such as
-         "MDATK analysis", "MDATK table", messages) stay as MDATK has them
+         "MDATK analysis", messages) stay as MDATK has them, except the restraint dictionaries' table
+         and the commands the refinement steps name (RF-01, RF-02)
   D13    (WG-11) a float setting that is NaN or infinite is refused by Option.coerce: "buffer: expected
          a finite number, got nan" (inf, -inf), so normalise() falls back to the default with that
          warning and the command line reports it; MDATK 0.1.2 has not changed it
@@ -113,6 +114,11 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
   RF-02  (W2-D; milestone 6 D13) the refinement steps' fixes name MDBridge's commands: "convert with
          'mdbridge pdb clean --scheme ccd' first", "... with 'mdbridge pdb clean --scheme ccd'", "annotate
          it with 'mdbridge pdb annotate'"
+  RF-05  (W2-D; MDATK 0.1.2 refine.model_report / model_issues, without 0.1.x's builder port data) the
+         L-DNA names MDBridge reads (NA-01): the CCD's 0DA 0DC 0DG 0DT are CCD entries (the info line,
+         no 'not recognised' warning); DNA names the CCD lacks and L-DNA sugars with D-DNA names get
+         0.1.2's warnings, whose fix reads "rename them to the CCD components DA, DC, DG, DT (L-DNA: 0DA,
+         0DC, 0DG, 0DT; no 5'/3' variants) first: 'mdbridge pdb clean' renames RNA only"
   RF-03  (W2-D; CH-14) Phenix's stacking from the annotation: "the annotation has no STACK records (they
          come from MDATK's barnaba engine; 'mdbridge pdb annotate' writes none)"
 
@@ -1142,6 +1148,7 @@ def _patch_refine_names():
         return _rf_issues(model_issues(s, ctx, program))
 
     refine.model_issues = model_issues_rf
+    _patch_refine_dna()
     annotation_pairs = refine.PhenixRSRTool._annotation_pairs
 
     def annotation_pairs_rf(self, s, ctx):
@@ -1149,6 +1156,137 @@ def _patch_refine_names():
         return pairs, stacks, source, _rf_issues(issues)
 
     refine.PhenixRSRTool._annotation_pairs = annotation_pairs_rf
+
+
+L_DNA_PARENTS = ("0DA", "0DC", "0DG", "0DT")
+DNA_FIX = ("rename them to the CCD components DA, DC, DG, DT (L-DNA: 0DA, 0DC, 0DG, 0DT; no 5'/3' variants) "
+           "first: 'mdbridge pdb clean' renames RNA only")
+
+
+def _patch_refine_dna():
+    """RF-05 (and RF-02): MDATK 0.1.2's model_report and model_issues of the refinement checks, ported
+    (MDATK's own code), without 0.1.x's builder port data."""
+    from mdatk import pdbtools
+    from mdatk.workflows import refine
+    from mdatk.workflows.schema import Issue
+
+    reports = {}
+
+    def model_report(path):
+        try:
+            key = (path, os.path.getmtime(path))
+        except OSError as exc:
+            return refine.ModelReport(problem=str(exc))
+        if key in reports:
+            return reports[key]
+        report = refine.ModelReport()
+        report.foreign_dna, report.l_dna_with_d_names = {}, []
+        try:
+            s = pdbtools.read_pdb(path)
+        except (OSError, pdbtools.PDBError) as exc:
+            report.problem = f"could not read {os.path.basename(path)}: {exc}"
+            reports[key] = report
+            return report
+        report.annotated = any(line.startswith("REMARK 950") for line in s.header)
+        report.pairs, report.stacks = refine.read_annotation(s.header)
+        names_d = {}
+        for res in s.residues():
+            report.residues.append((res.chain, res.resseq))
+            nt = pdbtools._nucleotide(res)
+            if nt is None:
+                continue
+            name = res.name.strip().upper()
+            report.nucleotides.append((res.chain, res.resseq, res.icode.strip(), nt.base))
+            if name in refine.L_PARENTS or name in L_DNA_PARENTS:
+                report.l_parents.append(name)
+            elif name in refine.L_VARIANTS:
+                report.l_variants.append(name)
+                if name.endswith("5") and any(a.name in ("P", "OP1", "OP2", "OP3") for a in res.atoms):
+                    report.phosphate5.append(res.label)
+            elif name not in refine.CCD_NUCLEOTIDES:
+                names = report.foreign_dna if getattr(nt, "sugar", "rna") == "dna" else report.foreign
+                names[name] = names.get(name, 0) + 1
+            names_d[id(res)] = (nt.chirality, getattr(nt, "sugar", "rna"))
+        pdbtools.assign_chirality(s, detect=True)
+        for res in s.residues():
+            named, sugar = names_d.get(id(res), ("", ""))
+            if named == "D" and res.chirality == "L":
+                (report.l_dna_with_d_names if sugar == "dna" else report.l_with_d_names).append(res.label)
+        report.l_parents = sorted(set(report.l_parents))
+        report.l_variants = sorted(set(report.l_variants))
+        reports[key] = report
+        return report
+
+    refine.model_report = model_report
+
+    def model_issues(s, ctx, program):  # MDATK 0.1.2's, without the builder's port data (0.1.x), RF-02
+        out = []
+        for port, what in (("model", "model"), ("map", "map")):
+            value = ctx.value(port)
+            if value and value.paths and value.source and os.path.isabs(value.path) \
+                    and not os.path.exists(value.path):
+                out.append(Issue("warning", f"{what} file not found (yet): {value.path}", (f"input:{port}",)))
+        if not ctx.has("model"):
+            return out
+        dict_codes, complete = refine.dictionary_codes(ctx)
+        have_dicts = ctx.has("dictionaries")
+        path = ctx.existing("model")
+        if not path:
+            if not have_dicts and ctx.data("model").get("chirality") == "L":
+                out.append(Issue("warning", f"the model is L-RNA: {program} needs restraint dictionaries for its "
+                                            "5'/3' variants (0A5/0A3 ...) - connect a 'restraint-dicts' step",
+                                 ("input:dictionaries",)))
+            elif ctx.value("model").source:
+                out.append(Issue("info", "residue names are checked once the model exists", ("input:model",)))
+            return out
+        if path.lower().endswith((".cif", ".mmcif")):
+            out.append(Issue("info", "mmCIF model: residue names are not checked", ("input:model",)))
+            return out
+        report = model_report(path)
+        if report.problem:
+            out.append(Issue("warning", report.problem, ("input:model",)))
+            return out
+        fix = "convert with 'mdbridge pdb clean --scheme ccd' first"
+        if report.foreign:
+            names = [f"{n} x{c}" for n, c in sorted(report.foreign.items(), key=lambda kv: -kv[1])]
+            out.append(Issue("warning", f"{program} does not recognise the residue names {refine._listing(names)} "
+                                        f"(Amber-style names); {fix}", ("input:model",)))
+        if report.foreign_dna:
+            names = [f"{n} x{c}" for n, c in sorted(report.foreign_dna.items(), key=lambda kv: -kv[1])]
+            out.append(Issue("warning", f"{program} does not recognise the DNA residue names "
+                                        f"{refine._listing(names)} (Amber-style names); {DNA_FIX}", ("input:model",)))
+        if report.l_with_d_names:
+            out.append(Issue("warning", f"{len(report.l_with_d_names)} residues have L sugars but D names (e.g. "
+                                        f"cpptraj output) and would be restrained as D: "
+                                        f"{refine._listing(report.l_with_d_names, 4)}; {fix}", ("input:model",)))
+        if report.l_dna_with_d_names:
+            out.append(Issue("warning", f"{len(report.l_dna_with_d_names)} DNA residues have L sugars but D names "
+                                        f"and would be restrained as D-DNA: "
+                                        f"{refine._listing(report.l_dna_with_d_names, 4)}; {DNA_FIX}",
+                             ("input:model",)))
+        if report.phosphate5:
+            out.append(Issue("warning", f"5'-terminal residues named as 5'-OH variants carry a phosphate: "
+                                        f"{refine._listing(report.phosphate5, 4)}; the 0A5 ... dictionaries have no "
+                                        f"P/OP1/OP2/OP3 - rename them to the CCD components (0A ...) with "
+                                        f"'mdbridge pdb clean --scheme ccd'", ("input:model",)))
+        if report.l_variants:
+            if not have_dicts:
+                out.append(Issue("warning", f"the model contains {', '.join(report.l_variants)}, which the Chemical "
+                                            "Component Dictionary does not define (it knows 0A/0C/0G/0U): connect "
+                                            "a 'restraint-dicts' step with their dictionaries",
+                                 ("input:dictionaries",)))
+            elif complete:
+                missing = [c for c in report.l_variants if c not in dict_codes]
+                if missing:
+                    out.append(Issue("warning", f"no restraint dictionary for {', '.join(missing)} among the "
+                                                "connected dictionaries", ("input:dictionaries",)))
+        if report.l_parents and not have_dicts:
+            out.append(Issue("info", f"{', '.join(report.l_parents)} are Chemical Component Dictionary entries; "
+                                     f"{program} reads them from its monomer library (connect dictionaries if "
+                                     "yours lacks them)", ("input:dictionaries",)))
+        return out
+
+    refine.model_issues = model_issues
 
 
 # ---------------------------------------------------------------------------------------------

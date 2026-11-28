@@ -5,8 +5,8 @@
 -- arguments instead of an embedded copy of MDATK's dictionaries.py, so the milestone 6 fixes and
 -- the CCD data reach the scripts). The output port carries one dictionary per code.
 --
--- The SMILES come from MDBridge's table (chem/dictionaries: MDATK's table with the CCD's atom
--- names), from 'code = SMILES' lines typed by the user, or, only when the PubChem option is on and
+-- The SMILES come from MDBridge's table (chem/dictionaries: MDATK's SMILES with the CCD's atoms and
+-- names; RF-01), from 'code = SMILES' lines typed by the user, or, only when the PubChem option is on and
 -- the files are written (not previewed), from PubChem through mdb.pubchem.
 
 local text = mdb.text

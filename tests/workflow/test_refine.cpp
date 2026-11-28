@@ -7,8 +7,10 @@
 // RF-01 (MDBridge's SMILES table), RF-02 ('mdbridge pdb clean' / 'mdbridge pdb annotate'). The cases
 // of tests/data/workflow run byte for byte in test_plan_cases.cpp.
 //
-// The tests that need bash or python3 (syntax checks, the Coot script with a stand-in Coot, the
-// stand-in acedrg) run on Linux and macOS when the program is found, and are skipped otherwise.
+// Linux and macOS only, as the cases: MDATK's tests use POSIX paths (/data/m.pdb is no absolute path
+// on Windows, where plans written are checked on Linux: docs/specs/m7-plan.md risk 9). The tests that
+// need bash or python3 (syntax checks, the Coot script with a stand-in Coot, the stand-in acedrg) are
+// skipped when the program is not found.
 
 #include <algorithm>
 #include <cstdint>
@@ -27,6 +29,10 @@
 
 #include <gtest/gtest.h>
 
+#ifndef _WIN32
+#include <sys/wait.h>  // WIFEXITED, WEXITSTATUS of std::system
+#endif
+
 #include "../core/test_support.hpp"
 #include "mdbridge/core/json.hpp"
 #include "mdbridge/core/paths.hpp"
@@ -39,6 +45,10 @@
 #include "mdbridge/workflow/plan.hpp"
 
 namespace {
+
+#ifdef _WIN32
+TEST(RefineMdatk, PosixPathsOnly) { GTEST_SKIP() << "MDATK's refinement tests use POSIX paths (Linux and macOS)"; }
+#else
 
 namespace fs = std::filesystem;
 namespace wf = mdbridge::workflow;
@@ -185,7 +195,6 @@ std::string pathText(const fs::path& p) { return core::pathToUtf8(p); }
 
 // ---- programs ----------------------------------------------------------------------------------
 
-#ifndef _WIN32
 bool haveProgram(const std::string& name) {
     return std::system(("command -v " + name + " > /dev/null 2>&1").c_str()) == 0;
 }
@@ -206,7 +215,6 @@ bool bashSyntaxOk(const fs::path& dir, const std::string& name, const std::strin
     writeFile(p, text);
     return std::system(("bash -n " + shq(pathText(p)) + " > /dev/null 2>&1").c_str()) == 0;
 }
-#endif
 
 // ---- test_pdbtools.make_pdb (MDATK's fixture, ported): nucleotides with AmberTools' RNA.lib
 // geometry, mirrored for L ---------------------------------------------------------------------------
@@ -440,9 +448,6 @@ TEST(RefineMdatk, test_phenix_defaults_and_options_off) {
 }
 
 TEST(RefineMdatk, test_phenix_script_passes_bash_syntax_check) {
-#ifdef _WIN32
-    GTEST_SKIP() << "bash scripts are checked on Linux";
-#else
     if (!haveProgram("bash")) {
         GTEST_SKIP() << "no bash";
     }
@@ -454,7 +459,6 @@ TEST(RefineMdatk, test_phenix_script_passes_bash_syntax_check) {
             EXPECT_TRUE(bashSyntaxOk(tmp.path(), name, f.content)) << name;
         }
     }
-#endif
 }
 
 TEST(RefineMdatk, test_phenix_eff_from_dot_bracket) {
@@ -683,7 +687,6 @@ TEST_P(CootVersions, test_coot_scripts_for_both_versions) {
     EXPECT_TRUE(contains(text, "    ('A', 1, 10),\n    ('A', 8, 17),\n    ('A', 15, 24),\n]"));
     EXPECT_TRUE(contains(text, "'accept': ('accept_regularizement', 'accept_moving_atoms'),"));
     EXPECT_FALSE(std::regex_search(text, std::regex(R"((^|[^\w'])f['"])")));  // no f-strings: Python 2.7 too
-#ifndef _WIN32
     if (haveProgram("bash")) {
         EXPECT_TRUE(bashSyntaxOk(tmp.path(), "coot.sh", sh.content));
     }
@@ -695,7 +698,6 @@ TEST_P(CootVersions, test_coot_scripts_for_both_versions) {
                                          .c_str())),
                   0);
     }
-#endif
 }
 
 INSTANTIATE_TEST_SUITE_P(RefineMdatk, CootVersions,
@@ -726,7 +728,6 @@ TEST(RefineMdatk, test_coot_script_compiles_as_python2_syntax_subset) {
                                         "m.pdb", "m.map");
     EXPECT_TRUE(contains(text, "RANGES = [('A', 1, 5), (None, 7, 9)]")) << text.substr(0, 800);
     EXPECT_TRUE(contains(text, "ZONES = None"));
-#ifndef _WIN32
     if (!haveProgram("python3")) {
         GTEST_SKIP() << "no python3";
     }
@@ -735,10 +736,8 @@ TEST(RefineMdatk, test_coot_script_compiles_as_python2_syntax_subset) {
                                                             ").read(), 'coot.py', 'exec')") + " > /dev/null 2>&1")
                                      .c_str())),
               0);
-#endif
 }
 
-#ifndef _WIN32
 // _fake_coot: the stand-in Coot functions, as Coot 0.9's globals or Coot 1.x's module; the calls are
 // written as JSON to calls.json
 const char* kFakeCoot = R"py(
@@ -792,14 +791,10 @@ core::Value runFakeCoot(const fs::path& dir, const std::string& style, const std
     }
     return core::parseJson(readFile(dir / "calls.json"), "calls.json");
 }
-#endif
 
 class CootStyles : public testing::TestWithParam<std::string> {};
 
 TEST_P(CootStyles, test_coot_script_runs_with_a_fake_coot) {
-#ifdef _WIN32
-    GTEST_SKIP() << "runs python3 on Linux";
-#else
     if (!haveProgram("python3")) {
         GTEST_SKIP() << "no python3";
     }
@@ -855,7 +850,6 @@ TEST_P(CootStyles, test_coot_script_runs_with_a_fake_coot) {
     // the zones MDBridge computes when the model exists are the script's own (Lua and Python agree)
     const std::string now = cootScript(tmp.path(), {{"zone_size", Value(4)}, {"overlap", Value(1)}}, model, "map.mrc");
     EXPECT_TRUE(contains(now, "ZONES = [\n    ('A', 1, 4),\n    ('A', 4, 7),\n    ('A', 5, 8),\n]")) << now.substr(0, 1200);
-#endif
 }
 
 INSTANTIATE_TEST_SUITE_P(RefineMdatk, CootStyles, testing::Values("0.9-globals", "1.x-module"),
@@ -864,9 +858,6 @@ INSTANTIATE_TEST_SUITE_P(RefineMdatk, CootStyles, testing::Values("0.9-globals",
                          });
 
 TEST(RefineMdatk, test_coot_script_reports_missing_functions) {
-#ifdef _WIN32
-    GTEST_SKIP() << "runs python3 on Linux";
-#else
     if (!haveProgram("python3")) {
         GTEST_SKIP() << "no python3";
     }
@@ -878,7 +869,6 @@ TEST(RefineMdatk, test_coot_script_reports_missing_functions) {
     EXPECT_EQ(core::toJson(*result.find("code"), -1), "1");
     EXPECT_TRUE(contains(out, "Coot functions not found: handle_read_ccp4_map")) << out;
     EXPECT_TRUE(contains(out, "ERROR: Coot refinement failed"));
-#endif
 }
 
 TEST(RefineMdatk, test_coot_zones_and_ranges) {
@@ -978,7 +968,6 @@ TEST(RefineMdatk, test_planner_input_files_to_phenix_and_coot) {
     }
     EXPECT_EQ(plan.at(coot.id).ctx->inp("model"), "../" + number + "_phenix-rsr/apt1_" + number + "_refined_20261015-1432.pdb");
     const wf::WriteReport report = plan.write(std::vector<std::string>{rsr.id, coot.id});
-#ifndef _WIN32
     const bool bash = haveProgram("bash");
     const bool python = haveProgram("python3");
     for (const std::string& path : report.written) {
@@ -989,7 +978,6 @@ TEST(RefineMdatk, test_planner_input_files_to_phenix_and_coot) {
             EXPECT_EQ(std::system(("python3 -I -m py_compile " + shq(path) + " > /dev/null 2>&1").c_str()), 0) << path;
         }
     }
-#endif
 }
 
 TEST(RefineMdatk, test_describe_and_resources) {
@@ -1031,6 +1019,38 @@ TEST(RefineMdatk, test_inline_comments_mmcif_numbering_and_coot_mmcif) {
     wf::Plan plan = phenix({{"extra", Value("a=1  # off for RNA\n# note\nb=2\nc=x#y")}});
     const std::string sh = generated(plan).at("apt1_01_phenix-rsr_20261015-1432.sh").content;
     EXPECT_TRUE(contains(sh, "    a=1 \\\n    b=2 \\\n    c=x#y \\\n")) << sh;
+}
+
+// RF-05 (MDATK 0.1.2): the L-DNA names MDBridge reads (NA-01) in the refinement checks
+TEST(RefineDna, LdnaNamesAreCcdEntriesAndDnaNamesGetTheirOwnFix) {
+    TempDir tmp;
+    const std::string text = makePdb({{"A", {{"DA5", 1, 'A', false}}},
+                                      {"B", {{"0DA", 1, 'A', true}, {"DC", 2, 'C', true}, {"0DC", 3, 'C', true}}}});
+    std::string dna;  // 2'-deoxy: no O2' / HO2'
+    for (std::size_t start = 0; start < text.size();) {
+        const std::size_t end = text.find('\n', start);
+        const std::string line = text.substr(start, end - start + 1);
+        start = end + 1;
+        if (!contains(line, " O2' ") && !contains(line, " HO2'")) {
+            dna += line;
+        }
+    }
+    const std::string model = write(tmp.path(), "dna.pdb", dna);
+    for (const std::string tool : {"phenix-rsr", "coot-rsr"}) {
+        SCOPED_TRACE(tool);
+        const std::string program = tool == "phenix-rsr" ? "Phenix" : "Coot";
+        wf::Plan plan = step(tool, tool == "phenix-rsr" ? Table{{"resolution", Value(3.0)}} : Table{},
+                             {{"model", Value(model)}, {"map", Value(model)}});
+        const std::string fix = "rename them to the CCD components DA, DC, DG, DT (L-DNA: 0DA, 0DC, 0DG, 0DT; no 5'/3' "
+                                "variants) first: 'mdbridge pdb clean' renames RNA only";
+        EXPECT_EQ(messages(plan, "warning"),
+                  (std::vector<std::string>{program + " does not recognise the DNA residue names DA5 x1 (Amber-style "
+                                                      "names); " + fix,
+                                            "1 DNA residues have L sugars but D names and would be restrained as D-DNA: "
+                                            "B:2 DC; " + fix}));
+        EXPECT_TRUE(anyContains(messages(plan, "info"), "0DA, 0DC are Chemical Component Dictionary entries; " + program))
+            << joined(messages(plan, "info"));
+    }
 }
 
 // ================================================================================================
@@ -1212,11 +1232,9 @@ TEST_P(DictPrograms, test_step_script_contents) {
     EXPECT_TRUE(contains(text, "\"$MDBRIDGE\" dict finish work_0A3 --code 0A3 --group RNA -o apt1_04_0A3_20261015-1432.cif\n"));
     EXPECT_TRUE(contains(text, "dict finish work_XY1 --code XY1 --group RNA -o apt1_04_XY1_20261015-1432.cif --keep-names"));
     EXPECT_TRUE(contains(text, "leaving atom OP3"));
-#ifndef _WIN32
     if (haveProgram("bash")) {
         EXPECT_TRUE(bashSyntaxOk(tmp.path(), "s.sh", text));
     }
-#endif
 }
 
 INSTANTIATE_TEST_SUITE_P(DictionariesMdatk, DictPrograms, testing::Values("acedrg", "phenix.elbow"),
@@ -1225,9 +1243,6 @@ INSTANTIATE_TEST_SUITE_P(DictionariesMdatk, DictPrograms, testing::Values("acedr
                          });
 
 TEST(DictionariesMdatk, test_generated_step_runs_end_to_end_with_a_fake_acedrg) {
-#ifdef _WIN32
-    GTEST_SKIP() << "runs bash on Linux";
-#else
     if (!haveProgram("bash")) {
         GTEST_SKIP() << "no bash";
     }
@@ -1295,7 +1310,6 @@ TEST(DictionariesMdatk, test_generated_step_runs_end_to_end_with_a_fake_acedrg) 
         // the finished text is what `dict finish` makes of the dictionary, as the chem cases record it
         EXPECT_EQ(got, text) << code;
     }
-#endif
 }
 
 TEST(DictionariesMdatk, test_global_section_lower_case_code_and_wizard_preview) {
@@ -1359,5 +1373,79 @@ TEST(PlanningSteps, ExistingFileFollowsItsKindAndPath) {
     wf::Plan folder = step("input-file", {{"path", Value(pathText(tmp.path()))}});
     EXPECT_TRUE(anyContains(messages(folder, "warning"), "file not found (yet)"));
 }
+
+// ================================================================================================
+// every script the cases of these step types write passes `bash -n`, every Python file py_compile
+// (test_workflows.test_all_generated_scripts_pass_bash_syntax_check for these step types)
+
+void replaceAll(std::string& text, const std::string& from, const std::string& to) {
+    for (std::size_t pos = text.find(from); pos != std::string::npos; pos = text.find(from, pos + to.size())) {
+        text.replace(pos, from.size(), to);
+    }
+}
+
+Value derooted(const Value& v, const std::string& root) {
+    if (const std::string* s = v.get<std::string>()) {
+        std::string out = *s;
+        replaceAll(out, "<ROOT>", root);
+        return Value(out);
+    }
+    if (const Table* table = v.get<Table>()) {
+        Table out;
+        for (const auto& [k, x] : *table) {
+            out.emplace_back(k, derooted(x, root));
+        }
+        return Value(std::move(out));
+    }
+    return v;
+}
+
+TEST(RefineCases, EveryGeneratedScriptPassesTheSyntaxChecks) {
+    if (!haveProgram("bash")) {
+        GTEST_SKIP() << "no bash";
+    }
+    const bool python = haveProgram("python3");
+    std::size_t scripts = 0;
+    for (const std::string group : {"restraint-dicts", "phenix-rsr", "coot-rsr", "note", "input-file", "mdatk"}) {
+        const Value cases = mdbridge::test::readJson(fs::path(MDBRIDGE_TEST_DATA) / "workflow" / "cases" / (group + ".json"));
+        for (const Value& c : *cases.find("cases")->get<core::Array>()) {
+            SCOPED_TRACE(c.find("name")->stringOr());
+            TempDir tmp;
+            const fs::path root = tmp.path() / "plan";
+            const std::string rootText = pathText(root);
+            for (const auto& [dest, source] : *c.find("fixtures")->get<Table>()) {
+                fs::create_directories((root / dest).parent_path());
+                fs::copy_file(fs::path(MDBRIDGE_TEST_DATA) / source.stringOr(), root / dest);
+            }
+            const Value& w = *c.find("workflow");
+            core::WorkflowParams params = workflow();
+            params.project_name = w.find("project_name")->stringOr();
+            params.stamp = w.find("stamp")->stringOr();
+            for (const Value& n : *w.find("nodes")->get<core::Array>()) {
+                core::PlanNode node;
+                node.id = n.find("id")->stringOr();
+                node.tool = n.find("tool")->stringOr();
+                node.step = *n.find("step")->get<std::int64_t>();
+                const Value settings = derooted(*n.find("settings"), rootText);
+                node.settings = core::stepType(node.tool).normalise(*settings.get<Table>(), nullptr, [](const std::string&) {});
+                node.files = *derooted(*n.find("files"), rootText).get<Table>();
+                params.nodes.push_back(std::move(node));
+            }
+            wf::Plan plan(params, planOptions(rootText));
+            for (const std::string& path : plan.write().written) {
+                if (path.size() > 3 && path.compare(path.size() - 3, 3, ".sh") == 0) {
+                    ++scripts;
+                    EXPECT_EQ(std::system(("bash -n " + shq(path) + " > /dev/null 2>&1").c_str()), 0) << path;
+                }
+                if (python && path.size() > 3 && path.compare(path.size() - 3, 3, ".py") == 0) {
+                    EXPECT_EQ(std::system(("python3 -I -m py_compile " + shq(path) + " > /dev/null 2>&1").c_str()), 0) << path;
+                }
+            }
+        }
+    }
+    EXPECT_GT(scripts, 60u);
+}
+
+#endif  // _WIN32
 
 }  // namespace

@@ -70,6 +70,9 @@ for _, n in ipairs({ "A", "C", "G", "U", "I", "N", "DA", "DC", "DG", "DT", "DI",
   CCD_NUCLEOTIDES[n] = true
 end
 local L_PARENTS = { ["0A"] = true, ["0C"] = true, ["0G"] = true, ["0U"] = true }
+-- RF-05 (MDATK 0.1.2): the CCD's 2'-deoxy-L-ribonucleotides, which MDBridge reads (NA-01); L-DNA has no
+-- 5'/3' variants there
+local L_DNA_PARENTS = { ["0DA"] = true, ["0DC"] = true, ["0DG"] = true, ["0DT"] = true }
 local L_VARIANTS = {}
 for _, p in ipairs({ "0A", "0C", "0G", "0U" }) do
   L_VARIANTS[p .. "5"] = true
@@ -78,6 +81,9 @@ end
 
 -- RF-02 (milestone 6 D13): the command that fixes the residue names is MDBridge's
 local CLEAN_HINT = "'mdbridge pdb clean --scheme ccd'"
+-- RF-05 (MDATK 0.1.2's DNA_FIX): 'pdb clean' renames RNA only
+local DNA_FIX = "rename them to the CCD components DA, DC, DG, DT (L-DNA: 0DA, 0DC, 0DG, 0DT; no 5'/3' variants) " ..
+  "first: 'mdbridge pdb clean' renames RNA only"
 
 -- ---- small helpers ------------------------------------------------------------------------------
 
@@ -161,6 +167,7 @@ end
 local function model_report(handle)
   local report = {
     l_parents = {}, l_variants = {}, foreign = {}, foreign_order = {}, l_with_d_names = {},
+    foreign_dna = {}, foreign_dna_order = {}, l_dna_with_d_names = {},
     phosphate5 = {}, nucleotides = {}, pairs = {}, stacks = {}, annotated = false, problem = "",
   }
   local ok, model = pcall(chem.read_model, handle, { assign = true })
@@ -181,7 +188,7 @@ local function model_report(handle)
     if nt ~= mdb.null then
       local name = string.upper(text.strip(res.name))
       report.nucleotides[#report.nucleotides + 1] = { res.chain, res.number, text.strip(res.icode), nt.base }
-      if L_PARENTS[name] then
+      if L_PARENTS[name] or L_DNA_PARENTS[name] then
         parents[name] = true
       elseif L_VARIANTS[name] then
         variants[name] = true
@@ -194,15 +201,20 @@ local function model_report(handle)
           end
         end
       elseif not CCD_NUCLEOTIDES[name] then
-        if report.foreign[name] == nil then
-          report.foreign[name] = 0
-          report.foreign_order[#report.foreign_order + 1] = name
+        local counts, order = report.foreign, report.foreign_order
+        if nt.sugar == "dna" then  -- RF-05
+          counts, order = report.foreign_dna, report.foreign_dna_order
         end
-        report.foreign[name] = report.foreign[name] + 1
+        if counts[name] == nil then
+          counts[name] = 0
+          order[#order + 1] = name
+        end
+        counts[name] = counts[name] + 1
       end
       -- an L sugar under a D name (e.g. cpptraj output)
       if nt.chirality == "D" and res.chirality == "L" then
-        report.l_with_d_names[#report.l_with_d_names + 1] = res.label
+        local list = nt.sugar == "dna" and report.l_dna_with_d_names or report.l_with_d_names
+        list[#list + 1] = res.label
       end
     end
   end
@@ -312,14 +324,14 @@ local function model_issues(s, ctx, program)
     return out
   end
   local fix = "convert with " .. CLEAN_HINT .. " first"
-  if #report.foreign_order > 0 then
-    -- by count, most first; equal counts in the order of the file (a stable sort)
+  -- "NAME xCOUNT" by count, most first; equal counts in the order of the file (a stable sort)
+  local function counted(counts, names_in_order)
     local order = {}
-    for k, name in ipairs(report.foreign_order) do
+    for k, name in ipairs(names_in_order) do
       order[k] = { name, k }
     end
     table.sort(order, function(a, b)
-      local ca, cb = report.foreign[a[1]], report.foreign[b[1]]
+      local ca, cb = counts[a[1]], counts[b[1]]
       if ca ~= cb then
         return ca > cb
       end
@@ -327,14 +339,26 @@ local function model_issues(s, ctx, program)
     end)
     local names = {}
     for _, item in ipairs(order) do
-      names[#names + 1] = item[1] .. " x" .. text.str(report.foreign[item[1]])
+      names[#names + 1] = item[1] .. " x" .. text.str(counts[item[1]])
     end
-    add("warning", program .. " does not recognise the residue names " .. listing(names) ..
-      " (Amber-style names); " .. fix, { "input:model" })
+    return names
+  end
+  if #report.foreign_order > 0 then
+    add("warning", program .. " does not recognise the residue names " ..
+      listing(counted(report.foreign, report.foreign_order)) .. " (Amber-style names); " .. fix, { "input:model" })
+  end
+  if #report.foreign_dna_order > 0 then
+    add("warning", program .. " does not recognise the DNA residue names " ..
+      listing(counted(report.foreign_dna, report.foreign_dna_order)) .. " (Amber-style names); " .. DNA_FIX,
+      { "input:model" })
   end
   if #report.l_with_d_names > 0 then
     add("warning", text.str(#report.l_with_d_names) .. " residues have L sugars but D names (e.g. cpptraj output) " ..
       "and would be restrained as D: " .. listing(report.l_with_d_names, 4) .. "; " .. fix, { "input:model" })
+  end
+  if #report.l_dna_with_d_names > 0 then
+    add("warning", text.str(#report.l_dna_with_d_names) .. " DNA residues have L sugars but D names and would be " ..
+      "restrained as D-DNA: " .. listing(report.l_dna_with_d_names, 4) .. "; " .. DNA_FIX, { "input:model" })
   end
   if #report.phosphate5 > 0 then
     add("warning", "5'-terminal residues named as 5'-OH variants carry a phosphate: " .. listing(report.phosphate5, 4) ..
