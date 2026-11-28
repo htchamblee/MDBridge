@@ -1,9 +1,11 @@
-# workflow: milestone 7's workflow layer without Lua and without Qt (docs/specs/m7-plan.md section 6):
-# the RNA sequence / secondary-structure helpers (rna.cpp, a port of MDATK's rna.py), Python's text
-# formatting and the shell helpers of the generators (text.cpp), the generated tables
-# (tables.cpp: tables.inc from tools/gen_workflow_tables.py) and the embedded helper scripts
-# (helpers/*.py from tools/extract_workflow_helpers.py, compiled in). The Lua host and API are in
-# workflow/lua.
+# workflow: the Project Planner's engine (docs/specs/m7-plan.md section 6): the step context and the
+# generator interface (context.*), the plan (plan.*: resolution, writing, the master script and the
+# summary, templates, the stand-alone wizard's plans, graph edits); and what the generators share
+# without Lua: the RNA sequence / secondary-structure helpers (rna.cpp, a port of MDATK's rna.py),
+# Python's text formatting and the shell helpers (text.cpp), the generated tables (tables.cpp:
+# tables.inc from tools/gen_workflow_tables.py) and the embedded helper scripts (helpers/*.py from
+# tools/extract_workflow_helpers.py, compiled in). No Qt. The Lua host and API are src/workflow/lua
+# (mdbridge_lua_host, mdbridge_lua_api).
 include(EmbedTexts)
 
 # The helper texts as tools/extract_workflow_helpers.py stored them; each is checked against
@@ -25,10 +27,14 @@ mdbridge_embed_texts("${CMAKE_CURRENT_BINARY_DIR}/generated/helper_texts.inc" kH
     FILES ${workflow_helpers} BASE "${workflow_helper_dir}")
 
 add_library(mdbridge_workflow STATIC
+    context.cpp
     helpers.cpp
+    include/mdbridge/workflow/context.hpp
     include/mdbridge/workflow/rna.hpp
     include/mdbridge/workflow/tables.hpp
     include/mdbridge/workflow/text.hpp
+    path_util.cpp
+    path_util.hpp
     rna.cpp
     tables.cpp
     tables.inc

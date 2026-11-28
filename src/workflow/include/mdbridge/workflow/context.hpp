@@ -1,0 +1,219 @@
+#pragma once
+// What the plan engine hands a step generator and gets back: MDATK v0.0.4.1's PortValue and
+// StepContext (mdatk/workflows/base.py:21-120), GeneratedFile and Issue (schema.py), and the Tool
+// interface (base.py:123-243) as workflow::Generator, with the registry of generators by step type.
+//
+// A step type has two halves (docs/specs/m7-plan.md owner decision D2): its settings schema
+// (core::StepType: options, sections, the default ports; generated from MDATK into core) and its
+// behaviour, a Generator: the ports for given settings, the checks, the files its outputs will be,
+// the files it writes, the box text and the resources it cites. The built-in generators are Lua
+// files (workflow::LuaStep), user steps too; C++ generators (tests' stubs) implement the same
+// interface. A generator only *writes* files: it never runs the programs it prepares, and it gets
+// its inputs through the StepContext.
+//
+// Paths: a port value's paths are relative to the plan folder (files a step produces) or absolute
+// (files chosen by hand). Generated scripts `cd` into their step folder first, so what a generator
+// writes into a script is relative to that folder (StepContext::rel / inp / inps).
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "mdbridge/core/project.hpp"
+#include "mdbridge/core/step_types.hpp"
+#include "mdbridge/core/value.hpp"
+
+namespace mdbridge::workflow {
+
+// ---- issues ----------------------------------------------------------------------------------
+
+// schema.Issue: level (error, warning, info), message, keys (the settings or "input:<port>" it is
+// about); text() is str(issue), "ERROR: <message>".
+using Issue = core::Issue;
+
+inline constexpr std::string_view kError = "error";
+inline constexpr std::string_view kWarning = "warning";
+inline constexpr std::string_view kInfo = "info";
+
+Issue makeIssue(std::string_view level, std::string message, std::vector<std::string> keys = {});
+
+// schema.errors(): the issues of level "error", in order.
+std::vector<Issue> errorsOf(const std::vector<Issue>& issues);
+bool hasErrors(const std::vector<Issue>& issues);
+
+// ---- files along connections -------------------------------------------------------------------
+
+// The files flowing along a planner connection (base.PortValue).
+struct PortValue {
+    // Relative to the plan folder (produced by a step) or absolute (chosen by hand).
+    std::vector<std::string> paths;
+    // A file kind of core::fileKinds() ("parm7", "pdb", ...).
+    std::string kind;
+    // Facts known when the files are planned, in the generator's order: the secondary structure
+    // behind a .secstruct file, whether a topology carries NBfix / 12-6-4 / HMR terms ...
+    core::Table data;
+    // The producing step's node id ("" = chosen by hand) and label ("chosen file" for those).
+    std::string source;
+    std::string sourceLabel;
+
+    // The first path, or "".
+    const std::string& path() const;
+
+    bool operator==(const PortValue&) const = default;
+};
+
+// Port name -> value, in the order of the ports (a Python dict keeps insertion order).
+using PortValues = std::vector<std::pair<std::string, PortValue>>;
+
+// The value of `port`, or nullptr.
+const PortValue* findPort(const PortValues& values, std::string_view port);
+PortValue* findPort(PortValues& values, std::string_view port);
+
+// ---- files a step writes -----------------------------------------------------------------------
+
+// Roles of generated files (schema.GeneratedFile.role).
+inline constexpr std::string_view kRoleRun = "run";                 // the step's main script (the master calls it)
+inline constexpr std::string_view kRoleRunSeparate = "run-separate";  // started by hand (e.g. on a cluster)
+inline constexpr std::string_view kRoleInput = "input";             // a program's control file
+inline constexpr std::string_view kRoleHelper = "helper";           // a small helper program
+
+// A file a generator writes (schema.GeneratedFile). `name` is relative to the step folder.
+struct GeneratedFile {
+    std::string name;
+    std::string content;
+    std::string role = std::string(kRoleInput);
+    std::string description;
+
+    // Written with mode 0755: run, run-separate and helper files.
+    bool executable() const;
+    // A script the runner or master may start: run and run-separate files.
+    bool isScript() const;
+
+    bool operator==(const GeneratedFile&) const = default;
+};
+
+// ---- the step context --------------------------------------------------------------------------
+
+// Names and inputs of one step as seen from its own folder (base.StepContext). The plan builds one
+// per step after resolving its inputs; generators read it and never change it.
+class StepContext {
+public:
+    StepContext() = default;
+    // base.StepContext.__init__: `project` is sanitised (core::sanitizeProject), the folder is
+    // core::stepFolder(step, tag) with step folders and "" without.
+    StepContext(std::string_view project, std::int64_t step, std::string stamp, std::string tag,
+                PortValues inputs = {}, std::string root = {}, bool stepFolders = true, std::string title = {},
+                std::string nodeId = {}, std::vector<core::ResidueGroup> groups = {});
+
+    std::string project;  // sanitised project name
+    std::int64_t step = 0;
+    std::string stamp;    // "" without a time stamp
+    std::string tag;      // the step type's tag (folder name and default file tag)
+    std::string folder;   // plan-relative step folder, "" without step folders
+    PortValues inputs;    // resolved inputs, in the order of the step's input ports
+    std::string root;     // the plan folder (absolute; "" when the plan has none)
+    std::string title;    // the step's label, "03 · Amber · MD stages"
+    std::string nodeId;
+    std::vector<core::ResidueGroup> groups;  // the project's residue groups
+    // True while the wizard previews the files: no network or slow work.
+    bool preview = false;
+    // The date for script headers (YYYY-MM-DD): generators never read the clock themselves.
+    std::string today;
+    // How the scripts start MDBridge (owner decisions D3 and D6): "mdbridge" (on PATH) or the
+    // program's own path when it runs as an AppImage; written as MDBRIDGE="${MDBRIDGE:-<this>}".
+    std::string mdbridge = "mdbridge";
+
+    // ---- naming
+    // File name of one of this step's own files: <project>_<step>_<tag>[_<stamp>][.<ext>].
+    std::string name(std::string_view fileTag, std::string_view ext = {}) const;
+    // Plan-relative path of one of this step's own files.
+    std::string own(std::string_view fileTag, std::string_view ext = {}) const;
+    // Plan-relative path of a file name inside this step's folder.
+    std::string fromOwn(std::string_view fileName) const;
+
+    // ---- inputs
+    // The port has a value with at least one path.
+    bool has(std::string_view port) const;
+    // The port's value, or nullptr.
+    const PortValue* value(std::string_view port) const;
+    // `path` (plan-relative or absolute) as seen from this step's folder (posixpath.relpath);
+    // absolute and empty paths unchanged.
+    std::string rel(std::string_view path) const;
+    // rel() of the port's first path, "" when it has none.
+    std::string inp(std::string_view port) const;
+    // rel() of each of the port's paths (empty without a value).
+    std::vector<std::string> inps(std::string_view port) const;
+    // The port value's data (an empty table without a value).
+    const core::Table& data(std::string_view port) const;
+    // `path` joined to the plan folder when relative (unchanged without a plan folder).
+    std::string abspath(std::string_view path) const;
+    // Absolute path of the port's first file when it exists now as a regular file, else "".
+    std::string existing(std::string_view port) const;
+    // The source label of the port's value ("" without a value).
+    std::string sourceLabel(std::string_view port) const;
+};
+
+// ---- generators --------------------------------------------------------------------------------
+
+// The behaviour of a step type (base.Tool without the schema, which is core::StepType). Every call
+// gets the normalised settings (StepType::normalise). check, outputValues and generate may throw
+// any std::exception: the plan reports it as the step's error "internal error while checking this
+// step: <what()>" (check / outputValues) or skips the step's files with that reason (generate).
+// Implementations must be usable from several threads at once when the plan is (const calls only).
+class Generator {
+public:
+    explicit Generator(std::string stepType);
+    virtual ~Generator();
+    Generator(const Generator&) = delete;
+    Generator& operator=(const Generator&) = delete;
+
+    // The step type's name (core::StepType::name) this generator implements.
+    const std::string& name() const { return m_name; }
+    // The step type's schema: core::stepType(name()); throws std::out_of_range when core has none.
+    const core::StepType& type() const;
+
+    // Tool.input_ports / output_ports: the step type's ports for these settings. Default: the
+    // schema's ports.
+    virtual std::vector<core::Port> inputPorts(const core::Table& settings) const;
+    virtual std::vector<core::Port> outputPorts(const core::Table& settings) const;
+    // Tool.check: problems of the settings and inputs. Default: none.
+    virtual std::vector<Issue> check(const core::Table& settings, const StepContext& ctx) const;
+    // Tool.output_values: the files the step's outputs will be, by output port. Default: none.
+    virtual PortValues outputValues(const core::Table& settings, const StepContext& ctx) const;
+    // Tool.generate: the step's files. Default: none.
+    virtual std::vector<GeneratedFile> generate(const core::Table& settings, const StepContext& ctx) const;
+    // Tool.describe: the short text on the planner box. Default: the description up to its first
+    // ".", as MDATK's description.split(".")[0].
+    virtual std::string describe(const core::Table& settings) const;
+    // Tool.resources: ids of the programs, force fields and parameter sets these settings use
+    // (core::citations resource ids). Default: none.
+    virtual std::vector<std::string> resources(const core::Table& settings) const;
+
+private:
+    std::string m_name;
+};
+
+// Generators by step type name. The plan, the graph edits and the commands look generators up
+// here; tests build their own registry of stubs.
+class Generators {
+public:
+    // Adds `generator`, replacing one of the same name (the step type need not be in core yet:
+    // register the schema with core::registerStepType too).
+    void add(std::shared_ptr<const Generator> generator);
+    // The generator of step type `name`, or nullptr.
+    const Generator* find(std::string_view name) const;
+    // The names, in the order they were first added.
+    std::vector<std::string> names() const;
+
+private:
+    std::vector<std::shared_ptr<const Generator>> m_generators;
+};
+
+// The program's registry (the built-in Lua generators and the user's steps register here at
+// start-up, before any plan is resolved; not synchronised).
+Generators& generators();
+
+}  // namespace mdbridge::workflow

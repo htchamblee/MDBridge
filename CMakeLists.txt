@@ -47,8 +47,8 @@ add_subdirectory(src/io)
 add_subdirectory(src/numerics)  # scipy.ndimage / fft / optimize / spatial pieces MDATK uses; no Qt
 add_subdirectory(src/chem)
 add_subdirectory(src/analysis)
-add_subdirectory(src/workflow)  # the workflow layer without Lua: rna, Python text formatting, tables, helper texts; no Qt
 add_subdirectory(src/workflow/lua)  # the Lua host of the workflow generators (vendored Lua 5.4); no Qt
+add_subdirectory(src/workflow)  # the Project Planner's engine (plan, step context); no Qt
 add_subdirectory(src/render/core)  # the render module's Qt-free part
 add_subdirectory(src/render/molecule)  # 3D representation geometry; no Qt
 add_subdirectory(src/render/vulkan)  # Vulkan without a window (offscreen rendering, probe); no Qt
