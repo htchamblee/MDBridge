@@ -946,8 +946,9 @@ TEST(LuaStep, AUserStepDeclaresItsSchemaAndRuns) {
     EXPECT_EQ(files[0].name, "demo-project_03_user_20261015-1432.sh");
     EXPECT_EQ(files[0].role, "run");
     EXPECT_TRUE(files[0].executable());
-    EXPECT_NE(files[0].content.find("\necho " + (test::kData / "workflow" / "fixtures" / "d_duplex.pdb").string() + " one\n"),
-              std::string::npos)
+    // the path as given, quoted where the shell needs it (on Windows its drive's ':' and the '\\')
+    const std::string structure = (test::kData / "workflow" / "fixtures" / "d_duplex.pdb").string();
+    EXPECT_NE(files[0].content.find("\necho " + workflow::text::shellQuote(structure) + " one\n"), std::string::npos)
         << files[0].content;
     EXPECT_EQ(step.describe(settings), "n = 7");
     EXPECT_EQ(step.resources(settings), std::vector<std::string>{"amber"});
