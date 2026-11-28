@@ -606,8 +606,10 @@ jobs:
     # tolerance: see the script); no build needed
     runs-on: ubuntu-24.04
     # make_builder_cases.py: the CH-16 closures (some 20 min of CPU, in parallel workers); with
-    # milestone 7's workflow cases the job took 76 min (run 46128609685)
-    timeout-minutes: 120
+    # milestone 7's workflow cases the job took 76 min (run 46128609685); the same generators took
+    # 60 min in run 46160428924 and 101 min in run 46181404352 (every step 1.5-1.9 times slower: the
+    # runner, not the code), so the limit leaves room for such a runner
+    timeout-minutes: 150
     env:
       LC_ALL: C.UTF-8
     steps:
