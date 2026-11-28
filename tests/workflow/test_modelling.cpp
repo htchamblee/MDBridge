@@ -162,11 +162,27 @@ std::vector<std::string> errors(const wf::Plan& plan) {
     return out;
 }
 
-#ifndef _WIN32
-
-bool haveBash() { return std::system("bash -c true > /dev/null 2>&1") == 0; }
+// The generated scripts are bash for Linux (and macOS); on Windows they are only written (D12).
+bool haveBash() {
+#ifdef _WIN32
+    return false;
+#else
+    return std::system("bash -c true > /dev/null 2>&1") == 0;
+#endif
+}
 
 std::string quoted(const std::string& text) { return wf::text::shellQuote(text); }
+
+// bash -n of a script: "" when it passes, else bash's message
+std::string bashSyntax(const fs::path& script) {
+    const fs::path err = script.parent_path() / (script.filename().string() + ".syntax");
+    const int status = std::system(("bash -n " + quoted(script.string()) + " 2> " + quoted(err.string())).c_str());
+    std::string message = readFile(err);
+    fs::remove(err);
+    return status == 0 ? std::string() : (message.empty() ? "bash -n failed" : message);
+}
+
+#ifndef _WIN32
 
 struct ScriptRun {
     int status = -1;
@@ -187,15 +203,6 @@ ScriptRun runScript(const fs::path& script, const fs::path& bin, const std::stri
     r.err = readFile(log / "err");
     fs::remove_all(log);
     return r;
-}
-
-// bash -n of a script: "" when it passes, else bash's message
-std::string bashSyntax(const fs::path& script) {
-    const fs::path err = script.parent_path() / (script.filename().string() + ".syntax");
-    const int status = std::system(("bash -n " + quoted(script.string()) + " 2> " + quoted(err.string())).c_str());
-    std::string message = readFile(err);
-    fs::remove(err);
-    return status == 0 ? std::string() : (message.empty() ? "bash -n failed" : message);
 }
 
 // Stand-in programs: name -> bash body (after #!/bin/bash)
@@ -251,11 +258,8 @@ const Value& member(const Value& v, std::string_view key) {
 }
 
 TEST(ModellingScripts, EveryGeneratedScriptPassesBashSyntaxCheck) {
-#ifdef _WIN32
-    GTEST_SKIP() << "the scripts are bash for Linux";
-#else
     if (!haveBash()) {
-        GTEST_SKIP() << "no bash";
+        GTEST_SKIP() << "no bash (Windows: the scripts are bash for Linux)";
     }
     std::size_t checked = 0;
     for (const std::string& group : kGroups) {
@@ -314,7 +318,6 @@ TEST(ModellingScripts, EveryGeneratedScriptPassesBashSyntaxCheck) {
         }
     }
     EXPECT_GE(checked, 70u);
-#endif
 }
 
 // ---- FARFAR2 --------------------------------------------------------------------------------------------
@@ -494,6 +497,130 @@ TEST(Farfar2, RunScriptReportsFailedRuns) {
 
 #endif
 
+// ---- SimRNA ---------------------------------------------------------------------------------------------
+
+// test_simrna_files
+TEST(SimRna, Files) {
+    TempDir tmp;
+    core::WorkflowParams w = workflow();
+    const std::string id = add(w, "simrna", Table{{"sequence", "GGGCACUUCG GUGCCCCG"}, {"dotbracket", "((((((..[[ ))))))]]"},
+                                                  {"restraints", "SLOPE A/1/P A/16/P 0 10 1"}, {"ss_weight", 2.0}});
+    wf::Plan plan(w, planOptions(tmp.path()));
+    EXPECT_EQ(errors(plan), std::vector<std::string>{});
+    const auto f = files(plan, id);
+    EXPECT_EQ(f.at("apt1_01_simrna_20261015-1432.seq"), "gggcacuucg gugccccg\n");
+    EXPECT_EQ(f.at("apt1_01_simrna_20261015-1432.ss"), "((((((.... ))))))..\n........(( ......))\n");
+    const std::string& cfg = f.at("apt1_01_simrna_20261015-1432.config");
+    EXPECT_TRUE(contains(cfg, "NUMBER_OF_ITERATIONS 16000000"));
+    EXPECT_TRUE(contains(cfg, "SECOND_STRC_RESTRAINTS_WEIGHT 2.0"));
+    const std::string& run = f.at("apt1_01_simrna_20261015-1432.sh");
+    EXPECT_TRUE(contains(run, "-S ../../apt1_01_simrna_20261015-1432.ss -r ../../apt1_01_simrna_20261015-1432.restraints -E 10"));
+    EXPECT_TRUE(contains(run, "ln -sfn \"$SIMRNA_DIR/data\" data"));
+    const std::string& clus = f.at("apt1_01_simrna-cluster_20261015-1432.sh");
+    EXPECT_TRUE(contains(clus, "clustering apt1_01_simrna-all_20261015-1432.trafl 0.01 1.8"));
+    EXPECT_TRUE(contains(clus, "SimRNA_trafl2pdbs \"$REF\" \"$C\" 1 AA"));
+    wf::StepContext ctx("apt1", 1, kStamp, "simrna");
+    EXPECT_TRUE(hasIssue(issues("simrna", Table{{"sequence", "GGG"}, {"write_every", 1000000000}, {"iterations", 1000}}, ctx),
+                         wf::kError, "trajectory interval exceeds"));
+    // MO-02: the keywords in ASCII upper case
+    const Table typed{{"sequence", "GGGCAC GUGCCC"}, {"dotbracket", "(((((( ))))))"}};
+    Table lower = typed;
+    lower.emplace_back("restraints", "slope A/1/P A/12/P 0 10 1\nWell A/2/MB A/11/MB 5.0 10.0 5.0");
+    EXPECT_FALSE(hasIssue(issues("simrna", lower, ctx), wf::kWarning, "restraint line not understood"));
+    Table longS = typed;
+    longS.emplace_back("restraints", "ſlope A/1/P A/12/P 0 10 1");
+    EXPECT_TRUE(hasIssue(issues("simrna", longS, ctx), wf::kWarning, "restraint line not understood: ſlope"));
+}
+
+// WG-10: a secondary-structure file with the dot-bracket line only names the problem
+TEST(SimRna, SecondaryStructureFileWithoutSequence) {
+    TempDir tmp;
+    writeFile(tmp.path() / "hairpin.secstruct", "((((....))))\n");
+    core::WorkflowParams w = workflow();
+    const std::string id = add(w, "simrna", {}, Table{{"secstruct", core::pathToUtf8(tmp.path() / "hairpin.secstruct")}});
+    wf::Plan plan(w, planOptions(tmp.path()));
+    EXPECT_EQ(errors(plan), std::vector<std::string>{
+                                id + ": the secondary-structure file has no sequence line: type the sequence"});
+}
+
+#ifndef _WIN32
+
+// A SimRNA installation folder with data/ and stand-in programs; SimRNA writes <-o>_01.trafl and its
+// first frame, failing for the odd seeds when ODD_FAIL is set (or always with ALWAYS_FAIL)
+fs::path fakeSimrna(const fs::path& dir) {
+    fs::create_directories(dir / "simrna" / "data");
+    return fakeTools(dir, {
+        {"SimRNA", R"(o=""; seed=0; for ((i=1;i<=$#;i++)); do j=$((i+1)); [ "${!i}" = -o ] && o="${!j}"; [ "${!i}" = -R ] && seed="${!j}"; done; [ -L data ] || exit 4; [ -n "$ALWAYS_FAIL" ] && exit 1; [ -n "$ODD_FAIL" ] && [ $((seed % 2)) -eq 1 ] && exit 1; echo "frame $seed" > "${o}_01.trafl"; echo ATOM > "${o}_01-000001.pdb"; true)"},
+        {"clustering", R"(stem="${1%.trafl}"; echo c1 > "${stem}_thrs${3}A_clust01.trafl"; echo c2 > "${stem}_thrs${3}A_clust02.trafl")"},
+        {"SimRNA_trafl2pdbs", R"(echo "model of $2" > "${2%.trafl}-000001_AA.pdb")"}});
+}
+
+// WG-07, WG-20: the runs' failures are counted; without clustering the run script writes the trajectory
+TEST(SimRna, RunScriptReportsFailedRunsAndWritesTheTrajectory) {
+    if (!haveBash()) {
+        GTEST_SKIP() << "no bash";
+    }
+    for (const std::string env : {"ALWAYS_FAIL=1", "ODD_FAIL=1", ""}) {
+        SCOPED_TRACE(env);
+        TempDir tmp;
+        core::WorkflowParams w = workflow();
+        add(w, "simrna", Table{{"sequence", "GGGCAC GUGCCC"}, {"dotbracket", "(((((( ))))))"}, {"runs", 2}, {"cluster", false},
+                               {"nice", false}});
+        wf::Plan plan(w, planOptions(tmp.path()));
+        EXPECT_EQ(errors(plan), std::vector<std::string>{});
+        plan.write();
+        const fs::path bin = fakeSimrna(tmp.path());
+        const fs::path folder = tmp.path() / "01_simrna";
+        const ScriptRun run = runScript(folder / ("apt1_01_simrna_" + kStamp + ".sh"), bin,
+                                        "SIMRNA=" + quoted(core::pathToUtf8(tmp.path() / "simrna")) + " " + env);
+        const fs::path all = folder / ("apt1_01_simrna-all_" + kStamp + ".trafl");
+        if (env == "ALWAYS_FAIL=1") {
+            EXPECT_EQ(run.status, 1);
+            EXPECT_TRUE(contains(run.err, "ERROR: every SimRNA run failed (see above)")) << run.err;
+            EXPECT_FALSE(fs::exists(all));
+        } else {
+            EXPECT_EQ(run.status, 0) << run.err;
+            EXPECT_EQ(contains(run.err, "WARNING: 1 of 2 SimRNA runs failed (see above): their trajectories are missing"),
+                      !env.empty())
+                << run.err;
+            ASSERT_TRUE(fs::exists(all));
+            EXPECT_EQ(readFile(all), env.empty() ? "frame 1001\nframe 1002\n" : "frame 1002\n");
+        }
+    }
+}
+
+// WG-08, WG-09: the clustering script finds the first frame and leaves out the clusters and models of an
+// earlier run
+TEST(SimRna, ClusterScriptRemovesEarlierClusters) {
+    if (!haveBash()) {
+        GTEST_SKIP() << "no bash";
+    }
+    TempDir tmp;
+    core::WorkflowParams w = workflow();
+    add(w, "simrna", Table{{"sequence", "GGGCAC GUGCCC"}, {"dotbracket", "(((((( ))))))"}, {"runs", 2}, {"n_models", 3}});
+    wf::Plan plan(w, planOptions(tmp.path()));
+    plan.write();
+    const fs::path bin = fakeSimrna(tmp.path());
+    const fs::path folder = tmp.path() / "01_simrna";
+    const std::string env = "SIMRNA=" + quoted(core::pathToUtf8(tmp.path() / "simrna"));
+    ScriptRun run = runScript(folder / ("apt1_01_simrna_" + kStamp + ".sh"), bin, env);
+    ASSERT_EQ(run.status, 0) << run.err;
+    // an earlier run with another threshold left three clusters and three models
+    for (const char* k : {"01", "02", "03"}) {
+        writeFile(folder / ("apt1_01_simrna-all_" + kStamp + "_thrs9.99A_clust" + k + ".trafl"), "old\n");
+        writeFile(folder / ("apt1_01_model-" + std::string(k) + "_" + kStamp + ".pdb"), "old\n");
+    }
+    run = runScript(folder / ("apt1_01_simrna-cluster_" + kStamp + ".sh"), bin, env);
+    ASSERT_EQ(run.status, 0) << run.err;
+    EXPECT_EQ(readFile(folder / ("apt1_01_model-01_" + kStamp + ".pdb")),
+              "model of apt1_01_simrna-all_" + kStamp + "_thrs1.2A_clust01.trafl\n");
+    EXPECT_TRUE(fs::exists(folder / ("apt1_01_model-02_" + kStamp + ".pdb")));
+    EXPECT_FALSE(fs::exists(folder / ("apt1_01_model-03_" + kStamp + ".pdb")));
+    EXPECT_FALSE(fs::exists(folder / ("apt1_01_simrna-all_" + kStamp + "_thrs9.99A_clust01.trafl")));
+}
+
+#endif
+
 // ---- RNAMake ---------------------------------------------------------------------------------------------
 
 // test_rnamake_commands
@@ -533,6 +660,10 @@ TEST(Rnamake, Commands) {
         count += i.first == wf::kError ? 1 : 0;
     }
     EXPECT_GE(count, 2u);
+    // MO-02: ASCII digits only
+    EXPECT_TRUE(hasIssue(issues("rnamake", Table{{"start_bp", "A٢٢٢-A251"}, {"end_bp", "A149-A154"}}, ctx), wf::kError,
+                         "'A٢٢٢-A251' is not a base pair like A222-A251"));
+    EXPECT_FALSE(hasLevel(issues("rnamake", Table{{"start_bp", "a-5B-A251"}, {"end_bp", "1149-A154x"}}, ctx), wf::kError));
 }
 
 #ifndef _WIN32
@@ -626,13 +757,11 @@ TEST(StructureBuilder, PlannerStepChecksAndScript) {
     EXPECT_TRUE(contains(texts[1], "'A:2C, B:3G'"));
     EXPECT_TRUE(contains(texts[2], "build fit ../"));
     EXPECT_TRUE(contains(texts[2], "--resolution 4 --search local"));
-#ifndef _WIN32
     if (haveBash()) {
         for (const std::string& p : scripts) {
             EXPECT_EQ(bashSyntax(fs::path(p)), "") << p;
         }
     }
-#endif
 }
 
 // the planner part of test_builder.py test_pairing_cli_and_planner_step
@@ -696,9 +825,8 @@ TEST(StructureBuilder, ScriptsRunTheAppImageThatWroteThem) {
     const fs::path apps = tmp.path() / "my apps" / "it's $HOME";
     const fs::path appimage = apps / "MDBridge}`x`.AppImage";
     core::WorkflowParams w = workflow();
-    const std::string id = add(w, "structure-builder", Table{{"sequence", "GGCAUC"}});
-    const std::string py = add(w, "structure-builder", Table{{"sequence", "GGCAUC"}, {"python", "python3.12"}});
-    w.nodes.back().step = 2;
+    add(w, "structure-builder", Table{{"sequence", "GGCAUC"}});
+    add(w, "structure-builder", Table{{"sequence", "GGCAUC"}, {"python", "python3.12"}});
     wf::PlanOptions o = planOptions(tmp.path() / "plan");
     o.mdbridge = core::pathToUtf8(appimage);
     wf::Plan plan(w, o);
@@ -722,8 +850,6 @@ TEST(StructureBuilder, ScriptsRunTheAppImageThatWroteThem) {
     EXPECT_NE(summary.find(line), std::string::npos) << summary;
     EXPECT_LT(summary.find(line), second);  // only under the step that runs MDBridge
     EXPECT_EQ(summary.find(line, second), std::string::npos);
-    (void)id;
-    (void)py;
 #ifndef _WIN32
     if (!haveBash()) {
         return;
