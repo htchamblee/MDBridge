@@ -22,6 +22,11 @@
 //     references = {...},            -- user steps: their own citations (kept for the citation table)
 //   }
 //
+// A file may instead be a module of functions the generators share (src/workflow/lua/steps/
+// secstruct.lua, amber_common.lua): its table declares `api`, `version` and `module = "<name>"`
+// and no step; a generator reads a bundled module with mdb.require("<name>") (api.hpp), which runs
+// it once per state. Loading a module file gives no steps.
+//
 // Built-in steps (the files compiled in from src/workflow/lua/steps) take their schema from core
 // (step_types.inc, owner decision D2) and declare only `api`, `version`, `name` and the functions;
 // user steps declare their schema with core::Option / Section / Port's fields, and a user step
@@ -120,7 +125,7 @@ private:
 // Runs the generator file `source` named `file` in a new sandboxed state with the API and returns
 // its steps. Throws Error (syntax, runtime, limits) and StepFileError (a declaration that does not
 // fit: no or a newer `api`, no `version`, a missing name, schema fields of a built-in step, bad
-// options ...), each naming the file.
+// options ...), each naming the file. A module file gives no steps.
 std::vector<std::shared_ptr<LuaStep>> loadStepFile(const std::string& file, std::string_view source,
                                                    const LoadOptions& options = {});
 

@@ -576,6 +576,7 @@ std::vector<std::shared_ptr<LuaStep>> loadStepFile(const std::string& file, std:
         Value references;
     };
     std::vector<Declared> declared;
+    bool isModule = false;
     loaded->state.protect([&](lua_State* L) {
         loaded->state.push(L, results.front());
         const int top = lua_gettop(L);
@@ -598,6 +599,25 @@ std::vector<std::shared_ptr<LuaStep>> loadStepFile(const std::string& file, std:
         }
         loaded->version = lua_tostring(L, -1);
         lua_settop(L, top);
+        // a module (module = "<name>", read by mdb.require) declares no steps
+        lua_getfield(L, top, "module");
+        const int moduleType = lua_type(L, -1);
+        lua_settop(L, top);
+        if (moduleType != LUA_TNIL) {
+            lua_getfield(L, top, "name");
+            const bool named = !lua_isnil(L, -1);
+            lua_getfield(L, top, "steps");
+            const bool stepped = !lua_isnil(L, -1);
+            lua_settop(L, top);
+            if (moduleType != LUA_TSTRING) {
+                bad(file, "'module' is not a string (the name mdb.require reads the module by)");
+            }
+            if (named || stepped) {
+                bad(file, "a module (module = ...) declares no step: remove 'name' / 'steps' or 'module'");
+            }
+            isModule = true;
+            return;
+        }
         // the steps: the table itself, or its `steps`
         lua_getfield(L, top, "steps");
         const bool several = !lua_isnil(L, -1);
@@ -657,6 +677,9 @@ std::vector<std::shared_ptr<LuaStep>> loadStepFile(const std::string& file, std:
         }
     });
     std::vector<std::shared_ptr<LuaStep>> steps;
+    if (isModule) {
+        return steps;
+    }
     for (Declared& d : declared) {
         steps.push_back(std::make_shared<LuaStep>(loaded, std::move(d.table), std::move(d.name), std::move(d.schema),
                                                   std::move(d.references)));
