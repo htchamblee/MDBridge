@@ -2,7 +2,8 @@
 // (tests/data/workflow; MDATK v0.0.4.1 with MDBridge's improvements, tests/data/README.md
 // "workflow").
 //
-// The step generators are milestone 7 wave 2; until they land, each step type is a replay stub: a C++
+// Each step type with a bundled Lua generator (src/workflow/lua/steps, milestone 7 wave 2) runs through
+// it, under two string-hash seeds; every other step type is a replay stub: a C++
 // Generator registered like a step, which gives back what MDATK's generator gave in that case (its
 // ports for the settings, its check issues, its output values, its files without the citation block,
 // its box text and resources). Everything the engine adds is computed here and compared with MDATK's:
@@ -41,12 +42,15 @@
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/workflow/context.hpp"
+#include "mdbridge/workflow/lua/host.hpp"
+#include "mdbridge/workflow/lua/step.hpp"
 #include "mdbridge/workflow/plan.hpp"
 
 namespace {
 
 namespace fs = std::filesystem;
 namespace wf = mdbridge::workflow;
+namespace lua = mdbridge::workflow::lua;
 namespace core = mdbridge::core;
 using core::Array;
 using core::Table;
@@ -59,15 +63,7 @@ const std::string kRootMark = "<ROOT>";
 
 // Cases that cannot pass before a later package lands: name -> why.
 const std::map<std::string, std::string>& pendingCases() {
-    static const std::map<std::string, std::string> pending{
-        // WG-11 / D13: core::Option::coerce refuses NaN and infinity (milestone 7 W2-A changes core)
-        {"tool:amber-build:buffer=nan", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-        {"tool:amber-build:buffer=inf", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-        {"tool:amber-build:buffer=-inf", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-        {"tool:amber-md:stages.3.dt=nan", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-        {"tool:amber-md:stages.3.dt=inf", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-        {"tool:amber-md:stages.3.dt=-inf", "WG-11 / D13 in core::Option::coerce (W2-A)"},
-    };
+    static const std::map<std::string, std::string> pending{};
     return pending;
 }
 
@@ -351,10 +347,42 @@ private:
     std::shared_ptr<ReplayData> m_data;
 };
 
+// The bundled Lua generators (src/workflow/lua/steps, milestone 7 wave 2), loaded once per string-hash
+// seed: a step type that has one runs through it, the others through their replay stubs.
+const std::vector<std::shared_ptr<lua::LuaStep>>& bundledSteps(unsigned int seed) {
+    static std::map<unsigned int, std::vector<std::shared_ptr<lua::LuaStep>>> loaded;
+    auto it = loaded.find(seed);
+    if (it == loaded.end()) {
+        lua::LoadOptions options;
+        options.origin = lua::StepOrigin::BuiltIn;
+        options.state.hashSeed = seed;
+        std::vector<std::shared_ptr<lua::LuaStep>> steps;
+        for (const lua::BundledFile& file : lua::bundledFiles()) {
+            for (std::shared_ptr<lua::LuaStep>& step : lua::loadStepFile(std::string(file.name), file.text, options)) {
+                steps.push_back(std::move(step));
+            }
+        }
+        it = loaded.emplace(seed, std::move(steps)).first;
+    }
+    return it->second;
+}
+
+// The hash seed of the current run of a case (each case runs under two, plan risk 1).
+unsigned int& currentSeed() {
+    static unsigned int seed = lua::kDefaultHashSeed;
+    return seed;
+}
+
 wf::Generators replayRegistry(const std::shared_ptr<ReplayData>& data) {
     wf::Generators registry;
+    const auto& real = bundledSteps(currentSeed());
     for (const core::StepType& type : core::stepTypes()) {
-        registry.add(std::make_shared<ReplayGenerator>(type.name, data));
+        const auto found = std::find_if(real.begin(), real.end(), [&](const auto& step) { return step->name() == type.name; });
+        if (found != real.end()) {
+            registry.add(*found);
+        } else {
+            registry.add(std::make_shared<ReplayGenerator>(type.name, data));
+        }
     }
     return registry;
 }
@@ -674,6 +702,18 @@ void runPlanCase(const Value& c) {
         EXPECT_EQ(octalMode(p), str(info, "mode")) << rel;
 #endif
     }
+#ifndef _WIN32
+    // every written script passes `bash -n` (MDATK's test_all_generated_scripts_pass_bash_syntax_check)
+    static const bool haveBash = std::system("bash -c true > /dev/null 2>&1") == 0;
+    if (haveBash) {
+        for (const std::string& path : report.written) {
+            if (path.size() > 3 && path.compare(path.size() - 3, 3, ".sh") == 0) {
+                const std::string command = "bash -n '" + path + "' > /dev/null 2>&1";
+                EXPECT_EQ(std::system(command.c_str()), 0) << "bash -n " << path;
+            }
+        }
+    }
+#endif
     Table skipped;
     for (const auto& [nid, why] : report.skipped) {
         skipped.emplace_back(nid, r.unroot(why));
@@ -886,12 +926,18 @@ TEST_P(WorkflowCases, MatchesMdatk) {
     }
     const Value* c = findCase(id.group, id.name);
     ASSERT_NE(c, nullptr);
-    mdbridge::test::FakeClock clock(mdbridge::test::localDateTime(2026, 10, 15, 14, 32, 0));
-    if (id.group == "graph") {
-        runGraphCase(*c);
-    } else {
-        runPlanCase(*c);
+    // twice, under two string-hash seeds of the generators' Lua states: the same bytes (plan risk 1)
+    for (const unsigned int seed : {lua::kDefaultHashSeed, 0x9e3779b9u}) {
+        SCOPED_TRACE("Lua hash seed " + std::to_string(seed));
+        currentSeed() = seed;
+        mdbridge::test::FakeClock clock(mdbridge::test::localDateTime(2026, 10, 15, 14, 32, 0));
+        if (id.group == "graph") {
+            runGraphCase(*c);
+        } else {
+            runPlanCase(*c);
+        }
     }
+    currentSeed() = lua::kDefaultHashSeed;
 }
 
 GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(WorkflowCases);

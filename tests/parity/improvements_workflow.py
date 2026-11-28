@@ -100,6 +100,13 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
            before loadpdb, units assigned with NAME = ...) or mapped onto one with addPdbResMap;
            otherwise an error with the map line to add (MDATK 0.0.11 _check_lrna_names, its texts with
            "MDATK" as MDATK words them; the warning for a structure of an earlier step is not ported)
+  WG-22  amber-build with TIP4P-D water (DESRES's): AmberTools' leaprc.water.tip4pd loads
+         frcmod.ions_charmm22 (Beglov & Roux 1994), so the step cites ions_charmm22 instead of ions_jc /
+         ions_lm126 and its water check starts with the info "TIP4P-D: leaprc.water.tip4pd loads the
+         CHARMM22 ion parameters ..." (with "; Mg²⁺ with the 12-6 model is CHARMM22's ..." when Mg²⁺ is
+         added with the 12-6 model); no MDATK version has it (MDBridge's own)
+  AM-03  amber-build with an own CP frcmod and NBfix19: a warning after the CP checks that the HO-OS pair
+         also acts on the ribose O4' (OS), which the published NBfix19 pairs leave out (MDBridge's own)
   D14    (WG-13) `workflow run` first generates each selected step's files and compares them with
          the files on disk (dates and the version masked); a step whose files differ or are missing
          is reported, "error: step 03: its files on disk were written with other settings; write the
@@ -167,6 +174,8 @@ def apply_mdatk():
     _patch_coerce()
     _patch_secondary_structure()
     _patch_amber_build()
+    _patch_wg22()
+    _patch_am03()
     _patch_amber_md()
     _patch_modelling()
     _patch_builder()
@@ -215,6 +224,27 @@ def _patch_names():
 
 
 # ---------------------------------------------------------------------------------------------
+# The schema changes alone, for the generators that record MDATK's schema and normalisation without
+# the rest of the workflow patches (tools/gen_step_types.py: the defaults; make_step_type_cases.py:
+# coerce and normalise; make_workflow_goldens.py: the defaults). Both are idempotent.
+
+def apply_schema_defaults():
+    """D9 (MDATK 0.0.5.1): "Separate HO and O2 Lennard-Jones types first" (amber-build split_types)
+    is on by default."""
+    from mdatk.workflows import amber
+
+    for section in amber.AmberBuildTool.sections:
+        for opt in section.options:
+            if opt.key == "split_types":
+                opt.default = True
+
+
+def apply_coerce():
+    """D13 / WG-11 and WG-12: Option.coerce refuses non-finite numbers (see _patch_coerce)."""
+    _patch_coerce()
+
+
+# ---------------------------------------------------------------------------------------------
 # D13 / WG-11, WG-12
 
 def _patch_coerce():
@@ -222,6 +252,8 @@ def _patch_coerce():
 
     from mdatk.workflows import schema
 
+    if getattr(schema.Option.coerce, "_mdbridge_finite", False):
+        return
     coerce = schema.Option.coerce
 
     def coerce_finite(self, value):
@@ -238,6 +270,7 @@ def _patch_coerce():
                     raise ValueError("cannot convert float infinity to integer")
         return coerce(self, value)
 
+    coerce_finite._mdbridge_finite = True
     schema.Option.coerce = coerce_finite
 
 
@@ -531,11 +564,7 @@ def _patch_amber_build():
     A = amber.AmberBuildTool
     amber.count_solute_residues = count_solute_residues  # WG-06
 
-    # D9: split_types on by default
-    for section in A.sections:
-        for opt in section.options:
-            if opt.key == "split_types":
-                opt.default = True
+    apply_schema_defaults()  # D9: split_types on by default
 
     # D9: frcmod with both ion type names, pair terms of the twins
     mg_params.frcmod_text = _frcmod_text
@@ -732,6 +761,89 @@ def _patch_amber_build():
         return _replace_file(files, script, _insert_mdbridge(text))
 
     A.generate = generate_d3
+
+
+# ---------------------------------------------------------------------------------------------
+# amber-build: WG-22 (milestone 7 W2-A; no MDATK version has it)
+
+CHARMM22_INFO = ("TIP4P-D: leaprc.water.tip4pd loads the CHARMM22 ion parameters (frcmod.ions_charmm22, Beglov & "
+                 "Roux 1994) for Na⁺, K⁺, Cl⁻ and Mg²⁺, not the Joung-Cheatham / Li-Merz sets")
+CHARMM22_MG = "; Mg²⁺ with the 12-6 model is CHARMM22's (microMg / nanoMg replace it)"
+
+
+def _charmm22_ions(s):
+    """(the box gets CHARMM22 ions, among them a 12-6 Mg2+): TIP4P-D water with ions added"""
+    if s["water"] != "tip4pd":
+        return False, False
+    monovalent = bool(s["neutralize"] or s["salt_pairs"] or (s["mg_balance"] and s["mg_count"]))
+    mg126 = bool(s["mg_count"] and s["mg_model"] == "126")
+    return monovalent or mg126, mg126
+
+
+def _patch_wg22():
+    """WG-22: AmberTools 26's leaprc.water.tip4pd (sourced by leaprc.RNA.Shaw too) loads
+    frcmod.ions_charmm22 (Beglov & Roux 1994: Na+, K+, Cl-, Mg2+) and no Joung-Cheatham or Li-Merz
+    file: with TIP4P-D the step cites ions_charmm22 where MDATK cites ions_jc / ions_lm126, and its
+    water check says so first."""
+    from mdatk.workflows import amber
+    from mdatk.workflows.schema import Issue
+
+    A = amber.AmberBuildTool
+    resources = A.resources
+
+    def resources_wg22(self, s):
+        out = resources(self, s)
+        if not (self._solvated(s) and _charmm22_ions(s)[0]):
+            return out
+        fixed = []
+        for r in out:
+            if r in ("ions_jc", "ions_lm126"):
+                r = "ions_charmm22"
+            if r not in fixed or r != "ions_charmm22":
+                fixed.append(r)
+        return fixed
+
+    A.resources = resources_wg22
+    check_water = A._check_water
+
+    def _check_water_wg22(self, s):
+        charmm, mg126 = _charmm22_ions(s)
+        out = []
+        if charmm:
+            out.append(Issue("info", CHARMM22_INFO + (CHARMM22_MG if mg126 else ""),
+                             ("water", "mg_model") if mg126 else ("water",)))
+        return out + check_water(self, s)
+
+    A._check_water = _check_water_wg22
+
+
+# AM-03 (milestone 7 W2-A; MDATK 0.1.2 warns for DNA only): NBfix19 with an own CP frcmod
+O4_WARNING = ("with an own CP frcmod the NBfix19 pair 'changeLJPair @%HO @%OS' also acts on the ribose O4' (atom "
+              "type OS, as O3' and O5'), which the published pairs (bridging and non-bridging phosphate oxygens, "
+              "@%OR / @%OP of the CP library) leave out; the retyped CP library keeps it to O3' / O5'")
+_CP_CHECKS = ("NBfix19 / 0BPh masks assume", "OL3 + CP needs the CP frcmod", "the CP library and parameters",
+              "the CP frcmod defines atom types")
+
+
+def _patch_am03():
+    """AM-03: the warning after the CP checks of AmberBuildTool.check (the masks @%O2 / @%OS of an own
+    CP frcmod: OS types O4' too; scripts/cp_retype.py retypes only O3' / O5' to OR)."""
+    from mdatk.workflows import amber
+    from mdatk.workflows.schema import Issue
+
+    A = amber.AmberBuildTool
+    check = A.check
+
+    def check_am03(self, s, ctx):
+        out = check(self, s, ctx)
+        if not (self._cp_frcmod(s) and s["nbfix19"]):
+            return out
+        k = 0
+        while k < len(out) and out[k].message.startswith(_CP_CHECKS):
+            k += 1
+        return out[:k] + [Issue("warning", O4_WARNING, ("cp_source", "nbfix19"))] + out[k:]
+
+    A.check = check_am03
 
 
 # ---------------------------------------------------------------------------------------------

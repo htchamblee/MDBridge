@@ -20,7 +20,7 @@ inline constexpr std::string_view kResourceKeys9[] = {"bergonzo2015"};
 inline constexpr std::string_view kResourceKeys10[] = {"aytenfisu2017"};
 inline constexpr std::string_view kResourceKeys11[] = {"yildirim2010"};
 inline constexpr std::string_view kResourceKeys12[] = {"tan2018"};
-inline constexpr std::string_view kResourceKeys13[] = {"kuhrova2019"};
+inline constexpr std::string_view kResourceKeys13[] = {"kuhrova2019", "mlynsky2026"};
 inline constexpr std::string_view kResourceKeys14[] = {"mlynsky2023"};
 inline constexpr std::string_view kResourceKeys15[] = {"hopkins2015"};
 inline constexpr std::string_view kResourceKeys16[] = {"jorgensen1983"};
@@ -71,6 +71,7 @@ inline constexpr std::string_view kResourceKeys54[] = {
     "brown2014",
     "ruszkowska2020",
     "torabi2021"};
+inline constexpr std::string_view kResourceKeys55[] = {"beglov1994"};
 
 inline constexpr Reference kReferences[] = {
     Reference{
@@ -1151,6 +1152,36 @@ inline constexpr Reference kReferences[] = {
         .url = "",
         .verified = "crossref:https://api.crossref.org/works/10.1126/science.abe6523",
     },
+    Reference{
+        .key = "mlynsky2026",
+        .text =
+            "Ml\303\275nsk\303\275 V., K\303\274hrov\303\241 P., Bussi G., Otyepka M., "
+            "\305\240poner J., Ban\303\241\305\241 P. J. Chem. Theory Comput. 2026, 22, "
+            "9154-9166. doi:10.1021/acs.jctc.6c00924",
+        .bibtex =
+            "@article{mlynsky2026,\n  author = {Ml\303\275nsk\303\275, V. and "
+            "K\303\274hrov\303\241, P. and Bussi, G. and Otyepka, M. and \305\240poner, J. and "
+            "Ban\303\241\305\241, P.},\n  title = {{From {gHBfix} to {NBfix}: Reweighting-Driven "
+            "Refinement of Hydrogen-Bond Interactions in {RNA} Force Fields}},\n  journal = "
+            "{Journal of Chemical Theory and Computation},\n  year = {2026},\n  volume = {22},\n  "
+            "number = {17},\n  pages = {9154--9166},\n  doi = {10.1021/acs.jctc.6c00924}\n}",
+        .doi = "10.1021/acs.jctc.6c00924",
+        .url = "",
+        .verified = "crossref:https://api.crossref.org/works/10.1021/acs.jctc.6c00924",
+    },
+    Reference{
+        .key = "beglov1994",
+        .text = "Beglov D., Roux B. J. Chem. Phys. 1994, 100, 9050-9063. doi:10.1063/1.466711",
+        .bibtex =
+            "@article{beglov1994,\n  author = {Beglov, D. and Roux, B.},\n  title = {{Finite "
+            "representation of an infinite bulk system: Solvent boundary potential for computer "
+            "simulations}},\n  journal = {The Journal of Chemical Physics},\n  year = {1994},\n  "
+            "volume = {100},\n  number = {12},\n  pages = {9050--9063},\n  doi = "
+            "{10.1063/1.466711}\n}",
+        .doi = "10.1063/1.466711",
+        .url = "",
+        .verified = "crossref:https://api.crossref.org/works/10.1063/1.466711",
+    },
 };
 
 inline constexpr Resource kResources[] = {
@@ -1494,6 +1525,14 @@ inline constexpr Resource kResources[] = {
         .note =
             "Base triples, stacking and helix of the Hoogsteen duplex and the pyrimidine-motif "
             "triplex in the structure builder.",
+    },
+    Resource{
+        .id = "ions_charmm22",
+        .name = "CHARMM22 ions (Beglov-Roux)",
+        .keys = kResourceKeys55,
+        .note =
+            "Na+, K+, Cl- and Mg2+ of AmberTools' frcmod.ions_charmm22, which leaprc.water.tip4pd "
+            "loads (TIP4P-D water; the DESRES RNA force field sources it).",
     },
 };
 

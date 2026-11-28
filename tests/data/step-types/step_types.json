@@ -1215,7 +1215,7 @@
        "kind": "bool",
        "default": {
         "t": "bool",
-        "v": false
+        "v": true
        },
        "tooltip": "addLJType @%HO and @%O2 before the pair changes. tleap merges atom types with equal LJ parameters: HO shares its LJ type with water HW and O2 with base carbonyl O, so without this the HO-O2 / HO-OS pairs also change water-H and carbonyl-O interactions.",
        "choices": [],

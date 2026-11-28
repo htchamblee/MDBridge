@@ -4145,6 +4145,123 @@ cli_cases.json once W2-E's command exists.
   (Linux, a cluster or WSL)`, as MDATK. *Tested:* `Runner.WindowsDoesNotRunScripts` (Windows CI),
   `RunnerEnvironment.RunnerProblemWithoutBash`.
 
+## Workflow: the Amber step types (src/workflow/lua/steps/amber-*.lua; milestone 7 W2-A)
+
+`amber-build`, `amber-restraints` and `amber-md` are Lua ports of MDATK v0.0.4.1's
+`mdatk/workflows/amber.py` (MDATK's own code), with the shared modules `amber_common.lua` (tables
+by id, the NBfix19 / 0BPh lines, the MDBRIDGE lines of scripts that run MDBridge) and
+`secstruct.lua` (`secondary_structure`, `restraint_pairs`, `restraint_window`, shared with SimRNA and
+Phenix; `mdb.require("secstruct")`). The restraint pairs, their window and the DISANG text of an
+existing topology are C++ (`workflow/restraints.hpp`: restraint_pairs, restraint_window and
+`scripts/helix_dist.py`'s parm7 reading, ported) behind `mdb.restraints`, so the step's plan-time
+DISANG file, the helper script and `workflow restraints` write the same text. Every case of
+`tests/data/workflow` with an Amber step (amber-build, amber-restraints, amber-md, templates, plan:
+MDATK with `tests/parity/improvements_workflow.py`) runs through these generators byte for byte
+(files, issues and their order, ports, port values, box text, resources) under two Lua hash seeds,
+and every written script passes `bash -n` (`tests/workflow/test_plan_cases.cpp`);
+`tests/workflow/test_amber.cpp` holds the counterparts of MDATK's Amber tests (test_workflows.py,
+`AmberMdatkTests.*`) and the module and restraint tests. The L-RNA naming through `mdbridge pdb
+clean` is D3 (with the restraint dictionaries, W2-D) and the secondary-structure file without a
+sequence WG-10 (implemented in `secstruct.lua`).
+
+- **WG-01: hand-picked paths are quoted in shell lines** (MDATK 0.1.0). MDATK 0.0.4.1 writes a
+  chosen path with spaces unquoted (`-c /tmp/my dir/sys.rst7 -ref /tmp/my dir/sys.rst7`), so the
+  shell splits it. The generators pass every hand-picked input path that is a word of a shell line
+  through `shell_quote` (the PDB of the preparation, the topology of the restraint script, the
+  starting coordinates of the pmemd lines; ordinary paths keep their text; `TOP="..."` keeps
+  MDATK's double quotes). A DISANG file whose path has white space is an error of the MD step,
+  since the mdin namelist cannot hold it: `Restraints (DISANG): pmemd reads DISANG= up to the first
+  space, and this path has one: <path>; give the file a path without spaces`. *Tested:* the cases
+  `tool:amber-*:spaced-paths`, `tool:amber-md:spaced-restraints-only`, `tool:amber-md:quote-in-path`.
+- **WG-04: a stage in segments ramps its temperature once** (MDATK 0.1.0). MDATK 0.0.4.1 runs
+  segments 2-N of a ramped stage with the ramp again (`temp0=0.0` and the TEMP0 schedule from
+  `tempi`). Segments 2-N read `<stage>-cont.in`, the stage without the ramp (`temp0`, no TEMP0
+  schedule; written also when the first segment continues velocities but ramps). *Tested:*
+  `tool:amber-md:segments:heat=3`, `...:heat=3+ramp`, `...:eq=2+ramp-continued`.
+- **WG-05: a stage named like another stage's segment run is an error** (MDATK 0.1.0): `stages eq
+  (segment 1) and eq-001 would write the same files (<project>_<NN>_eq-001_…): rename one of them`
+  (also for the continuation input `<stage>-cont`), where MDATK 0.0.4.1 accepted both and `finished`
+  then skipped the second. *Tested:* `tool:amber-md:segments:eq=2+stage-eq-001`,
+  `...:heat=2+stage-heat-cont`, `...:eq=2+eq-001=2`.
+- **WG-06: the default restraint mask counts residues as tleap reads them** (MDATK 0.1.0
+  `count_solute_residues`). MDATK 0.0.4.1 counts (chain, number) pairs, so a duplex with blank
+  chain ids and both strands numbered from 1 gives `:1-4` for 8 residues. A new residue starts
+  wherever the name, chain or number changes or a TER intervenes; waters of the preparation's list
+  and ions are not counted. *Tested:* `tool:amber-build:fixture:blank_chains`,
+  `plan:amber-build+md:blank_chains`, `template:amber:written`.
+- **WG-11: non-finite numbers are refused** (owner decision D13; no MDATK version has it).
+  MDATK's `Option.coerce` accepts NaN and infinity for float settings (its range checks are false
+  for NaN; `inf` fails them only as "must be <= 50"), and the scripts then fail: `workflow generate
+  amber-build --set buffer=nan` ends with "not enough values to unpack". `core::Option::coerce`
+  refuses them: `buffer: expected a finite number, got nan` (inf, -inf); a project's value falls
+  back to the default with that warning (`... - using the default`), the command line reports it.
+  *Tested:* `tool:amber-build:buffer=nan / inf / -inf`, `tool:amber-md:stages.3.dt=nan / inf / -inf`
+  (no longer pending), `StepTypeCoerce.MatchesMdatk` (coerce_cases.json, recorded with the patch:
+  `improvements_workflow.apply_coerce`).
+- **WG-22: TIP4P-D water cites the CHARMM22 ions it loads** (MDBridge's own; no MDATK version). With
+  TIP4P-D water, AmberTools 26's `leaprc.water.tip4pd` (which `leaprc.RNA.Shaw` of the DESRES force
+  field sources too) loads `frcmod.ions_charmm22` ("Ion parameters from CHARMM22. Beglov D & Roux B
+  (1994) J. Chem. Phys. 100, 9050-9063": Na⁺, K⁺, Cl⁻, Mg²⁺) and no Joung-Cheatham or Li-Merz
+  file (its header comment still names the TIP4P-Ew set; checked in the AmberTools 26 package of
+  `data/sources/amber`), but MDATK cites `ions_jc` and `ions_lm126`. With TIP4P-D and ions added the
+  step cites the new resource `ions_charmm22` (Beglov & Roux 1994, Crossref-verified, joined to the
+  citation table through `tests/parity/improvements_citations.py`, as CIT-04 did) in their place,
+  and its water check starts with the info `TIP4P-D: leaprc.water.tip4pd loads the CHARMM22 ion
+  parameters (frcmod.ions_charmm22, Beglov & Roux 1994) for Na⁺, K⁺, Cl⁻ and Mg²⁺, not the
+  Joung-Cheatham / Li-Merz sets` (with `; Mg²⁺ with the 12-6 model is CHARMM22's (microMg / nanoMg
+  replace it)` when Mg²⁺ is added with the 12-6 model). With DESRES and another water model that
+  model's leaprc, loaded after `leaprc.RNA.Shaw`, sets the ions again, so the citation follows the
+  water. The Correction to Kührová et al. 2019 repeats its DESRES runs with these CHARMM22 ions.
+  *Tested:* `tool:amber-build:water=tip4pd`, `AmberMdatkTests.Tip4pdCitesTheCharmm22Ions`.
+- **D9: the physics fixes of MDATK 0.0.5-0.0.11 in the Amber build** (owner decision D9). (1)
+  *Separate HO and O2 Lennard-Jones types first* (`split_types`) is on by default (MDATK 0.0.5.1):
+  tleap gives HO the LJ type of water HW and O2 that of carbonyl O, so NBfix19's HO pairs otherwise
+  reach every water hydrogen; without it a solvated NBfix19 build warns (0.0.4.1: an info). The
+  default is MDBridge's schema (`tools/gen_step_types.py` applies
+  `improvements_workflow.apply_schema_defaults`; step_types.inc and the M5 project goldens of
+  `make_workflow_goldens.py` regenerated with it, so a new amber-build node and the wizard's scratch
+  record have it on; a project that sets it keeps its value). (2) L-RNA atom types take
+  `TYPE[:REFERENCE]`; with microMg / nanoMg every L-RNA type gets the Mg²⁺ pair term of its D-RNA
+  twin (`LD` and `LE` as OS, `LH` as OH by default; MDATK 0.0.5), written after the CP lines; a
+  type without a reference is an error. (3) The microMg / nanoMg frcmod defines the ion for both
+  type names `Mg2+` and `MG` (0.0.5). (4) A two-pass build leaves the Mg²⁺ lines of the extra ParmEd
+  commands out of the dry pass (0.0.5.1). (5) The lanthanide trap (0.0.11): with the input PDB
+  present and L residues in it, the names written for them must be units of the own libraries or
+  mapped with `addPdbResMap`, else an error naming the map lines to add (tleap reads LA / LU as
+  lanthanum / lutetium ions). *Tested:* the D9 cases of amber-build.json (`split_types=False`,
+  `mg_model=*+lrna_types*`, `lrna_types=bad`, `two_pass+parmed_extra-mg`, `fixture:l_duplex:*`),
+  `AmberMdatkTests.AmberBuildWarnings`, `...AmberBuildOptimisedMgFiles`,
+  `ProjectIo.*` (the regenerated goldens).
+- **AM-01: relative file names of the settings are looked up in the plan.** MDATK's plan-time
+  checks of an own CP frcmod and of extra residue libraries look a relative name up in the
+  program's working directory and the step folder relative to it (`os.path.isfile(path)`), so the
+  result depended on where the program was started. MDBridge looks it up in the plan folder and in
+  the step folder there (an absolute name as it is); a name found nowhere is treated as MDATK
+  treats it (a library in leap's search path: "cannot check ... until the file can be read"; no
+  frcmod check). *Tested:* `tool:amber-build:fixture:cp_frcmod-new-types`,
+  `tool:amber-build:fixture:l_duplex:libs-unread`.
+- **AM-02: NBfix19 cites its own paper.** MDATK cites NBfix19 (resource `nbfix19`) with the gHBfix19
+  paper alone (Kührová et al. 2019), whose NBfix set is an earlier attempt; the pair terms MDATK
+  writes are those of Mlýnský, Kührová, Bussi, Otyepka, Šponer & Banáš, J. Chem. Theory Comput. 22,
+  9154-9166 (2026), doi:10.1021/acs.jctc.6c00924 (its Supporting Information's `parmed_NBfix19.in`;
+  `data/sources/nbfix/README.md`), which MDATK's own ParmEd comment names ("for details, see Mlynsky
+  V., ... 2026"). The resource now cites both, Kührová et al. 2019 then Mlýnský et al. 2026
+  (Crossref-verified; `RESOURCE_KEYS` of `tests/parity/improvements_citations.py`, applied by
+  `tools/gen_citation_data.py`), so the "Please cite" block of every NBfix19 build and the project's
+  citations name it. *Tested:* citation_cases.json, the amber-build cases' scripts.
+- **AM-03: an own CP frcmod warns that NBfix19 reaches the ribose O4'.** With *CP parameters: Own
+  frcmod file* the NBfix19 masks stay `@%O2` / `@%OS` (MDATK), and in Amber's RNA.lib OS types the
+  ribose O4' as well as the bridging O3' / O5' (the CP library retypes only O3' / O5' to OR:
+  `cp-lib.py`'s RETYPE table). So `changeLJPair @%HO @%OS 3.03 0.01` also changes every HO-O4' pair,
+  which the published NBfix19 pairs (bridging OR and non-bridging OP of the CP topology, the SI's
+  `parmed_NBfix19.in`) leave out. MDBridge keeps the masks (changing them would need a new LJ type
+  for O3' / O5', an owner decision) and warns after the CP checks: `with an own CP frcmod the NBfix19
+  pair 'changeLJPair @%HO @%OS' also acts on the ribose O4' (atom type OS, as O3' and O5'), which the
+  published pairs (bridging and non-bridging phosphate oxygens, @%OR / @%OP of the CP library) leave
+  out; the retyped CP library keeps it to O3' / O5'` (keys cp_source, nbfix19). MDATK 0.1.2 warns
+  about O4' only for DNA. *Tested:* `tool:amber-build:cp_source=frcmod`,
+  `tool:amber-build:fixture:cp_frcmod-new-types`, `AmberMdatkTests.MgPairsCoverCpTypesAndWarn`.
+
 ## Planned (from the improvement register; add each entry here when it lands)
 
 None: every FIX and ASK item of the improvement register (docs/IMPROVEMENTS.md) has landed

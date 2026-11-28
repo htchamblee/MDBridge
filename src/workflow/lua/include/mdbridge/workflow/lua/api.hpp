@@ -5,6 +5,7 @@
 // writes them as Python does (risk 1 of the plan).
 //
 //   mdb.api                      1 (kApiVersion)
+//   mdb.program, mdb.version     "MDBridge" and its version (generated files say "written by ...")
 //   mdb.null, mdb.sorted_pairs   (host.hpp)
 //   mdb.dict(init), mdb.list(t), mdb.tuple(...)   an insertion-ordered dict (Python's), an array,
 //                                a tuple (written "(a, b)" by repr and helper texts)
@@ -19,6 +20,10 @@
 //   mdb.chem                     chem/generator_api.hpp; files as ctx.existing handles
 //   mdb.read_text(handle)        a file's text (UTF-8, errors replaced, universal newlines)
 //   mdb.selections.parse_residue_ranges, mdb.mg, mdb.amber, mdb.citations.has
+//   mdb.restraints               pairs(model, s), window(s), disang(topology, pairs, window, offset):
+//                                MDATK's restraint_pairs / restraint_window / helix_dist (restraints.hpp)
+//   mdb.require(name)            the bundled module steps/<name>.lua (module = name), run once per
+//                                state; its table is shared by every caller in the state
 //   mdb.pubchem(id, timeout)     the program's PubChem lookup; refused while ctx.preview
 //
 // Errors of the mdb functions (MDATK's ValueError, PdbError, OSError ...) are raised as tables

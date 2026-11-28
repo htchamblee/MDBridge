@@ -446,7 +446,7 @@ StepType stepTypeAmberBuild() {
                         .key = "split_types",
                         .label = "Separate HO and O2 Lennard-Jones types first",
                         .kind = OptionKind::Bool,
-                        .defaultValue = Value(false),
+                        .defaultValue = Value(true),
                         .tooltip =
                             "addLJType @%HO and @%O2 before the pair changes. tleap merges atom "
                             "types with equal LJ parameters: HO shares its LJ type with water HW "

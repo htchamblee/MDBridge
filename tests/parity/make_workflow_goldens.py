@@ -12,7 +12,8 @@ golden_nondefault (milestone 7, W0-A): one step of every type with every option 
 their templates), a scratch record of every type with other settings, files, titles, edges and the naming
 keys (use_stamp off, out_dir, step_folders off); golden_written_stamp: the stamp MDATK fixes into the plan
 on its first write (Plan.write, a fixed stamp) and the scratch record the wizard keeps.
-The "saved" stamp is fixed to 2026-10-15T14:32:00; everything else is what MDATK writes.
+The "saved" stamp is fixed to 2026-10-15T14:32:00; everything else is what MDATK writes, with
+MDBridge's schema defaults (improvements_workflow.apply_schema_defaults: D9, amber-build's split_types on).
 """
 
 import datetime as _dt
@@ -30,6 +31,11 @@ from mdatk import projectfile as PF  # noqa: E402
 from mdatk.config import PlanEdge, PlanNode, Project  # noqa: E402
 from mdatk.workflows import TOOLS  # noqa: E402
 from mdatk.workflows import plan as P  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import improvements_workflow  # noqa: E402  D9: MDBridge's schema defaults
+
+improvements_workflow.apply_schema_defaults()
 
 PF._now = lambda: _dt.datetime(2026, 10, 15, 14, 32, 0)  # noqa: E731
 

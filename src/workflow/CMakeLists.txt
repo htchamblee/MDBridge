@@ -3,7 +3,8 @@
 # summary, templates, the stand-alone wizard's plans, graph edits), the runner of the plan's scripts
 # (runner.*: the checks before a run, the scripts' environment, the step-log entries); and what the
 # generators share without Lua: the RNA sequence / secondary-structure helpers (rna.cpp, a port of MDATK's rna.py),
-# Python's text formatting and the shell helpers (text.cpp), the generated tables (tables.cpp:
+# Python's text formatting and the shell helpers (text.cpp), the helix restraints (restraints.cpp: MDATK's
+# restraint_pairs and helix_dist.py, for amber-restraints and `workflow restraints`), the generated tables (tables.cpp:
 # tables.inc from tools/gen_workflow_tables.py) and the embedded helper scripts (helpers/*.py from
 # tools/extract_workflow_helpers.py, compiled in). No Qt. The Lua host and API are src/workflow/lua
 # (mdbridge_lua_host, mdbridge_lua_api).
@@ -32,6 +33,7 @@ add_library(mdbridge_workflow STATIC
     helpers.cpp
     include/mdbridge/workflow/context.hpp
     include/mdbridge/workflow/plan.hpp
+    include/mdbridge/workflow/restraints.hpp
     include/mdbridge/workflow/rna.hpp
     include/mdbridge/workflow/runner.hpp
     include/mdbridge/workflow/tables.hpp
@@ -39,6 +41,7 @@ add_library(mdbridge_workflow STATIC
     path_util.cpp
     path_util.hpp
     plan.cpp
+    restraints.cpp
     rna.cpp
     runner.cpp
     tables.cpp

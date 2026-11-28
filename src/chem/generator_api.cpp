@@ -13,7 +13,7 @@ std::vector<ResidueRange> parseRanges(const std::optional<std::string>& text) {
 }
 
 Model readModel(const std::filesystem::path& path, bool assign, const std::optional<std::string>& lRanges,
-                const std::optional<std::string>& scheme) {
+                const std::optional<std::string>& scheme, bool terminals) {
     io::PdbStructure s = PdbSource::file(path).read();
     Model out;
     out.header = s.header;
@@ -26,7 +26,7 @@ Model readModel(const std::filesystem::path& path, bool assign, const std::optio
             chem::assignChirality(s, true, lRanges && !lRanges->empty() ? RangeSpec(*lRanges) : RangeSpec());
     }
     if (scheme) {
-        out.nameNotes = convertNames(s, *scheme);
+        out.nameNotes = convertNames(s, *scheme, RangeSpec(), terminals);
     }
     std::size_t i = 0;
     for (const io::PdbResidue* r : s.residues()) {

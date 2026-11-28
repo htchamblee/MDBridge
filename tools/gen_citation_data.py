@@ -6,7 +6,8 @@ Reads REFERENCE_DATA and RESOURCE_DATA of mdatk/_citation_data.py (a checkout at
 is run on its own, nothing is imported from the package and nothing is written into the checkout)
 with MDBridge's changes of tests/parity/improvements_citations.py applied (patch_data: CIT-01, the
 software MDBridge does not use leaves the table and the superposition methods of its RMSD join it;
-CIT-04, the force-field papers of the energy analysis' parameters without parm7 join it too;
+CIT-04, the force-field papers of the energy analysis' parameters without parm7 join it too; AM-02,
+NBfix19's own paper; WG-22, the CHARMM22 ions of TIP4P-D water;
 docs/DIFFERENCES.md "Citations"), and writes src/core/citation_data.inc, included by
 src/core/citations.cpp. The output is deterministic; the build needs no Python.
 """
