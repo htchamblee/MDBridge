@@ -4032,6 +4032,119 @@ master + summary + stamp, plan saved in the project) with C++ stub generators.
   nothing changes. *Tested:* test_plan.cpp runs on Windows CI with the paths in generic form; the
   cases (POSIX paths) run on Linux and macOS.
 
+## Workflow: the runner (src/workflow/runner.cpp, src/core/process.cpp; milestone 7 W1-C)
+
+MDATK's `mdatk/workflows/runner.py` in C++ (`workflow::runJobs`, `runScript`, `runnerProblem`;
+`plan_jobs` and `separate_scripts` are W1-A's `Plan::jobs` / `Plan::separateScripts`): the main
+scripts of the selected steps one after the other with `bash <script>` in the script's folder, the
+output (standard output and error merged) passed on line by line as Python's text mode reads it
+(universal newlines, nothing else stripped, bytes that are not UTF-8 as U+FFFD), the line `==== step
+NN: <title> - bash <script>` before each, one step-log entry per script (step `NN`, the step's title
+and citations, command `bash <script>`, folder, output, summary `exit status N`; ok / failed /
+cancelled), the first failure stops the run (`<script> (step NN) exited with status N`; a missing
+script: `<path> does not exist (write the plan's files first)`, logged `ScriptFailed: ...`), a
+cancel ends the script's process group (SIGTERM, SIGKILL after 10 s) and logs the step cancelled
+with the output so far, Ctrl-C (core::Cancelled from the output callback) the same, scripts marked
+"run separately" are listed and never started. *Tested:* tests/workflow/test_runner.cpp:
+`Runner.RunsLogsAndStops` and `Runner.KeyboardInterruptStopsTheScriptAndKeepsOutput` (the
+counterparts of test_projectfile.py's two runner tests), fake scripts that fail to start, hang, ignore
+SIGTERM, break the output callback and print mixed line ends (`Runner.*`); the `workflow run` cases of
+cli_cases.json once W2-E's command exists.
+
+- **WG-02 (run): a step with errors is reported, its readers are not started** (MDATK 0.1.0
+  `cli._run_plan_scripts`, ported). MDATK 0.0.4.1's `plan_jobs` silently leaves a step with errors
+  out and runs the steps that read from it on whatever an earlier run left in its folder.
+  `workflow::selectRun` gives, for the selection, the steps with errors (`<label> has errors and was
+  not run: <errors joined by '; '>`), the steps that read from them through connections, directly or
+  not (`<label>: not started (it reads from a step with errors)`), and the jobs of the others, which
+  run; `workflow run` then exits 1 (W2-E, as improvements_workflow.py records it). A step whose
+  generator fails while writing (WP-01) counts as a step with errors (`internal error while writing
+  this step: <text>`). The planner's *Run…* uses the same selection (W3-B). *Tested:*
+  `RunSelection.StepsWithErrorsAndTheirReaders`, `RunSelection.AFailedGeneratorIsAStepWithErrors`;
+  cli_cases.json `workflow_run_errors_upstream`.
+- **WR-01: a reader of a step with errors outside the selection is not started either.** MDATK 0.1.0
+  to 0.1.2 look for steps with errors only among the selected steps, so `workflow run --step 3` (or a
+  *Run…* of one box) still runs step 03 when step 01, which it reads from, has errors. MDBridge
+  leaves out every selected step with a step with errors upstream (`Plan::brokenSources`), with the
+  same line, and `workflow run` exits 1 then too (tests/parity/improvements_workflow.py records the
+  same rule for the command; no committed case changes). *Tested:*
+  `RunSelection.StepsWithErrorsAndTheirReaders` (the selection `m` alone).
+- **WG-13: scripts written with other settings are not run** (owner decision D14). MDATK runs
+  whatever is on disk (runner.py:88-128), so after a settings change without *Write* the old script
+  runs under the new step's title and citations. Before a run every selected step's files are
+  generated and compared with the disk, the program's version after its name (`MDBridge 0.7.0`,
+  also `MDATK ...`) and dates (20YY-MM-DD) masked as improvements_workflow.mask() does
+  (`workflow::maskVersionAndDates`), so files written on another day or by another version still
+  count as the same: a step with a file that differs is `step NN: its files on disk were written
+  with other settings; write the plan first`, one whose files are only missing is `step NN: its
+  files are not written yet; write the plan first`, and nothing runs (`error: nothing was run (use
+  --force to run the scripts on disk anyway)`; `--force` runs them, W2-E). Not handled in MDATK
+  0.1.2. *Tested:* `RunSelection.FilesWrittenWithOtherSettings`, `RunSelection.MaskVersionAndDates`;
+  cli_cases.json `workflow_run_unwritten`, `workflow_run_stale`, `workflow_run_stale_force`.
+- **WG-16: a run ends with the last program its script started** (MDATK 0.1.0 for the cancel). MDATK
+  0.0.4.1's cancel checks whether the script still runs and does nothing once it has ended, so a
+  program the script left running in the background (which keeps the output open, so the run goes
+  on) could not be cancelled. MDATK 0.1.0 also signals the group then, but its run returns as soon as
+  the output is closed, so a program that redirected its output runs on unseen and outside the run.
+  MDBridge's script keeps its process group (Windows: its job object) until no process of it is left
+  (`core::process::RunOptions::untilAllEnd`; a zombie no init collects does not count): the run, and
+  the next script, wait for such programs, and a cancel ends them, whether they hold the output or
+  not. Processes that leave the group (`setsid`, daemons) are not followed. *Tested:*
+  `Runner.CancelEndsAProgramTheScriptLeftRunning` (both kinds, the cancel after the script ended),
+  `Runner.TheRunWaitsForProgramsTheScriptLeftRunning`.
+- **WR-02: scripts run in a session of their own and inherit no descriptor; a cancel always
+  reaches the program.** MDATK starts the scripts with `start_new_session=True` and (as every
+  subprocess on POSIX) `close_fds=True`; 0.0.12 states it because a script started from the AppImage
+  must not inherit the runtime's keepalive pipe or its descriptor on the mount, which kept the AppImage
+  mounted while a program the script started ran (CHANGELOG 0.0.12). M5's process runner started its
+  programs in a process group only and let every descriptor without close-on-exec through. Now the
+  scripts get a session (`RunOptions::newSession`: no controlling terminal, so a program reading the
+  terminal cannot stop the run) and no program MDBridge starts (cpptraj and `conda run` included)
+  inherits a descriptor beyond 0-2. The process runner also honours a cancel while a program runs on
+  with its output closed (it waited for it without a limit), and an exception of the output callback
+  ends the program's group before it propagates (it left the program running). *Tested:*
+  `RunnerProcess.SessionDescriptorsAndCancelWithoutOutput`,
+  `Runner.AnErrorOfTheOutputCallbackStopsTheScript`; `Process.*` and `Cleaning.Cancel` unchanged.
+- **WR-03: scripts started from a desktop-menu launch get the shell's set-up** (MDATK 0.0.14,
+  `started_without_terminal`, `interactive_shell_env`, `script_environ`, ported). Started from the
+  applications menu, the program has the desktop session's environment, which never ran `~/.bashrc`,
+  so what is set up there (`source ~/amber.sh` for pmemd.cuda, usually after the "not interactive:
+  return" guard) is missing from the scripts. Without a terminal (TERM unset, empty or `dumb` and none
+  of standard input, output and error a terminal) the scripts get the environment of `bash -i`, read
+  once per starting environment (30 s at most; without PWD, OLDPWD, SHLVL, `_`, PS1, PS2,
+  PROMPT_COMMAND), with the line `MDBridge was started without a terminal: the script gets the
+  environment of an interactive shell (~/.bashrc), as from a terminal`; when bash cannot give it, a
+  warning names the step's *Setup commands*. `MDBRIDGE_SHELL_ENV=1` / `0` (MDATK_SHELL_ENV) forces it
+  on or off; callers can also choose (`ShellEnvironment`). The scripts start from the program's own
+  environment without the AppImage's additions (CMD-07), which covers MDATK 0.0.11's "your own
+  PYTHONPATH" (MDBridge sets none). *Tested:* `RunnerEnvironment.StartedWithoutTerminal`,
+  `RunnerEnvironment.InteractiveShellOfADesktopLaunch` (a `~/.bashrc` that exports a variable, one
+  that never finishes).
+- **WR-04: a script that uses conda finds it although conda is not on PATH** (MDATK 0.0.13
+  `conda_on_path`, ported). `conda init` puts conda on PATH in `~/.bashrc`, for interactive shells
+  only, so a step with a *Conda environment* run from a program started from the menu failed at
+  once with "conda: command not found". When the script calls `conda activate`, `conda shell.bash`
+  or `conda run` outside a comment and conda is not on its PATH, conda is looked for as the cleaning
+  finds it (`$CONDA_EXE`, the usual installation folders, `~/.conda/environments.txt`) and its
+  `condabin` folder (else that of `bin/conda`) is put first on the script's PATH, with the line
+  `conda is not on PATH here (conda init sets it up for interactive shells only): using <conda>`;
+  found nowhere, a warning says how to set CONDA_EXE. The scripts are unchanged. *Tested:*
+  `RunnerEnvironment.CondaOnPath`.
+- **WR-05: a cancel between two scripts starts no other.** MDATK 0.0.4.1 notices a cancel only
+  while a script runs, so a cancel just after one script ended starts the next, ends it within
+  0.2 s and logs it cancelled. MDBridge checks before each script and starts none (no entry; the
+  jobs left are reported cancelled), as MDATK 0.1.x's scheduler does. The runner also reports each
+  job's state (queued, running, ok, failed, cancelled, skipped) for the planner's boxes (W3-B).
+  *Tested:* `Runner.MissingScriptStatesAndCancelBetweenScripts`.
+- **WR-06: on Windows the message names MDBridge** (owner decision D12: MDATK's behaviour, written
+  but not run): `The generated scripts are bash scripts for Linux; MDBridge on Windows writes them
+  but cannot run them. Copy the project folder to a Linux machine or cluster, or open it in WSL
+  (Windows Subsystem for Linux), and run each script there with: bash <script>` (MDATK: `MDATK on
+  Windows ...`), as the error of the run and the summary of its failed step (`ScriptFailed: ...`).
+  Without bash on PATH elsewhere: `bash was not found on PATH; the generated scripts need bash
+  (Linux, a cluster or WSL)`, as MDATK. *Tested:* `Runner.WindowsDoesNotRunScripts` (Windows CI),
+  `RunnerEnvironment.RunnerProblemWithoutBash`.
+
 ## Planned (from the improvement register; add each entry here when it lands)
 
 None: every FIX and ASK item of the improvement register (docs/IMPROVEMENTS.md) has landed

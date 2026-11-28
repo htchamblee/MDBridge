@@ -60,6 +60,19 @@ struct RunOptions {
     // killing it (SIGKILL). Windows ends the job's processes at once (TerminateJobObject), as
     // Python's terminate() does there.
     std::chrono::milliseconds terminateGrace{10000};
+    // POSIX: the program starts a session of its own (setsid, as MDATK's start_new_session for the
+    // planner's scripts) instead of only a process group: no controlling terminal, so nothing it
+    // starts can stop on a read from the terminal; its process group is still ended on cancel.
+    // Windows: no effect (the program always gets a job object of its own).
+    bool newSession = false;
+    // Return only when every process the program started has ended (WG-16), not when the program
+    // has ended and the output pipe is closed: POSIX: no process of its process group is left (a
+    // zombie no longer counts); Windows: its job object has no process left. A cancel ends them
+    // all (SIGTERM to the group, SIGKILL after terminateGrace; Windows: TerminateJobObject).
+    // Without it, programs the program left running in the background without the output pipe
+    // run on after run() returns (POSIX) or are ended when it returns (Windows: the job object is
+    // closed). Processes that leave the group (setsid, daemons) are not followed.
+    bool untilAllEnd = false;
 };
 
 struct Result {
@@ -69,21 +82,30 @@ struct Result {
 };
 
 // Runs argv[0] (a path, or a name looked up with which()) with the arguments argv[1..], stdin
-// from the null device. Returns when the program and the output pipe are done, or after a cancel
-// once the program has ended. Throws StartError when it cannot start, std::invalid_argument for an
+// from the null device and no other file descriptor of this process inherited (POSIX; as
+// Python's close_fds). Returns when the program and the output pipe are done (with
+// options.untilAllEnd: every process of its group), or after a cancel once the program has
+// ended. A cancel is honoured in every phase, also while the program runs on with its output
+// closed. An exception of options.onOutput or options.cancelled propagates after the program's
+// process group was ended. Throws StartError when it cannot start, std::invalid_argument for an
 // empty argv.
 Result run(const std::vector<std::string>& argv, const RunOptions& options = {});
 
-// Splits output chunks into lines as MDATK's run_cpptraj does: at "\n", each line with trailing
-// whitespace removed (str.rstrip), the rest kept for the next chunk; finish() gives the rest when
-// it is not empty. Bytes that are not UTF-8 become U+FFFD (decode errors="replace"), also when a
-// character is split between two chunks (MDATK decodes each 4 KiB chunk alone).
+// Splits output chunks into lines. Stripped (as MDATK's run_cpptraj): at "\n", each line with
+// trailing whitespace removed (str.rstrip). Universal (as MDATK's runner reads a script's output
+// in text mode): at "\n", "\r\n" and "\r" (Python's universal newlines), nothing else removed.
+// The rest is kept for the next chunk; finish() gives it when it is not empty. Bytes that are
+// not UTF-8 become U+FFFD (decode errors="replace"), also when a character is split between two
+// chunks (MDATK decodes each 4 KiB chunk alone).
 class LineSplitter {
 public:
+    enum class Mode { Stripped, Universal };
+    explicit LineSplitter(Mode mode = Mode::Stripped) : m_mode(mode) {}
     std::vector<std::string> add(std::string_view chunk);
     std::optional<std::string> finish();
 
 private:
+    Mode m_mode;
     std::string m_pending;  // undecoded bytes of the current line
 };
 
