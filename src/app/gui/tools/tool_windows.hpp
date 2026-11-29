@@ -37,6 +37,17 @@ public:
     void info(const QString& text, const QString& detail = QString()) override;
     bool saveProject(bool saveAs = false) override;
     Prompter& prompter() override;
+    // Milestone 7: until RNAdo hosts the tools (W3-A), the analysis window's jobs and runs nothing.
+    jobs::JobRunner& jobs() override;
+    void withoutEdit(const std::function<void()>& change) override;
+    bool runScripts(const ScriptRunRequest& request, QWidget* parent,
+                    std::function<void(const workflow::ScriptJob& job, workflow::JobState state)> onState = {},
+                    std::function<void(RunOutcome outcome)> onFinished = {}) override;
+    bool scriptsRunning() const override { return false; }
+    void stopScripts() override {}
+    void useForAnalysis(const std::string& topology, const std::vector<std::string>& trajectories,
+                        bool clean = true) override;
+    void openWizard(const std::string& nodeId = {}) override;
 
 private:
     MainWindow& m_window;

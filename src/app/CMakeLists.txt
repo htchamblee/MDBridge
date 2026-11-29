@@ -88,7 +88,7 @@ add_library(mdbridge_app STATIC
 set_target_properties(mdbridge_app PROPERTIES AUTOMOC ON)
 target_include_directories(mdbridge_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(mdbridge_app
-    PUBLIC mdbridge::core mdbridge::render Qt6::Widgets
+    PUBLIC mdbridge::core mdbridge::render mdbridge::workflow Qt6::Widgets
     PRIVATE Qt6::Network mdbridge::analysis mdbridge::chem mdbridge::commands mdbridge::io mdbridge::numerics mdbridge::render_panels mdbridge::render_panels_vulkan
             mdbridge::video CLI11::CLI11)
 mdbridge_target_warnings(mdbridge_app)

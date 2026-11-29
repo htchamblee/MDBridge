@@ -1,7 +1,7 @@
-# Milestone 7: status (2026-11-28)
+# Milestone 7: status (2026-11-29)
 
 Milestone 7 (the `workflow` module: MDATK's Project Planner, step generators, runner and `workflow`
-commands) is in progress: waves 0 and 1 are done, wave 2 is being built.
+commands) is in progress: waves 0, 1 and 2 are done (CI green at 8419721, run 46237783770), wave 3 is being built.
 
 Plan: `docs/specs/m7-plan.md`; owner decisions D1-D14 decided 2026-11-28 (section 7): D1-D7 and
 D9-D14 as recommended, D8 changed by the owner (user `.lua` steps are also read from the project's
@@ -33,7 +33,7 @@ own `steps/` folder and from folders listed in the project, not only from the us
   WR-01 ... WR-06.
 - CI: the regenerate job's limit is 150 min (the same generators took 60 and 101 min on two runners).
 
-## Wave 2: merged (4b4b934; CI pending)
+## Wave 2: done (CI green at 8419721, run 46237783770)
 
 Every step type of MDATK 0.0.4.1 is a bundled Lua generator matching MDATK's recorded cases byte for
 byte under two Lua hash seeds, every written script passes `bash -n`:
@@ -75,6 +75,15 @@ byte under two Lua hash seeds, every written script passes `bash -n`:
   for a topology path with `$`, `"`, a backtick or `\`.
 - MO-04 (2026-11-29, found by CI on Windows): FARFAR2, SimRNA and the refinement checks take a
   drive-letter path (`D:/...`, as the plan writes absolute paths on Windows) as absolute.
+
+## Wave 3: started (2026-11-29)
+
+Owner decisions of 2026-11-29 (`docs/specs/m7-plan.md` section 7, "Wave 3 decisions"): RNAdo as one
+program with launchers (`rnado-gui.exe` on Windows); a redrawn logo (W3-F); the output log panel in
+W3-A; the PDB clean-up and the builder in RNAdo only, and after parity RNAdo becomes the main window
+with the analysis window a minor module ("We can do this after parity."); W3-A ... W3-D in parallel
+against the extended host interface (`src/app/gui/tools/host.hpp`: jobs, withoutEdit, runScripts,
+stopScripts, useForAnalysis, openWizard).
 
 ## The Lua sandbox: reviewed and hardened (merged at 4b4b934)
 

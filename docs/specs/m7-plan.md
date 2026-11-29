@@ -535,6 +535,27 @@ The owner accepted every recommendation below except D8, which was changed as wr
 - **D14 Stale scripts (WG-13)**: recommend `run` refusing steps whose files on disk differ from what
   the settings write, with `--force` to run them anyway.
 
+### Wave 3 decisions (owner, 2026-11-29)
+
+W3-A as proposed on 2026-11-29 (0.0.11's RNAdo with 0.1.2's host interface, output log panel and
+co-editing; parallel runs, budgets and `stop_step` later), with the owner's answers:
+1. RNAdo ships as one program, `mdbridge rnado ...`, with launchers on Linux (AppImage action and a
+   link named `rnado`) and a separate `rnado-gui.exe` on Windows: "As recommended".
+2. The logo is not MDATK's but redrawn (package W3-F): "I think since MDBridge is the more professional
+   version of MDATK, an improved logo is in order. Redraw it but with real bases, less clutter, and
+   softer colors. Make it look more like an enterprise grade application logo."
+3. 0.0.11's output log panel is part of W3-A: "As recommended".
+4. The PDB clean-up and the structure builder move to RNAdo only: "Move it to RNAdo only, I don't
+   think it's very useful in the analysis window. Eventually, I think the analysis window should be a
+   minor module more akin to the PDB cleaner and builder, leaving RNAdo as the main window. We can do
+   this after parity."
+5. W3-A, W3-B, W3-C and W3-D run in parallel against the extended host interface
+   (`src/app/gui/tools/host.hpp`, written first): "Do them in parallel."
+
+| Package | Needs | Content | Acceptance |
+|---|---|---|---|
+| **W3-F RNAdo art** | - | the RNAdo logo, icon (16 ... 512 px, `.ico`, SVG) and wordmark redrawn as decision 2 says: a reproducible generator (`packaging/`) drawing a real A-form RNA model built by MDBridge's own builder, with real base rings; concepts first for the owner's choice | committed images equal what the generator writes; legible at 16 px |
+
 ---------------------------------------------------------------------------------------------------
 
 ## 8. Risks

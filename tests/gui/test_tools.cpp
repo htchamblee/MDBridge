@@ -142,6 +142,17 @@ public:
     void info(const QString& text, const QString& detail) override { log << text + detail; }
     bool saveProject(bool) override { return false; }
     app::Prompter& prompter() override { return m_prompter; }
+    app::jobs::JobRunner& jobs() override { return m_jobs; }
+    void withoutEdit(const std::function<void()>& change) override { change(); }
+    bool runScripts(const app::tools::ScriptRunRequest&, QWidget*,
+                    std::function<void(const workflow::ScriptJob&, workflow::JobState)>,
+                    std::function<void(app::tools::RunOutcome)>) override {
+        return false;
+    }
+    bool scriptsRunning() const override { return false; }
+    void stopScripts() override {}
+    void useForAnalysis(const std::string&, const std::vector<std::string>&, bool) override {}
+    void openWizard(const std::string&) override {}
 
     fs::path project;
     QStringList log;
@@ -149,6 +160,7 @@ public:
 private:
     core::ProjectDocument m_document;
     guitest::RecordingPrompter m_prompter;
+    app::jobs::JobRunner m_jobs{[](const QString&) {}};
 };
 
 // The analysis window with a saved default project in a folder of its own, the current folder.

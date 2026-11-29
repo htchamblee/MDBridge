@@ -26,6 +26,20 @@ bool MainWindowHost::saveProject(bool saveAs) { return saveAs ? m_window.saveAs(
 
 Prompter& MainWindowHost::prompter() { return m_window.prompter(); }
 
+jobs::JobRunner& MainWindowHost::jobs() { return *m_window.jobRunner(); }
+
+void MainWindowHost::withoutEdit(const std::function<void()>& change) { change(); }
+
+bool MainWindowHost::runScripts(const ScriptRunRequest&, QWidget*,
+                                std::function<void(const workflow::ScriptJob&, workflow::JobState)>,
+                                std::function<void(RunOutcome)>) {
+    return false;  // RNAdo runs the plan's scripts (milestone 7 W3-A)
+}
+
+void MainWindowHost::useForAnalysis(const std::string&, const std::vector<std::string>&, bool) {}
+
+void MainWindowHost::openWizard(const std::string&) {}
+
 // ---- ToolWindows -----------------------------------------------------------------------------
 
 ToolWindows::ToolWindows(std::unique_ptr<Host> host) : m_host(std::move(host)) {}
