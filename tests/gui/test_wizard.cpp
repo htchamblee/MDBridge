@@ -287,8 +287,20 @@ Value snapshotOf(FakeHost& host, const WizardWindow& w, const Value& spec, const
 // counts MDATK's clock readings, which differ from MDBridge's (a preview on every change); the
 // values are not what the wizard decides.
 std::string maskTimes(const std::string& text) {
-    static const std::regex lines(R"(^(saved|time) = \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$)", std::regex::multiline);
-    return std::regex_replace(text, lines, "$1 = <TIME>");
+    // line by line (std::regex::multiline is not in MSVC's library)
+    static const std::regex line(R"((saved|time) = \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\r?))");
+    std::string out;
+    std::size_t start = 0;
+    while (start < text.size()) {
+        const std::size_t end = text.find('\n', start);
+        const std::size_t stop = end == std::string::npos ? text.size() : end;
+        const std::string piece = text.substr(start, stop - start);
+        out += std::regex_match(piece, line) ? std::regex_replace(piece, line, "$1 = <TIME>$2") : piece;
+        if (end == std::string::npos) break;
+        out += '\n';
+        start = end + 1;
+    }
+    return out;
 }
 
 #ifdef _WIN32
