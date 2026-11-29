@@ -482,7 +482,7 @@ TEST(LuaApiContext, FieldsAndMethods) {
             local data = ctx.data("structure")
             local h = ctx.existing("structure")
             return {
-                project = ctx.project, step = ctx.step, stamp = ctx.stamp, tag = ctx.tag, folder = ctx.folder,
+                project = ctx.project, step = ctx.step, stamp = ctx.stamp, tag = ctx.tag, dir = ctx.dir,
                 title = ctx.title, node_id = ctx.node_id, preview = ctx.preview, today = ctx.today,
                 group = ctx.groups[1].name,
                 name = ctx.name("helix", "pdb"), own = ctx:own("helix", "pdb"), from_own = ctx.from_own("x.txt"),
@@ -511,7 +511,7 @@ TEST(LuaApiContext, FieldsAndMethods) {
     const auto get = [&](const char* key) { return *result.find(key); };
     EXPECT_EQ(get("project"), Value("demo-project"));
     EXPECT_EQ(get("step"), Value(3));
-    EXPECT_EQ(get("folder"), Value("03_mine"));
+    EXPECT_EQ(get("dir"), Value("03_mine"));
     EXPECT_EQ(get("title"), Value("03 · Mine"));
     EXPECT_EQ(get("preview"), Value(false));
     EXPECT_EQ(get("group"), Value("Aptamer"));

@@ -350,8 +350,8 @@ end
 -- AM-01: a file name of the settings: absolute, or relative to the plan directory or the step directory
 local function lib_handle(ctx, path)
     local found = ctx.existing_path(path)
-    if found == nil and ctx.folder ~= "" then
-        found = ctx.existing_path(ctx.folder .. "/" .. path)
+    if found == nil and ctx.dir ~= "" then
+        found = ctx.existing_path(ctx.dir .. "/" .. path)
     end
     return found
 end

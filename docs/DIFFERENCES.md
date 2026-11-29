@@ -5279,7 +5279,8 @@ directory and subdirectory, not folder; names MDATK's file formats store keep lo
   `ctx:path_kind` gives "directory". Comments MDBridge keeps from a later MDATK's project file (PRJ-09)
   are said the same way; a comment whose words change is re-wrapped as one paragraph. Names that MDATK's
   formats store stay: the step log's `folder` key, the `{folder}` placeholder, JSON keys, file names,
-  the Lua field `ctx.folder`, the recovery files' `recovery_folder`. The rule is `core::directoryTerms`
+  the recovery files' `recovery_folder`. The Lua API's step directory is `ctx.dir` (it was `ctx.folder`;
+  the owner's answer of 2026-11-29: rename it, MDBridge's own API, no alias). The rule is `core::directoryTerms`
   (src/core/text.cpp) and its parity twin `tests/parity/improvements_terms.py` `directory_terms`; it
   changes prose only: not a name joined to `_ . / \ $ -`, not after `{`, not before `.` and a name
   character, not quoted, not before `=`. Articles need no change. *Tested:*

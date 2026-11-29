@@ -2035,7 +2035,7 @@ int ctxIndex(lua_State* L) {
         pushString(L, ctx.stamp);
     } else if (key == "tag") {
         pushString(L, ctx.tag);
-    } else if (key == "folder") {
+    } else if (key == "dir") {  // TERM-01: the step's directory ("03_amber-build"; "" without step directories)
         pushString(L, ctx.folder);
     } else if (key == "title") {
         pushString(L, ctx.title);

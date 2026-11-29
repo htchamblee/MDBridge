@@ -82,7 +82,7 @@ return {
   `ctx.inp(port)` / `ctx.inps(port)` (input paths as seen from the step's directory), `ctx.data(port)`,
   `ctx.rel(path)`, `ctx.existing(port)` (a handle to an input file for `mdb.read_text` and
   `mdb.chem`), `ctx.existing_path(path)` (a handle to a regular file inside the plan directory, else
-  nil), `ctx.path_kind(key)` (`"file"`, `"folder"` or `"missing"` for a setting of kind file).
+  nil), `ctx.path_kind(key)` (`"file"`, `"directory"` or `"missing"` for a setting of kind file).
 - `mdb.text` writes numbers and quotes text the way the built-in steps do (`mdb.text.format("d", n)`,
   `shell_quote`, `script_header` ...); see `src/workflow/lua/include/mdbridge/workflow/lua/api.hpp`
   for the whole API.
