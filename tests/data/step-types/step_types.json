@@ -375,7 +375,7 @@
         "t": "str",
         "v": "frcmod.99bsc0-chiol3-CaseP"
        },
-       "tooltip": "Parameter file with the CP phosphate correction: a name in leap's search path / the step folder, or an absolute path.",
+       "tooltip": "Parameter file with the CP phosphate correction: a name in leap's search path / the step directory, or an absolute path.",
        "choices": [],
        "minimum": null,
        "maximum": null,
@@ -1294,7 +1294,7 @@
         "t": "bool",
         "v": true
        },
-       "tooltip": "Before tleap, residues whose sugar chirality (C1'/C3'/C4') is L get L-RNA names (Dudek & Trylska: LA LC LG LU, terminals LA5/LA3 ...), the other RNA residues Amber names. Runs the PDB tools that MDATK copies into the step folder (replaces to_lrna.sh); a structure without L residues is only checked.",
+       "tooltip": "Before tleap, residues whose sugar chirality (C1'/C3'/C4') is L get L-RNA names (Dudek & Trylska: LA LC LG LU, terminals LA5/LA3 ...), the other RNA residues Amber names. Runs the PDB tools that MDATK copies into the step directory (replaces to_lrna.sh); a structure without L residues is only checked.",
        "choices": [],
        "minimum": null,
        "maximum": null,
@@ -5131,7 +5131,7 @@
         "t": "str",
         "v": ""
        },
-       "tooltip": "Top folder of the Phenix installation; the script sources its phenix_env.sh. Leave empty when phenix.elbow is already on PATH.",
+       "tooltip": "Top directory of the Phenix installation; the script sources its phenix_env.sh. Leave empty when phenix.elbow is already on PATH.",
        "choices": [],
        "minimum": null,
        "maximum": null,
@@ -5955,7 +5955,7 @@
         "t": "bool",
         "v": true
        },
-       "tooltip": "Also write PDB files into each run folder.",
+       "tooltip": "Also write PDB files into each run directory.",
        "choices": [],
        "minimum": null,
        "maximum": null,
@@ -8253,7 +8253,7 @@
         "t": "str",
         "v": ""
        },
-       "tooltip": "The existing file. Relative paths are read from the folder of the saved preset.",
+       "tooltip": "The existing file. Relative paths are read from the directory of the saved preset.",
        "choices": [],
        "minimum": null,
        "maximum": null,
@@ -8544,7 +8544,7 @@
         "t": "str",
         "v": ""
        },
-       "tooltip": "Top folder of the Phenix installation; the script sources its phenix_env.sh. Leave empty when phenix.real_space_refine is already on PATH (or set it up below).",
+       "tooltip": "Top directory of the Phenix installation; the script sources its phenix_env.sh. Leave empty when phenix.real_space_refine is already on PATH (or set it up below).",
        "choices": [],
        "minimum": null,
        "maximum": null,
@@ -10055,7 +10055,7 @@
       },
       {
        "key": "rnamake_dir",
-       "label": "RNAMAKE folder",
+       "label": "RNAMAKE directory",
        "kind": "text",
        "default": {
         "t": "str",
@@ -10678,13 +10678,13 @@
       },
       {
        "key": "simrna_dir",
-       "label": "SimRNA folder",
+       "label": "SimRNA directory",
        "kind": "text",
        "default": {
         "t": "str",
         "v": "$SIMRNA"
        },
-       "tooltip": "Installation folder containing data/ (linked into every run folder); a path or a shell variable.",
+       "tooltip": "Installation directory containing data/ (linked into every run directory); a path or a shell variable.",
        "choices": [],
        "minimum": null,
        "maximum": null,

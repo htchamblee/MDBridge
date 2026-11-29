@@ -62,7 +62,7 @@ using core::Value;
 using mdbridge::test::readFile;
 using mdbridge::test::TempDir;
 
-// writes a file, making its folder first
+// writes a file, making its directory first
 void writeFile(const fs::path& path, std::string_view text) {
     fs::create_directories(path.parent_path());
     mdbridge::test::writeFile(path, text);
@@ -207,7 +207,7 @@ struct ScriptRun {
     std::string out, err;
 };
 
-// bash <script> in its folder, with `bin` first on PATH and `env` assignments before it
+// bash <script> in its directory, with `bin` first on PATH and `env` assignments before it
 ScriptRun runScript(const fs::path& script, const fs::path& bin, const std::string& env = {}) {
     const fs::path log = script.parent_path() / ".run";
     fs::create_directories(log);
@@ -382,7 +382,7 @@ TEST(Farfar2, FilesAndFlags) {
 }
 
 // MO-01: existing FASTA / secstruct files are not read at plan time (a generator reads only its own
-// inputs); the runs read them relative to the step folder
+// inputs); the runs read them relative to the step directory
 TEST(Farfar2, ExistingFilesAreNotReadAtPlanTime) {
     TempDir tmp;
     core::WorkflowParams w = workflow();
@@ -582,7 +582,7 @@ TEST(SimRna, SecondaryStructureFileWithoutSequence) {
 
 #ifndef _WIN32
 
-// A SimRNA installation folder with data/ and stand-in programs; SimRNA writes <-o>_01.trafl and its
+// A SimRNA installation directory with data/ and stand-in programs; SimRNA writes <-o>_01.trafl and its
 // first frame, failing for the odd seeds when ODD_FAIL is set (or always with ALWAYS_FAIL)
 fs::path fakeSimrna(const fs::path& dir) {
     fs::create_directories(dir / "simrna" / "data");

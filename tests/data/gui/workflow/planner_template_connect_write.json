@@ -295,10 +295,10 @@
        "project": "apt1",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200 (set on first write)"
       },
-      "status": "3 steps · 6 connections · 2 errors · 0 warnings · folder {case_dir}/plans/apt1_workflow"
+      "status": "3 steps · 6 connections · 2 errors · 0 warnings · directory {case_dir}/plans/apt1_workflow"
      }
     }
    },
@@ -434,7 +434,7 @@
        "project": "apt1",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200 (set on first write)"
       },
       "status": "Cannot connect: Topology accepts Amber topology, PDB structure, GROMACS coordinates, GROMACS topology, not Amber coordinates / restart"
@@ -563,10 +563,10 @@
        "project": "apt1",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200 (set on first write)"
       },
-      "status": "4 steps · 7 connections · 0 errors · 0 warnings · folder {case_dir}/plans/apt1_workflow"
+      "status": "4 steps · 7 connections · 0 errors · 0 warnings · directory {case_dir}/plans/apt1_workflow"
      }
     }
    },
@@ -692,7 +692,7 @@
        "project": "apt1",
        "stamp": "20261125-1200",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200"
       },
       "status": "Wrote 19 files to {case_dir}/plans/apt1_workflow"
@@ -854,10 +854,10 @@
        "project": "apt1",
        "stamp": "20261125-1200",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200"
       },
-      "status": "4 steps · 7 connections · 0 errors · 0 warnings · folder {case_dir}/plans/apt1_workflow"
+      "status": "4 steps · 7 connections · 0 errors · 0 warnings · directory {case_dir}/plans/apt1_workflow"
      }
     }
    },
@@ -1017,7 +1017,7 @@
        "project": "apt1",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200 (set on first write)"
       },
       "status": "3 steps · 6 connections · 2 errors · 0 warnings · folder {case_dir}/plans/apt1_workflow"
@@ -1161,7 +1161,7 @@
        "project": "apt1",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200 (set on first write)"
       },
       "status": "Cannot connect: Topology accepts Amber topology, PDB structure, GROMACS coordinates, GROMACS topology, not Amber coordinates / restart"
@@ -1295,7 +1295,7 @@
        "project": "apt1",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200 (set on first write)"
       },
       "status": "4 steps · 7 connections · 0 errors · 0 warnings · folder {case_dir}/plans/apt1_workflow"
@@ -1429,7 +1429,7 @@
        "project": "apt1",
        "stamp": "20261125-1200",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200"
       },
       "status": "Wrote 20 files to {case_dir}/plans/apt1_workflow"
@@ -1596,7 +1596,7 @@
        "project": "apt1",
        "stamp": "20261125-1200",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200"
       },
       "status": "4 steps · 7 connections · 0 errors · 0 warnings · folder {case_dir}/plans/apt1_workflow"

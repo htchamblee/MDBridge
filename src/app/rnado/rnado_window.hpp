@@ -132,12 +132,12 @@ public:
     bool scriptsRunning() const { return m_running; }
     void stopScripts();
     void useForAnalysis(const std::string& topology, const std::vector<std::string>& trajectories, bool clean);
-    // The open project's step types (W3-D): the built-ins and the user steps of its folders, the
-    // user's settings and config folder (workflow::lua::loadProjectSteps); the built-ins alone while
+    // The open project's step types (W3-D): the built-ins and the user steps of its directories, the
+    // user's settings and config directory (workflow::lua::loadProjectSteps); the built-ins alone while
     // a project is being opened.
     const workflow::Generators& stepTypes() const;
     const workflow::lua::ProjectSteps* projectSteps() const { return m_steps.get(); }
-    // *User step types…*: the folders and files the project's user steps come from, with their errors,
+    // *User step types…*: the directories and files the project's user steps come from, with their errors,
     // and *Reload* (W3-D's UserStepsDialog).
     void showUserSteps();
 
@@ -150,7 +150,7 @@ public:
     // Opens W3-C's script wizard on step `nodeId` ("" stand-alone); until set, openWizard says the
     // wizard is not part of this build.
     void setWizardOpener(std::function<void(const std::string& nodeId)> opener) { m_wizardOpener = std::move(opener); }
-    // The planner's status line in the status bar (steps, connections, errors, folder).
+    // The planner's status line in the status bar (steps, connections, errors, directory).
     void setStatusLine(const QString& text);
     QLabel* statusLine() const { return m_statusLine; }
 
@@ -195,9 +195,9 @@ private:
     void clearProject();
     void adopt(const std::filesystem::path& path, std::optional<coedit::DiskState> state);
     // Loads the user steps of the open project again (W3-D), the planner resolving with them; with
-    // `checkPaths`, first asks about paths outside the project folder of a project opened from
-    // another place (`recent`: the recent projects before it was opened; user_steps::checkPathsAtOpen).
-    void reloadSteps(bool checkPaths, const std::vector<std::filesystem::path>& recent = {});
+    // `checkPaths`, first asks about paths outside the project directory of a project opened from
+    // another place (loadProject: workflow::openedFromAnotherPlace; user_steps::checkPathsAtOpen).
+    void reloadSteps(bool checkPaths);
     // The project's wizards are closed (another project, or none, becomes RNAdo's).
     void closeWizards();
     void watch();

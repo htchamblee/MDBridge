@@ -1,5 +1,5 @@
 // The parameter model (mdatk/config.py of MDATK v0.0.4.1): plain data in and out, path
-// resolution, folders and checks. Expected results come from MDATK itself
+// resolution, directories and checks. Expected results come from MDATK itself
 // (tests/parity/make_model_cases.py -> data/project-model, python_cases.py -> data/python; see
 // data/README.md); the model parts of MDATK's test_config_selections.py, test_projectfile.py and
 // test_density.py are ported at the end.
@@ -422,7 +422,7 @@ TEST(ProjectModel, NodeFileThatIsNotAPath) {
               "project.workflow.nodes[1].files.b: expected a file path, got 5");
     EXPECT_EQ(errorOf(Table{{"workflow", Table{{"scratch", Array{node}}}}}, "/base"),
               "project.workflow.scratch[0].files.b: expected a file path, got 5");
-    // without a base folder nothing is resolved, and free-form values are kept
+    // without a base directory nothing is resolved, and free-form values are kept
     const Project p = projectFromPlain(Table{{"workflow", Table{{"nodes", Array{node}}}}});
     EXPECT_EQ(p.workflow.nodes[0].files, (Table{{"a", "x"}, {"b", 5}}));
 

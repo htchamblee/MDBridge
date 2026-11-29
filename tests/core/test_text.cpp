@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 
+#include "mdbridge/core/json.hpp"
 #include "mdbridge/core/project_file.hpp"
 #include "mdbridge/core/text.hpp"
 #include "mdbridge/core/toml_writer.hpp"
@@ -56,6 +57,22 @@ TEST(PythonText, SplitlinesMatchesPython) {
         const std::string text = c.find("text")->stringOr();
         EXPECT_EQ(pythonSplitlines(text), strings(c.find("lines"))) << text;
     }
+}
+
+// TERM-01: core::directoryTerms is the rule of the expected data (tests/parity/improvements_terms.py
+// directory_terms, recorded by python_cases.py): prose in directory terms, names left alone.
+TEST(PythonText, DirectoryTermsMatchTheParityRule) {
+    const fs::path file = fs::path(MDBRIDGE_TEST_DATA) / "python" / "directory_terms_cases.json";
+    const Value cases = parseJson(readFile(file), "directory_terms_cases.json");
+    std::size_t checked = 0;
+    for (const Value& c : *cases.find("cases")->get<Array>()) {
+        const Array& pair = *c.get<Array>();
+        EXPECT_EQ(directoryTerms(pair[0].stringOr()), pair[1].stringOr()) << pair[0].stringOr();
+        ++checked;
+    }
+    EXPECT_GT(checked, 60u);
+    EXPECT_EQ(directoryTerms("One sub-folder per step"), "One subdirectory per step");
+    EXPECT_EQ(directoryTerms("step_folders = true"), "step_folders = true");
 }
 
 TEST(PythonText, CountsCharactersAndReplacesInvalidBytes) {

@@ -468,7 +468,7 @@ void GroupPagesTests::groupsFromChainsButton() {
     QVERIFY(groups->statusIsError());
     doc.saveAs(dir / "p.mdatk.toml");
     doc.setText("groups.1.residues", "13-23");  // no longer the defaults
-    doc.setText("inputs.topology", "two.pdb");  // relative to the project's folder
+    doc.setText("inputs.topology", "two.pdb");  // relative to the project's directory
     QTRY_VERIFY_WITH_TIMEOUT(groups->statusText().contains(QStringLiteral("without a group")), 10000);
     QCOMPARE(core::groupNames(doc.project()), (std::vector<std::string>{"Aptamer", "Target"}));
     QTest::mouseClick(groups->chainsButton(), Qt::LeftButton);

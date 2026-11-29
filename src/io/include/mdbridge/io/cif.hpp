@@ -90,7 +90,7 @@ std::string writeCif(const CifDocument& doc);
 // when it cannot be read.
 bool isDictionaryFile(const std::string& path);
 
-// find_dictionary: the restraint dictionary a program wrote, from files, folders (their *.cif)
+// find_dictionary: the restraint dictionary a program wrote, from files, directories (their *.cif)
 // or glob patterns (Python's glob: hidden names only matched by patterns starting with "."),
 // without the `exclude` paths (compared as absolute paths); files named after `code` first
 // (case-insensitive), then paths without "tmp", the newest, the path. Throws

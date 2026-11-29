@@ -24,6 +24,7 @@
 #include "mdbridge/core/project_io.hpp"
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/step_log.hpp"
+#include "mdbridge/core/text.hpp"
 #include "test_support.hpp"
 
 using namespace mdbridge::core;
@@ -128,7 +129,91 @@ std::vector<std::string> dotted(const std::vector<std::string>& paths) {
     return out;
 }
 
-// The project files MDATK wrote (folder, file): every one must come back byte for byte.
+// ---- MDBridge's differences in a file it writes back (TERM-01, TERM-02, US-04) ----------------
+
+std::vector<std::string> textLines(const std::string& text) {
+    std::vector<std::string> out;
+    for (std::size_t start = 0; start <= text.size();) {
+        const std::size_t end = text.find('\n', start);
+        out.push_back(text.substr(start, end == std::string::npos ? std::string::npos : end - start));
+        if (end == std::string::npos) {
+            break;
+        }
+        start = end + 1;
+    }
+    return out;
+}
+
+std::string joinedLines(const std::vector<std::string>& lines) {
+    std::string out;
+    for (std::size_t i = 0; i < lines.size(); ++i) {
+        out += (i ? "\n" : "") + lines[i];
+    }
+    return out;
+}
+
+// An MDATK file's text as MDBridge writes it back without an edit: the renamed keys (TERM-02), and,
+// with `keptComments` (a later MDATK's file, ProjectDocument::comments), each comment of the settings
+// (before the step log; the comment lines after a blank line or a "(not set)" line) whose words change
+// as one paragraph in directory terms, wrapped again (TERM-01); without, the comment lines of the
+// settings left out (MDBridge writes its own: compared by the goldens).
+std::string asMdbridgeWritesIt(const std::string& text, bool keptComments) {
+    std::vector<std::string> out;
+    std::vector<std::string> run;  // the comment lines of one kept comment
+    const auto flush = [&] {
+        std::string joined;
+        for (std::size_t i = 0; i < run.size(); ++i) {
+            const std::string& line = run[i];
+            joined += (i ? "\n" : "") + (line.size() >= 2 && line[1] == ' ' ? line.substr(2) : line.substr(1));
+        }
+        std::string terms = directoryTerms(joined);
+        if (terms == joined) {
+            out.insert(out.end(), run.begin(), run.end());
+        } else {
+            std::replace(terms.begin(), terms.end(), '\n', ' ');
+            for (const std::string& part : pythonTextwrap(terms, 98)) {
+                out.push_back(pythonRstrip("# " + part));
+            }
+        }
+        run.clear();
+    };
+    bool log = false;
+    bool inString = false;  // inside a multi-line string (the notes, a script): values, not comments
+    static const std::string kNotSet = " =   (not set)";
+    for (const std::string& line : textLines(text)) {
+        const bool wasInString = inString;
+        for (std::size_t at = line.find("\"\"\""); at != std::string::npos; at = line.find("\"\"\"", at + 3)) {
+            inString = !inString;
+        }
+        log = log || (!wasInString && line == kLogMarker);  // the step log: copied as it is
+        const bool comment = !log && !wasInString && !line.empty() && line[0] == '#';
+        const bool notSet = comment && line.size() > kNotSet.size() &&
+                            line.compare(line.size() - kNotSet.size(), kNotSet.size(), kNotSet) == 0;
+        if (comment && !notSet) {
+            if (keptComments) {
+                run.push_back(line);
+            }
+            continue;
+        }
+        flush();
+        if (notSet && !keptComments) {
+            continue;
+        }
+        if (log || wasInString) {
+            out.push_back(line);
+        } else if (line.rfind("step_folders = ", 0) == 0) {
+            out.push_back("step_dirs = " + line.substr(15));
+        } else if (line.rfind("folder_tag = ", 0) == 0) {
+            out.push_back("dir_tag = " + line.substr(13));
+        } else {
+            out.push_back(line);
+        }
+    }
+    flush();
+    return joinedLines(out);
+}
+
+// The project files MDATK wrote (directory, file): every one must come back byte for byte.
 std::vector<std::pair<fs::path, std::string>> mdatkWrittenProjects() {
     std::vector<std::pair<fs::path, std::string>> out;
     for (const char* name : {"default.mdatk.toml", "full.mdatk.toml", "split.mdatk.toml"}) {
@@ -206,7 +291,21 @@ TEST(ProjectDocument, EveryMdatkProjectRoundTripsByteForByte) {
             ASSERT_EQ(expected.substr(expected.size() - 2), "\n\n");
             expected.pop_back();
         }
-        EXPECT_EQ(firstDifference(unixLines(readFile(path)), expected), "") << folder / name;
+        const std::string saved = unixLines(readFile(path));
+        // US-04: the save records where the file is (right after `saved`), and nothing else is added
+        EXPECT_NE(saved.find("\n" + savedPathLine(path)), std::string::npos) << name;
+        const std::string written = withoutSavedPath(saved);
+        if (folder == kProjects) {
+            // MDATK's own 0.0.4.1 files: the renamed key and MDBridge's comments (TERM-01, TERM-02;
+            // the goldens of project-file/ are MDATK's files with them, compared byte for byte)
+            EXPECT_EQ(firstDifference(asMdbridgeWritesIt(written, false), asMdbridgeWritesIt(expected, false)), "")
+                << folder / name;
+        } else if (folder == kLatest) {
+            // a later MDATK's file: its comments kept, in directory terms (TERM-01)
+            EXPECT_EQ(firstDifference(written, asMdbridgeWritesIt(expected, true)), "") << folder / name;
+        } else {
+            EXPECT_EQ(firstDifference(written, expected), "") << folder / name;
+        }
         for (const auto& entry : fs::directory_iterator(dir.path())) {  // side files untouched
             if (entry.path().filename() != fs::path(name) && entry.path().extension() == ".toml") {
                 EXPECT_EQ(readFile(entry.path()), readFile(folder / entry.path().filename())) << entry.path();
@@ -232,18 +331,18 @@ TEST(ProjectDocument, LaterMdatkCommentsAreKept) {
     doc.setText("analyses.contacts.cutoff", "5");
     const FixedClock clock(savedStamp(path));
     doc.save();
-    std::string expected = before;
+    std::string expected = asMdbridgeWritesIt(before, true);  // in directory terms (TERM-01, TERM-02)
     const std::string line = "\ncutoff = 4.5\n# Ignore hydrogens";
     ASSERT_NE(expected.find(line), std::string::npos);
     expected.replace(expected.find(line), line.size(), "\ncutoff = 5.0\n# Ignore hydrogens");
-    EXPECT_EQ(firstDifference(unixLines(readFile(path)), expected), "");
+    EXPECT_EQ(firstDifference(withoutSavedPath(unixLines(readFile(path))), expected), "");
     // a recovery copy keeps them too
     const fs::path copy = writeRecovery(doc, dir / "recovery");
     ProjectDocument restored;
     openRecovery(restored, findRecoveries(dir / "recovery").front());
     EXPECT_EQ(fs::path(findRecoveries(dir / "recovery").front().file), copy);
     restored.save();
-    EXPECT_EQ(firstDifference(unixLines(readFile(path)), expected), "");
+    EXPECT_EQ(firstDifference(withoutSavedPath(unixLines(readFile(path))), expected), "");
     // a 0.0.4.1 file gets MDBridge's comments
     ProjectDocument old;
     old.open(kProjects / "default.mdatk.toml");
@@ -776,7 +875,7 @@ TEST(ProjectDocument, EditAndListeners) {
 
 // ---- files -----------------------------------------------------------------------------------
 
-// D8: Save As to another folder rebases relative paths so they name the same files; absolute and
+// D8: Save As to another directory rebases relative paths so they name the same files; absolute and
 // "~" paths stay; the undo steps follow.
 TEST(ProjectDocument, SaveAsRebasesRelativePaths) {
     TempDir dir;
@@ -799,7 +898,7 @@ TEST(ProjectDocument, SaveAsRebasesRelativePaths) {
     const Project before = doc.resolvedProject();
     doc.setText("notes", "edited");
     Events events(doc);
-    doc.saveAs(dir / "a" / "q.mdatk.toml");  // the same folder: nothing to rebase
+    doc.saveAs(dir / "a" / "q.mdatk.toml");  // the same directory: nothing to rebase
     EXPECT_EQ(doc.project().inputs.topology, "inputs/sys.parm7");
     EXPECT_TRUE(events.seen.back().fields.empty());
     doc.saveAs(dir / "b" / "c" / "p.mdatk.toml");
@@ -1144,7 +1243,7 @@ TEST(ProjectDocument, RecoveryCopies) {
     EXPECT_FALSE(removeRecovery(file));
     EXPECT_EQ(findRecoveries(recovery).size(), 1U);
 
-    // a recovery of a new project made in another folder: its relative paths are rebased
+    // a recovery of a new project made in another directory: its relative paths are rebased
     const auto other = findRecoveries(recovery).front();
     EXPECT_TRUE(other.original.empty());
     fs::create_directories(dir / "elsewhere");

@@ -66,7 +66,7 @@ QIcon colorSwatch(const QColor& colour);
 struct FileDialogRequest {
     PathMode mode = PathMode::OpenFile;
     QString title;
-    QString start;        // the folder or file the dialog starts at
+    QString start;        // the directory or file the dialog starts at
     QStringList filters;  // Qt name filters (nameFilters())
     // SaveFile: the dialog asks before a file that exists is chosen (false: the caller asks about
     // the final name itself, e.g. after adding a suffix: AP-11)
@@ -81,10 +81,10 @@ QStringList runFileDialog(QWidget* parent, const FileDialogRequest& request);
 QColor runColorDialog(QWidget* parent, const QColor& initial, const QString& title);
 
 // The text a path picked in a file dialog is stored as (owner decision, in the spirit of D8): when
-// the document has a file and `picked` lies inside its folder (the folder itself included), the
-// path relative to that folder with '/' separators, as a user would write it ("inputs/a.parm7",
-// "."; "./~x" for a name starting with '~', which would read as the home folder); else `picked`
-// with the platform's separators (outside the folder, another drive or share, a new project).
+// the document has a file and `picked` lies inside its directory (the directory itself included), the
+// path relative to that directory with '/' separators, as a user would write it ("inputs/a.parm7",
+// "."; "./~x" for a name starting with '~', which would read as the home directory); else `picked`
+// with the platform's separators (outside the directory, another drive or share, a new project).
 QString pickedPathText(const core::ProjectDocument& document, const QString& picked);
 
 // ---- the base --------------------------------------------------------------------------------

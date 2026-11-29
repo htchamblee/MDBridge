@@ -6,7 +6,9 @@
 #include "mdbridge/core/text.hpp"
 
 #include <algorithm>
+#include <initializer_list>
 #include <iterator>
+#include <string>
 
 namespace mdbridge::core {
 
@@ -345,6 +347,97 @@ std::string pythonLower(std::string_view text) {
         }
     }
     return encodeUtf8(out);
+}
+
+namespace {
+
+bool isNameCharacter(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+}
+
+// the characters that make a "folder" next to them part of a name (improvements_terms.py _WORD)
+bool bannedBefore(char c) { return isNameCharacter(c) || c == '.' || c == '{' || c == '/' || c == '\\' || c == '$' || c == '-'; }
+bool bannedAfter(char c) { return isNameCharacter(c) || c == '/' || c == '\\' || c == '$' || c == '-'; }
+
+bool startsWithAny(std::string_view text, std::size_t at, std::initializer_list<std::string_view> words,
+                   std::string_view* found) {
+    for (std::string_view w : words) {
+        if (text.substr(at, w.size()) == w) {
+            *found = w;
+            return true;
+        }
+    }
+    return false;
+}
+
+}  // namespace
+
+std::string directoryTerms(std::string_view text) {
+    if (text.find("older") == std::string_view::npos && text.find("OLDER") == std::string_view::npos) {
+        return std::string(text);
+    }
+    std::string out;
+    out.reserve(text.size() + 16);
+    std::size_t copied = 0;
+    for (std::size_t at = 0; at + 6 <= text.size(); ++at) {
+        std::string_view word;
+        if (!startsWithAny(text, at, {"folder", "Folder", "FOLDER"}, &word)) {
+            continue;
+        }
+        // an optional "sub" / "sub-" right before it ("Sub", "SUB" too)
+        std::size_t start = at;
+        std::string_view sub;
+        for (std::string_view prefix : {"sub-", "Sub-", "SUB-", "sub", "Sub", "SUB"}) {
+            if (at >= prefix.size() && at - prefix.size() >= copied && text.substr(at - prefix.size(), prefix.size()) == prefix) {
+                sub = prefix;
+                start = at - prefix.size();
+                break;
+            }
+        }
+        if (start > 0 && bannedBefore(text[start - 1])) {
+            continue;
+        }
+        const auto acceptedAfter = [&](std::size_t end) {
+            if (end < text.size() && bannedAfter(text[end])) {
+                return false;
+            }
+            return !(end + 1 < text.size() && text[end] == '.' && isNameCharacter(text[end + 1]));
+        };
+        std::size_t end = at + 6;
+        bool plural = end < text.size() && (text[end] == 's' || text[end] == 'S');
+        if (plural && !acceptedAfter(end + 1)) {
+            plural = false;
+        }
+        if (plural) {
+            ++end;
+        } else if (!acceptedAfter(end)) {
+            continue;
+        }
+        const char before = start > 0 ? text[start - 1] : '\0';
+        if ((before == '"' || before == '\'' || before == '`') && end < text.size() && text[end] == before) {
+            continue;  // a quoted name
+        }
+        std::size_t k = end;
+        while (k < text.size() && (text[k] == ' ' || text[k] == '\t')) {
+            ++k;
+        }
+        if (k < text.size() && text[k] == '=' && !(k + 1 < text.size() && text[k + 1] == '=')) {
+            continue;  // a key or a variable
+        }
+        const bool upper = word == "FOLDER";
+        std::string replacement = plural ? (upper ? "DIRECTORIES" : "directories") : (upper ? "DIRECTORY" : "directory");
+        if (!sub.empty()) {
+            replacement = (upper ? std::string("SUB") : std::string(1, sub[0]) + "ub") + replacement;
+        } else if (word[0] == 'F' && !upper) {
+            replacement[0] = 'D';
+        }
+        out.append(text.substr(copied, start - copied));
+        out += replacement;
+        copied = end;
+        at = end - 1;
+    }
+    out.append(text.substr(copied));
+    return out;
 }
 
 }  // namespace mdbridge::core

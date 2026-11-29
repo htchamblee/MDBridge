@@ -400,7 +400,7 @@ function step.generate(s, ctx)
         append(sh, T.mdbridge_lines(ctx))
     else
         sh = T.script_header("MDATK structure builder: " .. title, ctx, s, script,
-            { "MDATK must be importable by the Python below (installed, or its folder on PYTHONPATH)." })
+            { "MDATK must be importable by the Python below (installed, or its directory on PYTHONPATH)." })
     end
     local out = ctx.name(out_tag(s), "pdb")
     append(sh, { command(s, ctx), T.require_file(out, mdbridge and "mdbridge build" or "mdatk build"), "" })

@@ -198,7 +198,7 @@ def options_problem(k, panel_type, text, exc):
 
 
 # ---------------------------------------------------------------------------------------------
-# AP-06: paths relative to the project folder
+# AP-06: paths relative to the project directory
 
 def load_as_written(project_cls, PF, path):
     """Project.load without resolve_paths (AP-06, D8): the project with its paths as the file has
@@ -315,17 +315,53 @@ def _entries(text):
     return items, pending
 
 
+def _terms_block(block):
+    """A kept comment block in MDBridge's words (TERM-01, ProjectDocument::comments): each comment (the
+    comment lines after the last blank line or "(not set)" line, as core::fileComments keeps them) whose
+    words change becomes one paragraph in directory terms, wrapped as tomlio.Writer.comment wraps it."""
+    import textwrap
+
+    from improvements_terms import directory_terms
+
+    out, run = [], []
+
+    def flush():
+        texts = [line[2:] if line[1:2] == " " else line[1:] for line in run]
+        joined = "\n".join(texts)
+        new = directory_terms(joined)
+        if new != joined:
+            out.extend(f"# {w}".rstrip() for w in (textwrap.wrap(new.replace("\n", " "), 98) or [""]))
+        else:
+            out.extend(run)
+        run.clear()
+
+    for line in block:
+        if line.startswith("#") and not line.endswith(" =   (not set)"):
+            run.append(line)
+            continue
+        flush()
+        out.append(line)
+    flush()
+    return out
+
+
 def keep_file_comments(new_text, old_text):
     """MDBridge's save of a file a later MDATK wrote (W0-B, ProjectDocument::comments): each entry the
-    file had keeps the comment the file had above it. Entries are matched in order by their table and
-    key (so the steps of a plan, whose tables repeat, match one by one)."""
+    file had keeps the comment the file had above it, in MDBridge's words (TERM-01). Entries are matched
+    in order by their table and key (so the steps of a plan, whose tables repeat, match one by one); a
+    renamed key (TERM-02: step_dirs) matches the entry under its MDATK name."""
     new, tail = _entries(new_text)
     old, _ = _entries(old_text)
     j = 0
+    from improvements_terms import OLD_NAME
+
+    def old_signature(sig):  # TERM-02: a renamed key matches the entry under its MDATK name
+        return sig[:2] + (OLD_NAME[sig[2]],) if sig[0] == "key" and sig[2] in OLD_NAME else sig
+
     for item in new:
         for k in range(j, min(len(old), j + 200)):
-            if old[k][0] == item[0]:
-                item[1] = old[k][1]
+            if old[k][0] in (item[0], old_signature(item[0])):
+                item[1] = _terms_block(old[k][1])
                 j = k + 1
                 break
     out = []
@@ -391,6 +427,9 @@ def apply(app, W, config, PF, n_slots, harness):
     """Patch MDATK's window (module `app`), its widgets (`W`), Project (`config`), projectfile
     (`PF`). `harness` is make_gui_cases.py's object: it answers the save dialog (`harness.typed`,
     `harness.ask(kind, path, answers)`) and records."""
+    import improvements_terms  # TERM-01 / TERM-02: the project file's key names and comments
+
+    improvements_terms.apply_mdatk()
     Binder = W.Binder
 
     # --- AP-01 ... AP-05: lossless fields ------------------------------------------------------

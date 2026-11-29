@@ -414,7 +414,7 @@ TEST(PlanResolve, CollisionsCyclesAndUnknownTools) {  // test_plan_collisions_cy
     wf::addNode(w, "amber-md", 40, 40, 3);
     w.nodes.push_back(planNode("zz", "does-not-exist", 9));
     const wf::Plan plan(w, options(*registry));
-    EXPECT_TRUE(anyContains(messages(plan.at(w.nodes[1].id), wf::kError), "same folder"));
+    EXPECT_TRUE(anyContains(messages(plan.at(w.nodes[1].id), wf::kError), "same directory"));
     EXPECT_TRUE(anyContains(messages(plan.at("zz"), wf::kError), "unknown step type"));
     EXPECT_EQ(plan.at("zz").label, "09 · does-not-exist");
     core::WorkflowParams w2;
@@ -657,7 +657,7 @@ TEST(PlanWrite, SelectedStepsAndErrors) {
     EXPECT_TRUE(report.master.empty());  // only for the whole plan
     EXPECT_EQ(report.written.size(), 2u);
     EXPECT_FALSE(fs::exists(tmp / "03_amber-md"));
-    EXPECT_THROW(wf::Plan(w, options(*registry)).write(), std::invalid_argument);  // no folder
+    EXPECT_THROW(wf::Plan(w, options(*registry)).write(), std::invalid_argument);  // no directory
 }
 
 TEST(PlanWrite, AtomicFilesWithoutLeftovers) {  // WG-14
@@ -676,7 +676,7 @@ TEST(PlanWrite, AtomicFilesWithoutLeftovers) {  // WG-14
     // a file that cannot be written: the error, and no temporary file left behind
     const fs::path blocked = tmp / "plan/02_amber-restraints/apt1_02_helix_20261015-1432.py";
     fs::remove(blocked);
-    fs::create_directories(blocked / "sub");  // a folder where the file goes
+    fs::create_directories(blocked / "sub");  // a directory where the file goes
     EXPECT_THROW(wf::Plan(w, options(*registry, root)).write(), fs::filesystem_error);
     EXPECT_FALSE(fs::exists(generic(blocked) + ".tmp"));
     // the plan files are written with LF line ends on every platform
@@ -690,14 +690,14 @@ TEST(PlanWrite, SameFileFromTwoStepsSkipsTheSecond) {
     core::WorkflowParams w;
     w.project_name = "apt1";
     w.stamp = kStamp;
-    w.step_folders = false;
+    w.step_dirs = false;
     w.nodes.push_back(planNode("r1", "amber-restraints", 2, Table{{"topology", "/x/a.parm7"}}));
     core::PlanNode r2 = planNode("r2", "amber-restraints", 2, Table{{"topology", "/x/b.parm7"}});
     r2.x = 500;
     w.nodes.push_back(r2);
     wf::Plan plan(w, options(*registry, generic(tmp.path())));
     // the same number and tag: MDATK's error for the later step
-    EXPECT_TRUE(anyContains(messages(plan.at("r2"), wf::kError), "would write into the same folder with the same names"));
+    EXPECT_TRUE(anyContains(messages(plan.at("r2"), wf::kError), "would write into the same directory with the same names"));
     EXPECT_TRUE(plan.at("r1").ok());
 }
 
@@ -722,12 +722,12 @@ TEST(PlanResolve, SharedOutputFilesAreErrors) {  // WG-03 (MDATK 0.1.2 _check_sh
     registry.add(std::make_shared<NamedOutput>("rnamake", "model.pdb"));
     for (const bool folders : {false, true}) {
         core::WorkflowParams w;
-        w.step_folders = folders;
+        w.step_dirs = folders;
         w.nodes = {planNode("s", "simrna", 2), planNode("r", "rnamake", 2)};
         w.nodes[1].x = 500;
         const wf::Plan plan(w, options(registry));
         if (folders) {
-            EXPECT_TRUE(plan.at("r").ok());  // other folders, other files
+            EXPECT_TRUE(plan.at("r").ok());  // other directories, other files
         } else {
             EXPECT_EQ(messages(plan.at("r"), wf::kError),
                       (std::vector<std::string>{"output 'best': model.pdb is also written by " + plan.at("s").label +
@@ -806,7 +806,7 @@ TEST(PlanWizard, ScratchNodesAndSingleStepPlans) {
     core::WorkflowParams w;
     w.project_name = "apt1";
     w.stamp = kStamp;
-    w.step_folders = false;
+    w.step_dirs = false;
     core::PlanNode& md = wf::scratchNode(w, "amber-md");
     EXPECT_EQ(md.id, "wizard-amber-md");
     EXPECT_EQ(md.step, 1);

@@ -28,8 +28,8 @@ std::vector<std::string_view> components(std::string_view path) {
     return parts;
 }
 
-// The folder relative paths are taken against: the current directory on POSIX; on Windows a
-// stand-in root (plan-relative paths never leave the plan folder there in practice).
+// The directory relative paths are taken against: the current directory on POSIX; on Windows a
+// stand-in root (plan-relative paths never leave the plan directory there in practice).
 std::string relativeBase() {
 #ifdef _WIN32
     return "/";

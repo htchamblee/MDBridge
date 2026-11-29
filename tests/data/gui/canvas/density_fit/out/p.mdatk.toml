@@ -76,7 +76,7 @@ start = 1
 offset = 1
 # Advanced: cpptraj commands inserted before trajout
 extra_commands = ""
-# Folder for the cleaned files ("": <cache_dir>/cleaned)
+# Directory for the cleaned files ("": <cache_dir>/cleaned)
 output_dir = ""
 
 # Analyses
@@ -377,9 +377,9 @@ title = "Structure"
 # Panel-specific options, e.g. axis limits or the contact-map mode
 options = {}
 
-# Outputs: folders, video, charts, PDB frames
+# Outputs: directories, video, charts, PDB frames
 [output]
-# Output folder (a relative path is relative to the project file)
+# Output directory (a relative path is relative to the project file)
 out_dir = "MDATK_output"
 # Cache of analyses and cleaned trajectories ("": <out_dir>/MDATK_cache)
 cache_dir = ""
@@ -468,10 +468,10 @@ project_name = "project"
 stamp = ""
 # Put the time stamp into file names
 use_stamp = true
-# Folder of the generated files ("": <output.out_dir>/<project_name>_workflow)
+# Directory of the generated files ("": <output.out_dir>/<project_name>_workflow)
 out_dir = ""
-# One sub-folder per step, e.g. 03_amber-build/
-step_folders = true
+# One subdirectory per step, e.g. 03_amber-build/
+step_dirs = true
 # Planner steps
 nodes = []
 # Planner connections

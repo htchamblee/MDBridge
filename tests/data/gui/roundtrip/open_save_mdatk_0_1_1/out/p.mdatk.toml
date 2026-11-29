@@ -81,7 +81,7 @@ start = 1
 offset = 1
 # Advanced: cpptraj commands inserted before trajout
 extra_commands = ""
-# Folder for the cleaned files ("": <cache_dir>/cleaned)
+# Directory for the cleaned files ("": <cache_dir>/cleaned)
 output_dir = ""
 
 # Analyses
@@ -393,9 +393,9 @@ mode = "instant"
 # Contact map: true puts the first group (e.g. the aptamer) along x and the second along y.
 transpose = true
 
-# Outputs: folders, video, charts, PDB frames
+# Outputs: directories, video, charts, PDB frames
 [output]
-# Output folder (a relative path is relative to the project file)
+# Output directory (a relative path is relative to the project file)
 out_dir = "MDATK_output"
 # Cache of analyses and cleaned trajectories ("": <out_dir>/MDATK_cache)
 cache_dir = ""
@@ -484,12 +484,12 @@ project_name = "apt1"
 stamp = "20261120-1015"
 # Put the time stamp into file names
 use_stamp = true
-# Folder of the generated files ("": <output.out_dir>/<project_name>_workflow)
+# Directory of the generated files ("": <output.out_dir>/<project_name>_workflow)
 out_dir = ""
-# One sub-folder per step, e.g. 03_amber-build/
-step_folders = true
+# One subdirectory per step, e.g. 03_amber-build/
+step_dirs = true
 # Before a step's files are written again, move its completed run of the plan's stamp (outputs, the
-# scripts and inputs that made them, logs) into <step folder>/superseded/<stamp>_<time>/
+# scripts and inputs that made them, logs) into <step directory>/superseded/<stamp>_<time>/
 supersede_runs = false
 # The most scripts MDATK runs at the same time (Run all / Run selected), within the CPU and GPU
 # budgets below; steps wait for their inputs (0: no limit; a project file without it: 1, as before
@@ -525,7 +525,7 @@ files = {}
 
 # The step's options (each one is explained by its comment)
 [workflow.nodes.settings]
-# File: The existing file. Relative paths are read from the folder of the saved preset.
+# File: The existing file. Relative paths are read from the directory of the saved preset.
 path = "inputs/model.pdb"
 # Type: What the file contains; decides which inputs it can feed. Choices: pdb, fasta, secstruct,
 # map, cif, smiles, silent, parm7, rst7, nc, dist, top, gro, xtc, trafl, image, text, table.
@@ -547,10 +547,10 @@ y = 60.0
 # Time stamp of an earlier run whose output files the plan uses for this step, which is then neither
 # written nor run again ("": none; set by 'Check previous runs' or 'mdatk workflow status --adopt')
 adopted = "20261101-0900"
-# Added to the step's folder name, e.g. "model12": 02_amber-build_model12 instead of 02_amber-build,
-# so the folder says which branch or model it belongs to (ASCII letters and digits, '-' between
-# them; file names do not change)
-folder_tag = "model12"
+# Added to the step's directory name, e.g. "model12": 02_amber-build_model12 instead of 02_amber-
+# build, so the directory says which branch or model it belongs to (ASCII letters and digits, '-'
+# between them; file names do not change)
+dir_tag = "model12"
 # Hand-picked input files for ports that no connection feeds ({port = path})
 files = {}
 
@@ -609,9 +609,9 @@ dry_mask = ":WAT,HOH,Na+,Cl-,K+,MG"
 # shell.bash hook)"; conda activate <name>). Leave empty when the programs are already on PATH.
 conda_env = ""
 # Setup file: A shell file the script sources before any program, after the conda environment, e.g.
-# /opt/amber26/amber.sh (an absolute path: the script runs in the step folder). A file that does not
-# exist where the script runs is reported (a warning in the output) and skipped; the planner warns
-# when it is missing on this computer.
+# /opt/amber26/amber.sh (an absolute path: the script runs in the step directory). A file that does
+# not exist where the script runs is reported (a warning in the output) and skipped; the planner
+# warns when it is missing on this computer.
 env_file = ""
 # Setup commands: Shell lines run before any program, after the setup file, e.g. 'module load ...'
 # on a cluster or 'source /opt/amber26/amber.sh' on a workstation. 'module' is a shell function that
@@ -631,7 +631,7 @@ conda_separate = false
 # cluster profile (RNAdo: menu > Cluster profiles…; kept on this computer, for every project): its
 # header, the queue and a wall time estimated from the stages the job runs, the system's atoms and
 # the seconds/ns of earlier runs on the profile's GPU, plus the profile's cushion. The plan's submit
-# script (<project>_00_submit_<stamp>.sh) submits every step's job from its folder.
+# script (<project>_00_submit_<stamp>.sh) submits every step's job from its directory.
 cluster = ""
 # Job header / extra lines: With a cluster profile: lines added after its header (e.g. an account).
 # Without one: the whole header of the job script, written as it is - the scheduler's directives
@@ -1059,9 +1059,9 @@ continuation = false
 # shell.bash hook)"; conda activate <name>). Leave empty when the programs are already on PATH.
 conda_env = ""
 # Setup file: A shell file the script sources before any program, after the conda environment, e.g.
-# /opt/amber26/amber.sh (an absolute path: the script runs in the step folder). A file that does not
-# exist where the script runs is reported (a warning in the output) and skipped; the planner warns
-# when it is missing on this computer.
+# /opt/amber26/amber.sh (an absolute path: the script runs in the step directory). A file that does
+# not exist where the script runs is reported (a warning in the output) and skipped; the planner
+# warns when it is missing on this computer.
 env_file = ""
 # Setup commands: Shell lines run before any program, after the setup file, e.g. 'module load ...'
 # on a cluster or 'source /opt/amber26/amber.sh' on a workstation. 'module' is a shell function that
@@ -1150,22 +1150,22 @@ files = {}
 
 # The step's options (each one is explained by its comment)
 [workflow.nodes.settings]
-# Script: Type the script here, or copy a script file into the step folder each time the step's
+# Script: Type the script here, or copy a script file into the step directory each time the step's
 # files are written (edit the original, then write the step again). Choices: inline, file.
 source = "inline"
-# Script text: The script. It runs in the step folder; for an input named structure,
-# $MDATK_IN_STRUCTURE holds its path (relative to the step folder, one per line for several files),
-# and for an output named result, $MDATK_OUT_RESULT the file name to write.
+# Script text: The script. It runs in the step directory; for an input named structure,
+# $MDATK_IN_STRUCTURE holds its path (relative to the step directory, one per line for several
+# files), and for an output named result, $MDATK_OUT_RESULT the file name to write.
 script = """
 echo done
 # ---- step log (entries are appended; newest last) ----
 """
-# Script file: The script to copy into the step folder. Relative paths are read from the folder of
-# the saved project.
+# Script file: The script to copy into the step directory. Relative paths are read from the
+# directory of the saved project.
 script_file = ""
-# Name in the step folder: File name of the copy. Empty: <project>_<step>_script_<time> with .sh /
-# .py (.txt for another command) for a typed script, the file's own name otherwise. Set it when the
-# program needs an extension, e.g. .pml for PyMOL or .cxc for ChimeraX.
+# Name in the step directory: File name of the copy. Empty: <project>_<step>_script_<time> with .sh
+# / .py (.txt for another command) for a typed script, the file's own name otherwise. Set it when
+# the program needs an extension, e.g. .pml for PyMOL or .cxc for ChimeraX.
 script_name = ""
 # Run with: The program that runs the script. Choices: bash, python3, custom.
 interpreter = "bash"
@@ -1179,7 +1179,7 @@ command = ""
 arguments = ""
 # Files the script reads; each one is an input port that other steps connect to.
 inputs = []
-# Files the script must write into the step folder; each one is an output port.
+# Files the script must write into the step directory; each one is an output port.
 outputs = []
 # CPU cores: CPU cores the script uses. When RNAdo runs several steps at once, it starts this one
 # when that many of the cores it may use are free (0: all of them, so no other step runs beside it).
@@ -1192,9 +1192,9 @@ gpus = 0
 # shell.bash hook)"; conda activate <name>). Leave empty when the programs are already on PATH.
 conda_env = ""
 # Setup file: A shell file the script sources before any program, after the conda environment, e.g.
-# /opt/amber26/amber.sh (an absolute path: the script runs in the step folder). A file that does not
-# exist where the script runs is reported (a warning in the output) and skipped; the planner warns
-# when it is missing on this computer.
+# /opt/amber26/amber.sh (an absolute path: the script runs in the step directory). A file that does
+# not exist where the script runs is reported (a warning in the output) and skipped; the planner
+# warns when it is missing on this computer.
 env_file = ""
 # Setup commands: Shell lines run before any program, after the setup file, e.g. 'module load ...'
 # on a cluster or 'source /opt/amber26/amber.sh' on a workstation. 'module' is a shell function that
@@ -1237,19 +1237,19 @@ files = {}
 
 # The step's options (each one is explained by its comment)
 [workflow.scratch.settings]
-# Script: Type the script here, or copy a script file into the step folder each time the step's
+# Script: Type the script here, or copy a script file into the step directory each time the step's
 # files are written (edit the original, then write the step again). Choices: inline, file.
 source = "inline"
-# Script text: The script. It runs in the step folder; for an input named structure,
-# $MDATK_IN_STRUCTURE holds its path (relative to the step folder, one per line for several files),
-# and for an output named result, $MDATK_OUT_RESULT the file name to write.
+# Script text: The script. It runs in the step directory; for an input named structure,
+# $MDATK_IN_STRUCTURE holds its path (relative to the step directory, one per line for several
+# files), and for an output named result, $MDATK_OUT_RESULT the file name to write.
 script = ""
-# Script file: The script to copy into the step folder. Relative paths are read from the folder of
-# the saved project.
+# Script file: The script to copy into the step directory. Relative paths are read from the
+# directory of the saved project.
 script_file = ""
-# Name in the step folder: File name of the copy. Empty: <project>_<step>_script_<time> with .sh /
-# .py (.txt for another command) for a typed script, the file's own name otherwise. Set it when the
-# program needs an extension, e.g. .pml for PyMOL or .cxc for ChimeraX.
+# Name in the step directory: File name of the copy. Empty: <project>_<step>_script_<time> with .sh
+# / .py (.txt for another command) for a typed script, the file's own name otherwise. Set it when
+# the program needs an extension, e.g. .pml for PyMOL or .cxc for ChimeraX.
 script_name = ""
 # Run with: The program that runs the script. Choices: bash, python3, custom.
 interpreter = "bash"
@@ -1263,7 +1263,7 @@ command = ""
 arguments = ""
 # Files the script reads; each one is an input port that other steps connect to.
 inputs = []
-# Files the script must write into the step folder; each one is an output port.
+# Files the script must write into the step directory; each one is an output port.
 outputs = []
 # CPU cores: CPU cores the script uses. When RNAdo runs several steps at once, it starts this one
 # when that many of the cores it may use are free (0: all of them, so no other step runs beside it).
@@ -1276,9 +1276,9 @@ gpus = 0
 # shell.bash hook)"; conda activate <name>). Leave empty when the programs are already on PATH.
 conda_env = ""
 # Setup file: A shell file the script sources before any program, after the conda environment, e.g.
-# /opt/amber26/amber.sh (an absolute path: the script runs in the step folder). A file that does not
-# exist where the script runs is reported (a warning in the output) and skipped; the planner warns
-# when it is missing on this computer.
+# /opt/amber26/amber.sh (an absolute path: the script runs in the step directory). A file that does
+# not exist where the script runs is reported (a warning in the output) and skipped; the planner
+# warns when it is missing on this computer.
 env_file = ""
 # Setup commands: Shell lines run before any program, after the setup file, e.g. 'module load ...'
 # on a cluster or 'source /opt/amber26/amber.sh' on a workstation. 'module' is a shell function that

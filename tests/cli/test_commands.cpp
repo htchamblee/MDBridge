@@ -217,7 +217,7 @@ private:
 
 class Normaliser {
 public:
-    // the work folder's real path and the path as given (on Windows a temporary folder can be given
+    // the work directory's real path and the path as given (on Windows a temporary directory can be given
     // with 8.3 names, which the current directory keeps), longest first
     explicit Normaliser(const fs::path& work) {
         for (const fs::path& p : {fs::canonical(work), fs::absolute(work).lexically_normal()}) {
@@ -231,7 +231,7 @@ public:
                   [](const std::string& a, const std::string& b) { return a.size() > b.size(); });
     }
 
-    // the work folder, time stamps, cache keys and the cache manifest's name
+    // the work directory, time stamps, cache keys and the cache manifest's name
     std::string operator()(std::string s) const {
         for (const std::string& w : m_work) {
             s = replaceAll(std::move(s), w, "{work}");
@@ -246,7 +246,9 @@ public:
 #ifdef _WIN32
         s = replaceAll(std::move(s), "\r\n", "\n");
 #endif
-        return std::regex_replace((*this)(std::move(s)), m_saved, "$1saved = {time}");
+        // US-04: MDBridge's record of where it saved a project file (MDATK writes none; cli_parity.py
+        // SAVED_PATH_RE) is left out
+        return std::regex_replace(std::regex_replace((*this)(std::move(s)), m_saved, "$1saved = {time}"), m_savedPath, "$1");
     }
     // a file's relative path as compared: also <name>-{key}.mdbridge.npz -> <name>-{key}.npz
     std::string name(std::string rel) const {
@@ -274,6 +276,7 @@ private:
     std::regex m_manifest{R"(\b(MDATK|MDBridge)_cache\.json\b)"};
     std::regex m_entry{R"(-\{key\}\.mdbridge\.(npz|json)$)"};
     std::regex m_saved{R"((^|\n)saved = \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(?=\n|$))"};
+    std::regex m_savedPath{R"((^|\n)# saved_path = [^\n]*\n)"};
 };
 
 bool validUtf8(const std::string& s) {
@@ -817,7 +820,7 @@ TEST(Commands, MatchMdatk) {
             EXPECT_EQ(err, text(c, "stderr"));
         }
 
-        // the files left in the folder: everything but the unchanged inputs; several cache entries
+        // the files left in the directory: everything but the unchanged inputs; several cache entries
         // of one analysis (different keys) are matched in any order
         core::Table expectedFiles = *field(c, "written").get<core::Table>();
 #ifdef _WIN32
@@ -905,6 +908,11 @@ TEST(Commands, test_apply_override) {
     EXPECT_EQ(p.layout.panels.at(0).series, (std::vector<std::string>{"mg/occupancy"}));
     app::applyOverride(p, "visual.title=true");  // strings stay strings
     EXPECT_EQ(p.visual.title, "true");
+    // TERM-02: the renamed key under either name
+    app::applyOverride(p, "workflow.step_dirs=false");
+    EXPECT_FALSE(p.workflow.step_dirs);
+    app::applyOverride(p, "workflow.step_folders=true");  // MDATK's name
+    EXPECT_TRUE(p.workflow.step_dirs);
     try {
         app::applyOverride(p, "groups.9.residues=1");
         ADD_FAILURE() << "no error";

@@ -1,6 +1,6 @@
 #pragma once
 // The "Outputs" settings page (milestone 5 W1-C; MDATK v0.0.4.1 gui/app.py:1336-1419
-// _tab_outputs): Locations (output and cache folders, the parameter log), Video (MP4 on / off, file
+// _tab_outputs): Locations (output and cache directories, the parameter log), Video (MP4 on / off, file
 // name, resolution, DPI, FPS / frame stride, codec / CRF, FFmpeg), Time charts (on / off, series,
 // heatmaps, formats, size, DPI, style / line colour / width, title template, axis labels,
 // smoothing / target line, prefix) and Frame PDBs (on / off, frames, times, atom subset, prefix,

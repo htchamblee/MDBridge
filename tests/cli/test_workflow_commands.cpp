@@ -158,7 +158,7 @@ TEST(WorkflowCommandsMdatk, test_cli_workflow) {
         found = found || p.stringOr().ends_with("apt1_04_prod_20261015-1432.in");
     }
     EXPECT_TRUE(found) << gen.out;
-    // os.path.abspath of the plan folder (on Windows in generic form, WP-03)
+    // os.path.abspath of the plan directory (on Windows in generic form, WP-03)
     EXPECT_EQ(res.find("folder")->stringOr().find('\\'), std::string::npos);
     EXPECT_EQ(fs::canonical(core::pathFromUtf8(res.find("folder")->stringOr())), fs::canonical(tmp.path() / "gen" / "04_amber-md"));
     const std::string prod = test::readFile(tmp.path() / "gen" / "04_amber-md" / "apt1_04_prod_20261015-1432.in");

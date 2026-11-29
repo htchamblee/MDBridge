@@ -82,7 +82,7 @@ struct Sandbox {
     }
 };
 
-// A temporary folder, removed afterwards.
+// A temporary directory, removed afterwards.
 struct TempDir {
     explicit TempDir(const std::string& name) : path(fs::temp_directory_path() / ("mdbridge_sec_" + name)) {
         fs::remove_all(path);
@@ -101,7 +101,7 @@ void writeFile(const fs::path& path, const std::string& text) {
     out << text;
 }
 
-// --- 1, WP-04: generated file names stay in the step folder ---------------------------------------------
+// --- 1, WP-04: generated file names stay in the step directory ---------------------------------------------
 
 TEST(SandboxNames, GeneratedNamesAreRelativeAndStayInTheStepFolder) {
     for (const char* bad : {"/home/v/.bashrc", "../x.sh", "a/../../x", "./x", "a//b", "a/", "", "a\\b", "C:x",
@@ -113,7 +113,7 @@ TEST(SandboxNames, GeneratedNamesAreRelativeAndStayInTheStepFolder) {
                              "lpt0", ".hidden", "x..y", "é.txt"}) {
         EXPECT_EQ(workflow::generatedNameProblem(good), "") << good;
     }
-    EXPECT_EQ(workflow::generatedNameProblem("../x"), "leaves the step folder ('..')");
+    EXPECT_EQ(workflow::generatedNameProblem("../x"), "leaves the step directory ('..')");
 }
 
 constexpr const char* kWriter = R"lua(
@@ -137,7 +137,7 @@ TEST(SandboxNames, AUserStepCannotWriteOutsideThePlanFolder) {
         } catch (const GeneratorError& e) {
             EXPECT_NE(std::string(e.what()).find("returned the file name"), std::string::npos) << e.what();
         }
-        // and a plan writes nothing outside its folder
+        // and a plan writes nothing outside its directory
         core::WorkflowParams params;
         params.project_name = "p";
         params.use_stamp = false;
@@ -195,7 +195,7 @@ TEST(SandboxNames, ThePlanChecksTheNamesOfEveryGenerator) {
     const workflow::WriteReport report = plan.write();
     ASSERT_EQ(report.skipped.size(), 1u);
     EXPECT_EQ(report.skipped[0].second,
-              "internal error while writing this step: the file name '../../escaped.sh' leaves the step folder ('..')");
+              "internal error while writing this step: the file name '../../escaped.sh' leaves the step directory ('..')");
     EXPECT_FALSE(fs::exists(dir.path / "escaped.sh"));
 }
 
@@ -224,7 +224,7 @@ TEST(SandboxFiles, ExistingPathOnlyInsideThePlanFolder) {
     EXPECT_EQ(*result.find("up"), Value(false));
     EXPECT_EQ(*result.find("inside"), Value("ATOM"));
     if (links) {
-        EXPECT_EQ(*result.find("linked"), Value(false));  // a symbolic link out of the plan folder
+        EXPECT_EQ(*result.find("linked"), Value(false));  // a symbolic link out of the plan directory
         EXPECT_EQ(*result.find("key"), Value(false));
     }
 }
@@ -247,8 +247,8 @@ TEST(SandboxFiles, PathKindReportsFileSettingsWithoutAHandle) {
                      ctx:existing_path("/etc/passwd") == nil }
         end)lua",
                                       workflow::StepContext("p", 1, "", "t"), options, Value(settings));
-    // the file of a setting outside the plan folder: its kind, but no handle to read it
-    EXPECT_EQ(result, Value(Array{Value("file"), Value("folder"), Value("missing"), Value("nil"), Value(false),
+    // the file of a setting outside the plan directory: its kind, but no handle to read it
+    EXPECT_EQ(result, Value(Array{Value("file"), Value("directory"), Value("missing"), Value("nil"), Value(false),
                                   Value(true)}));
 }
 

@@ -119,10 +119,10 @@
        "project": "apt1",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200 (set on first write)"
       },
-      "status": "1 steps · 0 connections · 1 errors · 0 warnings · folder {case_dir}/plans/apt1_workflow"
+      "status": "1 steps · 0 connections · 1 errors · 0 warnings · directory {case_dir}/plans/apt1_workflow"
      }
     }
    },
@@ -166,10 +166,10 @@
        "project": "apt1",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200 (set on first write)"
       },
-      "status": "1 steps · 0 connections · 1 errors · 0 warnings · folder {case_dir}/plans/apt1_workflow"
+      "status": "1 steps · 0 connections · 1 errors · 0 warnings · directory {case_dir}/plans/apt1_workflow"
      }
     }
    }
@@ -226,7 +226,7 @@
        "project": "apt1",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200 (set on first write)"
       },
       "status": "1 steps · 0 connections · 1 errors · 0 warnings · folder {case_dir}/plans/apt1_workflow"
@@ -278,7 +278,7 @@
        "project": "apt1",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": true,
+       "step_dirs": true,
        "shown": "20261125-1200 (set on first write)"
       },
       "status": "1 steps · 0 connections · 1 errors · 0 warnings · folder {case_dir}/plans/apt1_workflow"

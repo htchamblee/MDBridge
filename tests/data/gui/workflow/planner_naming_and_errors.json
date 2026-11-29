@@ -244,10 +244,10 @@
        "project": "my plan",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": false,
+       "step_dirs": false,
        "shown": "20261125-1200 (set on first write)"
       },
-      "status": "3 steps · 6 connections · 2 errors · 0 warnings · folder {case_dir}/plans/my-plan_workflow"
+      "status": "3 steps · 6 connections · 2 errors · 0 warnings · directory {case_dir}/plans/my-plan_workflow"
      }
     }
    },
@@ -364,10 +364,10 @@
        "project": "my plan",
        "stamp": "20261125-1201",
        "use_stamp": true,
-       "step_folders": false,
+       "step_dirs": false,
        "shown": "20261125-1201"
       },
-      "status": "3 steps · 6 connections · 2 errors · 0 warnings · folder {case_dir}/plans/my-plan_workflow"
+      "status": "3 steps · 6 connections · 2 errors · 0 warnings · directory {case_dir}/plans/my-plan_workflow"
      }
     }
    },
@@ -484,10 +484,10 @@
        "project": "my plan",
        "stamp": "20261125-1202",
        "use_stamp": true,
-       "step_folders": false,
+       "step_dirs": false,
        "shown": "20261125-1202"
       },
-      "status": "3 steps · 6 connections · 2 errors · 0 warnings · folder {case_dir}/plans/my-plan_workflow"
+      "status": "3 steps · 6 connections · 2 errors · 0 warnings · directory {case_dir}/plans/my-plan_workflow"
      }
     }
    },
@@ -604,10 +604,10 @@
        "project": "my plan",
        "stamp": "20261125-1202",
        "use_stamp": true,
-       "step_folders": false,
+       "step_dirs": false,
        "shown": "20261125-1202"
       },
-      "status": "3 steps · 6 connections · 2 errors · 0 warnings · folder {case_dir}/plans/my-plan_workflow"
+      "status": "3 steps · 6 connections · 2 errors · 0 warnings · directory {case_dir}/plans/my-plan_workflow"
      }
     }
    }
@@ -762,7 +762,7 @@
        "project": "my plan",
        "stamp": "",
        "use_stamp": true,
-       "step_folders": false,
+       "step_dirs": false,
        "shown": "20261125-1200 (set on first write)"
       },
       "status": "3 steps · 6 connections · 2 errors · 0 warnings · folder {case_dir}/plans/my-plan_workflow"
@@ -887,7 +887,7 @@
        "project": "my plan",
        "stamp": "20261125-1200",
        "use_stamp": true,
-       "step_folders": false,
+       "step_dirs": false,
        "shown": "20261125-1200"
       },
       "status": "3 steps · 6 connections · 2 errors · 0 warnings · folder {case_dir}/plans/my-plan_workflow"
@@ -1012,7 +1012,7 @@
        "project": "my plan",
        "stamp": "20261125-1200",
        "use_stamp": true,
-       "step_folders": false,
+       "step_dirs": false,
        "shown": "20261125-1200"
       },
       "status": "3 steps · 6 connections · 2 errors · 0 warnings · folder {case_dir}/plans/my-plan_workflow"
@@ -1137,7 +1137,7 @@
        "project": "my plan",
        "stamp": "20261125-1200",
        "use_stamp": true,
-       "step_folders": false,
+       "step_dirs": false,
        "shown": "20261125-1200"
       },
       "status": "3 steps · 6 connections · 2 errors · 0 warnings · folder {case_dir}/plans/my-plan_workflow"

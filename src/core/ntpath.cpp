@@ -250,8 +250,8 @@ std::string expanduser(std::string_view path, const std::optional<std::string>& 
     if (i != 1) {  // "~user"
         const std::string_view target = path.substr(1, i - 1);
         if (!userName || target != *userName) {
-            // Python's guess: profile folders are siblings named by their users; bail out when the
-            // current profile folder is not named so
+            // Python's guess: profile directories are siblings named by their users; bail out when the
+            // current profile directory is not named so
             const Parts parts = splitroot(userHome);
             std::size_t start = parts.tail.size();
             while (start > 0 && !isSep(parts.tail[start - 1])) {

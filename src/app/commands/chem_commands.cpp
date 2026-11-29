@@ -211,7 +211,7 @@ std::string readTextReplace(const std::string& path) {
     return out;
 }
 
-// CH-13: a PDB input is a file; a missing one is named ([Errno 2] ...), a folder too ([Errno 21])
+// CH-13: a PDB input is a file; a missing one is named ([Errno 2] ...), a directory too ([Errno 21])
 chem::PdbSource pdbFile(const std::string& path) {
     std::error_code ec;
     const fs::path p = core::pathFromUtf8(path);
@@ -533,8 +533,8 @@ int dictRun(ChemCommands::Arguments& a, Console& console, const std::vector<std:
 bool positiveFinite(double x) { return std::isfinite(x) && x > 0; }
 
 // CH-12: the project file as written (ProjectDocument: paths as the file has them), with the fit's
-// density settings; a --map given relative stored relative to the project's folder; --save OTHER
-// rebases the relative paths onto the other folder (Save As)
+// density settings; a --map given relative stored relative to the project's directory; --save OTHER
+// rebases the relative paths onto the other directory (Save As)
 void saveAsWritten(const ChemCommands::Arguments& a, const core::DensityParams& fitted, const std::string& target) {
     const std::string source = absolutePath(a.fitCommon.params);
     core::ProjectDocument document;
@@ -815,7 +815,7 @@ ChemCommands::ChemCommands(CLI::App& app, CLI::App& density, const NetworkBacken
     a.dictSmiles = a.dict->add_subcommand("smiles", "print the SMILES given to acedrg / eLBOW for a code");
     a.dictSmiles->add_option("code", a.code, "residue code")->required();
     a.dictFinish = a.dict->add_subcommand("finish", "rename an acedrg / eLBOW dictionary to the model's atom names");
-    a.dictFinish->add_option("input", a.finishInputs, "dictionary .cif, or folders / glob patterns to search")
+    a.dictFinish->add_option("input", a.finishInputs, "dictionary .cif, or directories / glob patterns to search")
         ->required();
     lastWins(a.dictFinish->add_option("--code", a.code, "residue code, e.g. 0A5"))->required();
     lastWins(a.dictFinish->add_option("--output,-o", a.finishOutput, "renamed dictionary"))->required();

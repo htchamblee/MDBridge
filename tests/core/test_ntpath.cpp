@@ -133,7 +133,7 @@ TEST(NtPath, Expanduser) {
     EXPECT_EQ(ntpath::expanduser("~\\x", std::nullopt), "~\\x");
 }
 
-// resolvePath on Windows: the project's folder "C:/proj/p"
+// resolvePath on Windows: the project's directory "C:/proj/p"
 TEST(NtPath, ResolveAgainstTheProjectFolder) {
     const std::string base = "C:/proj/p";
     // relative, either separator
@@ -165,7 +165,7 @@ TEST(NtPath, ResolveAgainstTheProjectFolder) {
     EXPECT_EQ(resolve("D:..\\a.pdb", base), "D:/a.pdb");
     EXPECT_EQ(resolve("D:", base), "D:/");
     EXPECT_EQ(resolve("C:a.pdb", "//srv/share/proj"), "C:/a.pdb");
-    // "~": the profile folder; "~user" a sibling of it (as ntpath.expanduser), unchanged without
+    // "~": the profile directory; "~user" a sibling of it (as ntpath.expanduser), unchanged without
     // %USERNAME%
     EXPECT_EQ(resolve("~", base), "C:/Users/Ann");
     EXPECT_EQ(resolve("~\\md\\..\\a.nc", base), "C:/Users/Ann/a.nc");

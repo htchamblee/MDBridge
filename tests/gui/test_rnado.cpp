@@ -115,7 +115,7 @@ public:
     QStringList stderrLines;
 };
 
-// RNAdo's window on a saved default project in a folder of its own.
+// RNAdo's window on a saved default project in a directory of its own.
 struct Fixture {
     QTemporaryDir tmp;
     fs::path dir;
@@ -1065,9 +1065,10 @@ void RnadoTests::startWithABrokenFile() {
 
 // RNAdo's window and its output log after a run, for review (artifacts; also at 150 % and 200 %:
 // ctest gui.rnado.scale150 / scale200)
-// W3-D wired into RNAdo: a project's own step types (its steps/ folder) are loaded when it opens and
+// W3-D wired into RNAdo: a project's own step types (its steps/ directory) are loaded when it opens and
 // listed by the planner, and dropped when another project opens (US-01); a project opened from another
-// place (not in the recent list) with a path outside its folder is asked about first (US-04).
+// place (its file is not where it was last saved, or it has no record of that: written by MDATK) with a
+// path outside its directory is asked about first (US-04, owner decision 7).
 void RnadoTests::projectStepTypesAndOutsidePaths() {
     Fixture f;
     RnadoWindow& w = *f.rnado;
@@ -1100,13 +1101,29 @@ void RnadoTests::projectStepTypesAndOutsidePaths() {
     }
     QVERIFY(listed);
 
-    // opened again (now a recent project): no question; another project drops the step type
+    // not saved yet: opened again, it is still from another place (no record of where it was saved)
     f.prompter.asked.clear();
     QVERIFY(w.openPath(f.project));
     QVERIFY(w.stepTypes().findType("example-rmsd") == nullptr);
     QVERIFY(w.openPath(project));
-    QVERIFY(!f.prompter.asked.contains(QStringLiteral("outside-paths:accept")));
+    QVERIFY(f.prompter.asked.contains(QStringLiteral("outside-paths:accept")));
+    // saved here: opened again, no question; another project drops the step type
+    QVERIFY(core::recordedSavedPath(project) == std::nullopt);
+    QVERIFY(w.saveProject());
+    QCOMPARE(QString::fromStdString(core::recordedSavedPath(project).value_or("")),
+             QString::fromStdString(fs::absolute(project).lexically_normal().generic_string()));
+    f.prompter.asked.clear();
+    QVERIFY(w.openPath(f.project));
+    QVERIFY(w.openPath(project));
+    QVERIFY2(!f.prompter.asked.contains(QStringLiteral("outside-paths:accept")), qPrintable(f.prompter.asked.join(", ")));
     QVERIFY(w.stepTypes().findType("example-rmsd") != nullptr);
+    // a copy in another directory: asked again
+    const fs::path copy = other / "copy" / "q.mdatk.toml";
+    fs::create_directories(copy.parent_path());
+    fs::create_directories(copy.parent_path() / "steps");
+    fs::copy_file(project, copy);
+    QVERIFY(w.openPath(copy));
+    QVERIFY(f.prompter.asked.contains(QStringLiteral("outside-paths:accept")));
     w.newProject();
     QVERIFY(w.stepTypes().findType("example-rmsd") == nullptr);
 }

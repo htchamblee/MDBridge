@@ -242,9 +242,11 @@ struct WorkflowCommands::Arguments {
     }
 
     // The step types of `project` (read from `file`; empty for none): the built-in ones and the
-    // user steps of the folders of D8, loaded once. Their problems go to stderr, one "error: ..." /
-    // "warning: ..." line each; with user steps loaded, so does a warning for every absolute path
-    // outside the project folder that the plan's steps can read (owner decision of 2026-11-29, US-04).
+    // user steps of the directories of D8, loaded once. Their problems go to stderr, one "error: ..." /
+    // "warning: ..." line each; with user steps loaded and the project opened from another place (its
+    // file is not where it was last saved: wf::openedFromAnotherPlace), so does a warning for every
+    // absolute path outside the project directory that the plan's steps can read (owner decisions of
+    // 2026-11-29, US-04).
     const wf::Generators& projectSteps(const fs::path& file, const core::Project& project) {
         if (!steps) {
             steps = wf::lua::loadProjectSteps(registry(), file, project.workflow, loadOptions());
@@ -252,7 +254,7 @@ struct WorkflowCommands::Arguments {
                 for (const std::string& line : steps->messages()) {
                     console->err << line << '\n';
                 }
-                if (!steps->steps().empty()) {
+                if (!steps->steps().empty() && wf::openedFromAnotherPlace(file)) {
                     for (const wf::OutsidePath& path : wf::outsidePaths(project, file, steps->generators())) {
                         console->err << wf::outsidePathWarning(path, file) << '\n';
                     }
@@ -263,7 +265,7 @@ struct WorkflowCommands::Arguments {
         return steps->generators();
     }
 
-    // What every plan of these commands gets: the plan folder, the groups, the generators (the
+    // What every plan of these commands gets: the plan directory, the groups, the generators (the
     // project's: projectSteps() first), how the scripts start MDBridge (D6) and the per-operation
     // limits with Ctrl-C as their Cancel (LUA-11).
     wf::PlanOptions planOptions(const core::Project& project) {
@@ -283,7 +285,7 @@ using Arguments = WorkflowCommands::Arguments;
 
 void addNaming(CLI::App& command, Naming& n) {
     lastWins(command.add_option("--project,-p,--params", n.params, "project file holding the plan / wizard settings"));
-    lastWins(command.add_option("--out-dir,-o", n.outDir, "plan folder (default <output dir>/<project>_workflow)"));
+    lastWins(command.add_option("--out-dir,-o", n.outDir, "plan directory (default <output dir>/<project>_workflow)"));
     lastWins(command.add_option("--project-name", n.projectName, "the <project> part of file names"));
     lastWins(command.add_option("--stamp", n.stamp, "the <time> part of file names (default: the plan's stamp or now)"));
     command.add_flag("--no-stamp", n.noStamp, "names without a time stamp");
@@ -621,7 +623,7 @@ int generateRun(Arguments& a, Console& console) {
     throwIfInterrupted();
     const wf::ResolvedStep& step = plan.at(id);
     const std::string folder = step.ctx ? step.ctx->folder : std::string();
-    // os.path.join(report.root, folder)
+    // os.path.join(report.root, directory)
     const std::string joined = report.root.ends_with('/') ? report.root + folder : report.root + "/" + folder;
     console.out << jsonForConsole(Value(
                        core::Table{{"folder", joined}, {"written", textArray(report.written)}, {"stamp", plan.stamp()}}))

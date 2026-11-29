@@ -236,7 +236,7 @@ function step.check(s, ctx)
         end
     end
     if strip(s.simrna_dir) == "" then
-        add("error", "give the SimRNA folder (its data/ directory is needed)", { "simrna_dir" })
+        add("error", "give the SimRNA directory (its data/ directory is needed)", { "simrna_dir" })
     end
     return out
 end
@@ -276,7 +276,7 @@ local function cluster_script(s, ctx, model)
     local thr = T.format("g", threshold(s, model))
     local sh = T.script_header("SimRNA: cluster the lowest-energy frames and rebuild all-atom models", ctx, s, script)
     if strip(s.simrna_dir) == "$SIMRNA" then
-        sh[#sh + 1] = 'SIMRNA_DIR="${SIMRNA:?set SIMRNA to the SimRNA installation folder}"'
+        sh[#sh + 1] = 'SIMRNA_DIR="${SIMRNA:?set SIMRNA to the SimRNA installation directory}"'
     else
         sh[#sh + 1] = 'SIMRNA_DIR="' .. strip(s.simrna_dir) .. '"'
     end
@@ -379,11 +379,11 @@ function step.generate(s, ctx)
     local out_base = replace(n(TAG .. "-rRUNNUM"), "RUNNUM", "${N}")
     local script = n(TAG, "sh")
     local sh = T.script_header("SimRNA: " .. T.str(s.runs) .. " runs × " .. T.str(s.replicas) .. " replicas, " ..
-        T.str(s.parallel) .. " at a time", ctx, s, script, { "Each run works in runs/rNN with a link to SimRNA's data folder." })
+        T.str(s.parallel) .. " at a time", ctx, s, script, { "Each run works in runs/rNN with a link to SimRNA's data directory." })
     sh = without(sh, "set -eo pipefail") -- a failed run must not stop the others
     local sdir = strip(s.simrna_dir)
     if sdir == "$SIMRNA" then
-        sh[#sh + 1] = 'SIMRNA_DIR="${SIMRNA:?set SIMRNA to the SimRNA installation folder (it contains data/)}"'
+        sh[#sh + 1] = 'SIMRNA_DIR="${SIMRNA:?set SIMRNA to the SimRNA installation directory (it contains data/)}"'
     else
         sh[#sh + 1] = 'SIMRNA_DIR="' .. sdir .. '"'
     end

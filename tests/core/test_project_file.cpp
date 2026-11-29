@@ -140,7 +140,7 @@ TEST(ProjectFile, MissingLogGivesAWarningAndNoEntries) {
 
 TEST(ProjectFile, MissingFile) {
     EXPECT_THROW(readProject(kProjects / "no-such-file.mdatk.toml"), ProjectError);
-    EXPECT_THROW(readProject(kProjects), ProjectError);  // a folder
+    EXPECT_THROW(readProject(kProjects), ProjectError);  // a directory
 }
 
 TEST(ProjectFile, ParseTomlKeepsTheOrderOfTheText) {

@@ -47,6 +47,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import improvements_gui as IG  # noqa: E402
+import improvements_terms  # noqa: E402
+
+improvements_terms.apply_mdatk()  # TERM-01 / TERM-02: MDBridge's key names and comments
 
 CLOCK = real_dt.datetime(2026, 10, 15, 14, 32, 5)
 PLACEHOLDER = "{case_dir}"

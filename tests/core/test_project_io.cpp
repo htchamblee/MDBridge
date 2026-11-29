@@ -93,7 +93,7 @@ std::string replaceAll(std::string text, const std::string& from, const std::str
 }
 
 void expectSameFile(const fs::path& written, const std::string& golden) {
-    EXPECT_EQ(readFile(written), nativeLines(readFile(kGolden / golden))) << golden;
+    EXPECT_EQ(withoutSavedPath(readFile(written)), nativeLines(readFile(kGolden / golden))) << golden;
 }
 
 }  // namespace
@@ -563,7 +563,7 @@ TEST(ProjectIo, UnreadableSettingsFileIsKept) {
         EXPECT_EQ(warning.find(pathToUtf8(settings) + ": "), std::string::npos) << warning;  // named once
     }
 
-    // cannot be read (here: a folder): nothing is written, nothing is moved
+    // cannot be read (here: a directory): nothing is written, nothing is moved
     fs::remove(settings);
     fs::remove(kept);
     fs::create_directories(settings);
@@ -578,7 +578,7 @@ TEST(ProjectIo, UnreadableSettingsFileIsKept) {
 }
 
 // D16: Linux keeps the recent list in MDATK's shared file and MDBridge's own settings in its own
-// folder; Windows keeps both in %APPDATA%\MDBridge.
+// directory; Windows keeps both in %APPDATA%\MDBridge.
 TEST(ProjectIo, ConfigFolders) {
     TempDir dir;
     const ScopedEnvironment config("XDG_CONFIG_HOME", (dir / "xdg").string());
@@ -629,15 +629,46 @@ TEST(ProjectCompat, ReadsWhatMdatkLatestReads) {
         EXPECT_EQ(p.workflow.last_node, 7);
         ASSERT_EQ(p.workflow.nodes.size(), 4u);
         EXPECT_EQ(p.workflow.nodes[1].adopted, "20261101-0900");
-        EXPECT_EQ(p.workflow.nodes[1].folder_tag, "model12");
-        EXPECT_EQ(p.workflow.nodes[0].adopted, "");  // 0.1.1 writes adopted always, folder_tag when set
-        EXPECT_EQ(p.workflow.nodes[0].folder_tag, std::nullopt);
+        EXPECT_EQ(p.workflow.nodes[1].dir_tag, "model12");
+        EXPECT_EQ(p.workflow.nodes[0].adopted, "");  // 0.1.1 writes adopted always, dir_tag when set
+        EXPECT_EQ(p.workflow.nodes[0].dir_tag, std::nullopt);
     }
 }
 
+namespace {
+
+// The plain settings with TERM-02's names, in place: [workflow] step_folders -> step_dirs, a step's
+// folder_tag -> dir_tag.
+Value withRenamedKeys(Value settings) {
+    const auto rename = [](Table& table, std::string_view from, std::string_view to) {
+        for (auto& entry : table) {
+            if (entry.first == from) {
+                entry.first = std::string(to);
+            }
+        }
+    };
+    if (Value* workflow = settings.find("workflow"); workflow != nullptr && workflow->get<Table>() != nullptr) {
+        rename(*workflow->get<Table>(), "step_folders", "step_dirs");
+        for (const char* list : {"nodes", "scratch"}) {
+            if (Value* nodes = workflow->find(list); nodes != nullptr && nodes->get<Array>() != nullptr) {
+                for (Value& node : *nodes->get<Array>()) {
+                    if (Table* t = node.get<Table>()) {
+                        rename(*t, "folder_tag", "dir_tag");
+                    }
+                }
+            }
+        }
+    }
+    return settings;
+}
+
+}  // namespace
+
 // PRJ-09: saving a project MDATK 0.1.1 wrote keeps every key and value in the order of the file (the
-// plan's budgets, adopted runs and folder tags, the options of step types 0.0.4.1 does not know) and
-// the step log byte for byte, so MDATK 0.1.1 reads the saved file as it read its own.
+// plan's budgets, adopted runs and directory tags, the options of step types 0.0.4.1 does not know) and
+// the step log byte for byte, so MDATK 0.1.1 reads the saved file as it read its own, but for the keys
+// MDBridge renamed (TERM-02: step_dirs and dir_tag, written under their new names in place: until
+// MDATK reads them, it takes its defaults for them).
 TEST(ProjectCompat, MdatkLatestProjectsSurviveASave) {
     TempDir dir;
     for (const char* name : {"plan.mdatk.toml", "sidecar.mdatk.toml", "sidecar.log.toml"}) {
@@ -654,7 +685,7 @@ TEST(ProjectCompat, MdatkLatestProjectsSurviveASave) {
         saveProject(path, project);
         EXPECT_EQ(warnings, std::vector<std::string>{}) << name;
         EXPECT_EQ(*readProject(path).header.find("mdatk_version"), Value("0.1.1")) << name;
-        EXPECT_EQ(readProject(path).settings, settings) << name;
+        EXPECT_EQ(readProject(path).settings, withRenamedKeys(settings)) << name;
         EXPECT_EQ(readLog(path), log) << name;
         EXPECT_EQ(logFileName(path), logFileName(kLatest / name)) << name;
         const std::string after = unixLines(readFile(path));
@@ -665,6 +696,49 @@ TEST(ProjectCompat, MdatkLatestProjectsSurviveASave) {
         }
     }
     EXPECT_EQ(readFile(dir / "sidecar.log.toml"), readFile(kLatest / "sidecar.log.toml"));
+}
+
+// TERM-02 (owner decision of 2026-11-29): [workflow] step_dirs is MDATK's step_folders, a step's dir_tag
+// MDATK 0.1.x's folder_tag. Both names are read (the MDATK one is an alias, located by the new name);
+// a table with both uses the new one, whatever their order, and warns; only the new names are written,
+// with their comments in directory terms.
+TEST(ProjectCompat, RenamedKeysReadBothNamesAndWriteTheNewOnes) {
+    const auto read = [](const std::string& workflow, std::vector<std::string>* warnings) {
+        return projectFromPlain(parseToml("[workflow]\n" + workflow, "p.mdatk.toml"), {}, warnings);
+    };
+    std::vector<std::string> warnings;
+    EXPECT_FALSE(read("step_folders = false\n", &warnings).workflow.step_dirs);  // MDATK's files
+    EXPECT_FALSE(read("step_dirs = false\n", &warnings).workflow.step_dirs);
+    EXPECT_EQ(warnings, std::vector<std::string>{});
+    EXPECT_TRUE(read("step_folders = false\nstep_dirs = true\n", &warnings).workflow.step_dirs);
+    EXPECT_TRUE(read("step_dirs = true\nstep_folders = false\n", &warnings).workflow.step_dirs);
+    EXPECT_EQ(warnings, (std::vector<std::string>{
+                            "project.workflow: both 'step_dirs' and 'step_folders' given; 'step_dirs' is used",
+                            "project.workflow: both 'step_dirs' and 'step_folders' given; 'step_dirs' is used"}));
+    warnings.clear();
+    try {
+        read("step_folders = 7\n", &warnings);
+        ADD_FAILURE() << "no error";
+    } catch (const ProjectError& e) {
+        EXPECT_EQ(std::string(e.what()), "project.workflow.step_dirs: expected true/false, got 7");
+    }
+    const std::string node = "[[workflow.nodes]]\nid = \"n1\"\ntool = \"vmd\"\n";
+    EXPECT_EQ(read(node + "folder_tag = \"model12\"\n", &warnings).workflow.nodes.at(0).dir_tag, "model12");
+    EXPECT_EQ(read(node + "dir_tag = \"m2\"\n", &warnings).workflow.nodes.at(0).dir_tag, "m2");
+    EXPECT_EQ(warnings, std::vector<std::string>{});
+    EXPECT_EQ(read(node + "dir_tag = \"m2\"\nfolder_tag = \"m1\"\n", &warnings).workflow.nodes.at(0).dir_tag, "m2");
+    EXPECT_EQ(warnings, std::vector<std::string>{
+                            "project.workflow.nodes[0]: both 'dir_tag' and 'folder_tag' given; 'dir_tag' is used"});
+    // written: the new names only, no unknown key kept for the old ones
+    Project p = read("step_folders = false\n" + node + "folder_tag = \"model12\"\n", &warnings);
+    const std::string text = projectText(p);
+    EXPECT_NE(text.find("\n# One subdirectory per step, e.g. 03_amber-build/\nstep_dirs = false\n"), std::string::npos)
+        << text;
+    EXPECT_NE(text.find("\ndir_tag = \"model12\"\n"), std::string::npos) << text;
+    EXPECT_EQ(text.find("step_folders"), std::string::npos);
+    EXPECT_EQ(text.find("folder_tag"), std::string::npos);
+    EXPECT_EQ(text.find("folder"), std::string::npos) << "a comment says folder";
+    EXPECT_EQ(text.find("Folder"), std::string::npos) << "a comment says Folder";
 }
 
 // An unknown key of any table, at any depth, is kept with its value and written back; one warning
@@ -768,7 +842,7 @@ TEST(ProjectCompat, MdatkVersionOfALaterMdatkIsKept) {
 TEST(ProjectSave, AFailedReplaceLeavesNoTemporaryFile) {
     TempDir dir;
     const fs::path path = dir / "p.mdatk.toml";
-    fs::create_directories(path / "inside");  // a folder of that name: the rename must fail
+    fs::create_directories(path / "inside");  // a directory of that name: the rename must fail
     EXPECT_THROW(saveProject(path, Project{}), fs::filesystem_error);
     EXPECT_TRUE(fs::is_directory(path / "inside"));
     EXPECT_FALSE(fs::exists(dir / "p.mdatk.toml.tmp"));

@@ -20,8 +20,8 @@
 //     {"action": "screenshot", "name": "page", "pages": true} every page: <output>/page-<id>.png
 //   ]}
 //
-// Relative paths are taken from the script's folder; screenshots go to `output` (default: the
-// script's folder). Questions are answered by the action's "answers" ({"kind": "choice id"}), else
+// Relative paths are taken from the script's directory; screenshots go to `output` (default: the
+// script's directory). Questions are answered by the action's "answers" ({"kind": "choice id"}), else
 // with the question's safe default; an error message fails the action. A JSON report is printed on
 // one line at the end: {"ok", "problem", "project", "modified", "pages", "actions": [{"action", "ok",
 // ...}], "messages", "questions", "libraries" (the shared libraries loaded, Linux: which copies an

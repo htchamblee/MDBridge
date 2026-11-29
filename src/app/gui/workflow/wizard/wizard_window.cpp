@@ -137,7 +137,7 @@ int charsWide(const QWidget* w, int chars) { return w->fontMetrics().horizontalA
 
 }  // namespace
 
-// A line of text that shows its end when it does not fit (MDATK's folder label:
+// A line of text that shows its end when it does not fit (MDATK's directory label:
 // EllipsizeMode.START), the whole text as tooltip.
 class ElidedText : public QWidget {
 public:
@@ -378,15 +378,15 @@ QWidget* WizardWindow::buildHeader() {
     column->addWidget(m_namingRow);
     auto* folderRow = new QHBoxLayout();
     folderRow->setSpacing(8);
-    folderRow->addWidget(plainLabel(QStringLiteral("Folder"), box));
+    folderRow->addWidget(plainLabel(QStringLiteral("Directory"), box));
     auto* folder = new ElidedText(box);
     folder->setObjectName(QStringLiteral("wizard.folder"));
-    folder->setAccessibleName(QStringLiteral("Folder"));
+    folder->setAccessibleName(QStringLiteral("Directory"));
     folderRow->addWidget(folder, 1);
     if (m_standalone) {
         auto* change = new QPushButton(QStringLiteral("Change…"), box);
         change->setObjectName(QStringLiteral("wizard.change_folder"));
-        change->setToolTip(QStringLiteral("Folder that receives the step folders"));
+        change->setToolTip(QStringLiteral("Directory that receives the step directories"));
         connect(change, &QPushButton::clicked, this, &WizardWindow::chooseFolder);
         folderRow->addWidget(change);
         m_buttons[QStringLiteral("change_folder")] = change;
@@ -470,7 +470,7 @@ QWidget* WizardWindow::buildActions() {
                              QStringLiteral("Write this step's files (blocked while there are errors)"));
     write->setDefault(true);  // MDATK: suggested-action
     connect(write, &QPushButton::clicked, this, [this] { writeFiles(false); });
-    connect(add(QStringLiteral("open_folder"), QStringLiteral("Open folder"), QStringLiteral("Open the step folder")),
+    connect(add(QStringLiteral("open_folder"), QStringLiteral("Open directory"), QStringLiteral("Open the step directory")),
             &QPushButton::clicked, this, &WizardWindow::openFolder);
     connect(add(QStringLiteral("close"), QStringLiteral("Close"), QString()), &QPushButton::clicked, this, &QWidget::close);
     return bar;
@@ -572,7 +572,7 @@ void WizardWindow::buildNaming() {
 
     forms::FieldSpec step;
     step.label = QStringLiteral("Step");
-    step.hint = QStringLiteral("The <step> number in file names and the step folder.");
+    step.hint = QStringLiteral("The <step> number in file names and the step directory.");
     step.minimum = 1;
     step.maximum = 99;
     auto* stepField = new forms::NumberField(*m_context, base + ".step", step, m_namingRow);
@@ -904,7 +904,7 @@ void WizardWindow::applyTyped(core::Project& project) const {
     for (const auto& [port, field] : m_inputFields) {
         if (!field) continue;
         if (const std::optional<QString> typed = field->typedText()) {
-            // as resolvedProject resolves the files: each ';'-separated path against the project folder
+            // as resolvedProject resolves the files: each ';'-separated path against the project directory
             QStringList parts;
             for (const QString& part : typed->split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
                 if (!part.trimmed().isEmpty()) {
@@ -1338,7 +1338,7 @@ void WizardWindow::openFolder() {
         return;
     }
     if (!m_opener(QUrl::fromLocalFile(path))) {  // 0.1.2: e.g. no file manager on this computer
-        m_host.error(QStringLiteral("Could not open the folder"), QDir::toNativeSeparators(path));
+        m_host.error(QStringLiteral("Could not open the directory"), QDir::toNativeSeparators(path));
     }
 }
 
@@ -1355,15 +1355,15 @@ void WizardWindow::newStamp() {
 void WizardWindow::chooseFolder() {
     forms::FileDialogRequest dialog;
     dialog.mode = forms::PathMode::Folder;
-    dialog.title = QStringLiteral("Folder for generated steps");
+    dialog.title = QStringLiteral("Directory for generated steps");
     dialog.start = toQString(m_shown.root.empty() ? document().folder() : m_shown.root);
     const QStringList picked = forms::runFileDialog(this, dialog);
     if (picked.isEmpty()) return;
     try {
         document().set("workflow.out_dir", core::Value(toStdString(forms::pickedPathText(document(), picked.front()))),
-                       "Set the folder of generated steps");
+                       "Set the directory of generated steps");
     } catch (const std::exception& e) {
-        m_host.error(QStringLiteral("Could not set the folder"), toQString(e.what()));
+        m_host.error(QStringLiteral("Could not set the directory"), toQString(e.what()));
     }
 }
 

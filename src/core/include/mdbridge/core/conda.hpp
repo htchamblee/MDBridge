@@ -17,7 +17,7 @@
 
 namespace mdbridge::core::conda {
 
-// COMMON_ROOTS: installation folders searched besides those the environment variables name.
+// COMMON_ROOTS: installation directories searched besides those the environment variables name.
 inline constexpr std::string_view kCommonRoots[] = {
     "~/miniforge3",       "~/mambaforge",          "~/miniconda3",          "~/anaconda3",
     "~/micromamba",       "~/.local/share/mamba",  "~/.conda",              "/opt/conda",
@@ -38,13 +38,13 @@ struct CondaEnv {
 
 // candidate_roots(extra): `extra`, then the root of $CONDA_EXE (<root>/bin/conda or
 // <root>/condabin/conda), of $CONDA_PREFIX (<root>/envs/<name>, or a root itself),
-// $MAMBA_ROOT_PREFIX, $CONDA_ROOT and kCommonRoots; "~" expanded, real paths, existing folders
+// $MAMBA_ROOT_PREFIX, $CONDA_ROOT and kCommonRoots; "~" expanded, real paths, existing directories
 // only, each once. Empty variables count as unset.
 std::vector<std::string> candidateRoots(const std::vector<std::string>& extra = {});
 
-// find_envs(roots, include_registered): every root ("base") and the folders of its envs/ (sorted
+// find_envs(roots, include_registered): every root ("base") and the directories of its envs/ (sorted
 // by name), then, with includeRegistered, the environments listed in ~/.conda/environments.txt;
-// existing folders only, each real path once. `roots`: candidateRoots() when not given.
+// existing directories only, each real path once. `roots`: candidateRoots() when not given.
 std::vector<CondaEnv> findEnvs(const std::optional<std::vector<std::string>>& roots = std::nullopt,
                                bool includeRegistered = true);
 
@@ -57,7 +57,7 @@ std::vector<CondaEnv> findCpptrajEnvs(const std::optional<std::vector<std::strin
 std::optional<CondaEnv> detectAmbertoolsEnv(const std::optional<std::vector<std::string>>& roots = std::nullopt);
 
 // resolve_env(spec, roots): an environment given by a path (spec contains the platform's
-// separator: its real path when it is a folder; the root is two levels up for <root>/envs/<name>,
+// separator: its real path when it is a directory; the root is two levels up for <root>/envs/<name>,
 // else the prefix itself) or by name (the first of findEnvs(roots) with that name). Blank: none.
 std::optional<CondaEnv> resolveEnv(std::string_view spec,
                                    const std::optional<std::vector<std::string>>& roots = std::nullopt);

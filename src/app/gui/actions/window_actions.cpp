@@ -54,9 +54,9 @@ namespace fs = std::filesystem;
 namespace {
 
 QString qs(const std::string& text) { return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size())); }
-// The output folder or one of its files with '/' separators throughout, as core::outDir resolves the
-// folder (the documented Windows path rules): for the URL the desktop opens. On Windows the
-// pipeline's files (core::outDir joined by std::filesystem) and a video found by listing the folder
+// The output directory or one of its files with '/' separators throughout, as core::outDir resolves the
+// directory (the documented Windows path rules): for the URL the desktop opens. On Windows the
+// pipeline's files (core::outDir joined by std::filesystem) and a video found by listing the directory
 // would otherwise end in "\\<name>". The same text on Linux and macOS.
 QString generic(const fs::path& path) {
     const std::u8string text = path.generic_u8string();
@@ -105,7 +105,7 @@ WindowActions::WindowActions(MainWindow& window)
         if (busy) runner.addBusy(a);
     };
     wire("render", tr("Run cleaning, analyses and all enabled outputs (Ctrl+R)"), [this] { render(); }, true);
-    wire("open_output", tr("Show the output folder in the file manager"), [this] { openOutputFolder(); }, false);
+    wire("open_output", tr("Show the output directory in the file manager"), [this] { openOutputFolder(); }, false);
     wire("open_video", tr("Play the most recent video"), [this] { openVideo(); }, false);
     connectPages();
 
@@ -391,7 +391,7 @@ void WindowActions::openOutputFolder() {
         return;
     }
     if (!m_opener(QUrl::fromLocalFile(generic(folder)))) {
-        m_window.showError(QStringLiteral("Could not open the folder"), tr("no file manager could be started"));
+        m_window.showError(QStringLiteral("Could not open the directory"), tr("no file manager could be started"));
         return;
     }
     m_window.appendLog(QStringLiteral("Opened %1").arg(display(folder)));
@@ -430,7 +430,7 @@ fs::path WindowActions::videoToOpen() {
     const core::Project project = currentProject(m_window);
     const fs::path folder = core::pathFromUtf8(core::outDir(project));
     std::error_code ec;
-    // WA-03: the last render's video while it is in the folder the settings name
+    // WA-03: the last render's video while it is in the directory the settings name
     if (!m_lastVideo.empty() && fs::is_regular_file(m_lastVideo, ec) &&
         fs::equivalent(m_lastVideo.parent_path(), folder, ec)) {
         return m_lastVideo;

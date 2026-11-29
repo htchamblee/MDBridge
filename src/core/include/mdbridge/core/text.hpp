@@ -43,4 +43,14 @@ std::string pythonLower(std::string_view text);
 // characters turned into spaces, words broken after hyphens and when longer than a line.
 std::vector<std::string> pythonTextwrap(std::string_view text, int width);
 
+// TERM-01 (owner decision 8 of 2026-11-29): `text` with the words "folder" / "folders" /
+// "sub-folder" / "subfolder" (any of the capitalisations Folder, FOLDER) said as "directory" /
+// "directories" / "subdirectory"; names stay: a word next to a letter, digit, '_', '.', '/', '\\',
+// '$' or '-' ("step_folders", "ctx.folder", "runs/folder", "no-step-folders"), after '{'
+// ("{folder}"), before '.' and a name character ("folder.cif"), between equal quotes ('folder') or
+// before '=' (a key: "folder = ..."). The same rule as tests/parity/improvements_terms.py
+// directory_terms, which makes the expected data; MDBridge applies it to the comments it keeps from a
+// later MDATK's project file (ProjectDocument::comments).
+std::string directoryTerms(std::string_view text);
+
 }  // namespace mdbridge::core

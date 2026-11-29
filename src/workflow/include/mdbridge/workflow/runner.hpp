@@ -4,7 +4,7 @@
 // "Workflow: the runner" (WG-02 run, WG-13, WG-16, WR-01 ... WR-06).
 //
 // Generated scripts are meant to be reviewed and normally run by hand. On request the runner runs
-// each step's main script (role "run") in plan order with `bash <script>` in the script's folder,
+// each step's main script (role "run") in plan order with `bash <script>` in the script's directory,
 // in a session of its own, streams its output line by line and appends one entry per script to the
 // project's step log. The first script that fails stops the run. Scripts marked "run separately"
 // are never started. On Windows nothing runs (owner decision D12): runnerProblem() says why.
@@ -114,14 +114,14 @@ struct ScriptRun {
     std::string output;  // the lines the script printed, joined with "\n"
 };
 
-// run_script: `bash <path>` in the script's folder; returns when the script and every program it
+// run_script: `bash <path>` in the script's directory; returns when the script and every program it
 // left running in its process group have ended (WG-16). Throws ScriptFailed (runnerProblem(), the
 // script missing: "<path> does not exist (write the plan's files first)"), ScriptCancelled, or what
 // onLine threw.
 ScriptRun runScript(const std::string& path, const RunnerOptions& options = {});
 
 // run_jobs: runs `jobs` one after the other, each logged in the project's step log (step "NN",
-// the job's title and citations, command "bash <script>", folder, output, summary "exit status N";
+// the job's title and citations, command "bash <script>", directory, output, summary "exit status N";
 // status ok / failed / cancelled). Stops at the first failure with ScriptFailed("<script> (step NN)
 // exited with status N") and on a cancel with ScriptCancelled; the jobs after it are not started
 // (onState: Skipped / Cancelled).
@@ -145,10 +145,10 @@ std::optional<Environment> interactiveShellEnvironment(const Environment& enviro
 // comment), as the steps' Conda environment writes.
 bool scriptUsesConda(std::string_view scriptText);
 
-// conda_on_path: `environment` with conda's folder first on PATH when the script at `script` uses
+// conda_on_path: `environment` with conda's directory first on PATH when the script at `script` uses
 // conda and conda is not on that PATH (conda init sets it up for interactive shells only): found
-// through CONDA_EXE, the usual installation folders and ~/.conda/environments.txt (core::conda), its
-// condabin folder, else that of bin/conda; a note goes to onLine. Unchanged otherwise (with a
+// through CONDA_EXE, the usual installation directories and ~/.conda/environments.txt (core::conda), its
+// condabin directory, else that of bin/conda; a note goes to onLine. Unchanged otherwise (with a
 // warning when no conda was found).
 Environment condaOnPath(Environment environment, const std::string& script, const LineFunction& onLine = {});
 

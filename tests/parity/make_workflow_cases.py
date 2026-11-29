@@ -51,8 +51,11 @@ if HERE not in sys.path:
 sys.dont_write_bytecode = True
 
 import chem_common  # noqa: E402
+import improvements_terms  # noqa: E402  TERM-01 (the improved pass), and in d11
 
 chem_common.pin_kernels()
+
+TERMS = [lambda text: text]  # the improved pass: improvements_terms.directory_terms
 
 STAMP = "20261015-1432"
 ROOT = "<ROOT>"
@@ -76,8 +79,9 @@ def node(nid, tool, step=3, settings=None, files=None, title="", x=40.0, y=40.0)
             "settings": copy.deepcopy(settings or {}), "files": dict(files or {})}
 
 
-def plan(nodes, edges=(), name="golden", stamp=STAMP, use_stamp=True, step_folders=True):
-    return {"project_name": name, "stamp": stamp, "use_stamp": use_stamp, "step_folders": step_folders,
+def plan(nodes, edges=(), name="golden", stamp=STAMP, use_stamp=True, step_dirs=True):
+    # the project file's keys as MDBridge writes them (TERM-02: step_dirs is MDATK's step_folders)
+    return {"project_name": name, "stamp": stamp, "use_stamp": use_stamp, "step_dirs": step_dirs,
             "nodes": nodes, "edges": [list(e) for e in edges]}
 
 
@@ -340,7 +344,7 @@ def extra_tool_cases(tool_case, add, TOOLS):
     tool_case("amber-build", "lrna_ranges=bad", {"lrna_ranges": "A:4-1"})
     tool_case("amber-build", "env", {"conda_env": "AmberTools26", "env_setup": "source /opt/amber26/amber.sh"})
 
-    # plan-time reads: fixtures in the plan folder
+    # plan-time reads: fixtures in the plan directory
     pdb = {"structure": f"{ROOT}/inputs/model.pdb"}
     for fixture, items in (("d_duplex.pdb", []), ("l_duplex.pdb", ["D9"]), ("dl_duplex.pdb", ["D9"]),
                            ("blank_chains.pdb", ["WG-06"])):
@@ -470,7 +474,7 @@ def plan_cases(add, TOOLS):
 
     add("plan", "plan:empty", plan([]))
     add("plan", "plan:no-stamp", plan([node("b", "amber-build", 1, {}, build_files)], use_stamp=False))
-    add("plan", "plan:no-step-folders", plan([node("b", "amber-build", 1, {}, build_files)], step_folders=False))
+    add("plan", "plan:no-step-folders", plan([node("b", "amber-build", 1, {}, build_files)], step_dirs=False))
     add("plan", "plan:project-name", plan([node("b", "amber-build", 1, {}, build_files)], name="  my plan!/v2. "))
     add("plan", "plan:project-name-empty", plan([node("n", "note", 0, {"text": "x"})], name="..."))
     add("plan", "plan:unknown-tool", plan([node("a", "does-not-exist", 1), node("b", "amber-build", 2, {}, build_files)]))
@@ -512,9 +516,9 @@ def plan_cases(add, TOOLS):
                                                 node("b", "amber-build", 2, {}, build_files)]))
     add("plan", "plan:shared-number", plan([node("a", "amber-build", 2, {}, build_files),
                                             node("r", "amber-restraints", 2, dict(ss), {"topology": d("t", "parm7")})]))
-    # WG-03: SimRNA and FARFAR2 models at step 02 without step folders promise the same model files
+    # WG-03: SimRNA and FARFAR2 models at step 02 without step directories promise the same model files
     shared = [node("s", "simrna", 2, dict(ss)), node("m", "farfar2-models", 2, {}, {"silent": d("a", "out")})]
-    add("plan", "plan:shared-outputs", plan(copy.deepcopy(shared), step_folders=False), items=["WG-03"])
+    add("plan", "plan:shared-outputs", plan(copy.deepcopy(shared), step_dirs=False), items=["WG-03"])
     add("plan", "plan:shared-outputs+step-folders", plan(copy.deepcopy(shared)), items=["WG-03"])
     add("plan", "plan:order-by-position",
         plan([node("c", "note", 0, {"text": "c"}, x=500.0, y=40.0), node("b", "note", 0, {"text": "b"}, x=40.0,
@@ -589,6 +593,7 @@ def worker(kind, mdatk, cases_file, out_file, data_dir):
 
     if kind == "improved":
         IW.apply_mdatk()
+        TERMS[0] = improvements_terms.directory_terms  # TERM-01 in every text the plan shows or writes
     from mdatk.config import PlanEdge, PlanNode, ResidueGroup, WorkflowParams
     from mdatk.workflows import TOOLS
     from mdatk.workflows import plan as P
@@ -628,7 +633,7 @@ def worker(kind, mdatk, cases_file, out_file, data_dir):
 
 def run_case(c, root, texts, IW, PlanNode, PlanEdge, WorkflowParams, ResidueGroup, P, Issue):
     def unroot(text):
-        return IW.mask(text.replace(root, ROOT))
+        return TERMS[0](IW.mask(text.replace(root, ROOT)))
 
     def deroot(value):
         if isinstance(value, str):
@@ -650,7 +655,7 @@ def run_case(c, root, texts, IW, PlanNode, PlanEdge, WorkflowParams, ResidueGrou
 
     w = c["workflow"]
     wf = WorkflowParams(project_name=w["project_name"], stamp=w["stamp"], use_stamp=w["use_stamp"],
-                        step_folders=w["step_folders"],
+                        step_folders=w["step_dirs"],
                         nodes=[PlanNode(id=n["id"], tool=n["tool"], step=n["step"], title=n["title"], x=n["x"],
                                         y=n["y"], settings=deroot(copy.deepcopy(n["settings"])),
                                         files=deroot(dict(n["files"]))) for n in w["nodes"]],
@@ -662,17 +667,17 @@ def run_case(c, root, texts, IW, PlanNode, PlanEdge, WorkflowParams, ResidueGrou
         return [i.level, unroot(i.message), list(i.keys)]
 
     def port_record(p):
-        return [p.name, p.label, list(p.kinds), p.optional, p.multiple, p.tooltip]
+        return [p.name, TERMS[0](p.label), list(p.kinds), p.optional, p.multiple, TERMS[0](p.tooltip)]
 
     def port_value(pv):
         return back({"paths": list(pv.paths), "kind": pv.kind, "data": jsonable(pv.data), "source": pv.source,
-                     "source_label": pv.source_label})
+                     "source_label": TERMS[0](pv.source_label)})
 
     out = {"name": c["name"], "issues": [[nid, *issue(i)] for nid, i in plan.all_issues()], "order": list(plan.order),
            "steps": {}}
     for nid in plan.order + [n for n in plan.steps if n not in plan.order]:
         step = plan.steps[nid]
-        rec = {"label": step.label, "ok": step.ok}
+        rec = {"label": TERMS[0](step.label), "ok": step.ok}
         if step.tool is not None:
             rec["describe"] = unroot(step.tool.describe(step.settings))
             rec["resources"] = list(step.tool.resources(step.settings))
@@ -893,10 +898,11 @@ D11_TEXTS = [("MDATK <VERSION>", "MDBridge <VERSION>"), ("MDATK only writes this
 
 
 def d11(text):
-    """MDATK's text with D11's program name, so that "mdatk" records the other differences only."""
+    """MDATK's text with D11's program name and TERM-01's words, so that "mdatk" records the other
+    differences only."""
     for old, new in D11_TEXTS:
         text = text.replace(old, new)
-    return text
+    return improvements_terms.directory_terms(text)
 
 
 def differences(new, old, new_texts, old_texts):

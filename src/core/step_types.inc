@@ -113,7 +113,7 @@ StepType stepTypeAmberBuild() {
                         .defaultValue = Value("frcmod.99bsc0-chiol3-CaseP"),
                         .tooltip =
                             "Parameter file with the CP phosphate correction: a name in leap's "
-                            "search path / the step folder, or an absolute path.",
+                            "search path / the step directory, or an absolute path.",
                         .requirements = {
                             {"rna_ff", Value("ol3cp")},
                             {"cp_source", Value("frcmod")},
@@ -489,7 +489,7 @@ StepType stepTypeAmberBuild() {
                             "Before tleap, residues whose sugar chirality (C1'/C3'/C4') is L get "
                             "L-RNA names (Dudek & Trylska: LA LC LG LU, terminals LA5/LA3 ...), "
                             "the other RNA residues Amber names. Runs the PDB tools that MDATK "
-                            "copies into the step folder (replaces to_lrna.sh); a structure "
+                            "copies into the step directory (replaces to_lrna.sh); a structure "
                             "without L residues is only checked.",
                     },
                     Option{
@@ -2005,7 +2005,7 @@ StepType stepTypeRestraintDicts() {
                         .kind = OptionKind::Text,
                         .defaultValue = Value(""),
                         .tooltip =
-                            "Top folder of the Phenix installation; the script sources its "
+                            "Top directory of the Phenix installation; the script sources its "
                             "phenix_env.sh. Leave empty when phenix.elbow is already on PATH.",
                         .placeholder = "/usr/local/phenix-2.0-5936",
                         .requirements = {{"program", Value("phenix.elbow")}},
@@ -2379,7 +2379,7 @@ StepType stepTypeFarfar2() {
                         .label = "Dump PDBs (-rna:denovo:out:dump)",
                         .kind = OptionKind::Bool,
                         .defaultValue = Value(true),
-                        .tooltip = "Also write PDB files into each run folder.",
+                        .tooltip = "Also write PDB files into each run directory.",
                     },
                     Option{
                         .key = "input_res_mode",
@@ -3312,7 +3312,7 @@ StepType stepTypeInputFile() {
                         .kind = OptionKind::File,
                         .defaultValue = Value(""),
                         .tooltip =
-                            "The existing file. Relative paths are read from the folder of the "
+                            "The existing file. Relative paths are read from the directory of the "
                             "saved preset.",
                     },
                     Option{
@@ -3465,7 +3465,7 @@ StepType stepTypePhenixRsr() {
                         .kind = OptionKind::Text,
                         .defaultValue = Value(""),
                         .tooltip =
-                            "Top folder of the Phenix installation; the script sources its "
+                            "Top directory of the Phenix installation; the script sources its "
                             "phenix_env.sh. Leave empty when phenix.real_space_refine is already "
                             "on PATH (or set it up below).",
                         .placeholder = "/usr/local/phenix-2.0-5936",
@@ -4173,7 +4173,7 @@ StepType stepTypeRnamake() {
                     },
                     Option{
                         .key = "rnamake_dir",
-                        .label = "RNAMAKE folder",
+                        .label = "RNAMAKE directory",
                         .kind = OptionKind::Text,
                         .defaultValue = Value("$RNAMAKE"),
                         .tooltip =
@@ -4492,12 +4492,12 @@ StepType stepTypeSimrna() {
                     },
                     Option{
                         .key = "simrna_dir",
-                        .label = "SimRNA folder",
+                        .label = "SimRNA directory",
                         .kind = OptionKind::Text,
                         .defaultValue = Value("$SIMRNA"),
                         .tooltip =
-                            "Installation folder containing data/ (linked into every run folder); "
-                            "a path or a shell variable.",
+                            "Installation directory containing data/ (linked into every run "
+                            "directory); a path or a shell variable.",
                     },
                 },
             },

@@ -82,7 +82,7 @@ core::Problem problemAt(const forms::FieldWidget& field, const std::string& mess
     return core::locatedProblem(field.path(), message, &field.document().project());
 }
 
-// The folder a file dialog starts at: the first path typed, against the project's folder.
+// The directory a file dialog starts at: the first path typed, against the project's directory.
 QString folderStart(const core::ProjectDocument& document, const QString& text) {
     const QDir folder(toQString(document.folder()));
     QString t = text.trimmed();

@@ -27,7 +27,7 @@
 namespace mdbridge::core {
 
 // Project.load: readProject(path) (projects and parameter logs), then projectFromPlain with the
-// paths resolved against the file's folder; Project::mdatkVersion is the file's mdatk_version.
+// paths resolved against the file's directory; Project::mdatkVersion is the file's mdatk_version.
 // Throws ProjectError.
 Project loadProject(const std::filesystem::path& path, std::vector<std::string>* warnings = nullptr);
 
@@ -95,9 +95,9 @@ void writeParamsLog(const std::filesystem::path& path, const Project& project, c
 void writeFileAtomically(const std::filesystem::path& path, std::string_view bytes, bool executable = false);
 
 // writeFileAtomically for the file `relative` ('/'-separated parts, none empty, "." or "..") under
-// the folder `root`, creating the folders between; refuses with std::filesystem::filesystem_error
-// (operation_not_permitted) when the file or any folder between `root` and it is a symbolic link or
-// a junction (WP-05: a plan folder from an archive cannot redirect a write outside it). The
+// the directory `root`, creating the directories between; refuses with std::filesystem::filesystem_error
+// (operation_not_permitted) when the file or any directory between `root` and it is a symbolic link or
+// a junction (WP-05: a plan directory from an archive cannot redirect a write outside it). The
 // workflow module writes every plan file so (WG-14).
 void writeFileInside(const std::filesystem::path& root, std::string_view relative, std::string_view bytes,
                      bool executable = false);

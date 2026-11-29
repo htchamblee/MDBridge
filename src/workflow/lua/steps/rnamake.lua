@@ -123,7 +123,7 @@ function step.check(s, ctx)
             { "dump_pdbs" })
     end
     if strip(s.rnamake_dir) == "" then
-        add("error", "RNAMake needs the RNAMAKE folder", { "rnamake_dir" })
+        add("error", "RNAMake needs the RNAMAKE directory", { "rnamake_dir" })
     end
     return out
 end
@@ -202,7 +202,7 @@ function step.generate(s, ctx)
     local sh = T.script_header("RNAMake " .. s.app, ctx, s, script)
     local rdir = strip(s.rnamake_dir)
     if rdir == "$RNAMAKE" then
-        sh[#sh + 1] = 'export RNAMAKE="${RNAMAKE:?set RNAMAKE to the RNAMake folder}"'
+        sh[#sh + 1] = 'export RNAMAKE="${RNAMAKE:?set RNAMAKE to the RNAMake directory}"'
     else
         sh[#sh + 1] = 'export RNAMAKE="' .. rdir .. '"'
     end

@@ -3,7 +3,7 @@
 // cache key, and a manifest describing the latest run.
 //
 // The cache is MDBridge's own (ARCHITECTURE "Compatibility": MDATK's cache is not read, results are
-// recomputed); its keys are MDATK's (registry.hpp cacheKey). Files, in the cache folder
+// recomputed); its keys are MDATK's (registry.hpp cacheKey). Files, in the cache directory
 // (core::cacheDir, by default <out_dir>/MDATK_cache, which MDATK's files may share):
 //
 //   MDBridge_cache.json              the manifest (writeManifest), MDATK's schema with the version

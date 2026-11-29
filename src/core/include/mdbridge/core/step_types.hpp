@@ -4,7 +4,7 @@
 //
 // The schemas are data of the project file: every entry of [workflow.nodes.settings] is commented
 // with the option text of its step type, and settings that hold file paths are resolved against
-// the project's folder. They therefore live in core, generated from MDATK v0.0.4.1
+// the project's directory. They therefore live in core, generated from MDATK v0.0.4.1
 // (tools/gen_step_types.py -> step_types.inc); the workflow module adds checks and script
 // generators for the same step types, and each open project's user steps join a StepTypeSet of its
 // own (workflow::Generators).
@@ -99,7 +99,7 @@ struct StepType {
     std::string name;
     std::string label;
     std::string category;
-    std::string tag;  // step folder name and default file tag
+    std::string tag;  // step directory name and default file tag
     std::string description;
     bool generates = true;  // false for planner helpers (note, input-file, mdatk)
     std::vector<std::string> pathSettings;  // settings holding paths relative to the project file

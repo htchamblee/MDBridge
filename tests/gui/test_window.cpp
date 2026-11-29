@@ -71,7 +71,7 @@ const fs::path kData = core::pathFromUtf8(MDBRIDGE_TEST_DATA);
 QString qs(const fs::path& p) { return QString::fromStdString(core::pathToUtf8(p)); }
 // A path as the window shows it in its title, recent list, change notice, log, dialogs and status
 // bar: the document's absolute path, normalised, with the platform's separators throughout
-// (gui::displayPath, WN-12: '\\' on Windows, where the fixture's folder is Qt's '/' path joined by
+// (gui::displayPath, WN-12: '\\' on Windows, where the fixture's directory is Qt's '/' path joined by
 // std::filesystem's '\\'). The same as qs(p) on Linux and macOS.
 QString shown(const fs::path& p) { return app::gui::displayPath(p.lexically_normal()); }
 std::string shownText(const fs::path& p) { return shown(p).toStdString(); }
@@ -184,7 +184,7 @@ private:
 
 void WindowTests::initTestCase() {
     QVERIFY(m_config.isValid());
-    // the recent list and recovery copies of these tests stay in a folder of their own (D16)
+    // the recent list and recovery copies of these tests stay in a directory of their own (D16)
     qputenv("XDG_CONFIG_HOME", m_config.path().toUtf8());
     qputenv("APPDATA", m_config.path().toUtf8());
 }
@@ -864,7 +864,7 @@ void WindowTests::pathsShownNatively() {
                               "AB:/x"}) {
         QCOMPARE(win(QString::fromLatin1(plain)), QString::fromLatin1(plain));
     }
-    // a root folder with spaces is converted as a whole (the home folder, the project's folders)
+    // a root directory with spaces is converted as a whole (the home directory, the project's directories)
     QCOMPARE(win(QStringLiteral("Wrote 3 references to C:/Users/John Doe/p/x.bib"), {QStringLiteral("C:\\Users\\John Doe")}),
              QStringLiteral("Wrote 3 references to C:\\Users\\John Doe\\p\\x.bib"));
     QCOMPARE(win(QStringLiteral("Saved c:/users/john doe/p.mdatk.toml"), {QStringLiteral("C:/Users/John Doe/")}),
@@ -1181,8 +1181,8 @@ void WindowTests::settingsLocations() {
     QVERIFY(!w.recoveryFile().empty());
     QCOMPARE(w.recoveryFile().parent_path(), ownDir / "recovery");
 #ifndef _WIN32
-    QVERIFY(!fs::exists(config / "MDBridge"));  // nothing in the Windows folder name
-    QVERIFY(!fs::exists(config / "mdatk" / "recovery"));  // MDATK's folder holds the shared list only
+    QVERIFY(!fs::exists(config / "MDBridge"));  // nothing in the Windows directory name
+    QVERIFY(!fs::exists(config / "mdatk" / "recovery"));  // MDATK's directory holds the shared list only
 #endif
     QVERIFY(w.save());
     QVERIFY(w.recoveryFile().empty());

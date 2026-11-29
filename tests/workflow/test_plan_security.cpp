@@ -1,5 +1,5 @@
-// The plan writer against a plan folder someone else prepared (the security review of milestone 7,
-// 2026-11-28; DIFFERENCES WP-04, WP-05): symbolic links in the folder never redirect a write, the
+// The plan writer against a plan directory someone else prepared (the security review of milestone 7,
+// 2026-11-28; DIFFERENCES WP-04, WP-05): symbolic links in the directory never redirect a write, the
 // temporary files cannot be planted, names that differ only in case count as one file, and a step
 // cannot overwrite the master script or the summary.
 
@@ -61,7 +61,7 @@ std::unique_ptr<Setup> plan(const std::string& type, std::vector<std::string> na
     setup->registry.add(std::make_shared<Writer>(type, std::move(names)));
     setup->workflow.project_name = "p";
     setup->workflow.use_stamp = false;
-    setup->workflow.step_folders = stepFolders;
+    setup->workflow.step_dirs = stepFolders;
     core::PlanNode node;
     node.id = "n1";
     node.tool = type;

@@ -739,9 +739,22 @@ TomlDocFunction ProjectDocument::comments() const {
             const Value* tool = node ? node->find("tool") : nullptr;
             key += "@" + (tool ? tool->stringOr() : std::string());
         }
+        // TERM-02: a renamed key keeps the comment the file had above it under its MDATK name
+        std::string oldKey;
+        if (key == "workflow.step_dirs") {
+            oldKey = "workflow.step_folders";
+        } else if (key == "workflow.nodes.dir_tag" || key == "workflow.scratch.dir_tag") {
+            oldKey = key.substr(0, key.size() - 7) + "folder_tag";
+        }
         for (const auto& [name, text] : *entries) {
-            if (name == key) {
-                return text;
+            if (name == key || (!oldKey.empty() && name == oldKey)) {
+                // TERM-01: in MDBridge's words, the later MDATK's otherwise; a comment whose words
+                // change is one paragraph again, which the writer wraps as MDATK wraps its comments
+                std::string terms = directoryTerms(text);
+                if (terms != text) {
+                    std::replace(terms.begin(), terms.end(), '\n', ' ');
+                }
+                return terms;
             }
         }
         return projectDoc(path, stack);

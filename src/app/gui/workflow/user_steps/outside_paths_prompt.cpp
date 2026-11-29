@@ -54,9 +54,9 @@ std::vector<PathChoice> askAboutOutsidePaths(QWidget* parent, Prompter& prompter
     Question warning;
     warning.kind = QStringLiteral("outside-paths");
     warning.path = gui::displayPath(projectFile);
-    warning.title = QObject::tr("Paths outside the project folder");
+    warning.title = QObject::tr("Paths outside the project directory");
     warning.text = QObject::tr("This project was opened from another place, and its plan uses %n path(s) outside "
-                               "its folder %1. The plan's steps, also steps that come with the project, can "
+                               "its directory %1. The plan's steps, also steps that come with the project, can "
                                "read the files there. Use each path only if you trust the project.",
                                nullptr, static_cast<int>(paths.size()))
                        .arg(folder);
@@ -72,8 +72,8 @@ std::vector<PathChoice> askAboutOutsidePaths(QWidget* parent, Prompter& prompter
         Question question;
         question.kind = QStringLiteral("outside-path");
         question.path = qt(path.path);
-        question.title = QObject::tr("Path outside the project folder");
-        question.text = QObject::tr("%1 is outside the project folder. Use it as written, or choose another "
+        question.title = QObject::tr("Path outside the project directory");
+        question.text = QObject::tr("%1 is outside the project directory. Use it as written, or choose another "
                                     "location?")
                             .arg(gui::displayPath(qt(path.absolute)));
         question.detail = usesText(path);
@@ -86,7 +86,7 @@ std::vector<PathChoice> askAboutOutsidePaths(QWidget* parent, Prompter& prompter
         }
         forms::FileDialogRequest request;
         request.mode = isPlanFolder(path) ? forms::PathMode::Folder : forms::PathMode::OpenFile;
-        request.title = isPlanFolder(path) ? QObject::tr("Choose the folder") : QObject::tr("Choose the file");
+        request.title = isPlanFolder(path) ? QObject::tr("Choose the directory") : QObject::tr("Choose the file");
         request.start = gui::displayPath(projectFile.parent_path());
         const QStringList picked = forms::runFileDialog(parent, request);
         if (!picked.isEmpty() && !picked.front().isEmpty()) {
@@ -97,9 +97,8 @@ std::vector<PathChoice> askAboutOutsidePaths(QWidget* parent, Prompter& prompter
 }
 
 std::vector<PathChoice> checkPathsAtOpen(QWidget* parent, Prompter& prompter, core::ProjectDocument& document,
-                                         const workflow::Generators& generators,
-                                         const std::vector<std::filesystem::path>& recent) {
-    if (!document.hasPath() || !workflow::openedFromAnotherPlace(document.path(), recent)) {
+                                         const workflow::Generators& generators, bool openedFromAnotherPlace) {
+    if (!document.hasPath() || !openedFromAnotherPlace) {
         return {};
     }
     const std::vector<workflow::OutsidePath> paths = workflow::outsidePaths(document.project(), document.path(), generators);

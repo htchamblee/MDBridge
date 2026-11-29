@@ -16,7 +16,7 @@
 //               3D view (rotate, zoom, map moves in place; the separate 3D view of M1 / M4 is gone,
 //               D4); each drag is one undo step
 //   log         jobs::LogView, folded with Ctrl+L
-//   action bar  Render (Ctrl+R), Cancel, progress, Open output folder, Open video (the jobs and
+//   action bar  Render (Ctrl+R), Cancel, progress, Open output directory, Open video (the jobs and
 //               desktop actions: actions/window_actions.hpp, W2-B)
 //   status bar  loading messages and the reference frame's summary
 //
@@ -211,7 +211,7 @@ public:
     // Loads the reference frame again (after cleaning wrote new files).
     void reloadReferenceFrame() { startLoad(); }
     // Render, Render still, Export PDBs, Re-render, Inspect system, Run cleaning, Open output
-    // folder / video, Centre on model (W2-B).
+    // directory / video, Centre on model (W2-B).
     WindowActions* windowActions() const { return m_windowActions; }
     QString loadProblem() const { return m_loadProblem; }
     QString structureSummary() const { return m_structureSummary; }
@@ -273,7 +273,7 @@ private:
     void takePlan(const core::WorkflowParams& workflow);
     std::filesystem::path askSavePath();
     void afterReplace(const std::filesystem::path& opened);
-    void updateDisplayRoots();  // the folders displayPathsIn knows (WN-12)
+    void updateDisplayRoots();  // the directories displayPathsIn knows (WN-12)
     void dropRecovery();
     void watchFile();
     void startLoad();

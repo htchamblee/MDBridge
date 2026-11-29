@@ -76,7 +76,7 @@ start = 1
 offset = 1
 # Advanced: cpptraj commands inserted before trajout
 extra_commands = ""
-# Folder for the cleaned files ("": <cache_dir>/cleaned)
+# Directory for the cleaned files ("": <cache_dir>/cleaned)
 output_dir = ""
 
 # Analyses
@@ -388,9 +388,9 @@ mode = "instant"
 # Contact map: true puts the first group (e.g. the aptamer) along x and the second along y.
 transpose = true
 
-# Outputs: folders, video, charts, PDB frames
+# Outputs: directories, video, charts, PDB frames
 [output]
-# Output folder (a relative path is relative to the project file)
+# Output directory (a relative path is relative to the project file)
 out_dir = "MDATK_output"
 # Cache of analyses and cleaned trajectories ("": <out_dir>/MDATK_cache)
 cache_dir = ""
@@ -479,10 +479,10 @@ project_name = "every setting"
 stamp = ""
 # Put the time stamp into file names
 use_stamp = false
-# Folder of the generated files ("": <output.out_dir>/<project_name>_workflow)
+# Directory of the generated files ("": <output.out_dir>/<project_name>_workflow)
 out_dir = "plans/every"
-# One sub-folder per step, e.g. 03_amber-build/
-step_folders = false
+# One subdirectory per step, e.g. 03_amber-build/
+step_dirs = false
 
 # Planner steps
 [[workflow.nodes]]
@@ -523,7 +523,7 @@ rna_ff = "shaw"
 # @%OS). Choices: lib, frcmod.
 cp_source = "frcmod"
 # CP frcmod file: Parameter file with the CP phosphate correction: a name in leap's search path /
-# the step folder, or an absolute path.
+# the step directory, or an absolute path.
 cp_frcmod = "inputs/cp_frcmod.dat"
 # Extra parameter files: One frcmod file per line, loaded with loadamberparams after the force field
 # (e.g. frcmod.LRNA).
@@ -600,7 +600,7 @@ parmed_extra line 1
   parmed_extra line 2 \"quoted\""""
 # Name L-nucleotides for leap: Before tleap, residues whose sugar chirality (C1'/C3'/C4') is L get
 # L-RNA names (Dudek & Trylska: LA LC LG LU, terminals LA5/LA3 ...), the other RNA residues Amber
-# names. Runs the PDB tools that MDATK copies into the step folder (replaces to_lrna.sh); a
+# names. Runs the PDB tools that MDATK copies into the step directory (replaces to_lrna.sh); a
 # structure without L residues is only checked.
 lrna = false
 # Force L for: Residues that are L whatever their geometry says (overrides the detection), e.g.
@@ -1306,8 +1306,8 @@ y = 230.0
 program = "phenix.elbow"
 # Phenix version: Installed Phenix release. Choices: 1.21, 2.x.
 phenix_version = "1.21"
-# Phenix installation: Top folder of the Phenix installation; the script sources its phenix_env.sh.
-# Leave empty when phenix.elbow is already on PATH.
+# Phenix installation: Top directory of the Phenix installation; the script sources its
+# phenix_env.sh. Leave empty when phenix.elbow is already on PATH.
 phenix_dir = "phenix_dir é x"
 # CCP4 setup script: Sourced before acedrg runs (ccp4.setup-sh of the CCP4 installation). Leave
 # empty when acedrg is already on PATH.
@@ -1422,7 +1422,7 @@ filter_chain_closure_halfway = true
 filter_chain_closure_distance = 22.5
 # Coordinate constraints in minimiser: -rna:denovo:minimize:minimizer_use_coordinate_constraints
 coord_csts = false
-# Dump PDBs (-rna:denovo:out:dump): Also write PDB files into each run folder.
+# Dump PDBs (-rna:denovo:out:dump): Also write PDB files into each run directory.
 dump = false
 # Residues of the -s PDB: -input_res: residues provided by the fixed-helix PDB. Choices: typed,
 # stems.
@@ -1789,7 +1789,7 @@ files = {}
 
 # The step's options (each one is explained by its comment)
 [workflow.nodes.settings]
-# File: The existing file. Relative paths are read from the folder of the saved preset.
+# File: The existing file. Relative paths are read from the directory of the saved preset.
 path = "inputs/path.dat"
 # Type: What the file contains; decides which inputs it can feed. Choices: pdb, fasta, secstruct,
 # map, cif, smiles, silent, parm7, rst7, nc, dist, top, gro, xtc, trafl, image, text.
@@ -1842,8 +1842,8 @@ y = 420.0
 [workflow.nodes.settings]
 # Phenix version: Installed Phenix release. Choices: 1.21, 2.x.
 phenix_version = "1.21"
-# Phenix installation: Top folder of the Phenix installation; the script sources its phenix_env.sh.
-# Leave empty when phenix.real_space_refine is already on PATH (or set it up below).
+# Phenix installation: Top directory of the Phenix installation; the script sources its
+# phenix_env.sh. Leave empty when phenix.real_space_refine is already on PATH (or set it up below).
 phenix_dir = "phenix_dir é x"
 # Resolution: Resolution of the map (required).
 resolution = 0.25
@@ -2051,7 +2051,7 @@ thermo_fluc_steps = 1000001
 dump_pdbs = false
 # Write scaffold PDBs: --dump_scaffold_pdbs
 dump_scaffold = true
-# RNAMAKE folder: RNAMake installation (exported as RNAMAKE, which the programs need).
+# RNAMAKE directory: RNAMake installation (exported as RNAMAKE, which the programs need).
 rnamake_dir = "rnamake_dir é x"
 # Executable: Empty: the application name; or a full path.
 exe = "exe é x"
@@ -2145,8 +2145,8 @@ seed_base = 1001
 nice = false
 # SimRNA executable
 exe = "exe é x"
-# SimRNA folder: Installation folder containing data/ (linked into every run folder); a path or a
-# shell variable.
+# SimRNA directory: Installation directory containing data/ (linked into every run directory); a
+# path or a shell variable.
 simrna_dir = "simrna_dir é x"
 # Cluster and rebuild all-atom models: clustering on the lowest-energy frames of all runs, then
 # SimRNA_trafl2pdbs ... AA.
@@ -2333,7 +2333,7 @@ rna_ff = "shaw"
 # @%OS). Choices: lib, frcmod.
 cp_source = "frcmod"
 # CP frcmod file: Parameter file with the CP phosphate correction: a name in leap's search path /
-# the step folder, or an absolute path.
+# the step directory, or an absolute path.
 cp_frcmod = "inputs/cp_frcmod.dat"
 # Extra parameter files: One frcmod file per line, loaded with loadamberparams after the force field
 # (e.g. frcmod.LRNA).
@@ -2410,7 +2410,7 @@ parmed_extra line 1
   parmed_extra line 2 \"quoted\""""
 # Name L-nucleotides for leap: Before tleap, residues whose sugar chirality (C1'/C3'/C4') is L get
 # L-RNA names (Dudek & Trylska: LA LC LG LU, terminals LA5/LA3 ...), the other RNA residues Amber
-# names. Runs the PDB tools that MDATK copies into the step folder (replaces to_lrna.sh); a
+# names. Runs the PDB tools that MDATK copies into the step directory (replaces to_lrna.sh); a
 # structure without L residues is only checked.
 lrna = false
 # Force L for: Residues that are L whatever their geometry says (overrides the detection), e.g.
@@ -3088,8 +3088,8 @@ files = {}
 program = "phenix.elbow"
 # Phenix version: Installed Phenix release. Choices: 1.21, 2.x.
 phenix_version = "1.21"
-# Phenix installation: Top folder of the Phenix installation; the script sources its phenix_env.sh.
-# Leave empty when phenix.elbow is already on PATH.
+# Phenix installation: Top directory of the Phenix installation; the script sources its
+# phenix_env.sh. Leave empty when phenix.elbow is already on PATH.
 phenix_dir = "phenix_dir é x"
 # CCP4 setup script: Sourced before acedrg runs (ccp4.setup-sh of the CCP4 installation). Leave
 # empty when acedrg is already on PATH.
@@ -3200,7 +3200,7 @@ filter_chain_closure_halfway = true
 filter_chain_closure_distance = 22.5
 # Coordinate constraints in minimiser: -rna:denovo:minimize:minimizer_use_coordinate_constraints
 coord_csts = false
-# Dump PDBs (-rna:denovo:out:dump): Also write PDB files into each run folder.
+# Dump PDBs (-rna:denovo:out:dump): Also write PDB files into each run directory.
 dump = false
 # Residues of the -s PDB: -input_res: residues provided by the fixed-helix PDB. Choices: typed,
 # stems.
@@ -3547,7 +3547,7 @@ files = {}
 
 # The step's options (each one is explained by its comment)
 [workflow.scratch.settings]
-# File: The existing file. Relative paths are read from the folder of the saved preset.
+# File: The existing file. Relative paths are read from the directory of the saved preset.
 path = "inputs/path.dat"
 # Type: What the file contains; decides which inputs it can feed. Choices: pdb, fasta, secstruct,
 # map, cif, smiles, silent, parm7, rst7, nc, dist, top, gro, xtc, trafl, image, text.
@@ -3595,8 +3595,8 @@ files = {}
 [workflow.scratch.settings]
 # Phenix version: Installed Phenix release. Choices: 1.21, 2.x.
 phenix_version = "1.21"
-# Phenix installation: Top folder of the Phenix installation; the script sources its phenix_env.sh.
-# Leave empty when phenix.real_space_refine is already on PATH (or set it up below).
+# Phenix installation: Top directory of the Phenix installation; the script sources its
+# phenix_env.sh. Leave empty when phenix.real_space_refine is already on PATH (or set it up below).
 phenix_dir = "phenix_dir é x"
 # Resolution: Resolution of the map (required).
 resolution = 0.25
@@ -3781,7 +3781,7 @@ thermo_fluc_steps = 1000001
 dump_pdbs = false
 # Write scaffold PDBs: --dump_scaffold_pdbs
 dump_scaffold = true
-# RNAMAKE folder: RNAMake installation (exported as RNAMAKE, which the programs need).
+# RNAMAKE directory: RNAMake installation (exported as RNAMAKE, which the programs need).
 rnamake_dir = "rnamake_dir é x"
 # Executable: Empty: the application name; or a full path.
 exe = "exe é x"
@@ -3871,8 +3871,8 @@ seed_base = 1001
 nice = false
 # SimRNA executable
 exe = "exe é x"
-# SimRNA folder: Installation folder containing data/ (linked into every run folder); a path or a
-# shell variable.
+# SimRNA directory: Installation directory containing data/ (linked into every run directory); a
+# path or a shell variable.
 simrna_dir = "simrna_dir é x"
 # Cluster and rebuild all-atom models: clustering on the lowest-energy frames of all runs, then
 # SimRNA_trafl2pdbs ... AA.

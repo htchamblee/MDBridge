@@ -30,7 +30,7 @@ std::string displayPath(const std::filesystem::path& path);
 // Windows ntpath::abspath (MDBridge's Windows rules, ntpath.hpp), in generic form ("C:/p/x.toml").
 std::string absolutePath(const std::filesystem::path& path);
 
-// os.path.dirname(os.path.abspath(path)): the folder of a project, as UTF-8 text (posixpath; on
+// os.path.dirname(os.path.abspath(path)): the directory of a project, as UTF-8 text (posixpath; on
 // Windows ntpath::dirname of the generic absolute path, "C:/projects/p"), the base against which
 // resolvePaths makes the project's relative paths absolute.
 std::string absoluteDirectory(const std::filesystem::path& path);
@@ -75,9 +75,9 @@ void replaceFileBytes(const std::filesystem::path& path, std::string_view bytes,
 // created exclusively and never through a symbolic link.
 //
 // replaceFileBytes for root/relative (`relative`: '/'-separated parts, none empty, "." or ".."),
-// creating the folders between one by one; refuses (std::filesystem::filesystem_error,
-// operation_not_permitted) when the file or a folder between `root` and it is a symbolic link or a
-// junction, so that a plan folder unpacked from an archive cannot make the plan write outside it.
+// creating the directories between one by one; refuses (std::filesystem::filesystem_error,
+// operation_not_permitted) when the file or a directory between `root` and it is a symbolic link or a
+// junction, so that a plan directory unpacked from an archive cannot make the plan write outside it.
 // `root` itself may be a link.
 void replaceFileInside(const std::filesystem::path& root, std::string_view relative, std::string_view bytes,
                        bool executable);

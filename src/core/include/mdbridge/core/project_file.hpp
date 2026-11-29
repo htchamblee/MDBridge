@@ -16,6 +16,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -62,6 +63,28 @@ std::string logFileName(const std::filesystem::path& project);
 
 // Where the step log of `project` is written: the project file or the file log_file names.
 std::filesystem::path logPath(const std::filesystem::path& project);
+
+// US-04 (owner decision 7 of 2026-11-29): where the project file was last saved. MDBridge records the
+// file's own absolute path ('/' separators) on every save, in a comment line after `saved`, so that
+// MDATK 0.0.4.1 and 0.1.x read the file without a new warning (an unknown key would warn) and drop the
+// line when they rewrite the file:
+//
+//     # When the settings were last saved.
+//     saved = 2026-11-29T10:00:00
+//     # saved_path = "/home/u/aptamer/p.mdatk.toml"  # where MDBridge saved this file; ...
+inline constexpr std::string_view kSavedPathKey = "saved_path";
+
+// The record line for the project file `project` (its absolute, normal path), with its line end.
+std::string savedPathLine(const std::filesystem::path& project);
+
+// `text` (a project file's text) with the record line of `project` after its `saved = ...` line (in
+// place of a record there already); unchanged without that line.
+std::string withSavedPath(std::string text, const std::filesystem::path& project);
+
+// The path the project file `project` records (savedPathLine: the comment lines right after its
+// top-level `saved = ...` line, within its first 60 lines); nullopt when it has none (written by
+// MDATK or an older MDBridge), when the record is not valid TOML or the file cannot be read.
+std::optional<std::string> recordedSavedPath(const std::filesystem::path& project);
 
 // The step log entries of `project`, oldest first. A missing or unreadable log gives no entries
 // (MDATK warns and carries on); `warning`, if given, receives the reason.

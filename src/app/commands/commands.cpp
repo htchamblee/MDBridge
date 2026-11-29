@@ -523,7 +523,7 @@ CoreCommands::CoreCommands(CLI::App& app, const RenderBackend* backend, const Ne
     a.backend = backend ? backend : &kNoBackend;
 
     a.demo = app.add_subcommand("demo", "write a synthetic RNA aptamer/target system and project file");
-    a.demo->add_option("out_dir", a.demoOutDir, "folder for demo.parm7, demo.nc and demo.mdatk.toml")->required();
+    a.demo->add_option("out_dir", a.demoOutDir, "directory for demo.parm7, demo.nc and demo.mdatk.toml")->required();
     lastWins(a.demo->add_option("--n-frames", a.demoFrames, "number of frames"))->capture_default_str();
     lastWins(a.demo->add_option("--dt", a.demoDt, "ps between frames"))->capture_default_str();
     a.demo->add_flag("--no-solvent", a.demoNoSolvent, "omit water / Na+ (no cleaning needed)");

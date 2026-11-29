@@ -89,7 +89,7 @@ local function dynamic(st)
   return st.integrator ~= "steep"
 end
 
--- the topology and coordinates grompp reads (as seen from the step folder)
+-- the topology and coordinates grompp reads (as seen from the step directory)
 local function top_name(s, ctx)
   if s.convert == "none" then
     return ctx.inp("topology")

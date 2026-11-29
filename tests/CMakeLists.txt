@@ -150,7 +150,7 @@ gtest_discover_tests(mdbridge_lua_api_tests DISCOVERY_MODE PRE_TEST)
 
 # workflow: user step types (milestone 7 W3-D; owner decision D8; DIFFERENCES US-01 ... US-05): one
 # registry per project (security review finding 9), loading with D8's precedence and errors per file,
-# the example step of docs/user-steps.md through the plan engine, the paths outside the project folder;
+# the example step of docs/user-steps.md through the plan engine, the paths outside the project directory;
 # the `workflow` commands with a project's user steps; the example passes the determinism lint
 add_executable(mdbridge_user_steps_tests workflow/test_user_steps.cpp cli/test_user_step_commands.cpp)
 target_include_directories(mdbridge_user_steps_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
@@ -540,7 +540,7 @@ if(MDBRIDGE_BUILD_APP)
     endforeach()
 
     # the window's jobs and desktop actions (src/app/gui/actions, milestone 5 W2-B): Render, Render still,
-    # Export PDBs, Re-render, Inspect system, Run cleaning, Centre on model, Open output folder / video,
+    # Export PDBs, Re-render, Inspect system, Run cleaning, Centre on model, Open output directory / video,
     # Cancel and closing during a render (AP-14), the demo rendered from the window (needs FFmpeg for
     # the video parts), screenshots of the result dialogs, the density fit's Global search / Refine
     # and its Cancel (milestone 6 W3-A). Qt Test, offscreen.
@@ -674,7 +674,7 @@ if(MDBRIDGE_BUILD_APP)
     set_tests_properties(gui.script PROPERTIES LABELS gui ENVIRONMENT "${MDBRIDGE_QT_TEST_ENVIRONMENT}" TIMEOUT 600)
 
     # user step types in the interface (milestone 7 W3-D; DIFFERENCES US-03, US-04): the settings page
-    # and the prompt about paths outside the project folder; a screenshot (artifact). Qt Test, offscreen.
+    # and the prompt about paths outside the project directory; a screenshot (artifact). Qt Test, offscreen.
     add_executable(mdbridge_gui_user_steps_tests gui/test_user_steps_gui.cpp)
     set_target_properties(mdbridge_gui_user_steps_tests PROPERTIES AUTOMOC ON)
     target_link_libraries(mdbridge_gui_user_steps_tests PRIVATE mdbridge_app mdbridge::lua_api Qt6::Test)

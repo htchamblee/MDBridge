@@ -35,9 +35,9 @@ std::string environmentVariable(std::string_view name);
 // os.access(path, X_OK) and a regular file (Windows: an existing file).
 bool isExecutableFile(const std::string& path);
 
-// shutil.which(name): a name with a directory part is checked as it is; otherwise the folders of
+// shutil.which(name): a name with a directory part is checked as it is; otherwise the directories of
 // PATH (os.defpath "/bin:/usr/bin" without PATH) in order, the first executable regular file
-// (Windows: the current folder first, and the extensions of PATHEXT when the name has none of
+// (Windows: the current directory first, and the extensions of PATHEXT when the name has none of
 // them). std::nullopt when none is found.
 std::optional<std::string> which(std::string_view name);
 

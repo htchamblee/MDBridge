@@ -28,6 +28,7 @@ New here:
 * ``round_cases.json``         repr(round(x, n)) for n from -309 to 324 (float.hex() inputs)
 * ``sha256_cases.json``        hashlib.sha256 of "a" * n (n = 0..200, block boundaries) and of longer texts
 * ``naming_extra_cases.json``  naming.parse_name / sanitize_* / new_stamp of further edge cases
+* ``directory_terms_cases.json`` improvements_terms.directory_terms (TERM-01) of words and names
 
 Tagged JSON (stable_hash_inputs.json): {"$float": "nan" | "inf" | "-inf"}, {"$datetime": isoformat},
 {"$date": isoformat}, {"$int": decimal} for an integer beyond 64 bits; tuples are lists and int keys
@@ -61,6 +62,11 @@ from mdatk import config as C  # noqa: E402
 from mdatk import tomlio  # noqa: E402
 from mdatk.workflows import naming  # noqa: E402
 from mdatk.workflows.naming import sanitize_project  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import improvements_terms  # noqa: E402
+
+improvements_terms.apply_mdatk()  # TERM-02: the plain data (stable_hash, resolve_paths) with step_dirs
 
 os.makedirs(OUT, exist_ok=True)
 
@@ -658,7 +664,32 @@ def naming_extra_cases():
     })
 
 
+def directory_terms_cases():
+    """TERM-01: improvements_terms.directory_terms (the rule of the expected data) on words in prose and
+    on names it leaves alone, for core::directoryTerms."""
+    texts = [
+        "", "no such word", "Open folder", "Open output folder", "Folder", "folders", "Folders", "FOLDER",
+        "FOLDERS", "a folder, two folders.", "the step folder.", "One sub-folder per step, e.g. 03_amber-build/",
+        "Sub-folder", "subfolders", "Subfolder", "SUB-FOLDER", "a subfolder's name", "Folder: `03_vmd`",
+        "folder: done", "(folder)", "<step folder>/superseded/", "'folder'", '"folder"', "`folder`",
+        "'folder", "folder'", "the 'folder' option", '{"folder":"03_build"}', "step_folders = true",
+        "folder_tag", "user_step_folders", "ctx.folder", "m_document.folder()", "{folder}", "{folder} and folder",
+        "${RNAMAKE:?set RNAMAKE to the RNAMake folder}", "runs/folder/x", "folder/x", "x/folder",
+        "C:\\folder\\x", "$folder", "folder$", "folder.cif", "folders.txt", "folder.", "folder..",
+        "folder-name", "no-step-folders", "a-folder", "folder = \"x\"", "  folder = 1", "folder=1",
+        "folder == x", "{ folder = ctx.folder }", "# Working folder of the command.\nfolder = \"{work}\"",
+        "folderish", "afolder", "Folderol", "folders2", "folders_", "folderS", "xsubfolder", "sub folder",
+        "ünfolder", "é folder", "folder\tx", "FILE_OR_FOLDER", "Folders: a folder, a sub-folder.",
+        "the RNAMAKE folder", "folder folder", "folderfolder", "sub-sub-folder", "Sub-Folder", "SUBfolder",
+    ]
+    dump1("directory_terms_cases.json", {
+        "how": "improvements_terms.directory_terms(text) (TERM-01): [text, result]",
+        "cases": [[t, improvements_terms.directory_terms(t)] for t in texts],
+    })
+
+
 def main() -> int:
+    directory_terms_cases()
     resolve_paths_cases()
     dirs_cases()
     stable_hash_cases()

@@ -7,6 +7,7 @@
  "items": [],
  "mdatk_test": "",
  "needs": [
+  "lossless",
   "snapshot",
   "start",
   "type"
@@ -165,5 +166,9 @@
   ],
   "settings": "gui/pages/outputs_page/settings.after.toml"
  },
- "mdatk": {}
+ "mdatk": {
+  "expected": {
+   "p.mdatk.toml": "gui/pages/outputs_page/mdatk/p.mdatk.toml"
+  }
+ }
 }

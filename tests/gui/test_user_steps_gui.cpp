@@ -1,6 +1,6 @@
 // User step types in the interface (milestone 7 W3-D; DIFFERENCES US-03, US-04): the settings page
-// lists the folders in their order, each file with its step types and errors, and the folders'
-// problems; the prompt about paths outside the project folder (owner decision of 2026-11-29) asks
+// lists the directories in their order, each file with its step types and errors, and the directories'
+// problems; the prompt about paths outside the project directory (owner decision of 2026-11-29) asks
 // through the Prompter, chooses another location through the file dialog and applies it to the
 // document as one undo step, and asks nothing for a project opened from here before. A screenshot of
 // the page (artifact). Qt Test, offscreen.
@@ -87,10 +87,10 @@ private slots:
         put(root / "proj" / "steps" / "good.lua", kGood);
         put(root / "proj" / "steps" / "bad.lua", "return {");
         put(root / "user" / "other.lua", kGood);  // the same name again: taken from the project
-        std::vector<workflow::lua::StepFolder> folders{
+        std::vector<workflow::lua::StepDir> folders{
             {root / "proj" / "steps", workflow::lua::StepSource::ProjectSteps, {}},
-            {root / "proj" / "missing", workflow::lua::StepSource::ProjectFolder, "missing"},
-            {root / "user", workflow::lua::StepSource::UserFolder, {}}};
+            {root / "proj" / "missing", workflow::lua::StepSource::ProjectDir, "missing"},
+            {root / "user", workflow::lua::StepSource::UserDir, {}}};
         const workflow::lua::ProjectSteps steps(builtIns(), folders);
         app::user_steps::UserStepsPage page;
         page.resize(760, 360);
@@ -98,7 +98,7 @@ private slots:
         QTreeWidget* tree = page.tree();
         QCOMPARE(tree->topLevelItemCount(), 3);
         QTreeWidgetItem* project = tree->topLevelItem(0);
-        QCOMPARE(project->text(2), QStringLiteral("the project's steps folder: 2 file(s)"));
+        QCOMPARE(project->text(2), QStringLiteral("the project's steps directory: 2 file(s)"));
         QCOMPARE(project->childCount(), 2);
         QCOMPARE(project->child(0)->text(0), QStringLiteral("bad.lua"));
         QVERIFY(project->child(0)->text(2).startsWith(QStringLiteral("error: ")));
@@ -106,7 +106,7 @@ private slots:
         QVERIFY2(project->child(1)->text(2).startsWith(QStringLiteral("warning: the step type 'us-good' is defined in "
                                                                        "more than one place")),
                  qPrintable(project->child(1)->text(2)));
-        QCOMPARE(tree->topLevelItem(1)->text(2), QStringLiteral("a folder the project lists (missing): no such folder"));
+        QCOMPARE(tree->topLevelItem(1)->text(2), QStringLiteral("a directory the project lists (missing): no such directory"));
         QCOMPARE(tree->topLevelItem(2)->child(0)->text(1), QStringLiteral("none"));
         QVERIFY(!page.problems()->isHidden());
         QVERIFY(page.problems()->text().contains(QStringLiteral("does not exist")));
@@ -119,7 +119,7 @@ private slots:
         QCOMPARE(reloads, 1);
         // a clean load: no problems shown, "loaded"
         put(root / "clean" / "good.lua", kGood);
-        const workflow::lua::ProjectSteps clean(builtIns(), {{root / "clean", workflow::lua::StepSource::UserFolder, {}}});
+        const workflow::lua::ProjectSteps clean(builtIns(), {{root / "clean", workflow::lua::StepSource::UserDir, {}}});
         page.setSteps(&clean);
         QVERIFY(page.problems()->isHidden());
         QVERIFY(tree->topLevelItem(0)->child(0)->text(2).startsWith(QStringLiteral("loaded (SHA-256 ")));
@@ -148,11 +148,11 @@ private slots:
         document.open(file);
         const std::unique_ptr<workflow::lua::ProjectSteps> steps =
             workflow::lua::loadProjectSteps(builtIns(), file, document.project().workflow);
-        // opened from here before: nothing is asked
+        // not opened from another place: nothing is asked
         AnsweringPrompter known;
-        QVERIFY(app::user_steps::checkPathsAtOpen(nullptr, known, document, steps->generators(), {file}).empty());
+        QVERIFY(app::user_steps::checkPathsAtOpen(nullptr, known, document, steps->generators(), false).empty());
         QVERIFY(known.asked.empty());
-        // from another place: the warning names both paths; review: keep the plan folder, choose a file
+        // from another place: the warning names both paths; review: keep the plan directory, choose a file
         const std::string chosen = generic(root / "proj" / "inputs" / "top.parm7");
         app::forms::FileDialogFunction previous =
             app::forms::setFileDialogFunction([&chosen](QWidget*, const app::forms::FileDialogRequest& request) {
@@ -163,7 +163,7 @@ private slots:
         prompter.answers[QStringLiteral("outside-paths")] = {QStringLiteral("review")};
         prompter.answers[QStringLiteral("outside-path")] = {QStringLiteral("accept"), QStringLiteral("choose")};
         const std::vector<app::user_steps::PathChoice> choices =
-            app::user_steps::checkPathsAtOpen(nullptr, prompter, document, steps->generators(), {});
+            app::user_steps::checkPathsAtOpen(nullptr, prompter, document, steps->generators(), true);
         app::forms::setFileDialogFunction(previous);
         QCOMPARE(prompter.asked.size(), std::size_t{3});
         QCOMPARE(prompter.asked[0].kind, QStringLiteral("outside-paths"));
@@ -176,7 +176,7 @@ private slots:
         QCOMPARE(choices.size(), std::size_t{2});
         QVERIFY(choices[0].replacement.empty());
         QCOMPARE(QString::fromStdString(choices[1].replacement), QString::fromStdString(chosen));
-        // applied as one undo step, written relative to the project folder
+        // applied as one undo step, written relative to the project directory
         QCOMPARE(QString::fromStdString(document.project().workflow.out_dir), QString::fromStdString(elsewhere + "/plan"));
         const auto pathSetting = [&document] {
             const core::Value settings(document.project().workflow.nodes[0].settings);
@@ -190,7 +190,7 @@ private slots:
         // "Use them as written": one question, nothing changes
         AnsweringPrompter accepting;
         accepting.answers[QStringLiteral("outside-paths")] = {QStringLiteral("accept")};
-        const auto kept = app::user_steps::checkPathsAtOpen(nullptr, accepting, document, steps->generators(), {});
+        const auto kept = app::user_steps::checkPathsAtOpen(nullptr, accepting, document, steps->generators(), true);
         QCOMPARE(accepting.asked.size(), std::size_t{1});
         QCOMPARE(kept.size(), std::size_t{2});
         QVERIFY(kept[1].replacement.empty());

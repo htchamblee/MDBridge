@@ -87,6 +87,17 @@ std::vector<std::string> splitPath(std::string_view path) {
     return parts;
 }
 
+// TERM-02: a key under its MDATK name (--set workflow.step_folders=false) is the renamed key
+std::string currentKeyName(const std::string& modelPath, const std::string& part) {
+    if (modelPath == "workflow" && part == "step_folders") {
+        return "step_dirs";
+    }
+    if ((modelPath == "workflow.nodes" || modelPath == "workflow.scratch") && part == "folder_tag") {
+        return "dir_tag";
+    }
+    return part;
+}
+
 }  // namespace
 
 void applyOverride(core::Project& project, std::string_view assignment) {
@@ -114,7 +125,7 @@ void applyOverride(core::Project& project, std::string_view assignment) {
     std::size_t index = 0;  // the list element of `current` when `parent` is a list
     std::string modelPath;  // the model path of `parent` (keys, list indices left out)
     for (std::size_t n = 0; n < parts.size(); ++n) {
-        const std::string& part = parts[n];
+        const std::string part = currentKeyName(modelPath, parts[n]);
         if (n > 0 && currentIsAttribute) {
             throw core::ValueError("unknown parameter " + repr(path));
         }
@@ -183,7 +194,7 @@ void applyOverride(core::Project& project, std::string_view assignment) {
     } else if (current != nullptr) {
         *current = std::move(value);
     } else {
-        parent->get<core::Table>()->emplace_back(parts.back(), std::move(value));  // a new key, reported by from_dict
+        parent->get<core::Table>()->emplace_back(currentKeyName(modelPath, parts.back()), std::move(value));  // a new key, reported by from_dict
     }
     // the unknown keys of the project were reported when it was read: warn about new ones only
     const std::vector<std::string> before = core::unknownKeyPaths(project);

@@ -72,7 +72,7 @@ struct PlanRequest {
 };
 
 // The plan the wizard resolves (MDATK _resolve): stand-alone the node alone with the plan's naming
-// (single_step_plan), otherwise the whole plan; its folder workflowDir(project), the project's groups.
+// (single_step_plan), otherwise the whole plan; its directory workflowDir(project), the project's groups.
 // `preview`: StepContext::preview (no network or slow work). Throws what the plan engine throws.
 workflow::Plan makePlan(const PlanRequest& request, bool preview);
 
@@ -94,8 +94,8 @@ struct Preview {
     std::vector<PortFiles> outputs;              // by output port
     std::vector<PortFiles> inputs;               // the resolved inputs
     std::string stamp;                 // the plan's stamp ("" without one)
-    std::string root;                  // the plan folder
-    std::string folder;                // os.path.join(root, the step folder)
+    std::string root;                  // the plan directory
+    std::string folder;                // os.path.join(root, the step directory)
     std::string error;                 // the plan could not be made (then nothing else is set)
 };
 

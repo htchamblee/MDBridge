@@ -747,9 +747,9 @@ std::string replaceFolder(std::string text, const std::string& folder, const std
 
 namespace {
 
-// Windows: the harness's folders are Qt's '/' paths joined by std::filesystem ('\\'); the window
+// Windows: the harness's directories are Qt's '/' paths joined by std::filesystem ('\\'); the window
 // shows paths with '\\' throughout (WN-12) and stores them normalised by core::ntpath ('/'), and the
-// cases were recorded with '/': the folders match whatever their separators and the paths after
+// cases were recorded with '/': the directories match whatever their separators and the paths after
 // them compare with '/'.
 #ifdef _WIN32
 constexpr bool kAnySeparator = true;
@@ -770,7 +770,19 @@ std::string normalise(std::string text, const fs::path& caseDir) {
     if (!caseDir.empty()) {
         text = withFolder(std::move(text), caseDir, "{case_dir}");
     }
-    return text;
+    // US-04: MDBridge's record of where it saved a project file ("# saved_path = ...", which MDATK
+    // does not write) is left out, as cli_parity.py leaves it out
+    std::string out;
+    out.reserve(text.size());
+    for (std::size_t start = 0; start < text.size();) {
+        std::size_t end = text.find('\n', start);
+        end = end == std::string::npos ? text.size() : end + 1;
+        if (text.compare(start, 15, "# saved_path = ") != 0) {
+            out.append(text, start, end - start);
+        }
+        start = end;
+    }
+    return out;
 }
 
 std::string compareText(const std::string& actual, const std::string& expected) {
@@ -812,7 +824,7 @@ CaseRunner::~CaseRunner() {
 }
 
 // The file dialogs of an action: Save as… gets `name`, Open `path`, Save of a project without a
-// file answers.name (all relative to the case folder); any other dialog is cancelled.
+// file answers.name (all relative to the case directory); any other dialog is cancelled.
 QStringList CaseRunner::dialogAnswer(const app::forms::FileDialogRequest& request) const {
     const std::string what = m_current.isTable() ? optionalString(m_current, "action") : std::string();
     std::string name;
@@ -1484,7 +1496,7 @@ double numberOf(const core::Value& v) {
 
 bool isNumber(const core::Value& v) { return v.type() == core::Value::Type::Int || v.type() == core::Value::Type::Float; }
 
-// a value with its texts' folders as placeholders
+// a value with its texts' directories as placeholders
 core::Value masked(const core::Value& v) {
     if (const auto* s = v.get<std::string>()) return core::Value(maskParserWords(*s));
     if (const auto* a = v.get<core::Array>()) {
@@ -1596,7 +1608,7 @@ std::string checkOutcome(const GuiCase& c, const CaseRunner& runner, const std::
             problems += "settings: " + core::pathToUtf8(settings) + " was not written\n";
         } else {
             // the comments line for line and the values; arrays wrap by the length of the paths in them,
-            // which differ between the generator's folders and these; the placeholders go into the
+            // which differ between the generator's directories and these; the placeholders go into the
             // parsed values (in the text, a TOML string escapes a Windows path's '\\')
             const std::string want = normalise(readFile(dataDir / core::pathFromUtf8(expected->stringOr())), {});
             const std::string written = readFile(settings);

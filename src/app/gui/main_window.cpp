@@ -337,7 +337,7 @@ void MainWindow::createActions() {
     connect(makeAction(QStringLiteral("browse"), tr("Browse…"), {}, tr("Choose a project file")), &QAction::triggered,
             this, &MainWindow::chooseAndOpen);
     connect(makeAction(QStringLiteral("demo_project"), tr("Demo project…"), {},
-                       tr("Write the synthetic aptamer/target demo system into a folder and open it")),
+                       tr("Write the synthetic aptamer/target demo system into a directory and open it")),
             &QAction::triggered, this, &MainWindow::createDemo);
     connect(makeAction(QStringLiteral("save"), tr("Save"), QKeySequence(Qt::CTRL | Qt::Key_S), tr("Save the project (Ctrl+S)")),
             &QAction::triggered, this, [this] { save(); });
@@ -351,7 +351,7 @@ void MainWindow::createActions() {
                        tr("Close the project file and return to the default settings, tied to no file (Ctrl+W)")),
             &QAction::triggered, this, &MainWindow::closeProject);
     connect(makeAction(QStringLiteral("create_demo"), tr("Create demo system…"), {},
-                       tr("Write the synthetic aptamer/target demo system into a folder and open it")),
+                       tr("Write the synthetic aptamer/target demo system into a directory and open it")),
             &QAction::triggered, this, &MainWindow::createDemo);
     connect(makeAction(QStringLiteral("project_log"), tr("Project log…"), {}, tr("The steps run in this project")),
             &QAction::triggered, this, &MainWindow::showProjectLog);
@@ -412,7 +412,7 @@ void MainWindow::createActions() {
     connect(cancel, &QAction::triggered, this, [this] { m_jobs->cancel(); });
     cancel->setEnabled(false);
     m_jobs->addStoppable(cancel);
-    makeAction(QStringLiteral("open_output"), tr("Open output folder"), {}, tr("Show the output folder in the file manager"));
+    makeAction(QStringLiteral("open_output"), tr("Open output directory"), {}, tr("Show the output directory in the file manager"));
     makeAction(QStringLiteral("open_video"), tr("Open video"), {}, tr("Play the most recent video"));
     m_jobs->addBusy(action(QStringLiteral("create_demo")));
     m_jobs->addBusy(action(QStringLiteral("demo_project")));
@@ -853,7 +853,7 @@ void MainWindow::updateDisplayRoots() {
     try {
         const core::Project project = m_document.resolvedProject();
         roots << qs(core::outDir(project)) << qs(core::cacheDir(project));
-    } catch (const std::exception&) {  // the folders of a project that does not resolve are not shown
+    } catch (const std::exception&) {  // the directories of a project that does not resolve are not shown
     }
     gui::setDisplayRoots(roots);
 }
@@ -1143,7 +1143,7 @@ bool MainWindow::usePlanInputs(const std::string& nodeId) {
 
 bool MainWindow::applyInputs(const std::string& topology, const std::vector<std::string>& trajectories, bool clean) {
     m_context->commitPendingEdits();
-    // as the file pickers write them (FW-08): relative to the project's folder when inside it
+    // as the file pickers write them (FW-08): relative to the project's directory when inside it
     const std::string folder = m_document.folder();
     const auto written = [&folder, this](const std::string& path) {
         if (!m_document.hasPath()) return path;
@@ -1547,7 +1547,7 @@ QString aboutHeading() {
                           "<p>Copyright © 2026 the MDBridge author. All rights reserved; the licence follows a legal "
                           "review.</p>"
                           "<p>Built with Qt %3 (LGPL v3), toml++ (MIT), CLI11 (BSD-3-Clause) and the Vulkan headers "
-                          "(Apache 2.0 / MIT); see the licenses folder of this program. "
+                          "(Apache 2.0 / MIT); see the licenses directory of this program. "
                           "<a href=\"%4\">%4</a></p>")
         .arg(QString::fromLatin1(kVersion), QString::fromLatin1(kMdatkReference), QString::fromLatin1(qVersion()),
              QString::fromLatin1(kHomepage));
@@ -1648,7 +1648,7 @@ void MainWindow::showGraphics() {
 void MainWindow::createDemo() {
     forms::FileDialogRequest request;
     request.mode = forms::PathMode::Folder;
-    request.title = tr("Folder for the synthetic demo system");
+    request.title = tr("Directory for the synthetic demo system");
     request.start = qs(m_document.folder());
     const QStringList picked = forms::runFileDialog(this, request);
     if (picked.isEmpty() || picked.front().isEmpty()) return;

@@ -1,8 +1,8 @@
 // The standalone charts (src/render/panels/charts.cpp) against MDATK's render_charts
 // (data/render/charts, tests/parity/make_chart_cases.py, with MDBridge's improvements applied by
 // improvements_render.py): every case runs renderCharts on its input dataset and project into a
-// temporary folder with a writer that records each drawn figure and leaves an empty file; then
-// the paths returned, the files in the folder, the log, the progress, the warnings and the error
+// temporary directory with a writer that records each drawn figure and leaves an empty file; then
+// the paths returned, the files in the directory, the log, the progress, the warnings and the error
 // must be MDATK's exactly, and every chart's figure equal by its contents (figure_compare.hpp:
 // layout within 1.5 %, data, colours, ticks, legends, colour bars, the images' arrays). The files'
 // bytes are the Qt backend's (test_charts_qt.cpp).
@@ -168,7 +168,7 @@ TEST_P(ChartCase, AsMdatk) {
         EXPECT_EQ(progress[i].first, std::strtod(str(p[0]).c_str(), nullptr)) << i;
         EXPECT_EQ(progress[i].second, str(p[1])) << i;
     }
-    // the files left in the folder
+    // the files left in the directory
     std::vector<std::string> files;
     if (std::filesystem::is_directory(out)) {
         for (const auto& e : std::filesystem::directory_iterator(out)) files.push_back(e.path().filename().string());

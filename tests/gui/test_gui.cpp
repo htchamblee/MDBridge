@@ -250,7 +250,7 @@ void GuiTests::comparesTexts() {
     QCOMPARE(guitest::compareFittedFile("p.mdatk.toml", got, want, 0.0), std::string());
     got.replace(got.find("1.1, 2.0"), 8, "1.3, 2.0");
     QVERIFY(guitest::compareFittedFile("p.mdatk.toml", got, want, 0.0).rfind("the [density] table differs", 0) == 0);
-    // Windows: the folder with either separator, the path after it with '/' up to where it ends
+    // Windows: the directory with either separator, the path after it with '/' up to where it ends
     QCOMPARE(guitest::replaceFolder("Saved project C:/work/tmp\\case\\sub\\copy.mdatk.toml", "C:/work/tmp/case",
                                     "{case_dir}", true),
              std::string("Saved project {case_dir}/sub/copy.mdatk.toml"));
@@ -319,8 +319,8 @@ void GuiTests::cases_data() {
     }
 }
 
-// The environment of a case (tests/data/README.md "gui"): XDG_CONFIG_HOME (and APPDATA) a folder of
-// its own, HOME an empty folder, the case folder current; restored afterwards.
+// The environment of a case (tests/data/README.md "gui"): XDG_CONFIG_HOME (and APPDATA) a directory of
+// its own, HOME an empty directory, the case directory current; restored afterwards.
 class CaseEnvironment {
 public:
     CaseEnvironment(const fs::path& caseDir, const fs::path& configDir, const fs::path& homeDir) {
@@ -448,7 +448,7 @@ void GuiTests::cases() {
     }
     if (!failure.empty()) {
         tmp.setAutoRemove(false);
-        failure += "\n(case folder kept: " + core::pathToUtf8(caseDir) + ")";
+        failure += "\n(case directory kept: " + core::pathToUtf8(caseDir) + ")";
     }
     QVERIFY2(failure.empty(), failure.c_str());
 }

@@ -60,7 +60,7 @@ QString qs(const std::string& text) { return QString::fromStdString(text); }
 std::string ss(const QString& text) { return text.toStdString(); }
 
 // A label that never asks for more width than it gets: its text elided (the full text in text()
-// and the tooltip), as GTK's ellipsized labels (the naming bar's folder: the start elided).
+// and the tooltip), as GTK's ellipsized labels (the naming bar's directory: the start elided).
 class ElidedLabel : public QLabel {
 public:
     ElidedLabel(Qt::TextElideMode mode, QWidget* parent) : QLabel(parent), m_mode(mode) {
@@ -361,7 +361,7 @@ void PlannerWidget::buildToolbar(QVBoxLayout* outer) {
                           "marked 'run separately', e.g. production runs, are not started); each run is logged in the "
                           "project file"),
            [this] { write(std::nullopt, true); });
-    button(QStringLiteral("open_folder"), QStringLiteral("Open folder"), QStringLiteral("Open the plan folder"),
+    button(QStringLiteral("open_folder"), QStringLiteral("Open directory"), QStringLiteral("Open the plan directory"),
            [this] { openFolder(); });
     outer->addWidget(bar);
 }
@@ -402,9 +402,9 @@ void PlannerWidget::buildNamingBar(QVBoxLayout* outer) {
     connect(m_useStamp, &QCheckBox::toggled, this, [this] { onNamingEdited(m_useStamp); });
     connect(stampButton, &QPushButton::clicked, this, [this] { newStamp(); });
 
-    m_stepFolders = new QCheckBox(QStringLiteral("Step folders"), bar);
+    m_stepFolders = new QCheckBox(QStringLiteral("Step directories"), bar);
     m_stepFolders->setObjectName(QStringLiteral("planner.folders_check"));
-    m_stepFolders->setToolTip(QStringLiteral("Write each step into its own folder, e.g. 03_amber-build/"));
+    m_stepFolders->setToolTip(QStringLiteral("Write each step into its own directory, e.g. 03_amber-build/"));
     flow->addWidget(m_stepFolders);
     connect(m_stepFolders, &QCheckBox::toggled, this, [this] { onNamingEdited(m_stepFolders); });
 
@@ -412,16 +412,16 @@ void PlannerWidget::buildNamingBar(QVBoxLayout* outer) {
     auto* folderRow = new QHBoxLayout(folderGroup);
     folderRow->setContentsMargins(0, 0, 0, 0);
     folderRow->setSpacing(6);
-    folderRow->addWidget(new QLabel(QStringLiteral("Folder"), folderGroup));
+    folderRow->addWidget(new QLabel(QStringLiteral("Directory"), folderGroup));
     auto* folder = new ElidedLabel(Qt::ElideLeft, folderGroup);
     folder->setPreferredWidth(folder->fontMetrics().averageCharWidth() * 60);
     m_folder = folder;
     m_folder->setObjectName(QStringLiteral("planner.folder_label"));
-    m_folder->setAccessibleName(QStringLiteral("Plan folder"));
+    m_folder->setAccessibleName(QStringLiteral("Plan directory"));
     folderRow->addWidget(m_folder, 1);
     QPushButton* change = makeButton(QStringLiteral("change_folder"), QStringLiteral("Change…"),
-                                     QStringLiteral("Folder that receives the plan"));
-    change->setAccessibleName(QStringLiteral("Change the plan folder"));
+                                     QStringLiteral("Directory that receives the plan"));
+    change->setAccessibleName(QStringLiteral("Change the plan directory"));
     change->setParent(folderGroup);
     folderRow->addWidget(change);
     folderGroup->setMinimumWidth(folder->minimumSizeHint().width() + change->sizeHint().width() + 60);
@@ -468,7 +468,7 @@ QWidget* PlannerWidget::buildDetails() {
     m_dStep = new QSpinBox(body);
     m_dStep->setObjectName(QStringLiteral("planner.d_step"));
     m_dStep->setRange(1, 99);
-    m_dStep->setToolTip(QStringLiteral("Step number: the <step> part of file names and the folder"));
+    m_dStep->setToolTip(QStringLiteral("Step number: the <step> part of file names and the directory"));
     m_dStep->setAccessibleName(QStringLiteral("Step"));
     if (auto* text = m_dStep->findChild<QLineEdit*>()) {  // the spin box's text part too (WN-13)
         text->setAccessibleName(QStringLiteral("Step"));
@@ -608,7 +608,7 @@ void PlannerWidget::updateStatus() {
         const core::StepType* type = findType(n.tool);
         steps += type != nullptr && type->generates ? 1 : 0;
     }
-    setStatus(QStringLiteral("%1 steps · %2 connections · %3 errors · %4 warnings · folder %5")
+    setStatus(QStringLiteral("%1 steps · %2 connections · %3 errors · %4 warnings · directory %5")
                   .arg(steps)
                   .arg(static_cast<qulonglong>(workflow().edges.size()))
                   .arg(errors)
@@ -649,7 +649,7 @@ void PlannerWidget::refreshNaming() {
         m_project->setText(qs(wf.project_name));
     }
     m_useStamp->setChecked(wf.use_stamp);
-    m_stepFolders->setChecked(wf.step_folders);
+    m_stepFolders->setChecked(wf.step_dirs);
     m_stamp->setText(stampText());
     m_folder->setText(gui::displayPath(qs(m_planFolder)));
     m_folder->setToolTip(gui::displayPath(qs(m_planFolder)));
@@ -667,7 +667,7 @@ void PlannerWidget::onNamingEdited(QWidget* which) {
     } else if (which == m_useStamp) {
         m_host.document().set("workflow.use_stamp", core::Value(m_useStamp->isChecked()), "Time stamp");
     } else if (which == m_stepFolders) {
-        m_host.document().set("workflow.step_folders", core::Value(m_stepFolders->isChecked()), "Step folders");
+        m_host.document().set("workflow.step_dirs", core::Value(m_stepFolders->isChecked()), "Step directories");
     }
 }
 
@@ -1213,14 +1213,14 @@ void PlannerWidget::newStamp() {
 void PlannerWidget::chooseFolder() {
     forms::FileDialogRequest request;
     request.mode = forms::PathMode::Folder;
-    request.title = QStringLiteral("Plan folder");
+    request.title = QStringLiteral("Plan directory");
     request.start = qs(m_planFolder);
     const QStringList picked = forms::runFileDialog(this, request);
     if (picked.isEmpty() || picked.front().isEmpty()) {
         return;
     }
     const QString text = forms::pickedPathText(m_host.document(), picked.front());
-    editWorkflow(QStringLiteral("Change the plan folder"), [&](core::WorkflowParams& w) { w.out_dir = ss(text); });
+    editWorkflow(QStringLiteral("Change the plan directory"), [&](core::WorkflowParams& w) { w.out_dir = ss(text); });
 }
 
 // ---- view -------------------------------------------------------------------------------------
@@ -1414,8 +1414,8 @@ void PlannerWidget::openFolder() {
         return;
     }
     if (!openFolderInFileManager(qs(m_planFolder))) {  // MDATK 0.1.2: said, not swallowed (PL-04)
-        m_host.error(QStringLiteral("Could not open the folder"),
-                     path + QStringLiteral("\n\nNo program to show folders was found on this computer."));
+        m_host.error(QStringLiteral("Could not open the directory"),
+                     path + QStringLiteral("\n\nNo program to show directories was found on this computer."));
     }
 }
 

@@ -31,7 +31,7 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 11> kLogDocs
     {"status", "ok, failed or cancelled."},
     {"duration_s", "Wall time in seconds."},
     {"command", "Command line that was run (for generated scripts)."},
-    {"folder", "Working folder of the command."},
+    {"folder", "Working directory of the command."},
     {"files", "Files written by the step."},
     {"summary", "Result in a few lines."},
     {"citations", "Citation keys of the resources the step used (see the BibTeX export)."},

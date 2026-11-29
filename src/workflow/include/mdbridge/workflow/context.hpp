@@ -11,9 +11,9 @@
 // interface. A generator only *writes* files: it never runs the programs it prepares, and it gets
 // its inputs through the StepContext.
 //
-// Paths: a port value's paths are relative to the plan folder (files a step produces) or absolute
-// (files chosen by hand). Generated scripts `cd` into their step folder first, so what a generator
-// writes into a script is relative to that folder (StepContext::rel / inp / inps).
+// Paths: a port value's paths are relative to the plan directory (files a step produces) or absolute
+// (files chosen by hand). Generated scripts `cd` into their step directory first, so what a generator
+// writes into a script is relative to that directory (StepContext::rel / inp / inps).
 
 #include <atomic>
 #include <chrono>
@@ -50,7 +50,7 @@ bool hasErrors(const std::vector<Issue>& issues);
 
 // The files flowing along a planner connection (base.PortValue).
 struct PortValue {
-    // Relative to the plan folder (produced by a step) or absolute (chosen by hand).
+    // Relative to the plan directory (produced by a step) or absolute (chosen by hand).
     std::vector<std::string> paths;
     // A file kind of core::fileKinds() ("parm7", "pdb", ...).
     std::string kind;
@@ -82,8 +82,8 @@ inline constexpr std::string_view kRoleRunSeparate = "run-separate";  // started
 inline constexpr std::string_view kRoleInput = "input";             // a program's control file
 inline constexpr std::string_view kRoleHelper = "helper";           // a small helper program
 
-// A file a generator writes (schema.GeneratedFile). `name` is relative to the step folder.
-// WP-04: a name is a relative POSIX path that stays in the step folder (generatedNameProblem).
+// A file a generator writes (schema.GeneratedFile). `name` is relative to the step directory.
+// WP-04: a name is a relative POSIX path that stays in the step directory (generatedNameProblem).
 struct GeneratedFile {
     std::string name;
     std::string content;
@@ -103,7 +103,7 @@ struct GeneratedFile {
 // and other control characters, '\\', ':' and the other characters Windows refuses (< > " | ? *),
 // no part a name Windows reserves (CON, PRN, AUX, NUL, COM1-9, LPT1-9, with any extension) or ending
 // in a dot or a space, not a project file (.mdatk.toml), at most 255 bytes per part and 1024 in all.
-// The text completes "the file name 'x' ...", e.g. "leaves the step folder ('..')".
+// The text completes "the file name 'x' ...", e.g. "leaves the step directory ('..')".
 std::string generatedNameProblem(std::string_view name);
 
 // ---- limits of the generator calls -------------------------------------------------------------
@@ -159,9 +159,9 @@ public:
     std::int64_t step = 0;
     std::string stamp;    // "" without a time stamp
     std::string tag;      // the step type's tag (folder name and default file tag)
-    std::string folder;   // plan-relative step folder, "" without step folders
+    std::string folder;   // plan-relative step directory, "" without step directories
     PortValues inputs;    // resolved inputs, in the order of the step's input ports
-    std::string root;     // the plan folder (absolute; "" when the plan has none)
+    std::string root;     // the plan directory (absolute; "" when the plan has none)
     std::string title;    // the step's label, "03 · Amber · MD stages"
     std::string nodeId;
     std::vector<core::ResidueGroup> groups;  // the project's residue groups
@@ -178,7 +178,7 @@ public:
     std::string name(std::string_view fileTag, std::string_view ext = {}) const;
     // Plan-relative path of one of this step's own files.
     std::string own(std::string_view fileTag, std::string_view ext = {}) const;
-    // Plan-relative path of a file name inside this step's folder.
+    // Plan-relative path of a file name inside this step's directory.
     std::string fromOwn(std::string_view fileName) const;
 
     // ---- inputs
@@ -186,7 +186,7 @@ public:
     bool has(std::string_view port) const;
     // The port's value, or nullptr.
     const PortValue* value(std::string_view port) const;
-    // `path` (plan-relative or absolute) as seen from this step's folder (posixpath.relpath);
+    // `path` (plan-relative or absolute) as seen from this step's directory (posixpath.relpath);
     // absolute and empty paths unchanged.
     std::string rel(std::string_view path) const;
     // rel() of the port's first path, "" when it has none.
@@ -195,7 +195,7 @@ public:
     std::vector<std::string> inps(std::string_view port) const;
     // The port value's data (an empty table without a value).
     const core::Table& data(std::string_view port) const;
-    // `path` joined to the plan folder when relative (unchanged without a plan folder).
+    // `path` joined to the plan directory when relative (unchanged without a plan directory).
     std::string abspath(std::string_view path) const;
     // Absolute path of the port's first file when it exists now as a regular file, else "".
     std::string existing(std::string_view port) const;

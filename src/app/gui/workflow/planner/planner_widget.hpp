@@ -3,12 +3,12 @@
 // as a widget for RNAdo's central area (MDATK 0.0.11 / 0.1.2: PlannerPanel behind gui/host.py):
 //
 //   toolbar      Add step (by category), Templates, Delete, Arrange, Zoom out / in, Fit, Save project,
-//                Write all files, Run…, Open folder
-//   naming bar   Project, Time stamp (and the stamp), New stamp, Step folders, Folder and Change…
+//                Write all files, Run…, Open directory
+//   naming bar   Project, Time stamp (and the stamp), New stamp, Step directories, Directory and Change…
 //   canvas       the plan (PlannerCanvas) | details pane: title, description, Title, Step, the note's
 //                text, Edit in wizard…, Write step, Run step…, Use for analysis, the step's files,
 //                its issues
-//   status line  "<n> steps · <n> connections · <n> errors · <n> warnings · folder <plan folder>", or
+//   status line  "<n> steps · <n> connections · <n> errors · <n> warnings · directory <plan directory>", or
 //                the last action's message
 //
 // It knows its window only through tools::Host: the project is host.document(), and every plan edit
@@ -88,7 +88,7 @@ public:
     const core::PlanNode* node(std::string_view id) const;
     // The plan as last resolved (nullptr when the project's paths cannot be resolved).
     const workflow::Plan* plan() const { return m_plan.get(); }
-    // The plan folder (core::workflowDir of the resolved project).
+    // The plan directory (core::workflowDir of the resolved project).
     const std::string& planFolder() const { return m_planFolder; }
     // The status line and whether it shows an error.
     QString statusText() const;
@@ -151,7 +151,7 @@ public:
                       const std::string& input);
     // new_stamp (WG-15: never the current stamp).
     void newStamp();
-    // choose_folder: the plan folder from a folder dialog (forms::runFileDialog).
+    // choose_folder: the plan directory from a directory dialog (forms::runFileDialog).
     void chooseFolder();
 
     // ---- view ----
@@ -163,7 +163,7 @@ public:
     // write: the files of `ids` (all steps by default) after asking about steps with errors;
     // `run`: then the scripts through the host.
     void write(const workflow::Selection& ids = std::nullopt, bool run = false);
-    // open_folder: the plan folder in the file manager (plan_support's seam).
+    // open_folder: the plan directory in the file manager (plan_support's seam).
     void openFolder();
     // use_for_analysis: the analysis step's topology and trajectories to the host.
     void useForAnalysis(const std::string& nodeId);

@@ -457,7 +457,7 @@
      "stamp": "",
      "use_stamp": true,
      "out_dir": "",
-     "step_folders": true,
+     "step_dirs": true,
      "nodes": [],
      "edges": [],
      "scratch": []
@@ -742,7 +742,7 @@
      "stamp": "",
      "use_stamp": true,
      "out_dir": "",
-     "step_folders": true,
+     "step_dirs": true,
      "nodes": [],
      "edges": [],
      "scratch": []

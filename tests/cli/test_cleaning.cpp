@@ -69,7 +69,7 @@ CommandRun runIn(const fs::path& folder, const std::vector<std::string>& args) {
 
 std::string utf8(const fs::path& p) { return core::pathToUtf8(p); }
 
-// the separator os.path.join puts between the demo's folder and its files ('\\' on Windows, ntpath)
+// the separator os.path.join puts between the demo's directory and its files ('\\' on Windows, ntpath)
 #ifdef _WIN32
 constexpr const char* kJoin = "\\";
 #else
@@ -153,7 +153,7 @@ TEST(Demo, Command) {
     test::TempDir work;
     const CommandRun run = runIn(work.path(), {"demo", "sub/d", "--n-frames", "3", "--no-solvent"});
     EXPECT_EQ(run.exit, 0) << run.err;
-    // os.path.abspath of the working folder as the process sees it: on Windows the folder as given
+    // os.path.abspath of the working directory as the process sees it: on Windows the directory as given
     // (8.3 short names such as RUNNER~1 are not expanded, unlike fs::canonical), with '\\'
 #ifdef _WIN32
     const std::string outDir = utf8(fs::absolute(work.path() / "sub" / "d").lexically_normal());
@@ -255,7 +255,7 @@ TEST(Process, CancelEndsTheProcessGroup) {
         << "the background child survived";
 }
 
-// CMD-07: started from the AppImage, programs do not inherit its library folders
+// CMD-07: started from the AppImage, programs do not inherit its library directories
 TEST(Process, ChildEnvironmentLeavesTheAppImageOut) {
     const auto value = [](const std::vector<std::pair<std::string, std::string>>& env, const std::string& name) {
         for (const auto& [n, v] : env) {
@@ -375,7 +375,7 @@ TEST(Process, Which) {
     EXPECT_EQ(core::process::which("tool"), utf8(work / "bin" / "tool"));
     EXPECT_EQ(core::process::which("plain"), std::nullopt);
     EXPECT_EQ(core::process::which(utf8(work / "bin" / "tool")), utf8(work / "bin" / "tool"));
-    EXPECT_EQ(core::process::which("bin/tool"), std::nullopt);  // relative to the current folder
+    EXPECT_EQ(core::process::which("bin/tool"), std::nullopt);  // relative to the current directory
     setenv("PATH", saved.c_str(), 1);
 }
 
@@ -450,7 +450,7 @@ TEST(Cleaning, RunsReusesAndForces) {
               std::vector<std::string>{first.trajectory});
 }
 
-// MDATK 0.1.0: cleaned files in a folder of cleaning.output_dir count only with this key
+// MDATK 0.1.0: cleaned files in a directory of cleaning.output_dir count only with this key
 TEST(Cleaning, OutputDirNeedsTheKey) {
     CleaningFixture f;
     f.project.cleaning.output_dir = utf8(f.work / "cleaned");

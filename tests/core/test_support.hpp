@@ -1,5 +1,5 @@
 #pragma once
-// Helpers shared by the core tests: files, temporary folders, a fake clock, a log capture and the
+// Helpers shared by the core tests: files, temporary directories, a fake clock, a log capture and the
 // tagged values of the vector files that tests/parity/make_writer_vectors.py writes.
 
 #include <cctype>
@@ -14,6 +14,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -43,6 +44,24 @@ inline void writeFile(const fs::path& path, std::string_view text) {
     out.write(text.data(), static_cast<std::streamsize>(text.size()));
 }
 
+// A project file's text without MDBridge's record of where it saved it (US-04: the line
+// "# saved_path = ..." after `saved`, core::savedPathLine): MDATK writes none, and the path is the
+// temporary directory's, so comparisons with MDATK's files leave it out as they mask `saved`.
+inline std::string withoutSavedPath(std::string_view text) {
+    std::string out;
+    out.reserve(text.size());
+    for (std::size_t start = 0; start < text.size();) {
+        std::size_t end = text.find('\n', start);
+        end = end == std::string_view::npos ? text.size() : end + 1;
+        const std::string_view line = text.substr(start, end - start);
+        if (line.substr(0, 15) != "# saved_path = ") {
+            out.append(line);
+        }
+        start = end;
+    }
+    return out;
+}
+
 // The text MDATK wrote on Linux, with the line ends this platform's text files get.
 inline std::string nativeLines(std::string_view text) {
 #ifdef _WIN32
@@ -59,7 +78,7 @@ inline std::string nativeLines(std::string_view text) {
 #endif
 }
 
-// A fresh folder, removed again at the end of the test.
+// A fresh directory, removed again at the end of the test.
 class TempDir {
 public:
     TempDir() {

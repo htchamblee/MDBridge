@@ -239,7 +239,7 @@ constexpr auto fieldsOf(const PlanNode*) {
     return std::make_tuple(field("id", &S::id), field("tool", &S::tool), field("step", &S::step),
                            field("title", &S::title), field("x", &S::x), field("y", &S::y),
                            field("settings", &S::settings), field("files", &S::files),
-                           fieldWhenSet("adopted", &S::adopted), fieldWhenSet("folder_tag", &S::folder_tag));
+                           fieldWhenSet("adopted", &S::adopted), fieldWhenSet("dir_tag", &S::dir_tag));
 }
 
 constexpr auto fieldsOf(const PlanEdge*) {
@@ -252,11 +252,11 @@ constexpr auto fieldsOf(const WorkflowParams*) {
     using S = WorkflowParams;
     return std::make_tuple(field("project_name", &S::project_name), field("stamp", &S::stamp),
                            field("use_stamp", &S::use_stamp), field("out_dir", &S::out_dir),
-                           field("step_folders", &S::step_folders),
+                           field("step_dirs", &S::step_dirs),
                            fieldWhenSet("supersede_runs", &S::supersede_runs),
                            fieldWhenSet("parallel", &S::parallel), fieldWhenSet("cpu_cores", &S::cpu_cores),
                            fieldWhenSet("gpus", &S::gpus), fieldWhenSet("last_node", &S::last_node),
-                           fieldWhenNotEmpty("user_step_folders", &S::user_step_folders),
+                           fieldWhenNotEmpty("user_step_dirs", &S::user_step_dirs),
                            field("nodes", &S::nodes),
                            field("edges", &S::edges), field("scratch", &S::scratch));
 }
@@ -327,7 +327,7 @@ inline constexpr std::pair<std::string_view, std::string_view> kModelComments[] 
     {"cleaning.stop", "Last frame read by cpptraj (1-based, inclusive; not set: the last frame)"},
     {"cleaning.offset", "Read every n-th frame (cpptraj trajin offset)"},
     {"cleaning.extra_commands", "Advanced: cpptraj commands inserted before trajout"},
-    {"cleaning.output_dir", "Folder for the cleaned files (\"\": <cache_dir>/cleaned)"},
+    {"cleaning.output_dir", "Directory for the cleaned files (\"\": <cache_dir>/cleaned)"},
     {"groups", "Residue groups"},
     {"groups.name", "Group name, used in selections (group:<name>), panels and legends"},
     {"groups.residues",
@@ -495,8 +495,8 @@ inline constexpr std::pair<std::string_view, std::string_view> kModelComments[] 
     {"layout.panels.series", "Data keys shown, e.g. rmsd/Complex or contacts/per_residue_a"},
     {"layout.panels.title", "Panel title (\"\": automatic)"},
     {"layout.panels.options", "Panel-specific options, e.g. axis limits or the contact-map mode"},
-    {"output", "Outputs: folders, video, charts, PDB frames"},
-    {"output.out_dir", "Output folder (a relative path is relative to the project file)"},
+    {"output", "Outputs: directories, video, charts, PDB frames"},
+    {"output.out_dir", "Output directory (a relative path is relative to the project file)"},
     {"output.cache_dir",
      "Cache of analyses and cleaned trajectories (\"\": <out_dir>/MDATK_cache)"},
     {"output.video", "MP4 video"},
@@ -546,12 +546,12 @@ inline constexpr std::pair<std::string_view, std::string_view> kModelComments[] 
     {"workflow.stamp", "Time stamp in generated file names (fixed once files are written)"},
     {"workflow.use_stamp", "Put the time stamp into file names"},
     {"workflow.out_dir",
-     "Folder of the generated files (\"\": <output.out_dir>/<project_name>_workflow)"},
-    {"workflow.step_folders", "One sub-folder per step, e.g. 03_amber-build/"},
+     "Directory of the generated files (\"\": <output.out_dir>/<project_name>_workflow)"},
+    {"workflow.step_dirs", "One subdirectory per step, e.g. 03_amber-build/"},
     // the keys MDATK 0.1.x added (its config.py; config_doc.json, of v0.0.4.1, does not list them)
     {"workflow.supersede_runs",
      "Before a step's files are written again, move its completed run of the plan's stamp (outputs, the "
-     "scripts and inputs that made them, logs) into <step folder>/superseded/<stamp>_<time>/"},
+     "scripts and inputs that made them, logs) into <step directory>/superseded/<stamp>_<time>/"},
     {"workflow.parallel",
      "The most scripts MDATK runs at the same time (Run all / Run selected), within the CPU and GPU budgets "
      "below; steps wait for their inputs (0: no limit; a project file without it: 1, as before 0.0.12)"},
@@ -562,9 +562,9 @@ inline constexpr std::pair<std::string_view, std::string_view> kModelComments[] 
      "The highest step id number given out so far (n1, n2, ...): a new step gets the next one, never the id "
      "of a deleted step (0: none recorded yet; ids then follow the highest one in the plan)"},
     // MDBridge's own key (D8, DIFFERENCES US-02)
-    {"workflow.user_step_folders",
-     "MDBridge: further folders of user step types (*.lua) for this plan, relative to this file (its "
-     "steps/ folder is read first, the settings' folders and the user's folder after these)"},
+    {"workflow.user_step_dirs",
+     "MDBridge: further directories of user step types (*.lua) for this plan, relative to this file (its "
+     "steps/ directory is read first, the settings' directories and the user's directory after these)"},
     {"workflow.nodes", "Planner steps"},
     {"workflow.nodes.id", "Unique id of the step"},
     {"workflow.nodes.tool", "Step type: the script generator (see 'mdatk workflow tools')"},
@@ -578,9 +578,9 @@ inline constexpr std::pair<std::string_view, std::string_view> kModelComments[] 
     {"workflow.nodes.adopted",
      "Time stamp of an earlier run whose output files the plan uses for this step, which is then neither "
      "written nor run again (\"\": none; set by 'Check previous runs' or 'mdatk workflow status --adopt')"},
-    {"workflow.nodes.folder_tag",
-     "Added to the step's folder name, e.g. \"model12\": 02_amber-build_model12 instead of 02_amber-build, "
-     "so the folder says which branch or model it belongs to (ASCII letters and digits, '-' between them; "
+    {"workflow.nodes.dir_tag",
+     "Added to the step's directory name, e.g. \"model12\": 02_amber-build_model12 instead of 02_amber-build, "
+     "so the directory says which branch or model it belongs to (ASCII letters and digits, '-' between them; "
      "file names do not change)"},
     {"workflow.edges", "Planner connections"},
     {"workflow.edges.source", "Id of the producing step"},
@@ -600,8 +600,8 @@ inline constexpr std::pair<std::string_view, std::string_view> kModelComments[] 
     {"workflow.scratch.adopted",
      "Time stamp of an earlier run whose output files the plan uses for this step, which is then neither "
      "written nor run again (\"\": none; set by 'Check previous runs' or 'mdatk workflow status --adopt')"},
-    {"workflow.scratch.folder_tag",
-     "Added to the step's folder name, e.g. \"model12\": 02_amber-build_model12 instead of 02_amber-build, "
-     "so the folder says which branch or model it belongs to (ASCII letters and digits, '-' between them; "
+    {"workflow.scratch.dir_tag",
+     "Added to the step's directory name, e.g. \"model12\": 02_amber-build_model12 instead of 02_amber-build, "
+     "so the directory says which branch or model it belongs to (ASCII letters and digits, '-' between them; "
      "file names do not change)"},
 };

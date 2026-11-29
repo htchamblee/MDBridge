@@ -98,7 +98,7 @@ target_link_libraries(mdbridge_lua_api PUBLIC mdbridge::lua_host mdbridge::workf
 target_compile_features(mdbridge_lua_api PUBLIC cxx_std_20)
 mdbridge_target_warnings(mdbridge_lua_api)
 
-# The determinism lint as a program: `mdbridge_lua_lint FILE_OR_FOLDER...` prints each finding as
+# The determinism lint as a program: `mdbridge_lua_lint FILE_OR_DIR...` prints each finding as
 # "file:line:column: rule: message" and exits with 1 if there is any (ctest runs it over the bundled
 # generators, src/workflow/lua)
 if(MDBRIDGE_BUILD_TESTS)

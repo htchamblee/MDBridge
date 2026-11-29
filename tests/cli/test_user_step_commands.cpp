@@ -1,7 +1,7 @@
 // The `workflow` commands with user step types (milestone 7 W3-D; DIFFERENCES US-01 ... US-05): a -p
-// project's steps/ (and the user's folder) load for check / write / run / generate, and `tools` lists
+// project's steps/ (and the user's directory) load for check / write / run / generate, and `tools` lists
 // the user's; a bad file is an error line and the others still work; with user steps loaded, each
-// absolute path outside the project folder is a warning line (owner decision of 2026-11-29); the step
+// absolute path outside the project directory is a warning line (owner decision of 2026-11-29); the step
 // log names each user step a write used with its file's SHA-256 (plan 4.5).
 #include <gtest/gtest.h>
 
@@ -15,6 +15,8 @@
 #include "commands.hpp"
 #include "mdbridge/core/hash.hpp"
 #include "mdbridge/core/paths.hpp"
+#include "mdbridge/core/project.hpp"
+#include "mdbridge/core/project_io.hpp"
 #include "test_support.hpp"
 
 namespace {
@@ -124,14 +126,25 @@ TEST(UserStepCommands, CheckLoadsTheProjectsStepsAndWarnsAboutOutsidePaths) {
     EXPECT_TRUE(contains(r.err, "error: " + mdbridge::core::pathToUtf8(fs::absolute(proj / "steps" / "broken.lua").lexically_normal()) +
                                     ":1:"))
         << r.err;
-    EXPECT_TRUE(contains(r.err, "warning: " + outside + " is outside the project folder ")) << r.err;
+    EXPECT_TRUE(contains(r.err, "warning: " + outside + " is outside the project directory ")) << r.err;
     EXPECT_TRUE(contains(r.err, "01 · RMSD (cpptraj, example): the hand-picked input 'Trajectory'")) << r.err;
+    // US-04: saved here (the record of its path), the project is no longer from another place
+    mdbridge::core::editProjectWorkflow(proj / "p.mdatk.toml", [](mdbridge::core::WorkflowParams&) {});
+    const CommandRun saved = run(proj, {"workflow", "check", "-p", "p.mdatk.toml"});
+    EXPECT_EQ(saved.exit, 0) << saved.err;
+    EXPECT_FALSE(contains(saved.err, "outside the project directory")) << saved.err;
+    // copied to another directory: the warning again
+    const fs::path copy = dir / "copy";
+    fs::create_directories(copy);
+    fs::copy(proj, copy, fs::copy_options::recursive);
+    const CommandRun copied = run(copy, {"workflow", "check", "-p", "p.mdatk.toml"});
+    EXPECT_TRUE(contains(copied.err, "warning: " + outside + " is outside the project directory ")) << copied.err;
     // a project without user steps: no warning (MDATK's output stays as it was)
     TempDir other;
     const ScopedConfig config2(other / "config");
     const fs::path plain = exampleProject(other.path(), outside, false);
     const CommandRun r2 = run(plain, {"workflow", "check", "-p", "p.mdatk.toml"});
-    EXPECT_FALSE(contains(r2.err, "outside the project folder")) << r2.err;
+    EXPECT_FALSE(contains(r2.err, "outside the project directory")) << r2.err;
 }
 
 TEST(UserStepCommands, WriteRecordsTheUserStepsInTheStepLog) {
@@ -141,7 +154,7 @@ TEST(UserStepCommands, WriteRecordsTheUserStepsInTheStepLog) {
     put(proj / "inputs" / "md.nc", "CDF");
     const CommandRun r = run(proj, {"workflow", "write", "-p", "p.mdatk.toml"});
     ASSERT_EQ(r.exit, 0) << r.err;
-    EXPECT_FALSE(contains(r.err, "outside the project folder")) << r.err;
+    EXPECT_FALSE(contains(r.err, "outside the project directory")) << r.err;
     EXPECT_TRUE(fs::exists(proj / "plan" / "01_rmsd" / "p_01_rmsd.sh"));
     const std::string log = readFile(proj / "p.mdatk.toml");
     EXPECT_TRUE(contains(log, "user step 'example-rmsd' (version 1.0): ")) << log;
@@ -157,7 +170,7 @@ TEST(UserStepCommands, ToolsListsTheUsersSteps) {
     TempDir dir;
     const ScopedConfig config(dir / "config");
     put(dir / "config" / "mdbridge" / "steps" / "example-rmsd.lua", readFile(kExample));
-    put(dir / "config" / "MDBridge" / "steps" / "example-rmsd.lua", readFile(kExample));  // Windows' folder name
+    put(dir / "config" / "MDBridge" / "steps" / "example-rmsd.lua", readFile(kExample));  // Windows' directory name
     const CommandRun r = run(dir.path(), {"workflow", "tools"});
     ASSERT_EQ(r.exit, 0) << r.err;
     EXPECT_TRUE(contains(r.out, "\n  example-rmsd       RMSD (cpptraj, example) - RMSD of a trajectory")) << r.out;

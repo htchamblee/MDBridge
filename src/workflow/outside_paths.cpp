@@ -1,4 +1,4 @@
-// Absolute paths outside the project folder (US-04). See outside_paths.hpp.
+// Absolute paths outside the project directory (US-04). See outside_paths.hpp.
 #include "mdbridge/workflow/outside_paths.hpp"
 
 #include <algorithm>
@@ -6,11 +6,13 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <system_error>
 #include <utility>
 
 #include "mdbridge/core/paths.hpp"
+#include "mdbridge/core/project_file.hpp"
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/core/text.hpp"
@@ -88,9 +90,9 @@ std::string optionLabel(const core::Option& option) { return option.label.empty(
 void walk(core::Project& project, const Generators& generators, const Visit& visit) {
     core::WorkflowParams& w = project.workflow;
     if (!w.out_dir.empty()) {
-        visit(Place{OutsideKind::PlanFolder, {}, "workflow.out_dir", "the plan folder (workflow.out_dir)"}, w.out_dir);
+        visit(Place{OutsideKind::PlanFolder, {}, "workflow.out_dir", "the plan directory (workflow.out_dir)"}, w.out_dir);
     } else if (!project.output.out_dir.empty()) {
-        visit(Place{OutsideKind::PlanFolder, {}, "output.out_dir", "the output folder, which holds the plan folder"},
+        visit(Place{OutsideKind::PlanFolder, {}, "output.out_dir", "the output directory, which holds the plan directory"},
               project.output.out_dir);
     }
     const auto nodes = [&](std::vector<core::PlanNode>& list, const std::string& where, bool scratch) {
@@ -191,7 +193,7 @@ bool isAbsolute(std::string_view path) { return core::pathFromUtf8(path).is_abso
 
 std::string normalText(std::string_view path) { return core::pathToUtf8(core::pathFromUtf8(path).lexically_normal()); }
 
-// `path` as loadProject resolves it against the project folder `base` ("" stays ""; "~" expanded)
+// `path` as loadProject resolves it against the project directory `base` ("" stays ""; "~" expanded)
 std::string resolved(const std::string& path, const std::string& base) {
     const std::string stripped = core::pythonStrip(path);
     return stripped.empty() ? std::string() : core::resolvePath(stripped, base);
@@ -297,21 +299,24 @@ std::vector<OutsidePath> outsidePaths(const core::Project& project, const fs::pa
     return out;
 }
 
-bool openedFromAnotherPlace(const fs::path& projectFile, const std::vector<fs::path>& recent) {
+bool openedFromAnotherPlace(const fs::path& projectFile, const std::optional<std::string>& recorded) {
     if (projectFile.empty()) {
         return false;
     }
-    const fs::path file = absoluteNormal(projectFile);
-    for (const fs::path& r : recent) {
-        if (sameName(absoluteNormal(r), file)) {
-            return false;
-        }
-        std::error_code error;
-        if (fs::equivalent(r, file, error) && !error) {
-            return false;
-        }
+    if (!recorded || recorded->empty()) {
+        return true;
     }
-    return true;
+    const fs::path file = absoluteNormal(projectFile);
+    const fs::path saved = absoluteNormal(core::pathFromUtf8(*recorded));
+    if (sameName(saved, file)) {
+        return false;
+    }
+    std::error_code error;
+    return !(fs::equivalent(saved, file, error) && !error);
+}
+
+bool openedFromAnotherPlace(const fs::path& projectFile) {
+    return openedFromAnotherPlace(projectFile, projectFile.empty() ? std::nullopt : core::recordedSavedPath(projectFile));
 }
 
 std::vector<std::string> replaceOutsidePath(core::Project& project, std::string_view path, const std::string& replacement,
@@ -335,7 +340,7 @@ std::string outsidePathWarning(const OutsidePath& path, const fs::path& projectF
     for (const OutsideUse& use : path.uses) {
         labels += (labels.empty() ? "" : "; ") + use.label;
     }
-    return "warning: " + path.absolute + " is outside the project folder " + core::pathToUtf8(projectFolder(projectFile)) +
+    return "warning: " + path.absolute + " is outside the project directory " + core::pathToUtf8(projectFolder(projectFile)) +
            " and the plan's steps can read it: " + labels +
            " (keep it if you trust the project, or choose another location in the planner)";
 }

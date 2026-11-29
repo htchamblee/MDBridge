@@ -4,7 +4,7 @@
 // test_workflow_gui.py scenarios; format in tests/data/README.md "gui") replayed through the widget
 // with the same files, project, log, questions and snapshots; undo / redo of every kind of plan
 // edit; the keyboard use of the canvas and the accessible names (WN-13, PL-06); Delete connection
-// (PL-02); Arrange by height (PL-03); Open folder (PL-04); a write that looks compounds up on the
+// (PL-02); Arrange by height (PL-03); Open directory (PL-04); a write that looks compounds up on the
 // host's job thread with Cancel (PL-07); Run… through host.runScripts with workflow::selectRun's
 // jobs (PL-08); the boxes, labels and ports inside their boxes and the bars fitting the window at
 // 100, 150 and 200 % (ctest gui.planner.scale150 / scale200) and screenshots (artifacts).
@@ -308,14 +308,14 @@ core::Value plannerSnapshot(const PlannerWidget& p) {
         {"naming", core::Table{{"project", wf.project_name},
                                {"stamp", wf.stamp},
                                {"use_stamp", wf.use_stamp},
-                               {"step_folders", wf.step_folders},
+                               {"step_dirs", wf.step_dirs},
                                {"shown", p.stampText().toStdString()}}},
         {"status", p.statusText().toStdString()}});
 }
 
 // A project file as compared: the lines `saved = ...` and `time = ...` masked (the clock's readings,
 // see the top), and arrays on one line (the writer puts an array on several lines when it is longer
-// than 88 characters, so whether it does depends on the length of the case folder's path).
+// than 88 characters, so whether it does depends on the length of the case directory's path).
 std::string maskTimes(const std::string& text) {
     std::istringstream in(text);
     std::string line, out;
@@ -589,7 +589,7 @@ QString accessibleNameOf(QWidget* w) {
     return iface ? iface->text(QAccessible::Name).trimmed() : QString();
 }
 
-// A project in a folder of its own: the default project saved there, the current folder.
+// A project in a directory of its own: the default project saved there, the current directory.
 struct Fixture {
     QTemporaryDir tmp;
     fs::path dir, cwd;
@@ -711,10 +711,10 @@ private slots:
         QCOMPARE(f.wf().project_name, std::string("apt1"));
         QCOMPARE(qobject_cast<QLineEdit*>(w.control("project_entry"))->text(), QStringLiteral("apt1"));
         guitest::setField(w.control("folders_check"), core::Value(false));
-        QVERIFY(!f.wf().step_folders);
+        QVERIFY(!f.wf().step_dirs);
         f.doc().undo();
         w.settle();
-        QVERIFY(f.wf().step_folders);
+        QVERIFY(f.wf().step_dirs);
         QVERIFY(qobject_cast<QCheckBox*>(w.control("folders_check"))->isChecked());
 
         // delete a box and its connections, then undo
@@ -1016,7 +1016,7 @@ private slots:
         QCOMPARE(f.wf().nodes[2].y, 440.0);
     }
 
-    // ---- PL-04: Open folder ----
+    // ---- PL-04: Open directory ----
     void openFolderSaysWhatHappened() {
         Fixture f;
         Window& w = *f.window;
@@ -1038,7 +1038,7 @@ private slots:
         QCOMPARE(opened.back(), qs(f.planner().planFolder()));
         succeed = false;
         w.click("open_folder");
-        QCOMPARE(qs(f.host.recorder().dialogs.back().find("text")->stringOr()), QStringLiteral("Could not open the folder"));
+        QCOMPARE(qs(f.host.recorder().dialogs.back().find("text")->stringOr()), QStringLiteral("Could not open the directory"));
         app::workflow_gui::setOpenFolderFunction(previous);
     }
 

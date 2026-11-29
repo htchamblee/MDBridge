@@ -1,5 +1,20 @@
 # Test data
 
+## Directory, not folder (TERM-01, TERM-02)
+
+Owner decision 8 (docs/specs/m7-plan.md section 7): every text a person reads says "directory".
+Where expected data holds a text MDATK says with "folder" and MDBridge shows or writes, the
+generator applies `tests/parity/improvements_terms.py`: `directory_terms(text)` to the texts
+(prose only: keys such as `step_folders`, `"folder":`, `folder = ...`, placeholders such as
+`{folder}`, paths and quoted names stay), and `apply_mdatk()` to MDATK's parameter model and
+project-file writer (the keys `[workflow] step_dirs` and a step's `dir_tag`, written in place of
+MDATK's `step_folders` / `folder_tag`, which are still read; the comments in directory terms).
+They apply in the improved pass only: files and texts recorded as MDATK's own (`projects/`,
+`project-file/mdatk-0.1.1/`, the GUI cases' `in/` and `mdatk/`, the "mdatk" records) keep MDATK's
+words. MDBridge's record of where it saved a project file (`# saved_path = ...`, US-04) is masked
+by the comparisons (`tests/parity/cli_parity.py`, `tests/cli/test_commands.cpp`,
+`tests/gui/gui_harness.cpp`, `tests/core/test_support.hpp` `withoutSavedPath`), as `saved` is.
+
 ## MDAnalysis with MDBridge's independent tables
 
 Wherever expected data comes from MDAnalysis 2.11.0, it is MDAnalysis 2.11.0's behaviour with
@@ -138,6 +153,10 @@ the vectors of the milestone-2 porting specs, which the script rebuilds byte for
 | `round_cases.json` | `repr(round(x, n))` for n from -309 to 324, with the OverflowError cases |
 | `sha256_cases.json` | `hashlib.sha256` of `"a" * n` for n = 0..200 (every padding case) and of longer texts |
 | `naming_extra_cases.json` | `parse_name`, `sanitize_project` / `sanitize_tag` and `new_stamp` of further edge cases (Unicode digits, final newlines, greedy matching, years below 1000) |
+| `directory_terms_cases.json` | `tests/parity/improvements_terms.py` `directory_terms` (TERM-01: "folder" -> "directory" in prose; keys, paths, placeholders and quoted names unchanged), for `core::directoryTerms` (`tests/core/test_text.cpp`) |
+
+The project's plain data in these files (stable_hash, resolve_paths) has MDBridge's key names
+(`improvements_terms.apply_mdatk()`, TERM-02: `[workflow] step_dirs`, a step's `dir_tag`).
 
 To regenerate, with Python 3.13 (json's messages and the Unicode tables depend on the version) on
 Linux and an MDATK checkout at `v0.0.4.1` (numpy importable; nothing is written into the checkout):

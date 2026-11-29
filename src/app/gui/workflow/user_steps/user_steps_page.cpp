@@ -39,7 +39,7 @@ QString joined(const std::vector<std::string>& items, const QString& separator) 
 UserStepsPage::UserStepsPage(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
     m_intro = new QLabel(
-        tr("User step types (.lua files) are read from these folders, the first one first: a step type "
+        tr("User step types (.lua files) are read from these directories, the first one first: a step type "
            "defined in more than one of them is taken from the first. A file with an error is left out; "
            "the others load as usual."),
         this);
@@ -49,11 +49,11 @@ UserStepsPage::UserStepsPage(QWidget* parent) : QWidget(parent) {
     m_problems->setWordWrap(true);
     m_problems->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_problems->setVisible(false);
-    m_problems->setAccessibleName(tr("Problems of the folders"));
+    m_problems->setAccessibleName(tr("Problems of the directories"));
     layout->addWidget(m_problems);
     m_tree = new QTreeWidget(this);
     m_tree->setColumnCount(3);
-    m_tree->setHeaderLabels({tr("Folder or file"), tr("Step types"), tr("Status")});
+    m_tree->setHeaderLabels({tr("Directory or file"), tr("Step types"), tr("Status")});
     m_tree->setAccessibleName(tr("User step files"));
     m_tree->setRootIsDecorated(true);
     m_tree->setUniformRowHeights(true);
@@ -63,7 +63,7 @@ UserStepsPage::UserStepsPage(QWidget* parent) : QWidget(parent) {
     auto* buttons = new QHBoxLayout();
     buttons->addStretch(1);
     m_reload = new QPushButton(tr("Reload"), this);
-    m_reload->setToolTip(tr("Read the folders again (after adding or changing a .lua file)"));
+    m_reload->setToolTip(tr("Read the directories again (after adding or changing a .lua file)"));
     m_reload->setVisible(false);
     connect(m_reload, &QPushButton::clicked, this, [this] {
         if (m_reloadFunction) {
@@ -90,10 +90,10 @@ void UserStepsPage::setSteps(const workflow::lua::ProjectSteps* steps) {
     const QStyle* look = style();
     const QIcon errorIcon = look->standardIcon(QStyle::SP_MessageBoxCritical);
     const QIcon warningIcon = look->standardIcon(QStyle::SP_MessageBoxWarning);
-    const std::vector<std::string>& problems = steps->folderProblems();
+    const std::vector<std::string>& problems = steps->dirProblems();
     m_problems->setText(problems.empty() ? QString() : joined(problems, QStringLiteral("\n")));
     m_problems->setVisible(!problems.empty());
-    for (const workflow::lua::StepFolder& folder : steps->folders()) {
+    for (const workflow::lua::StepDir& folder : steps->folders()) {
         auto* item = new QTreeWidgetItem(m_tree);
         item->setText(0, gui::displayPath(folder.path));
         QString source = qt(std::string(workflow::lua::stepSourceLabel(folder.source)));
@@ -131,7 +131,7 @@ void UserStepsPage::setSteps(const workflow::lua::ProjectSteps* steps) {
         std::error_code error;
         const bool exists = std::filesystem::is_directory(folder.path, error);
         item->setText(2, source + QStringLiteral(": ") +
-                             (!exists ? tr("no such folder") : count == 0 ? tr("no .lua files") : tr("%n file(s)", nullptr, count)));
+                             (!exists ? tr("no such directory") : count == 0 ? tr("no .lua files") : tr("%n file(s)", nullptr, count)));
         item->setExpanded(true);
     }
 }
