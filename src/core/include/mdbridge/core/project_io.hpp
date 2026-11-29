@@ -12,6 +12,7 @@
 // Text files are UTF-8 with the platform's line ends (LF; CR LF on Windows), as MDATK writes them.
 
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -37,6 +38,14 @@ Project loadProject(const std::filesystem::path& path, std::vector<std::string>*
 // `doc` gives the comments (projectDoc when empty; ProjectDocument passes the comments a later
 // MDATK wrote into the file it opened).
 void saveProject(const std::filesystem::path& path, const Project& project, const TomlDocFunction& doc = {});
+
+// projectfile.edit_workflow (MDATK 0.1.2; 0.0.4.1's cli._edit_project_workflow): re-reads the
+// project file under its lock, calls `edit` on its [workflow] and writes it back as saveProject
+// does, so the other settings stay as the file has them (relative paths stay relative: no path
+// resolution; the step log and a later MDATK's mdatk_version are kept) and no other save slips in
+// between the read and the write (DIFFERENCES WC-03). Throws ProjectError (readProject's, and for a
+// .json path or a parameter log, saveProject's messages) and std::filesystem::filesystem_error.
+void editProjectWorkflow(const std::filesystem::path& path, const std::function<void(WorkflowParams&)>& edit);
 
 // The settings part of a project file: the 3-line header, format, format_version, mdatk_version
 // (writtenMdatkVersion), saved (clockNow()), log_file, then toPlain(project), every entry with its

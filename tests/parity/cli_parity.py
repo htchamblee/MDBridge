@@ -217,13 +217,12 @@ CHEM = {"pdb", "build", "build helix", "build helix pairings", "build mutate", "
 # (unless --include-pending) and by tests/cli/test_commands.cpp ("pending": true). Remove a command
 # here when it lands (the other pairings and triplexes of build helix landed with milestone 6 W2-A).
 PENDING = set()
-# The workflow commands (milestone 7, docs/specs/m7-plan.md 1.8): recorded in "needs" like the chem commands
-# (the step log's time is masked in their files) and pending until W2-E lands them; their texts are masked
-# as improvements_workflow.mask() masks them (WORKFLOW_MASKS below).
+# The workflow commands (milestone 7, docs/specs/m7-plan.md 1.8; landed with W2-E): recorded in "needs" like
+# the chem commands (the step log's time is masked in their files); their texts are masked as
+# improvements_workflow.mask() masks them (workflow_mask below).
 WORKFLOW = {"workflow"} | {f"workflow {c}" for c in ("tools", "check", "write", "run", "generate", "template",
                                                      "restraints")}
 CHEM |= WORKFLOW
-PENDING |= WORKFLOW
 
 
 # `list` without conda installations, and with a fake one: an installation whose base and three
@@ -961,7 +960,10 @@ def chem_cases():
 # {wstamp} in texts and file names.
 FAKE_VMD = "#!/bin/sh\necho \"stand-in vmd $*\"\n"
 VMD_FAILS = "#!/bin/sh\necho 'stand-in vmd: cannot open display' >&2\nexit 3\n"
-WF_ENV = {**NO_CONDA, "PATH": "{work}/bin:" + SYSTEM_PATH}
+# MDBRIDGE_SHELL_ENV=0: MDBridge's `workflow run` gives a script started without a terminal (as here) the
+# environment of an interactive bash (WR-03, MDATK 0.0.14's shell set-up); the cases run the scripts with the
+# environment given, as MDATK 0.0.4.1 does (MDATK ignores the variable)
+WF_ENV = {**NO_CONDA, "PATH": "{work}/bin:" + SYSTEM_PATH, "MDBRIDGE_SHELL_ENV": "0"}
 WF_STAMP = "20261015-1432"
 
 
@@ -1323,7 +1325,7 @@ CASES = [
     # ---- pdb, build, dict, density fit / simulate (milestone 6, pending until they land)
     *chem_cases(),
 
-    # ---- workflow (milestone 7, pending until W2-E lands the commands)
+    # ---- workflow (milestone 7)
     *workflow_cases(),
 ]
 

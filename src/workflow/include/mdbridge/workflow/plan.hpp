@@ -219,9 +219,9 @@ std::pair<std::string, std::vector<std::string>> analysisInputs(const Plan& plan
 // records of repeated sections as section.index.key (stages.5.nstlim=1000), a whole section as a
 // JSON list (stages=[...]). Values of option kinds other than text / multiline / file are read as
 // JSON when they are JSON. Throws std::invalid_argument with MDATK's messages ("expected KEY=VALUE,
-// got 'x'", "stages.9.nstlim: there is no record 9 (0-5)", "vmd has no setting 'x' (see: mdatk
-// workflow tools vmd)", the option's coerce message), std::out_of_range(key) for an unknown record
-// option.
+// got 'x'", "stages.9.nstlim: there is no record 9 (0-5)", the option's coerce message; for an
+// unknown setting "vmd has no setting 'x' (see: mdbridge workflow tools vmd)", MDATK's with the
+// command MDBridge has, WC-01), std::out_of_range(key) for an unknown record option.
 void applyToolOverride(const core::StepType& type, core::Table& settings, std::string_view assignment);
 
 // ---- templates ---------------------------------------------------------------------------------

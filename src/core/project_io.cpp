@@ -685,6 +685,27 @@ void saveProject(const fs::path& path, const Project& project, const TomlDocFunc
     detail::replaceFile(path, text);
 }
 
+void editProjectWorkflow(const fs::path& path, const std::function<void(WorkflowParams&)>& edit) {
+    detail::rejectJson(path);
+    if (isParamsLog(path)) {
+        throw ProjectError(detail::displayPath(path) +
+                           " is the parameter log of a run; save the project under another name");
+    }
+    detail::ProjectLock lock(path);
+    const ProjectFile file = readProject(path);
+    Project project = projectFromPlain(file.settings);  // no path resolution: relative paths stay relative
+    const Value* version = file.header.find("mdatk_version");
+    project.mdatkVersion = version && version->isString() ? version->stringOr() : std::string();
+    edit(project.workflow);
+    const auto [logPart, logFile] = existingLog(path);
+    std::string text = projectText(project, logFile);
+    if (!logPart.empty()) {
+        text += "\n";
+        text += logPart;
+    }
+    detail::replaceFile(path, text);
+}
+
 void writeFileAtomically(const fs::path& path, std::string_view bytes, bool executable) {
     detail::replaceFileBytes(path, bytes, executable);
 }

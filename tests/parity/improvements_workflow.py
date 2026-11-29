@@ -39,6 +39,9 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
   WG-03  (MDATK 0.1.2 Plan._check_shared_outputs) an output file that another step writes too is an
          error of the later step: "output 'best': <path> is also written by <label>; give one of them
          another file name" (pairs with the same step number and tag keep MDATK's own error)
+  WC-04  (owner decision of 2026-11-29; MDATK 0.1.2 still writes TOP="<path>") amber-md's scripts set the
+         topology with shell_quote when its path needs quoting: TOP='/a $b/x.parm7' (MDATK: TOP="/a $b/x.parm7",
+         which the shell expands); ordinary (and empty) paths keep TOP="<path>"
   WG-04  (MDATK 0.1.0) a stage in segments with a temperature ramp ramps in its first segment only:
          segments 2-N read <stage>-cont.in, the stage without the ramp (temp0, no TEMP0 schedule)
   WG-05  (MDATK 0.1.0) a stage named like another stage's segment run (<stage>-001 ...) or its
@@ -116,6 +119,11 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
          added with the 12-6 model); no MDATK version has it (MDBridge's own)
   AM-03  amber-build with an own CP frcmod and NBfix19: a warning after the CP checks that the HO-OS pair
          also acts on the ribose O4' (OS), which the published NBfix19 pairs leave out (MDBridge's own)
+  WC-01  `workflow generate --set` of an unknown setting names MDBridge's command: "vmd has no setting 'x'
+         (see: mdbridge workflow tools vmd)" (apply_cli)
+  WC-03  (MDATK 0.1.2 projectfile.edit_workflow) `workflow template` and the stamp `workflow write` saves
+         re-read the project and write it back under one lock (a parameter log is refused first, as save()
+         refuses it), so the lock file exists also when the edit fails (apply_cli)
   D14    (WG-13) `workflow run` first generates each selected step's files and compares them with
          the files on disk (dates and the version masked); a step whose files differ or are missing
          is reported, "error: step 03: its files on disk were written with other settings; write the
@@ -879,7 +887,7 @@ def _patch_am03():
 
 def _patch_amber_md():
     from mdatk.workflows import amber
-    from mdatk.workflows.base import require_file, script_header
+    from mdatk.workflows.base import require_file, script_header, shell_quote
     from mdatk.workflows.schema import GeneratedFile, Issue
 
     T = amber.AmberMDTool
@@ -955,7 +963,10 @@ def _patch_amber_md():
             lines = script_header(title, ctx, s, script, [f"Amber {s['amber_version']}; engine {engine}."])
             if engine == "pmemd.cuda" and s["gpu"].strip():
                 lines += [f"export CUDA_VISIBLE_DEVICES={s['gpu'].strip()}", ""]
-            lines += [f'PMEMD="{pmemd}"', f'TOP="{top}"', ""]
+            # WC-04 (owner decision of 2026-11-29): a topology path that needs quoting goes through
+            # shell_quote (TOP='...': '$', '"' and '`' keep their text); ordinary paths keep TOP="..."
+            top_word = f'"{top}"' if not top or shell_quote(top) == top else shell_quote(top)
+            lines += [f'PMEMD="{pmemd}"', f"TOP={top_word}", ""]
             if s["resume"]:
                 lines += ["# a stage counts as finished when its output has the final timing lines",
                           '# (pmemd: "Total wall time", sander: "Run   done at")',
@@ -1722,6 +1733,41 @@ def apply_cli():
         return 1 if broken or not_started else 0
 
     cli._run_plan_scripts = _run_plan_scripts
+
+    apply_tool_override = cli.apply_tool_override
+
+    def apply_tool_override_named(tool, settings, assignment):  # WC-01: MDBridge's command in the hint
+        try:
+            apply_tool_override(tool, settings, assignment)
+        except ValueError as exc:
+            text = str(exc)
+            hint = f" (see: mdatk workflow tools {tool.name})"
+            if text.endswith(hint):
+                raise ValueError(text[: -len(hint)] + f" (see: mdbridge workflow tools {tool.name})") from None
+            raise
+
+    cli.apply_tool_override = apply_tool_override_named
+
+    def _edit_project_workflow(path, edit):  # WC-03 (MDATK 0.1.2 projectfile.edit_workflow)
+        import contextlib
+
+        from mdatk import projectfile
+        from mdatk.config import Project
+
+        projectfile._reject_json(path)
+        if projectfile.is_params_log(path):
+            raise ValueError(f"{path} is the parameter log of a run; save the project under another name")
+        with projectfile._locked(path):  # the read and the write under one lock
+            project = Project.from_dict(projectfile.read(path))  # no path resolution: relative paths stay relative
+            edit(project.workflow)
+            locked = projectfile._locked
+            projectfile._locked = lambda _path: contextlib.nullcontext()  # held already (0.1.2 calls _write)
+            try:
+                project.save(path)
+            finally:
+                projectfile._locked = locked
+
+    cli._edit_project_workflow = _edit_project_workflow
 
     def cmd_workflow_run(args):
         from mdatk.workflows.plan import Plan

@@ -582,11 +582,42 @@ std::string stepLogMasked(const std::string& text) {
     return std::regex_replace(std::regex_replace(text, time, "$1time = {time}"), duration, "$1duration_s = 0.0");
 }
 
+// cli_parity.py workflow_mask (improvements_workflow.mask, D11): the version after the program's
+// name, dates and, with "wstamp", the plan's time stamp from the clock (yyyymmdd-hhmm)
+std::string workflowMasked(const std::string& text, bool wstamp) {
+    static const std::regex version{R"(\b(MDBridge|MDATK|mdatk|mdbridge) \d+\.\d+\.\d+(?:\.\d+)?(?:[-+][0-9A-Za-z.]+)?)"};
+    static const std::regex date{R"(\b20\d\d-\d\d-\d\d\b)"};
+    std::string s = std::regex_replace(std::regex_replace(text, version, "$1 <VERSION>"), date, "<DATE>");
+    if (!wstamp) {
+        return s;
+    }
+    // WSTAMP_RE (?<![0-9])20\d{6}-\d{4}(?![0-9]): no look-behind in std::regex
+    const auto digit = [&s](std::size_t i) { return i < s.size() && s[i] >= '0' && s[i] <= '9'; };
+    std::string out;
+    for (std::size_t i = 0; i < s.size();) {
+        bool stamp = i + 13 <= s.size() && s.compare(i, 2, "20") == 0 && s[i + 8] == '-' && (i == 0 || !digit(i - 1)) &&
+                     !digit(i + 13);
+        for (std::size_t k = 2; stamp && k < 13; ++k) {
+            stamp = k == 8 || digit(i + k);
+        }
+        if (stamp) {
+            out += "{wstamp}";
+            i += 13;
+        } else {
+            out += s[i++];
+        }
+    }
+    return out;
+}
+
 // How a case's texts are compared: the step log masked (chem cases), numbers within a tolerance
-// (fitted cases).
+// (fitted cases), the workflow cases' version, dates and clock stamps.
 struct TextRules {
     bool logMask = false;
     std::optional<double> tolerance;
+    bool workflow = false;
+    bool wstamp = false;
+    std::string masked(std::string text) const { return workflow ? workflowMasked(text, wstamp) : text; }
 };
 
 // cli_parity.py map_summary: an MRC file's header as text
@@ -633,7 +664,8 @@ std::vector<std::string> fileDifferences(const Value& expected, const fs::path& 
         return {};
     }
     if (validUtf8(content)) {
-        const std::string got = rules.logMask ? stepLogMasked(normalise.file(content)) : normalise.file(content);
+        const std::string got =
+            rules.masked(rules.logMask ? stepLogMasked(normalise.file(content)) : normalise.file(content));
         if (const Value* t = expected.find("text")) {
             const bool same = got == t->stringOr() || (rules.tolerance && textsClose(t->stringOr(), got, *rules.tolerance));
             return same ? std::vector<std::string>{} : std::vector<std::string>{"differs:\n" + got};
@@ -742,6 +774,10 @@ TEST(Commands, MatchMdatk) {
         }
         TextRules rules;
         rules.logMask = c.find("needs") != nullptr;
+        rules.workflow = field(c, "argv").get<core::Array>()->at(0).stringOr() == "workflow";
+        if (const Value* wstamp = c.find("wstamp"); wstamp != nullptr && wstamp->get<bool>() != nullptr) {
+            rules.wstamp = *wstamp->get<bool>();
+        }
         if (const Value* fitted = c.find("fitted")) {
             rules.tolerance = fitted->get<double>() ? *fitted->get<double>()
                                                     : static_cast<double>(*fitted->get<std::int64_t>());
@@ -769,14 +805,16 @@ TEST(Commands, MatchMdatk) {
             continue;
         }
         EXPECT_EQ(result.exit, *field(c, "exit").get<std::int64_t>()) << result.err;
-        if (!sameText(normalise(result.out), text(c, "stdout"))) {
-            EXPECT_EQ(normalise(result.out), text(c, "stdout"));
+        const std::string out = rules.masked(normalise(result.out));
+        const std::string err = rules.masked(normalise(result.err));
+        if (!sameText(out, text(c, "stdout"))) {
+            EXPECT_EQ(out, text(c, "stdout"));
         }
         if (field(c, "stderr").isNull()) {
             // MDATK crashed with a traceback (mdatk_crash): MDBridge reports the error instead
             EXPECT_TRUE(result.err.starts_with("error: ")) << text(c, "mdatk_crash") << " / " << result.err;
-        } else if (!sameText(normalise(result.err), text(c, "stderr"))) {
-            EXPECT_EQ(normalise(result.err), text(c, "stderr"));
+        } else if (!sameText(err, text(c, "stderr"))) {
+            EXPECT_EQ(err, text(c, "stderr"));
         }
 
         // the files left in the folder: everything but the unchanged inputs; several cache entries
@@ -803,7 +841,7 @@ TEST(Commands, MatchMdatk) {
                 given != nullptr && replaceAll(given->stringOr(), "{work}", workText) == test::readFile(entry.path())) {
                 continue;
             }
-            seen[normalise.name(rel)].push_back(entry.path());
+            seen[rules.masked(normalise.name(rel))].push_back(entry.path());
         }
         for (const auto& [rel, paths] : seen) {
             const Value* expected = nullptr;
@@ -848,6 +886,35 @@ TEST(Commands, MatchMdatk) {
 }
 
 // ---- pieces ------------------------------------------------------------------------------------
+
+// MDATK's test_cli.py test_apply_override
+TEST(Commands, test_apply_override) {
+    core::Project p;
+    app::applyOverride(p, "analyses.contacts.cutoff=5");
+    EXPECT_EQ(p.analyses.contacts.cutoff, 5.0);  // a float (the model's type)
+    app::applyOverride(p, "visual.rotation=[10, 20, 30]");
+    EXPECT_EQ(p.visual.rotation, (std::vector<double>{10, 20, 30}));
+    app::applyOverride(p, "groups.0.residues=1-5");
+    EXPECT_EQ(p.groups.at(0).residues, "1-5");
+    app::applyOverride(p, R"(layout.panels=[{"type": "timeseries", "series": ["rmsd/Complex"]}])");
+    EXPECT_EQ(p.layout.panels.at(0).type, "timeseries");
+    app::applyOverride(p, "inputs.stop=null");
+    EXPECT_EQ(p.inputs.stop, std::nullopt);
+    app::applyOverride(p, R"(layout.panels.0={"type": "heatmap", "series": ["mg/occupancy"]})");
+    EXPECT_EQ(p.layout.panels.at(0).type, "heatmap");
+    EXPECT_EQ(p.layout.panels.at(0).series, (std::vector<std::string>{"mg/occupancy"}));
+    app::applyOverride(p, "visual.title=true");  // strings stay strings
+    EXPECT_EQ(p.visual.title, "true");
+    try {
+        app::applyOverride(p, "groups.9.residues=1");
+        ADD_FAILURE() << "no error";
+    } catch (const core::ValueError& e) {
+        EXPECT_NE(std::string(e.what()).find("no list element"), std::string::npos) << e.what();
+    }
+    EXPECT_THROW(app::applyOverride(p, "analyses.contacts.cutoff=far"), core::ValueError);
+    EXPECT_THROW(app::applyOverride(p, "analyses.nope=1"), core::ValueError);
+    EXPECT_THROW(app::applyOverride(p, "analyses.rmsd.enabled=yes"), core::ValueError);
+}
 
 TEST(Commands, OverridesFollowMdatk) {
     core::Project p;
@@ -906,9 +973,7 @@ TEST(Commands, OnlyTheseCommandsAreOffered) {
     }
     EXPECT_EQ(names, (std::vector<std::string>{"demo", "init", "info", "list", "clean", "analyze", "export-pdb",
                                                "render", "charts", "preview", "citations", "density", "pdb",
-                                               "build", "dict"}));
-    const std::string help = root.help();
-    EXPECT_EQ(help.find("workflow"), std::string::npos);
+                                               "build", "dict", "workflow"}));
 }
 
 TEST(Commands, UsageErrorsExitWith2) {
@@ -926,6 +991,11 @@ TEST(Commands, UsageErrorsExitWith2) {
     EXPECT_EQ(runIn(work.path(), {"preview", "--frame", "x"}).exit, 2);
     EXPECT_EQ(runIn(work.path(), {"list", "x"}).exit, 2);
     EXPECT_EQ(runIn(work.path(), {"analyze", "--force=x"}).exit, 2);
+    EXPECT_EQ(runIn(work.path(), {"workflow"}).exit, 2);
+    EXPECT_EQ(runIn(work.path(), {"workflow", "write", "--step", "x"}).exit, 2);
+    EXPECT_EQ(runIn(work.path(), {"workflow", "restraints", "--top", "t.parm7", "--sequence", "GC"}).exit, 2);
+    EXPECT_EQ(runIn(work.path(), {"workflow", "restraints", "--r", "1", "2"}).exit, 2);
+    EXPECT_EQ(runIn(work.path(), {"workflow", "generate"}).exit, 2);
     EXPECT_EQ(runIn(work.path(), {}).exit, 2);
     EXPECT_EQ(runIn(work.path(), {"--help"}).exit, 0);
 }

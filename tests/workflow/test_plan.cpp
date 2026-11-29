@@ -861,7 +861,7 @@ TEST(PlanOverride, ApplyToolOverride) {  // cli.apply_tool_override
     EXPECT_EQ(*setting(only, "nstlim")->get<std::int64_t>(), 5);
     const core::StepType& vmd = core::stepType("vmd");
     Table v = vmd.normalise({});
-    EXPECT_EQ(overrideError(vmd, v, "nothing=1"), "ValueError: vmd has no setting 'nothing' (see: mdatk workflow tools vmd)");
+    EXPECT_EQ(overrideError(vmd, v, "nothing=1"), "ValueError: vmd has no setting 'nothing' (see: mdbridge workflow tools vmd)");
 }
 
 // ---- WG-15: New stamp ----------------------------------------------------------------------------------

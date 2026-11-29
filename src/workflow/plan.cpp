@@ -1162,7 +1162,7 @@ void applyToolOverride(const core::StepType& type, Table& settings, std::string_
             return;
         }
     }
-    throw std::invalid_argument(type.name + " has no setting " + repr(key) + " (see: mdatk workflow tools " + type.name +
+    throw std::invalid_argument(type.name + " has no setting " + repr(key) + " (see: mdbridge workflow tools " + type.name +
                                 ")");
 }
 

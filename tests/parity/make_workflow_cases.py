@@ -455,6 +455,10 @@ def extra_tool_cases(tool_case, add, TOOLS):
     tool_case("amber-md", "quote-in-path", {}, files={"topology": f"{DUMMY}/topology.parm7",
                                                       "coordinates": "/golden/it's/sys.rst7",
                                                       "restraints": f"{DUMMY}/h.dist"}, items=["WG-01"])
+    # WC-04 (owner decision of 2026-11-29): a topology path with characters double quotes do not protect
+    tool_case("amber-md", "shell-characters-in-topology", {},
+              files={"topology": "/golden/a $HOME \"b\" `c` it's/topology.parm7",
+                     "coordinates": f"{DUMMY}/coordinates.rst7", "restraints": f"{DUMMY}/h.dist"}, items=["WC-04"])
 
 
 def plan_cases(add, TOOLS):

@@ -1,10 +1,11 @@
 #pragma once
 // The commands of MDATK's `mdatk` command line that the libraries support so far: demo, init
 // (init-params), info, list, clean, analyze, export-pdb, render, charts, preview, density info /
-// fit / simulate, the chemistry commands pdb, build and dict (milestone 6: chem_commands.hpp), and
-// MDBridge's citations (D14: the references of a project's settings and cached results).
-// Names, options, defaults, output, files and exit codes are MDATK v0.0.4.1's (mdatk/cli.py);
-// MDATK's workflow commands follow with milestone 7 and are not offered until then. render, charts, preview and demo --run draw with a
+// fit / simulate, the chemistry commands pdb, build and dict (milestone 6: chem_commands.hpp), the
+// workflow commands (milestone 7: workflow_commands.hpp) and MDBridge's citations (D14: the
+// references of a project's settings and cached results).
+// Names, options, defaults, output, files and exit codes are MDATK v0.0.4.1's (mdatk/cli.py).
+// render, charts, preview and demo --run draw with a
 // RenderBackend (render_pipeline.hpp) that the program passes (the Qt one in the `mdbridge`
 // program); without one they fail with "figures cannot be drawn by this program". `analyze` keeps
 // MDBridge's own cache (mdbridge/analysis/cache.hpp); cleaning runs cpptraj as MDATK does
@@ -29,6 +30,7 @@ namespace mdbridge::app {
 struct RenderBackend;
 namespace detail {
 class ChemCommands;
+class WorkflowCommands;
 }
 }
 
@@ -51,9 +53,9 @@ Console standardConsole();
 
 class CoreCommands {
 public:
-    // Adds the commands to `app` (the root of the command line). `network`: how `dict pubchem`
-    // reaches PubChem (the `mdbridge` program's Qt Network; null: no lookups). Both must outlive
-    // the commands.
+    // Adds the commands to `app` (the root of the command line). `network`: how `dict pubchem` and
+    // the restraint-dictionary step of `workflow write` reach PubChem (the `mdbridge` program's Qt
+    // Network; null: no lookups). Both must outlive the commands.
     explicit CoreCommands(CLI::App& app, const RenderBackend* backend = nullptr,
                           const NetworkBackend* network = nullptr);
     ~CoreCommands();
@@ -75,6 +77,7 @@ public:
 private:
     std::unique_ptr<Arguments> m_args;
     std::unique_ptr<detail::ChemCommands> m_chem;
+    std::unique_ptr<detail::WorkflowCommands> m_workflow;
     std::vector<std::string> m_arguments;
 };
 

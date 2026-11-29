@@ -1,7 +1,8 @@
 // MDATK's commands (mdatk/cli.py cmd_demo, cmd_init, cmd_info, cmd_list, cmd_clean, cmd_analyze,
 // cmd_export_pdb, cmd_render, cmd_charts, cmd_preview, cmd_density_info and the parts of
 // load_project, make_reporter and Pipeline they use; the outputs in render_pipeline.cpp), and
-// MDBridge's `citations` (D14).
+// MDBridge's `citations` (D14); the chem commands are chem_commands.cpp's, the workflow commands
+// workflow_commands.cpp's.
 #include "commands.hpp"
 
 #include <algorithm>
@@ -54,6 +55,7 @@
 #include "command_support.hpp"
 #include "demo.hpp"
 #include "render_pipeline.hpp"
+#include "workflow_commands.hpp"
 
 namespace mdbridge::app {
 
@@ -594,6 +596,8 @@ CoreCommands::CoreCommands(CLI::App& app, const RenderBackend* backend, const Ne
 
     // density fit / simulate, pdb, build, dict (milestone 6)
     m_chem = std::make_unique<detail::ChemCommands>(app, *a.density, network);
+    // workflow tools / check / write / run / generate / template / restraints (milestone 7)
+    m_workflow = std::make_unique<detail::WorkflowCommands>(app, network);
 }
 
 CoreCommands::~CoreCommands() = default;
@@ -602,7 +606,7 @@ std::optional<int> CoreCommands::run(Console& console) {
     Arguments& a = *m_args;
     const bool any = a.demo->parsed() || a.clean->parsed() || a.citations->parsed() || a.init->parsed() || a.info->parsed() || a.list->parsed() || a.analyze->parsed() ||
                      a.exportPdb->parsed() || a.density->parsed() || a.render->parsed() || a.charts->parsed() ||
-                     a.preview->parsed() || m_chem->parsed();
+                     a.preview->parsed() || m_chem->parsed() || m_workflow->parsed();
     if (!any) {
         return std::nullopt;
     }
@@ -657,6 +661,9 @@ std::optional<int> CoreCommands::run(Console& console) {
         }
         if (m_chem->parsed()) {
             return m_chem->run(console, m_arguments);
+        }
+        if (m_workflow->parsed()) {
+            return m_workflow->run(console);
         }
         return commandDensityInfo(a.map, console);
     } catch (const core::Cancelled&) {

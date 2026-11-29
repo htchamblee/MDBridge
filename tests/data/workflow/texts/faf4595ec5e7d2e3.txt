@@ -17,7 +17,7 @@ set -eo pipefail
 cd "$(dirname "$0")"
 
 PMEMD="pmemd.cuda"
-TOP="/golden/my inputs/topology.parm7"
+TOP='/golden/my inputs/topology.parm7'
 
 # a stage counts as finished when its output has the final timing lines
 # (pmemd: "Total wall time", sander: "Run   done at")
