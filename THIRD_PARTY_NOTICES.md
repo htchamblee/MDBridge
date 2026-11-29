@@ -1,7 +1,7 @@
 # Third-party software in MDBridge builds
 
 MDBridge itself is all rights reserved (see `LICENSE`). Its builds contain the following
-third-party software, each under its own licence; the licence texts are in the `licenses` folder of
+third-party software, each under its own licence; the licence texts are in the `licenses` directory of
 a build (`share/doc/mdbridge/licenses` in the AppImage and on Linux, `licenses` next to the
 programs on Windows).
 

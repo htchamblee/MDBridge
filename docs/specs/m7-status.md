@@ -152,7 +152,7 @@ could write and read any file (its file names and `ctx.existing_path` were unche
 in C library calls, allocate beyond the memory cap in C++, and more. Fixed: LUA-10 ... LUA-20 (time and
 memory budgets over C and C++ work, a wall-clock limit and a per-plan limit with cancel, read-only
 views and pcall, PubChem only when the step's setting asks, control characters escaped, determinism)
-and WP-04 / WP-05 (generated file names stay in the step folder; plan writes refuse symbolic links).
+and WP-04 / WP-05 (generated file names stay in the step directory; plan writes refuse symbolic links).
 Each attack has a test. Left for W3-D then, done since: one step-type registry per project (no
 cross-project name takeover; US-01). The limits were confirmed by the owner on 2026-11-29 (LUA-21's
 note in DIFFERENCES).

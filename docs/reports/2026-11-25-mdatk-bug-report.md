@@ -259,11 +259,11 @@ after single->equal_4: [('structure', []), ('timeseries', ['contacts/atom_pairs'
 - **Actual (diff of the file):** `topology = "demo.parm7"` → `"/tmp/…/demo/demo.parm7"`,
   `trajectories = ["demo.nc"]` → `["/tmp/…/demo/demo.nc"]`, `out_dir = "MDATK_output"` →
   `"/tmp/…/demo/MDATK_output"`.
-- **Expected:** paths written as the file had them. A project folder that is moved or shared breaks after
+- **Expected:** paths written as the file had them. A project directory that is moved or shared breaks after
   one GUI save.
-- **Suggested fix:** MDBridge writes paths as they were given (relative to the project folder); *Save as*
-  to another folder rebases relative paths. In MDATK: keep the unresolved strings next to the resolved
-  ones, or `os.path.relpath` paths under the project folder on save.
+- **Suggested fix:** MDBridge writes paths as they were given (relative to the project directory); *Save as*
+  to another directory rebases relative paths. In MDATK: keep the unresolved strings next to the resolved
+  ones, or `os.path.relpath` paths under the project directory on save.
 - **Test idea:** open + save a project with relative paths; assert the text of those keys is unchanged.
 
 ### MDATK-BUG-007 — Empty layout slots are saved as real panels
@@ -1115,7 +1115,7 @@ All through `mdatk.selections.select(u, text, allow_empty=True)` on the demo uni
 - **Description:** a crash or a concurrent write (MDATK GUI and RNAdo both update the file) can leave a
   truncated file, and the next `add_recent` replaces it with `recent` alone, losing `cat_proof` and any
   other setting.
-- **Suggested fix:** write to a temporary file in the same folder and `os.replace` (as the project writer
+- **Suggested fix:** write to a temporary file in the same directory and `os.replace` (as the project writer
   already does at `projectfile.py:358-362`); do not write back over a file that failed to parse.
 
 ### MDATK-BUG-070 — Energy: net-force direction inconsistent with the 0.5 Å clamp

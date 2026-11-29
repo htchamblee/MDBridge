@@ -86,7 +86,7 @@ Not adopted yet; it takes effect only after legal review and a formal change of 
    Linux CI the distribution's package and on Windows CI MSYS2's build with the Khronos Vulkan
    loader (Apache 2.0) and the MSYS2 runtime libraries it needs (LLVM: Apache 2.0 with the LLVM
    exception; libstdc++ / libgcc with the GCC runtime exception; libiconv and gettext: LGPL; zlib,
-   zstd, libxml2, libffi: permissive), fetched with their licence folders by
+   zstd, libxml2, libffi: permissive), fetched with their licence directories by
    `tools/get_lavapipe.py` (pinned by SHA-256) for the Vulkan tests only and never shipped; the
    `ffmpeg` / `ffprobe` executables of the parity and regenerate jobs (Ubuntu's package, which may
    be GPL) run MDATK's video and read metadata, and are never part of a build. External programs MDBridge writes scripts

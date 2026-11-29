@@ -161,7 +161,7 @@ Labels used throughout:
 | PRJ-05 | `--frames x` and similar int options | `invalid literal for int() with base 10: 'x'`. | Python text. | `--frames: 'x' is not a frame number or range`. | CLI stderr. | S | FIX — done |
 | PRJ-06 | big ints, NaN/inf in integer fields, non-string node files | Already improved (project.hpp deviations: "expected an integer", "cannot convert float NaN to integer", "<where>.files.<port>: expected a file path"). | Already done. | List them in DIFFERENCES.md. | – | – | KEEP (already a difference) |
 | PRJ-07 | `--set out_dir=x` | `WARNING: project: ignoring unknown key 'out_dir'` (out_dir is a property; output.out_dir is the field). | Mildly confusing. | Add a hint: `(did you mean output.out_dir?)`. | WARNING text. | S | FIX — done |
-| PRJ-08 | file formats, key names, aliases ([input], inputs.trajectory), comment layout, default folder names (MDATK_output, MDATK_cache) | Conventions. | Users rely on them. | Keep. | – | – | KEEP |
+| PRJ-08 | file formats, key names, aliases ([input], inputs.trajectory), comment layout, default directory names (MDATK_output, MDATK_cache) | Conventions. | Users rely on them. | Keep. | – | – | KEEP |
 
 ## 4. Analyses (src/analysis/*)
 

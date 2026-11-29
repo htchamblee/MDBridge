@@ -78,8 +78,8 @@ return {
   `unit`, `requires`; a section with `["repeat"] = true` is a list of records. `path_settings` names
   the settings that hold paths relative to the project file.
 - `s` is the step's settings, checked and filled in with the defaults; `ctx` is the planner's context:
-  `ctx.name(tag, ext)` / `ctx.own(tag, ext)` (file names in the step's folder), `ctx.has(port)`,
-  `ctx.inp(port)` / `ctx.inps(port)` (input paths as seen from the step's folder), `ctx.data(port)`,
+  `ctx.name(tag, ext)` / `ctx.own(tag, ext)` (file names in the step's directory), `ctx.has(port)`,
+  `ctx.inp(port)` / `ctx.inps(port)` (input paths as seen from the step's directory), `ctx.data(port)`,
   `ctx.rel(path)`, `ctx.existing(port)` (a handle to an input file for `mdb.read_text` and
   `mdb.chem`), `ctx.existing_path(path)` (a handle to a regular file inside the plan directory, else
   nil), `ctx.path_kind(key)` (`"file"`, `"folder"` or `"missing"` for a setting of kind file).
@@ -89,15 +89,15 @@ return {
 
 ## What a step may do
 
-A step only *plans*: it returns the files to write, and the plan writes them into the step's folder
-(`NN_<tag>/`) of the plan folder; running the scripts is up to you. User steps run in a sandbox, so a
+A step only *plans*: it returns the files to write, and the plan writes them into the step's directory
+(`NN_<tag>/`) of the plan directory; running the scripts is up to you. User steps run in a sandbox, so a
 project from someone else cannot harm your files by being opened:
 
 - no `io`, `os`, `package` or `debug`: a step cannot open files, start programs, read the clock or
   the environment;
-- the files it writes stay in its step folder, and the paths it passes on are inside the plan folder
+- the files it writes stay in its step directory, and the paths it passes on are inside the plan directory
   or its own inputs;
-- it reads only its own inputs (`ctx.existing`) and files inside the plan folder
+- it reads only its own inputs (`ctx.existing`) and files inside the plan directory
   (`ctx.existing_path`);
 - each call has a time and memory budget (`the generator ran out of time` / `memory`);
 - it cannot take a built-in step's name.

@@ -53,7 +53,7 @@ Same conventions as the first report:
 | MDATK-BUG-095 | PDB tools / builder | misleading message | A missing input file is reported as "no ATOM/HETATM records found", without its name | Verified |
 | MDATK-BUG-096 | PDB tools | misleading message | A reversed range `A:4-1` is reported only as "the L ranges match no nucleotide" | Verified |
 | MDATK-BUG-097 | GUI layout page | misleading message | Panel data labels keep the old groups after an analysis' groups change | Verified |
-| MDATK-BUG-098 | GUI | misleading message | *Open video* plays the last session render, even of another project or output folder | Verified |
+| MDATK-BUG-098 | GUI | misleading message | *Open video* plays the last session render, even of another project or output directory | Verified |
 | MDATK-BUG-099 | Builder `mutate` | minor | Mutating a model with hydrogens leaves the new base without hydrogens (mixed model) | Verified |
 | MDATK-BUG-100 | Cleaning | minor | Cancel waits for cpptraj's next output and leaves `conda run`'s cpptraj running | Verified |
 | MDATK-BUG-101 | Cleaning | minor | cpptraj output decoded per 4 KiB chunk: split UTF-8 characters become two U+FFFD | Verified |
@@ -79,7 +79,7 @@ Same conventions as the first report:
   save (GUI *Save*, `density fit --save`, and RNAdo's plan saves, which re-read and rewrite the file through
   the same model: `mdatk/projectfile.py:365-378`, `edit_workflow`) deletes it. This loses the settings
   of a newer MDATK (e.g. a file of a future release opened in 0.1.1, as 0.0.4.1 lost 0.1.x's plan budgets,
-  adopted runs and folder tags), of other tools that keep their own table in the file, and typos the user
+  adopted runs and directory tags), of other tools that keep their own table in the file, and typos the user
   would have fixed. The warning says "ignoring", not that the key will be removed; in the GUI the warnings
   of the start-up load go to stderr only. The file's `mdatk_version` is replaced by the version that saved.
 - **Reproduce:**
@@ -129,9 +129,9 @@ Same conventions as the first report:
   after: `topology = "/…/demo/demo.parm7"`, the trajectories, `map_path = "/…/demo/sim.mrc"` and
   `out_dir = "/…/demo/MDATK_output"` all absolute.
 - **Expected:** paths as the file had them; a new `--map` given relative is stored relative to the project
-  folder. A project folder that is moved or shared breaks after one `--save`.
+  directory. A project directory that is moved or shared breaks after one `--save`.
 - **Suggested fix:** MDBridge saves through its edit model, which keeps every path as written and stores a
-  new path given relative to the current directory relative to the project folder (the planned fix for
+  new path given relative to the current directory relative to the project directory (the planned fix for
   CH-12; the GUI part, ED-02, has landed). In MDATK: load with `resolve=False` for the copy that is saved
   (as `init` does, `cli.py:228`), apply the fit result to it, and save that; or the general fix proposed
   for 006.
@@ -382,7 +382,7 @@ Same conventions as the first report:
   (keeping the active ids) without rebuilding the editors.
 - **Test idea:** the snippet; assert the label names `Loop`.
 
-### MDATK-BUG-098 — *Open video* plays the last session render, even of another project or folder
+### MDATK-BUG-098 — *Open video* plays the last session render, even of another project or directory
 
 - **MDBridge ref:** WA-03 · **Area:** GUI · **Severity:** misleading message · **Status:** Verified
 - **Affected:** 0.0.4.1 … 0.1.1
@@ -390,7 +390,7 @@ Same conventions as the first report:
   exists), `:2397-2399` (set by *Render* only), `:2513-2534` (*Re-render from cache* does not set it),
   `:109` (never reset: `load_project`, *New*, *Close* keep it); `mdatk/gui/desktop.py:97-102`
   (`latest_video`, ties broken by directory order).
-- **Description:** after a *Render*, *Open video* keeps opening that file after the output folder was
+- **Description:** after a *Render*, *Open video* keeps opening that file after the output directory was
   changed, after a *Re-render from cache* wrote a newer video, and after another project was opened.
 - **Reproduce** (Xvfb; continuing the window of 097):
   ```python
@@ -400,10 +400,10 @@ Same conventions as the first report:
   print(win.last_video)
   ```
 - **Actual:** the first project's video path; `open_video()` would open it for the second project.
-- **Expected:** the newest video of the output folder the current settings name.
+- **Expected:** the newest video of the output directory the current settings name.
 - **Suggested fix:** MDBridge remembers the video of a *Render* or a *Re-render* and opens it only while it
-  lies in the folder the settings name; otherwise the newest matching file (equal times: the last name;
-  only files, not folders named like a video). In MDATK: set `last_video` in `rerender_from_cache`, reset it
+  lies in the directory the settings name; otherwise the newest matching file (equal times: the last name;
+  only files, not directories named like a video). In MDATK: set `last_video` in `rerender_from_cache`, reset it
   in `load_project` / `new_project`, and check `os.path.dirname(last_video) == project.out_dir`.
 - **Test idea:** render into A, change `out_dir` to B containing a video, assert B's video is opened.
 
@@ -442,7 +442,7 @@ Same conventions as the first report:
   children; `Popen` without a new session / process group).
 - **Description:** cpptraj is silent for long stretches of a large trajectory, so *Cancel* waits until it
   next prints. With `conda run`, terminate ends `conda` and leaves cpptraj running, writing into the
-  cleaned folder.
+  cleaned directory.
 - **Reproduce** (fake programs; `fake_wrapper.sh` stands in for `conda run … cpptraj`):
   ```sh
   printf '#!/bin/sh\necho started\nsleep 2; echo "progress 10%%"\nsleep 23\n' > fake_wrapper.sh; chmod +x fake_wrapper.sh
@@ -562,20 +562,20 @@ Same conventions as the first report:
 
 - **MDBridge ref:** PKG-01 · **Area:** Linux AppImage · **Severity:** minor · **Status:** Confirmed by reading
 - **Affected:** 0.0.4.1 … 0.1.1
-- **Where:** `packaging/linux/AppRun:16-35` (the loop prepends the whole `_internal/fallback` folder to
+- **Where:** `packaging/linux/AppRun:16-35` (the loop prepends the whole `_internal/fallback` directory to
   `LD_LIBRARY_PATH` and stops at the first library the host lacks), `packaging/linux/build_appimage.sh:62-75`
-  (all `libwayland-*` copies go into that one folder). The comments say the copies are used "only on hosts
+  (all `libwayland-*` copies go into that one directory). The comments say the copies are used "only on hosts
   that lack them".
 - **Description:** a host with `libwayland-client` but without `libwayland-cursor` (or `-egl`) gets all
   bundled Wayland libraries ahead of its own, mixing the AppImage's build of one with the host's driver
   stack for the others. MDBridge saw the same pattern with a larger fallback set break the host's font and
   GL set-up.
 - **Expected:** only the libraries the host lacks come from the AppImage.
-- **Suggested fix:** MDBridge puts each fallback copy in a folder of its own
-  (`fallback/<name>/<name>`) and adds only the folders of the libraries the host lacks (host check: the
-  loader cache, the standard library folders, the caller's `LD_LIBRARY_PATH`); libraries built and shipped
+- **Suggested fix:** MDBridge puts each fallback copy in a directory of its own
+  (`fallback/<name>/<name>`) and adds only the directories of the libraries the host lacks (host check: the
+  loader cache, the standard library directories, the caller's `LD_LIBRARY_PATH`); libraries built and shipped
   as one unit (GL's glvnd set) are supplied all or none. For MDATK's three Wayland libraries, per-library
-  folders are enough (they come from one package, so all-or-none per that package is also reasonable).
+  directories are enough (they come from one package, so all-or-none per that package is also reasonable).
 - **Test idea:** a container with `libwayland-client` only; `LD_DEBUG=libs` shows the host's client and
   the bundled cursor / egl libraries.
 

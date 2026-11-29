@@ -131,7 +131,7 @@ publishable. MDBridge writes and (on request) runs their scripts.
   `docs/DIFFERENCES.md` PRJ-09).
 - The analysis cache is not compatible (recomputed).
 - Generated scripts must match the Python generators' output for the same settings.
-- Paths stored in project files: relative ones resolve against the project file's folder. On
+- Paths stored in project files: relative ones resolve against the project file's directory. On
   Linux and macOS this is exactly MDATK's Python (posixpath; CI compares). MDATK 0.0.4.1 also has a
   Windows build (a beta: `packaging/windows`, MSYS2's Python bundled with PyInstaller), where these
   paths follow Python's `ntpath` (`expanduser`, `isabs`, `normpath(join(folder, path))`), which CI
@@ -141,15 +141,15 @@ publishable. MDBridge writes and (on request) runs their scripts.
   paths on another drive (`docs/DIFFERENCES.md`, "Windows paths", lists every difference):
   - `/` and `\` both separate.
   - Absolute: drive paths (`C:\x`, `C:/x`), UNC paths (`\\server\share\x`, `//server/share/x`) and
-    root-relative paths (`\x`, `/x`), which take the drive of the project's folder.
-  - Drive-relative `C:x`: against the project's folder when that is on drive C (the letter's case
+    root-relative paths (`\x`, `/x`), which take the drive of the project's directory.
+  - Drive-relative `C:x`: against the project's directory when that is on drive C (the letter's case
     ignored), otherwise against `C:/`.
   - `~` and `~\x` expand to `%USERPROFILE%` (else `%HOMEDRIVE%%HOMEPATH%`), and `~user` as Python's
-    ntpath guesses it (a sibling of the profile folder when that is named `%USERNAME%`).
+    ntpath guesses it (a sibling of the profile directory when that is named `%USERNAME%`).
   - Resolved paths, absolute ones included, are normalised and written in generic form: `/`
     separators, no `.` or `..` (never above the drive or UNC root), drive letter as written
-    (`C:\data\..\a.pdb` becomes `C:/a.pdb`). The project's folder is in the same form
-    (`C:/projects/p`), and so are the default output folders against the current directory.
+    (`C:\data\..\a.pdb` becomes `C:/a.pdb`). The project's directory is in the same form
+    (`C:/projects/p`), and so are the default output directories against the current directory.
   - Device paths (`\\?\C:\x`, `\\.\pipe\x`) are kept exactly as written.
   - Stored text is compared case-sensitively; nothing is case-folded (MDATK 0.0.4.1 never calls
     `normcase` either; only the "same drive?" test of a drive-relative path ignores case, as

@@ -120,7 +120,7 @@ window driven by the same action scripts (`tests/parity/make_gui_cases.py`; 42 r
   *Analyses*, *Structure view*, *Layout & panels*, *Outputs*), every field bound to the project by
   its key; a field you do not change is saved back as it was read (no clamping, every digit, colours
   and unknown choices kept), paths stay as the file has them (relative stays relative; *Save as*
-  rebases them), files picked inside the project folder are stored relative. Settings are checked
+  rebases them), files picked inside the project directory are stored relative. Settings are checked
   as you type: page badges, flagged fields and a problems list that jumps to the field (MDATK
   0.0.10's presentation). Group renames follow through the project; *Groups from chains* (D15).
 - **Canvas layout editor**: the figure on MDATK's example data, drawn on a worker thread; drag a
@@ -130,7 +130,7 @@ window driven by the same action scripts (`tests/parity/make_gui_cases.py`; 42 r
   dragging on a GPU, else the software renderer).
 - **Actions**: *Render* (analyses, video, charts, PDBs, params log; what `mdbridge render` writes),
   *Render still*, *Export PDBs*, *Re-render from cache*, *Run cleaning now* (cpptraj), *Inspect
-  system*, *Centre on model*, *Create demo system…*, *Open output folder* / *Open video*, project
+  system*, *Centre on model*, *Create demo system…*, *Open output directory* / *Open video*, project
   log, About and citations (with the run's references) and BibTeX export; one job at a time with
   progress and Cancel, closing during a job asks and waits for its clean-up.
 - **Undo and recovery**: undo / redo of every edit and canvas action (a drag is one step; Ctrl+Z,

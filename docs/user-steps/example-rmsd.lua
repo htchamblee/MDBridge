@@ -1,6 +1,6 @@
 -- An example user step type for MDBridge's Project Planner (docs/user-steps.md): it writes a cpptraj
 -- input that computes the RMSD of a trajectory to its first frame (or to a structure you pick), and
--- a script that runs it. Copy it into a project's steps/ folder or your own user folder and change it.
+-- a script that runs it. Copy it into a project's steps/ directory or your own user directory and change it.
 --
 -- A user step declares everything about itself: its name, label, ports and settings (sections, with
 -- the same fields as the built-in step types), and the functions the planner calls. It runs in a
@@ -16,7 +16,7 @@ return {
   name = "example-rmsd",  -- the step type's key in project files; never a built-in step's name
   label = "RMSD (cpptraj, example)",
   category = "Analysis",
-  tag = "rmsd",           -- the step folder (NN_rmsd) and the default file tag
+  tag = "rmsd",           -- the step directory (NN_rmsd) and the default file tag
   description = "RMSD of a trajectory with cpptraj. An example of a user step type.",
 
   inputs = {
@@ -53,12 +53,12 @@ return {
     return issues
   end,
 
-  -- The files the step's outputs will be (paths inside the plan folder).
+  -- The files the step's outputs will be (paths inside the plan directory).
   output_values = function(s, ctx)
     return {rmsd = mdb.port({ctx.own("rmsd", "dat")}, "text")}
   end,
 
-  -- The files to write, relative to the step folder; "run" marks the script the master script runs.
+  -- The files to write, relative to the step directory; "run" marks the script the master script runs.
   generate = function(s, ctx)
     local input = ctx.name("rmsd", "in")
     local script = ctx.name("rmsd", "sh")
