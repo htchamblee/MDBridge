@@ -27,7 +27,11 @@
 #                export-pdb, render, charts, preview and density info must print and write what
 #                MDATK's do (tests/parity/cli_parity.py; figures and videos by their metadata)
 # - regenerate:  every generator of tests/data/README.md, run with MDATK v0.0.4.1, MDAnalysis 2.11.0
-#                and the pinned numpy / scipy, writes exactly the committed test data
+#                and the pinned numpy / scipy, writes exactly the committed test data; only when an
+#                input of the generators changed (tags and manual runs: always)
+#
+# The linux and sanitizer builds use a compiler cache (ccache, kept in the Actions cache), and the
+# linux tests run four at a time.
 # - release:     tags v* only, after every job passed: attaches the builds to the GitHub release
 #
 # Local builds: docs/BUILDING.md. The actions are pinned to commit SHAs (versions in comments).
@@ -68,8 +72,9 @@ jobs:
 
       - name: System packages (compiler, build tools, OpenGL headers and Qt's X11 libraries, lavapipe and Xvfb)
         run: |
-          dnf install -y dnf-plugins-core
+          dnf install -y dnf-plugins-core epel-release
           dnf config-manager --set-enabled crb
+          dnf install -y ccache  # EPEL: the compiler cache
           dnf install -y --setopt=install_weak_deps=False \
             gcc-c++ cmake ninja-build git file binutils findutils which tar xz \
             python3.12 python3.12-pip libglvnd-devel mesa-libGL-devel \
@@ -113,11 +118,34 @@ jobs:
             build/ffmpeg/ffmpeg-*-source.tar.xz
           key: ${{ steps.ffmpeg-cache.outputs.cache-primary-key }}
 
+      # compiled objects of earlier runs (ccache): most pushes change a few files, so the build takes
+      # minutes instead of rebuilding everything; the newest cache of this job is restored, and saved
+      # again under this commit when the build is done
+      - name: Compiler cache (restore)
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
+        with:
+          path: .ccache
+          key: ccache-linux-release-${{ github.sha }}
+          restore-keys: ccache-linux-release-
+
       - name: Configure and build
+        env:
+          CCACHE_MAXSIZE: 2G
+          CCACHE_COMPRESS: "1"
         run: |
+          export CCACHE_DIR="$PWD/.ccache" CCACHE_BASEDIR="$PWD"  # the container's path of the workspace
+          ccache --zero-stats > /dev/null
           cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_DIR" \
-            -DMDBRIDGE_WARNINGS_AS_ERRORS=ON -DMDBRIDGE_FFMPEG=ON -DMDBRIDGE_FFMPEG_ROOT="$PWD/build/ffmpeg/prefix"
+            -DMDBRIDGE_WARNINGS_AS_ERRORS=ON -DMDBRIDGE_FFMPEG=ON -DMDBRIDGE_FFMPEG_ROOT="$PWD/build/ffmpeg/prefix" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/release
+          ccache --show-stats
+
+      - name: Compiler cache (save)
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
+        with:
+          path: .ccache
+          key: ccache-linux-release-${{ github.sha }}
 
       - name: Unit tests
         env:
@@ -126,7 +154,9 @@ jobs:
           # the GUI tests (label gui: gui.cases, gui.window, gui.pages, gui.group_pages, gui.forms, gui.problems, gui.jobs, gui.script, gui.tools; offscreen platform) run with the
           # rest; gui.cases saves its screenshots there
           export MDBRIDGE_GUI_SCREENSHOTS="$PWD/gui-test-screenshots"
-          ctest --test-dir build/release --output-on-failure
+          # four at a time (the runner's cores), the time limits of the tests doubled for the shared CPUs
+          # (tests/core/time_scale.hpp); one at a time the tests took 25-45 min
+          MDBRIDGE_TIME_SCALE=2 ctest --test-dir build/release --output-on-failure --parallel 4
           ctest --test-dir build/release -L gui --no-tests=error -N  # the GUI tests are there
 
       # the main window as the GUI tests drove it (tests/gui), for review; never compared
@@ -223,8 +253,9 @@ jobs:
 
       - name: System packages (as the linux job, with GCC's sanitizer runtimes)
         run: |
-          dnf install -y dnf-plugins-core
+          dnf install -y dnf-plugins-core epel-release
           dnf config-manager --set-enabled crb
+          dnf install -y ccache  # EPEL: the compiler cache
           dnf install -y --setopt=install_weak_deps=False \
             gcc-c++ libasan libubsan cmake ninja-build git findutils which tar xz \
             python3.12 python3.12-pip libglvnd-devel mesa-libGL-devel \
@@ -259,10 +290,23 @@ jobs:
             build/ffmpeg/ffmpeg-*-source.tar.xz
           key: ffmpeg-rocky9-${{ hashFiles('packaging/ffmpeg/**') }}
 
+      # compiled objects of earlier runs (ccache), shared by the three shards (the same build); shard 1
+      # saves the cache under this commit
+      - name: Compiler cache (restore)
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
+        with:
+          path: .ccache
+          key: ccache-sanitize-${{ github.sha }}
+          restore-keys: ccache-sanitize-
+
       - name: Configure and build (RelWithDebInfo, -fsanitize=address,undefined)
         env:
           FFMPEG_HIT: ${{ steps.ffmpeg-cache.outputs.cache-hit }}
+          CCACHE_MAXSIZE: 3G
+          CCACHE_COMPRESS: "1"
         run: |
+          export CCACHE_DIR="$PWD/.ccache" CCACHE_BASEDIR="$PWD"
+          ccache --zero-stats > /dev/null
           ffmpeg=(-DMDBRIDGE_FFMPEG=OFF)
           if [ "$FFMPEG_HIT" = true ]; then
             ffmpeg=(-DMDBRIDGE_FFMPEG=ON -DMDBRIDGE_FFMPEG_ROOT="$PWD/build/ffmpeg/prefix")
@@ -270,8 +314,17 @@ jobs:
             echo "::warning::FFmpeg is not in the cache yet: the sanitizer build tests without video encoding"
           fi
           cmake -S . -B build/sanitize -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH="$QT_DIR" \
-            -DMDBRIDGE_WARNINGS_AS_ERRORS=ON -DMDBRIDGE_SANITIZE=address,undefined "${ffmpeg[@]}"
+            -DMDBRIDGE_WARNINGS_AS_ERRORS=ON -DMDBRIDGE_SANITIZE=address,undefined "${ffmpeg[@]}" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/sanitize
+          ccache --show-stats
+
+      - name: Compiler cache (save)
+        if: matrix.shard == 1
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
+        with:
+          path: .ccache
+          key: ccache-sanitize-${{ github.sha }}
 
       - name: Unit and GUI tests under the sanitizers (shard ${{ matrix.shard }} of 3)
         env:
@@ -615,7 +668,50 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
+      # The job runs only when an input of the generators changed since the previous commit: the
+      # generators (tools, tests/parity), their sources (data), the committed data they must write
+      # (tests/data, the generated tables src/**/*.inc and src/workflow/helpers) or this workflow.
+      # C++ / Lua sources, the C++ tests, CMake, packaging, third_party and documentation are not
+      # read by any generator (no build here), and MDATK is pinned (v0.0.4.1, 0.1.1's commit; the
+      # owner keeps MDATK unchanged until parity). Every other file counts as an input; tags,
+      # manual runs (workflow_dispatch) and pushes whose previous commit is unknown run everything.
+      - name: Whether the generators' inputs changed
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          since=""
+          if [ "$EVENT" = push ] && [[ "$REF" != refs/tags/* ]] && [ -n "$BEFORE" ] && [[ "$BEFORE" != 0000000* ]]; then
+            since="$BEFORE"
+          elif [ "$EVENT" = pull_request ] && [ -n "$BASE" ]; then
+            since="$BASE"
+          fi
+          run=true
+          reason="a $EVENT event on $REF"
+          if [ -n "$since" ] && git fetch --quiet --depth=1 origin "$since" 2>/dev/null; then
+            run=false
+            reason="no input of the generators changed since ${since:0:12}"
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              case "$f" in
+                tests/parity/*|tests/data/*|tools/*|data/*|.github/workflows/ci.yml|*.inc|src/workflow/helpers/*)
+                  run=true; reason="$f changed"; break ;;
+                docs/*|*.md|src/*|tests/*.cpp|tests/*.hpp|tests/*.h|tests/CMakeLists.txt|tests/*.supp|cmake/*|\
+                CMakeLists.txt|packaging/*|third_party/*|.gitignore|.clang-format|.gitattributes)
+                  ;;
+                *)
+                  run=true; reason="$f changed (not known to be outside the generators' inputs)"; break ;;
+              esac
+            done < <(git diff --name-only "$since" "$GITHUB_SHA")
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Regenerate: $run ($reason)" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: MDATK at the frozen tag
+        if: steps.decide.outputs.run == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: htchamblee/MDATK
@@ -625,6 +721,7 @@ jobs:
       # project files of a later MDATK for the round-trip tests (D9): 0.1.1, main after its version
       # commit (no tag); tests/parity/regenerate_all.py LATEST_COMMIT
       - name: MDATK 0.1.1
+        if: steps.decide.outputs.run == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: htchamblee/MDATK
@@ -633,10 +730,12 @@ jobs:
 
       # Python 3.13: textwrap, json's messages and the Unicode tables depend on the version
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        if: steps.decide.outputs.run == 'true'
         with:
           python-version: "3.13"
 
       - name: MDATK's dependencies at the reference versions (MDAnalysis 2.11.0, numpy 2.5.5, scipy 1.18.1) and pytest
+        if: steps.decide.outputs.run == 'true'
         run: |
           python -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/python" -m pip install --no-deps -r tests/parity/requirements-regenerate.txt
@@ -647,6 +746,7 @@ jobs:
       # Xvfb, and PyGObject / pycairo built for this Python 3.13 (Ubuntu's python3-gi is for its
       # own 3.12): built from the pinned sources against the system's GTK
       - name: FFmpeg for MDATK's video; GTK 3, Xvfb, PyGObject and pycairo for MDATK's window
+        if: steps.decide.outputs.run == 'true'
         run: |
           # the runner image's packages.microsoft.com source is not used here and its outages (403) fail the update
           { grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null || true; } | xargs -r sudo rm -f
@@ -668,6 +768,7 @@ jobs:
       # GitHub's Ubuntu runners link their Miniconda (/usr/share/miniconda) into /usr/bin: the cases of
       # tests/parity/cli_parity.py without a conda of their own (PATH /usr/bin:/bin) must find none
       - name: No conda on the system PATH
+        if: steps.decide.outputs.run == 'true'
         run: |
           for tool in conda mamba micromamba; do
             if found="$(PATH=/usr/bin:/bin command -v "$tool")"; then ls -l "$found"; sudo rm -f "$found"; fi
@@ -675,6 +776,7 @@ jobs:
           if PATH=/usr/bin:/bin command -v conda mamba micromamba; then exit 1; fi
 
       - name: Regenerate every data set and compare with the committed files
+        if: steps.decide.outputs.run == 'true'
         run: |
           # one interpreter for every step: MDAnalysis, numpy and scipy (also for the MDATK 0.1.1 steps
           # mdatk_latest and edit_model, whose density checks import scipy), pytest, PyGObject / pycairo
@@ -685,7 +787,7 @@ jobs:
           test -z "$(git -C mdatk-latest status --porcelain)"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: failure()
+        if: failure() && steps.decide.outputs.run == 'true'
         with:
           name: regenerated-test-data
           path: |
