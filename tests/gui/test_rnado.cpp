@@ -615,7 +615,9 @@ void RnadoTests::logPanelStaysBounded() {
     writer.join();
     log.flush();
     qInfo("10^6 lines into the output log: longest stall %.3f s, at most %zu lines kept", stall, largest);
-    QVERIFY2(stall < 0.2 * mdbridge::test::timeScale(), qPrintable(QString::number(stall)));
+    // about 0.1 s here alone; a marked line is two fragments (the grey mark, the text), twice the
+    // work of jobs::LogView's lines (0.2 s there), and loaded test machines need the margin
+    QVERIFY2(stall < 0.3 * mdbridge::test::timeScale(), qPrintable(QString::number(stall)));
     QVERIFY(largest <= static_cast<std::size_t>(OutputLogPanel::MaxLines));
     QVERIFY(log.shownLines() <= OutputLogPanel::MaxLines);
     QCOMPARE(log.records().back().text, QStringLiteral("line 999999"));
@@ -640,7 +642,7 @@ void RnadoTests::aMillionLinesFromAScript() {
     const double stall = longestStallSeconds([&finished] { return finished.isEmpty(); });
     qInfo("seq 1 1000000 from RNAdo: %.2f s, longest stall %.3f s", static_cast<double>(clock.elapsed()) / 1000.0, stall);
     QCOMPARE(finished.size(), 1);
-    QVERIFY2(stall < 0.25 * mdbridge::test::timeScale(), qPrintable(QString::number(stall)));
+    QVERIFY2(stall < 0.3 * mdbridge::test::timeScale(), qPrintable(QString::number(stall)));
     w.logPanel()->flush();
     QVERIFY(w.logPanel()->records().size() <= static_cast<std::size_t>(OutputLogPanel::MaxLines));
     QVERIFY(f.lines().contains(QStringLiteral("[01] 1000000")));

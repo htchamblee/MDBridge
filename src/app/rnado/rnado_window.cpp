@@ -566,12 +566,30 @@ bool RnadoWindow::confirmDiscard() {
     return answer == QLatin1String("discard");
 }
 
+// ---- the project's life: the one place each (milestone 7 integration: W3-D's project steps are
+// loaded in loadProject after the document is opened and before any plan is resolved, and dropped in
+// clearProject and when another project is loaded)
+
+void RnadoWindow::loadProject(const fs::path& path, std::vector<std::string>* warnings, bool remember) {
+    std::optional<coedit::DiskState> state = coedit::DiskState::read(path).first;  // throws: nothing changed
+    m_document.open(path, warnings);
+    if (m_document.isParamsLog()) {
+        state.reset();  // replaying a run: Save must not overwrite the log
+    } else if (remember) {
+        core::addRecent(path);
+    }
+    adopt(projectFile(), std::move(state));
+}
+
+void RnadoWindow::clearProject() {
+    m_document.newProject();
+    adopt({}, std::nullopt);
+}
+
 bool RnadoWindow::startWith(const fs::path& path) {
-    std::optional<coedit::DiskState> state;
     try {
-        state = coedit::DiskState::read(path).first;
         std::vector<std::string> warnings;
-        m_document.open(path, &warnings);
+        loadProject(path, &warnings, true);
         for (const std::string& warning : warnings) std::cerr << "WARNING: " << warning << '\n';
     } catch (const std::exception& e) {
         const QString reason = describe(e);
@@ -581,9 +599,6 @@ bool RnadoWindow::startWith(const fs::path& path) {
                       .arg(display(path), reason));
         return false;
     }
-    if (m_document.isParamsLog()) state.reset();
-    else core::addRecent(path);
-    adopt(projectFile(), std::move(state));
     return true;
 }
 
@@ -597,16 +612,14 @@ bool RnadoWindow::openTool(const QString& name) {
 
 void RnadoWindow::newProject() {
     if (!confirmDiscard()) return;
-    m_document.newProject();
-    adopt({}, std::nullopt);
+    clearProject();
     appendLog(tr("New project (unsaved)."));
 }
 
 void RnadoWindow::closeProject() {
     if (!confirmDiscard()) return;
     const fs::path file = projectFile();
-    m_document.newProject();
-    adopt({}, std::nullopt);
+    clearProject();
     appendLog(file.empty() ? tr("Closed the plan: empty plan (unsaved).")
                            : tr("Closed %1: empty plan (unsaved).").arg(display(file.filename())));
 }
@@ -623,24 +636,19 @@ void RnadoWindow::chooseAndOpen() {
 
 bool RnadoWindow::openPath(const fs::path& path) {
     if (!confirmDiscard()) return false;
-    std::optional<coedit::DiskState> state;
     std::vector<std::string> warnings;
     try {
-        state = coedit::DiskState::read(path).first;
-        m_document.open(path, &warnings);
+        loadProject(path, &warnings, true);
     } catch (const std::exception& e) {
         showError(tr("Could not open %1").arg(display(path)), describe(e));
         return false;
     }
     for (const std::string& warning : warnings) appendLog(QStringLiteral("WARNING: ") + qs(warning));
     if (m_document.isParamsLog()) {
-        state.reset();
         appendLog(tr("Loaded the settings of the run logged in %1 (save them as a project to keep them)").arg(display(path)));
     } else {
-        core::addRecent(path);
         appendLog(tr("Opened project %1").arg(display(path)));
     }
-    adopt(projectFile(), std::move(state));
     return true;
 }
 
@@ -802,15 +810,11 @@ bool RnadoWindow::agreed(const std::optional<std::pair<core::Value, std::vector<
 
 // The file's plan as RNAdo's (it counts as saved): the document read again, the undo of the old plan gone.
 void RnadoWindow::reopen(const fs::path& path) {
-    std::optional<coedit::DiskState> state;
     try {
-        state = coedit::DiskState::read(path).first;
-        m_document.open(path);
+        loadProject(path, nullptr, false);
     } catch (const std::exception& e) {
         showError(tr("Could not read %1").arg(display(path)), describe(e));
-        return;
     }
-    adopt(path, std::move(state));
 }
 
 void RnadoWindow::checkDisk() {

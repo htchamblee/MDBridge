@@ -3011,8 +3011,9 @@ structure builder are there already (TW-01).
   5 000 to 6 000 lines kept. MDATK's pause of a flooding thread (1 ms per 2 000 lines, for Python's
   GIL) is not needed in C++: the reader threads only append to a queue under a mutex. *Tested:*
   `RnadoTests::logPanelStepFilterAndLastRun`, `logPanelStaysBounded` (10^6 lines from a thread:
-  the event loop never stalls 0.2 s), `aMillionLinesFromAScript` (`seq 1 1000000` run from RNAdo:
-  never 0.25 s; MDATK 0.0.11 before its fix: 24 s).
+  the longest event-loop stall about 0.1 s, the test allows 0.3 s on loaded machines),
+  `aMillionLinesFromAScript` (`seq 1 1000000` run from RNAdo, the same bound; MDATK 0.0.11 before
+  its fix: 24 s).
 - **RN-04: standard error and step marks from the runner (0.0.11 `run_script(on_stderr)`,
   `run_jobs(step_marks)`).** `workflow::RunnerOptions` has `onStderr` (a script's standard error apart
   from its output, through a pipe of its own: `core::process::RunOptions::onError`, POSIX and Windows)

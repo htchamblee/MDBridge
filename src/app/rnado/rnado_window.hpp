@@ -171,6 +171,12 @@ private:
     void fillOpenMenu();
     void updateTitle();
     void updateSteps();
+    // The one place a project file becomes RNAdo's project (start, open, the plan reloaded): the
+    // file's state read, the document opened, the recent list (`remember`). Throws what
+    // DiskState::read / ProjectDocument::open throw; nothing changed then.
+    void loadProject(const std::filesystem::path& path, std::vector<std::string>* warnings, bool remember);
+    // The one place RNAdo's project becomes an empty unsaved plan (New project, Close project).
+    void clearProject();
     void adopt(const std::filesystem::path& path, std::optional<coedit::DiskState> state);
     void watch();
     bool confirmDiscard();  // unsaved plan edits: Save / Don't save / Cancel (true: go on)
