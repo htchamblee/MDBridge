@@ -134,7 +134,7 @@ codec `libx264` (default; `-crf N -preset medium`), `libx265` (crf), `mpeg4` (`-
 name passed through; missing encoder -> first of libx264 / libopenh264 / mpeg4 with a warning;
 `-pix_fmt yuv420p -movflags +faststart`, no audio. Positions `0, s, 2s, ...` (`frame_stride`); log
 `Rendering N video frame(s) at WxH, F fps -> PATH`, progress every `n/200` frames, cancel between
-frames, temporary `.MDATK_tmp_<pid>_<name>` in the target folder renamed at the end (removed on
+frames, temporary `.MDATK_tmp_<pid>_<name>` in the target directory renamed at the end (removed on
 failure), `Wrote PATH (N frames)`. File name `MDATK_video.mp4` time-stamped
 (`MDATK_video_2026-10-15_143205.mp4`) when `output.timestamp_files`.
 
@@ -210,7 +210,7 @@ Pixels cannot match Matplotlib's Agg byte for byte. "Same output" is defined per
 
 | Artifact | Same means | Tolerance |
 |---|---|---|
-| CLI stdout JSON, file names and folders, logs, warnings, progress messages, exit codes, step log and params-log `outputs` | byte for byte (time stamps fixed) | exact; `environment` block is MDBridge's own (documented difference) |
+| CLI stdout JSON, file names and directories, logs, warnings, progress messages, exit codes, step log and params-log `outputs` | byte for byte (time stamps fixed) | exact; `environment` block is MDBridge's own (documented difference) |
 | Figure semantics: per panel the data shown (line x/y, scatter offsets, sizes, RGBA, segment colours / widths, image arrays and colour-map normalisation, texts and their strings, legend entries in order, colour-bar ticks / labels, axis limits, tick locations and tick labels, titles, labels, visibility, z-order classes) after `build_figure` and after `update(pos)` for chosen frames | equal | numbers 1e-9 relative (float64 math) / exact for strings and counts; RGBA ±1/255 |
 | Layout geometry: each axes rectangle (and colour bar, twin axis) in figure pixels | MDATK's constrained-layout rectangles | ≤ 1.5 % of the figure size per edge (fonts and paddings identical; the solver is MDBridge's). Ticks are compared exactly whenever MDATK's auto `nbins` equals MDBridge's for that axis (both recorded); else only "nice and covering" |
 | 3D layer image (software renderer) | MDATK's numpy `SoftwareRenderer.render` RGBA for the same items and viewport | ≥ 99.5 % of pixels equal, all within 2/255, coverage mask IoU ≥ 0.999 (rounding of float32 vs numpy order) |

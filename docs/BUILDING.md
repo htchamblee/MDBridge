@@ -13,7 +13,7 @@
 GCC and MSVC are the only supported compilers. Clang is not supported: builds and CI do not use it,
 and code need not compile with it.
 
-Everything else is fetched by CMake at configure time into the build folder, pinned to a release
+Everything else is fetched by CMake at configure time into the build directory, pinned to a release
 and checked against its SHA-512 (`cmake/Dependencies.cmake`): toml++, CLI11, the Vulkan headers,
 zlib and GoogleTest. Nothing is installed on the system. The Vulkan *loader* is not needed to build: the
 program loads the user's at run time.
@@ -136,15 +136,21 @@ RHEL 9 and Ubuntu 22.04 and newer. The Vulkan loader is never bundled; it comes 
 graphics driver.
 
 Desktop libraries Qt needs at start (OpenGL / EGL dispatch, X11, xcb, fontconfig, freetype and what
-they need) are copied from the build machine into `usr/lib/fallback/<name>/<name>`, one folder per
-library. `AppRun` puts a copy's folder on the library path only when the host lacks that library
-(not in `ldconfig -p`, the standard library folders or `LD_LIBRARY_PATH`), so on a desktop the
+they need) are copied from the build machine into `usr/lib/fallback/<name>/<name>`, one directory per
+library. `AppRun` puts a copy's directory on the library path only when the host lacks that library
+(not in `ldconfig -p`, the standard library directories or `LD_LIBRARY_PATH`), so on a desktop the
 host's copies are used and a minimal or server install gets just the missing ones. The GL dispatch
 libraries (glvnd: libGLdispatch, libGLX, libGL, libEGL, libOpenGL, libGLES*) count as one unit:
 if the host lacks any member the AppImage carries, the whole bundled set is used, else the host's.
 `MDBRIDGE_APPRUN_DEBUG=1 ./MDBridge-*.AppImage graphics --json` names the glvnd set and the copies
 supplied on stderr and lists every library loaded (`libraries`). The smoke test checks this on every host it runs on
 (`--expect-fallback LIBS|none` asserts which copies must be used there).
+
+The AppImage also starts RNAdo, the workflow planner (milestone 7): `./MDBridge-*.AppImage rnado
+[PROJECT]`, or a symbolic link to it named `rnado` (AppRun starts RNAdo for links named `rnado*`);
+its desktop entry has an *RNAdo (workflow planner)* action, and `rnado.desktop` and RNAdo's icons are
+in the AppDir. The smoke test's `--rnado` checks RNAdo's window on a project, `rnado tools` against
+`workflow tools` and the link.
 
 ## Windows
 
@@ -156,12 +162,13 @@ packaging\windows\build_windows.ps1 -QtDir C:\Qt\6.11.3\msvc2022_64
 
 It configures with the Visual Studio 2022 generator, builds, runs the tests, installs into
 `build\windows\install` (Qt's DLLs via windeployqt and the MSVC runtime next to the programs, so the
-installer needs no administrator rights) and writes `dist\MDBridge-<version>-windows-x64.zip` and,
+installer needs no administrator rights; the programs are `mdbridge.exe`, the command line, and
+`mdbridge-gui.exe` and RNAdo's `rnado-gui.exe`, which get Start-menu entries) and writes `dist\MDBridge-<version>-windows-x64.zip` and,
 with [Inno Setup 6](https://jrsoftware.org/isinfo.php), the installer `...-setup.exe`. Tests run
-from the build folder need Qt's `bin` on `PATH` (the script sets it).
+from the build directory need Qt's `bin` on `PATH` (the script sets it).
 
 To work in Visual Studio instead: *Open a local folder* on the repository and set
-`CMAKE_PREFIX_PATH` to the Qt folder in the CMake settings.
+`CMAKE_PREFIX_PATH` to the Qt directory in the CMake settings.
 
 ## Video encoding (FFmpeg)
 
@@ -249,7 +256,7 @@ Installed packages can be used instead with `-DMDBRIDGE_USE_SYSTEM_DEPS=ON` (zli
   tabOrderVisitsEveryField`. Screenshots (every page, canvas drags, result dialogs; never compared)
   go to `$MDBRIDGE_GUI_SCREENSHOTS` (default `<build>/gui-screenshots`); CI uploads them as
   `gui-test-screenshots-linux` / `-windows`. The tests keep the recent list and recovery copies in
-  a temporary folder (`XDG_CONFIG_HOME` / `APPDATA`).
+  a temporary directory (`XDG_CONFIG_HOME` / `APPDATA`).
 - `packaging/smoke_test.py EXE [--gui]`: a finished build as users get it (AppImage, install tree
   or `mdbridge.exe`): command line, project files against MDATK's reading, the figure fonts, a
   `render` of the demo project (an AV1 video read back with `mdbridge probe-video` and, when it is
@@ -271,7 +278,7 @@ Installed packages can be used instead with `-DMDBRIDGE_USE_SYSTEM_DEPS=ON` (zli
   checks that MDBridge reads the same. `tests/data/README.md` explains how to regenerate the
   committed fixtures.
 - Reproducible test data (CI job `regenerate`): `tests/parity/regenerate_all.py` runs every
-  generator of `tests/data/README.md` and `tools/gen_*.py` into a fresh folder and compares the
+  generator of `tests/data/README.md` and `tools/gen_*.py` into a fresh directory and compares the
   result with the committed files byte for byte (unified-diff excerpts, exit status 1 on any
   difference). CI runs it on Ubuntu 24.04 with Python 3.13, MDATK v0.0.4.1, MDATK 0.1.1 (for the
   steps that record a later MDATK's project files) and the pinned environment of
@@ -299,7 +306,7 @@ Installed packages can be used instead with `-DMDBRIDGE_USE_SYSTEM_DEPS=ON` (zli
   so. The extracts in `data/sources/` are inputs, not regenerated: `tools/extract_ccd.py` cuts them
   from the wwPDB CCD (`components.cif.gz`), `tools/extract_pdb_entry.py` from a PDB entry's mmCIF and
   `tools/extract_arnott.py` from AmberTools' `nucgen.dat` (the last two check the download's
-  SHA-256); each folder's README names the files and dates.
+  SHA-256); each directory's README names the files and dates.
 
 The interface has check options for automation: `mdbridge gui PROJECT --renderer vulkan
 --screenshot view.png` renders a few frames, saves the 3D view, prints a JSON report and quits;

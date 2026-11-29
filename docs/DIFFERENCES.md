@@ -33,7 +33,7 @@ expected data is adjusted on the test side; generated files are never edited by 
 
 ## Analysis cache
 
-- **Own cache files.** MDBridge writes its own archives and manifest in the same cache folder
+- **Own cache files.** MDBridge writes its own archives and manifest in the same cache directory
   (`MDBridge_cache.json`, `<name>-<key>.mdbridge.npz` / `<name>-<key>.mdbridge.json`;
   src/analysis/include/mdbridge/analysis/cache.hpp), so they never collide with MDATK's
   (`MDATK_cache.json`, `<name>-<key>.npz` / `.json`). It does not read MDATK's cache: results are
@@ -559,16 +559,16 @@ test_selections.cpp; cli_cases.json (`info_groups`); framework_cases.json (cache
   (a beta: `packaging/windows`, MSYS2's Python bundled with PyInstaller); there `resolve_paths` uses
   Python's `ntpath` as it is: `expanduser`, the path itself when `isabs`, else
   `normpath(join(folder, path))`. MDBridge's rules: `/` and `\` both separate; drive, UNC and
-  root-relative paths are absolute (root-relative takes the project folder's drive); `C:x` resolves
-  against the project folder when that is on drive C, otherwise against `C:/`; `~` expands to
+  root-relative paths are absolute (root-relative takes the project directory's drive); `C:x` resolves
+  against the project directory when that is on drive C, otherwise against `C:/`; `~` expands to
   %USERPROFILE% (else %HOMEDRIVE%%HOMEPATH%) and `~user` as `ntpath.expanduser` guesses it (the
-  profile folder's sibling `C:\Users\user` when the profile folder is named %USERNAME%, else
+  profile directory's sibling `C:\Users\user` when the profile directory is named %USERNAME%, else
   unchanged); results are normalised and written with `/` (`C:\data\..\a.pdb` → `C:/a.pdb`); device
   paths (`\\?\`, `\\.\`) are kept as written; comparison is case-sensitive (MDATK never calls
   `normcase`; the same-drive test of `C:x` ignores the letter's case, as `ntpath.join` does). On
   Linux and macOS paths follow posixpath exactly, as MDATK does. Deliberate differences from MDATK's
   Windows build (checked with Python 3.12's and 3.13's `ntpath`), each for one reason: a stored path
-  means one file, whatever the process's per-drive current folders, the Python version bundled or
+  means one file, whatever the process's per-drive current directories, the Python version bundled or
   how the path was typed.
   1. *Separators and normalisation.* MDATK writes `\` in resolved relative paths
      (`C:\projects\p\sub\a.pdb`) and keeps absolute ones exactly as given (`C:\data\..\a.pdb`,
@@ -576,17 +576,17 @@ test_selections.cpp; cli_cases.json (`info_groups`); framework_cases.json (cache
      result to one generic form with `/` (the same file; one text to compare and store; the
      command line prints it so, the interface shows it with `\`, WN-12).
   2. *A drive-relative path on another drive.* `D:a.pdb` with the project on C: MDATK keeps `D:a.pdb`,
-     which Windows resolves against the process's current folder on drive D when the file is opened
+     which Windows resolves against the process's current directory on drive D when the file is opened
      (a GUI program does not control it); MDBridge uses `D:/a.pdb` (`D:` alone: `D:/`).
   3. *Root-relative paths and the Python version.* `\data\a.pdb`: Python 3.13 (and MDBridge) put it on
-     the project folder's drive; Python 3.12 and older count it as absolute and keep `\data\a.pdb`
+     the project directory's drive; Python 3.12 and older count it as absolute and keep `\data\a.pdb`
      (the current drive when opened). Which Python MDATK's bundle has depends on MSYS2 at build time;
      MDBridge's rule does not.
   4. *`cleaning.cpptraj_path`* counts as a path when it holds `/` or `\` (MDATK: `os.sep`, `\` only),
-     so `bin/cpptraj` is resolved against the project folder as `bin\cpptraj` is, instead of against
-     the current folder when cpptraj is started.
-  5. *Output folders against the current directory* (`output.out_dir` relative or empty): MDATK's
-     `abspath` asks Windows (`GetFullPathNameW`: per-drive current folders; trailing dots and spaces
+     so `bin/cpptraj` is resolved against the project directory as `bin\cpptraj` is, instead of against
+     the current directory when cpptraj is started.
+  5. *Output directories against the current directory* (`output.out_dir` relative or empty): MDATK's
+     `abspath` asks Windows (`GetFullPathNameW`: per-drive current directories; trailing dots and spaces
      of names removed); MDBridge applies the string rules above to the current directory.
   6. The recent-projects list is in `%APPDATA%\MDBridge\settings.toml` (owner decision D16, PRJ-12;
      MDATK's Windows build: `%USERPROFILE%\.config\mdatk\settings.toml`, not shared).
@@ -626,7 +626,7 @@ test_selections.cpp; cli_cases.json (`info_groups`); framework_cases.json (cache
 - **PRJ-09: unknown keys are kept (owner decision D9 of milestone 5).** MDATK warns about every key
   its model does not know (`project.workflow: ignoring unknown key 'parallel'`, one line each) and
   drops it, so saving a project of a later MDATK lost its settings (0.1.x's plan budgets, adopted
-  runs, folder tags). MDBridge keeps every unknown key of every table, at any depth (lists of tables
+  runs, directory tags). MDBridge keeps every unknown key of every table, at any depth (lists of tables
   included), with its value and type as read, and writes it back after the table's own fields; one
   warning names them all: `project: 2 unknown keys kept and saved back unchanged (from a newer
   MDATK, or misspelt?): project.bogus, project.inputs.nope` (`core::unknownKeysWarning`; none when
@@ -635,7 +635,8 @@ test_selections.cpp; cli_cases.json (`info_groups`); framework_cases.json (cache
   of that analysis' cache key, as everything in the section is. The keys MDATK 0.1.x added to the
   plan are modelled with 0.1.1's comments (config.py `WorkflowParams`, `PlanNode`):
   `workflow.supersede_runs`, `parallel`, `cpu_cores`, `gpus`, `last_node` and per step `adopted`,
-  `folder_tag`; they are written only when the file had them, so files of MDATK 0.0.4.1 come out as
+  `dir_tag` (MDATK 0.1.x's `folder_tag`, read under both names and written as `dir_tag`: TERM-02);
+  they are written only when the file had them, so files of MDATK 0.0.4.1 come out as
   before (unset means what 0.1.x reads for a file without them: `parallel` 1). Step logs of 0.1.x
   (statuses `waiting` and `stopped`, the step `workflow supersede`) are read and kept as they are.
   MDBridge still writes its own comments (0.0.4.1's, so options of step types 0.0.4.1 lacks have
@@ -673,7 +674,7 @@ test_selections.cpp; cli_cases.json (`info_groups`); framework_cases.json (cache
   `%APPDATA%\MDBridge\`. A settings file that is not TOML (cut off, edited by hand, not UTF-8) is not
   written over, which would lose every setting in it: it is renamed `settings.toml.unreadable`, with
   `WARNING: <file> cannot be read (<reason>): it is kept as <file>.unreadable and a new settings file
-  starts`, and a new file holds the list; one that cannot be read at all (no permission, a folder) is
+  starts`, and a new file holds the list; one that cannot be read at all (no permission, a directory) is
   left alone and nothing is written (`could not update the recent projects list: ...`). Before, both
   were replaced by a file holding `recent` alone. Follows MDATK 0.1.2 (`projectfile.py`
   `_settings_to_change`). *Tested:* test_project_io.cpp (RecentListKeepsOtherSettings: MDATK 0.1.1's
@@ -758,7 +759,7 @@ arguments (demo.parm7, demo.nc; demo.mdatk.toml apart from `saved`): numpy's `de
 (normal, `shuffle`), numpy's evaluation order without fused multiply-adds, scipy's KD-tree queries
 as exact searches. `clean` and the cleaning inside `analyze`, `render` and `export-pdb` are a port of
 `mdatk/cleaning/cpptraj.py` and `conda.py`: the same cpptraj script (byte for byte apart from its
-first line, CMD-08), folder (`<cache>/cleaned/<key>` or `cleaning.output_dir`), file
+first line, CMD-08), directory (`<cache>/cleaned/<key>` or `cleaning.output_dir`), file
 names, marker `MDATK_clean.json`, `conda run` command lines and messages, so MDATK and MDBridge reuse
 each other's cleaned files. MDATK 0.1.1's demo.py, cpptraj.py and conda.py are unchanged from
 0.0.4.1; its pipeline change is adopted (CMD-05). *Tested:* cli_cases.json (`demo_*`, `clean_*`,
@@ -795,7 +796,7 @@ a fake cpptraj and a fake `conda run`), tests/cli/test_cleaning.cpp.
   the decoded text; the same file for UTF-8 output). *Tested:* `Process.LineSplitter`.
 - **CMD-05: cleaned files are matched by their key everywhere** (MDATK 0.1.0, pipeline.py
   `cleaned_if_available`): previews and the interface's structure view use cleaned files only when
-  the marker names the key of the current inputs and settings, also in a folder given as
+  the marker names the key of the current inputs and settings, also in a directory given as
   `cleaning.output_dir` (MDATK 0.0.4.1 used any cleaned files found there). Previews never start
   cpptraj. *Tested:* `Cleaning.OutputDirNeedsTheKey`, `ProjectView.CleaningWithoutCleanedFilesShowsTheRawFiles`.
 - **CMD-06: `mdbridge citations [common options] [--bibtex FILE] [--json]`** (new; owner decision
@@ -1893,7 +1894,7 @@ MDATK pipes RGBA frames into an `ffmpeg` executable; MDBridge links its own LGPL
 FFmpeg's libraries with SVT-AV1 (`packaging/ffmpeg`; owner decisions D1, D2) and writes the same
 kind of file: MP4, `yuv420p`, `moov` in front (faststart), no audio, frame k at k / fps with the
 frame rate read as `ffmpeg -r` reads it, the same temporary name `.MDATK_tmp_<pid>_<name>` in the
-target folder renamed at the end and removed on failure. Stream metadata (frame count, size,
+target directory renamed at the end and removed on failure. Stream metadata (frame count, size,
 `r_frame_rate`, time base 1/15360 at 30 fps, duration) equals what `ffmpeg -r 30 ... -movflags
 +faststart` writes; verified against the ffmpeg command line while writing the encoder.
 
@@ -2049,11 +2050,13 @@ figures are compared by tests/render). Differences:
   locale Qt's notice about switching to `C.UTF-8` is not printed (the switch is made silently), and
   numbers in logs and files keep the decimal point whatever the user's locale.
 
-## Interface: index of the ids (milestones 5 and 6)
+## Index of the ids (milestones 5, 6 and 7)
 
-The deliberate differences of the interface (milestone 5) and of the chemistry and numerics layers
-(milestone 6), by id; each entry below says what MDATK does, what MDBridge does instead and why,
-which MDATK version's design it follows, and how it is tested.
+The deliberate differences of the interface (milestone 5), of the chemistry and numerics layers
+(milestone 6) and of the workflow layer and RNAdo (milestone 7), by id; each entry below says what
+MDATK does, what MDBridge does instead and why, which MDATK version's design it follows, and how it is
+tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA, WR, AM, MO, RF, GV, WC
+(the "Workflow: ..." sections), US, RN, PL, WZ, TERM.
 
 | Ids | Section | Items |
 |---|---|---|
@@ -2066,8 +2069,8 @@ which MDATK version's design it follows, and how it is tested.
 | GP-01 ... GP-05 | Input, Residue groups and Analyses pages | 01 renames cascade, 02 removed groups in use, 03 Groups from chains (D15), 04 Pick colour and the swatch, 05 texts naming MDAnalysis or Barnaba |
 | TW-01 ... TW-08 | the PDB clean-up and structure builder windows (milestone 6) | 01 hosted tools, in RNAdo only since milestone 7 (D1, wave-3 decision 4), 02 *Check* of a file that is not UTF-8, 03 a cancelled fit, 04 closing during a build, 05 annotation engines without Barnaba, 06 a missing reference PDB named, 07 the other pairings built (W2-A), the kinds RNA does not form greyed out (CH-18), 08 paths and files as the platform and the command line have them |
 | RN-01 ... RN-10 | RNAdo, the workflow planner (milestone 7 W3-A) | 01 a program of its own (D7, wave-3 decisions 1, 3, 4), 02 the host and its runs, 03 the output log panel, bounded, 04 standard error and step marks from the runner, 05 both programs on one file, 06 starting RNAdo from the analysis window, 07 *Use the plan's files*, 08 the scripts get the user's own QT_QPA_PLATFORM, 09 plans that look compounds up resolved on the job thread, 10 the planner, the wizards and the project's own step types wired in |
-| PL-01 ... PL-11 | the Project Planner (milestone 7 W3-B) | 01 a hosted widget, undoable plan edits, a click does not reorder, 02 *Delete connection* only the connection (0.0.15), 03 *Arrange* by height (0.0.15), 04 *Open folder* failures said (0.1.2), 05 bars wrap, texts elided (0.0.15), 06 the canvas by keyboard and screen reader (WN-13), 07 PubChem writes on the job thread with Cancel (LUA-18), 08 *Run…* through `selectRun` (WG-02, WG-13), 09 dragged positions as floats, 10 the canvas fills its area, *Change…* stores picked paths (D8), 11 10 s for a plan resolved after an edit, user steps written on the job thread |
-| WZ-01 ... WZ-10 | the script wizard (milestone 7 W3-C) | 01 hosted by RNAdo, every change an edit (D7), 02 numbers keep every digit (0.1.2), 03 text an option cannot take flagged, 04 the live preview off the interface thread, 05 PubChem steps written as a job (LUA-18), 06 a later MDATK's settings kept (PRJ-09), 07 the wizard follows the plan (0.1.2), 08 *New* never gives the current stamp (WG-15), 09 *Open folder* failures said (0.1.2), 10 layout at every scale |
+| PL-01 ... PL-11 | the Project Planner (milestone 7 W3-B) | 01 a hosted widget, undoable plan edits, a click does not reorder, 02 *Delete connection* only the connection (0.0.15), 03 *Arrange* by height (0.0.15), 04 *Open directory* failures said (0.1.2), 05 bars wrap, texts elided (0.0.15), 06 the canvas by keyboard and screen reader (WN-13), 07 PubChem writes on the job thread with Cancel (LUA-18), 08 *Run…* through `selectRun` (WG-02, WG-13), 09 dragged positions as floats, 10 the canvas fills its area, *Change…* stores picked paths (D8), 11 10 s for a plan resolved after an edit, user steps written on the job thread |
+| WZ-01 ... WZ-10 | the script wizard (milestone 7 W3-C) | 01 hosted by RNAdo, every change an edit (D7), 02 numbers keep every digit (0.1.2), 03 text an option cannot take flagged, 04 the live preview off the interface thread, 05 PubChem steps written as a job (LUA-18), 06 a later MDATK's settings kept (PRJ-09), 07 the wizard follows the plan (0.1.2), 08 *New* never gives the current stamp (WG-15), 09 *Open directory* failures said (0.1.2), 10 layout at every scale |
 | JB-01 ... JB-04 | jobs and the log | 01 closing asks and waits, 02 the log never floods, 03 Copy / Save / dark styles, 04 failures |
 | WA-01 ... WA-09 | the window's actions | 01 job buttons while a job runs, 02 what blocks a job (D7), 03 Open video, 04 Inspect system, 05 cleaned files shown, 06 the desktop through Qt, 07 the still fits the screen, 08 Centre on model, 09 run citations |
 | WF-01 ... WF-03 | the density fit in the window (milestone 6 W3-A) | 01 one undo step, nothing on Cancel, 02 a map changed during the fit, 03 the reference frame reloaded only for new cleaned files |
@@ -2077,6 +2080,19 @@ which MDATK version's design it follows, and how it is tested.
 | CHD-01, CHD-02 | Chemistry reference data | 01 guanine's H21 / H22 as the CCD (owner decision D15), 02 the fitted 4JRD screw frame, hh TWIST 41.7 (D16) |
 | DIC-01, DIC-02 | Chemistry: restraint dictionaries | 01 charges that are no finite number, 02 unbounded integers and full Unicode upper case; MDATK's SMILES checked against the CCD |
 | NU-01 ... NU-03 | Numerics | 01 pair search order and negative radii, 02 least_squares without LAPACK (iterates to rounding), 03 the exact subproblem with a structured Jacobian (dense from the sparsity, a faster SVD of tall matrices) |
+| WG-01 ... WG-22 | Workflow (milestone 7; docs/specs/m7-plan.md section 5): the plan engine (02, 03, 14, 15, 17), the runner (02, 13, 16), the Amber steps (01, 04 ... 06, 11, 12, 22), the modelling steps (01, 07 ... 10, 18 ... 20), the GROMACS and VMD steps (01, 09, 21) | 01 hand-picked paths quoted (0.1.0), 02 the master and `run` leave out readers of a step with errors (0.1.0, extended to the master), 03 two steps writing one output an error (0.1.2), 04 a stage in segments ramps once (0.1.0), 05 a stage named like a segment run an error (0.1.0), 06 residues counted as tleap reads them (0.1.0), 07 runs that all fail fail the step (0.1.0), 08 SimRNA's first frame without a silent exit (0.1.0), 09 earlier outputs removed first (0.1.0), 10 a secondary-structure file without a sequence (0.1.0), 11 non-finite numbers refused (D13), 12 an integer given as infinity a message, 13 scripts written with other settings not run (D14), 14 plan files written as project files (0.1.2's helper), 15 a new stamp never the current one, 16 a run ends with the last program its script started (0.1.0), 17 Windows paths in scripts for Linux (open), 18 the builder's script runs MDBridge (D6), 19 every FARFAR2 model annotated (0.1.0), 20 SimRNA without clustering writes its trajectory (0.1.0), 21 L-DNA position restraints (0.1.0), 22 TIP4P-D cites the CHARMM22 ions (MDBridge's own) |
+| D3, D6, D9 (milestone 7) | Workflow: the refinement steps (D3), the modelling steps (D6, with WG-18), the Amber steps (D9) | D3 `mdbridge dict finish` / `pdb clean` instead of copied helpers, D6 the scripts start MDBridge by its path or from PATH, D9 the Amber physics fixes of 0.0.5 ... 0.0.11 |
+| WP-01 ... WP-05 | Workflow: the plan engine | 01 a failing generator fails its own step only, 02 the summary names the MDBridge the scripts start (D3, D6), 03 Windows plan paths with '/', 04 generated files stay in their step directory, 05 plan writes never follow a symbolic link |
+| LUA-01 ... LUA-21 | Workflow: the Lua host and its sandbox | 01 time and memory budgets, 02 output without hash order, 03 patterns within the budget, 04 empty tables as the API expects, 05 MDATK's key order (`mdb.dict`), 06 a fixed hash seed, 07 `print` to the log, 08 the raw functions and read-only views, 09 `fortran_float` of NaN named, 10 work in C counted, 11 a deadline, Cancel and a limit per plan, 12 C++ memory counted, 13 no exception across the interpreter, 14 text made safe to show, 15 sorting without the locale or the clock, 16 `pcall` cannot swallow running out of memory, 17 `ctx.existing_path` inside the plan directory only, 18 `mdb.pubchem` as the plan specifies it, 19 two small bugs, 20 a user step's outputs inside the plan, 21 built-in steps read their settings' files anywhere |
+| RNA-01 ... RNA-03 | Workflow: RNA sequences and secondary structures | 01 other characters named as typed, 02 chains named A-Z, a-z, 0-9, 03 a residue outside the sequence an error |
+| WR-01 ... WR-06 | Workflow: the runner | 01 readers of a step with errors outside the selection not started, 02 a session of their own and no inherited descriptor, 03 the shell's set-up for a desktop launch (0.0.14), 04 conda found off PATH (0.0.13), 05 no script started after a cancel, 06 the Windows message names MDBridge (D12) |
+| AM-01 ... AM-03 | Workflow: the Amber steps | 01 relative file names looked up in the plan, 02 NBfix19 cites its own paper (2026), 03 an own CP frcmod warns that NBfix19 reaches O4' |
+| MO-01 ... MO-04 | Workflow: the modelling steps | 01 FARFAR2's existing FASTA / secstruct not read at plan time, 02 base pairs and keywords read in ASCII, 03 the planner step refuses what the builder refuses, 04 absolute Windows paths stay absolute |
+| RF-01 ... RF-06 | Workflow: the refinement and planning steps | 01 MDBridge's SMILES table, 02 MDBridge's commands named, 03 where STACK records come from, 04 an existing-file step given a directory warns, 05 the L-DNA names (0.1.2), 06 "MDBridge analysis" (owner) |
+| GV-01, GV-02 | Workflow: the GROMACS and VMD steps | 01 colours that are not `#rrggbb` drawn grey, 02 chain qualifiers in VMD selections (0.0.10) |
+| WC-01 ... WC-05 | Workflow: the commands | 01 the hint names `mdbridge workflow tools`, 02 Ctrl-C stops what runs, 03 `template` and the stamp under one lock (0.1.2), 04 amber-md's topology quoted for the shell (owner), 05 the DISANG file with LF line ends |
+| US-01 ... US-05 | Workflow: user step types (milestone 7 W3-D) | 01 one registry of step types per open project, 02 where user steps come from (D8; `[workflow] user_step_dirs`, `[user_steps] dirs`), 03 the *User step types* page, 04 paths outside the project directory (the absolute path of the project file changed), 05 the step log names the user steps |
+| TERM-01, TERM-02 | Terminology: directory, not folder | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases |
 
 ## Interface: 3D view and figure preview (src/app/gui, src/app/commands/project_view.cpp, src/render/view.cpp, software_view.cpp)
 
@@ -2155,10 +2171,10 @@ tests (`mdbridge_gui_tests`) replay the cases. *Tested:* the case named after ea
   `roundtrip/lossy_values`.
 - **AP-06: paths written as the file had them (owner decision D8).** MDATK's window made every path
   absolute on load and saved them so (`topology = "/home/.../system.parm7"`), which broke a project
-  folder that is moved or shared. MDBridge writes relative paths relative (to the project's folder);
-  *Save as* into another folder rebases them (`data/system.parm7` -> `../data/system.parm7` for a copy
+  directory that is moved or shared. MDBridge writes relative paths relative (to the project's directory);
+  *Save as* into another directory rebases them (`data/system.parm7` -> `../data/system.parm7` for a copy
   in `sub/`); absolute and `~` paths stay. The paths it reads are resolved against the project's
-  folder as before. MDATK 0.1.2 does the same (006). *Tested:* `roundtrip/relative_paths`, every round
+  directory as before. MDATK 0.1.2 does the same (006). *Tested:* `roundtrip/relative_paths`, every round
   trip.
 - **AP-07: empty slots stay empty.** A 4-slot preset with 2 panels was saved with 4 (two untitled
   `contacts/atom_pairs` series). MDBridge saves the panels there are; a slot becomes a panel when its
@@ -2250,7 +2266,7 @@ projects from the shared `settings.toml`, D16; *Demo project…*; *Browse…*), 
 the *Workflow* menu and the main menu (*New project (defaults)*, *Create demo system…*, *Project
 log…*, *Export citations (BibTeX)…*, *About and citations*); six page buttons; the 520 px side bar
 with the page title and the page; the figure canvas on the right; the log (*Log (pipeline and
-cpptraj output)*); the action bar (*Render*, *Cancel*, progress `Idle`, *Open output folder*, *Open
+cpptraj output)*); the action bar (*Render*, *Cancel*, progress `Idle`, *Open output directory*, *Open
 video*); MDATK's texts for the log lines (`Opened project …`, `Saved project …`, `New project with
 default settings (unsaved).`, `Loaded the settings of the run logged in …`, `Demo system ready: …`,
 `Wrote N references to …`), the dialogs (`Could not open …`, `Some settings are invalid`, `The
@@ -2300,7 +2316,7 @@ lines) and the suggested file names (`<project_name or MDATK>.mdatk.toml`,
   window no longer opens the planner, the wizard or the tool windows (owner decision 4: "Move it to
   RNAdo only"); they are in RNAdo (RN-01, TW-01). Milestones 5 and 6 had the planner and the wizard
   as disabled shells. (Cancel is enabled while a job runs; the demo runs as a job; *Render*, *Open
-  output folder* and *Open video* are the window's actions, WA-xx.) *Tested:* `workflowShells`,
+  output directory* and *Open video* are the window's actions, WA-xx.) *Tested:* `workflowShells`,
   `layoutAndShortcuts`, `demoProject`, `closingDuringAJob`, `RnadoTests::openInRnadoStartsTheProgram`.
 - **WN-09: what the start says (AP-12).** As MDATK 0.1.0: the window logs the error (the log
   unfolded) and names it in the status bar, besides MDATK's stderr line; no dialog. Warnings of the
@@ -2334,16 +2350,16 @@ lines) and the suggested file names (`<project_name or MDATK>.mdatk.toml`,
   ratio checked), and screenshots of all six pages are taken at each scale (`window-<page>.png`,
   `-150`, `-200`; CI artifacts).
 - **WN-12: paths shown with the platform's separators.** MDBridge stores a path in one generic form
-  with `/` (the Windows path rules, "Project files") and std::filesystem joins a name to a folder
+  with `/` (the Windows path rules, "Project files") and std::filesystem joins a name to a directory
   with `\`, so on Windows the interface showed `C:/Users/me/out\video.mp4`, and `/` forms elsewhere,
   where Windows users read `\`. On Windows every path in interface text is shown with `\`
   throughout: the window title, the recent list (text and tooltips), the external-change notice,
   log lines (the window's and the pipeline's own messages as the log view shows them), questions and
-  result / error dialogs, *Open output folder* / *Open video*, the status bar, the problems list,
+  result / error dialogs, *Open output directory* / *Open video*, the status bar, the problems list,
   badges' and fields' problem tooltips. One helper does it (`gui::displayPath` for a path,
   `gui::displayPathsIn` for a message: each absolute Windows path in it, a drive letter or a UNC /
   device prefix, up to the next white space, quote or `:`; the home, temporary, project, output and
-  cache folders as a whole, so spaces in them are kept inside the path). Storage is unchanged:
+  cache directories as a whole, so spaces in them are kept inside the path). Storage is unchanged:
   project files, settings, parameter logs, the cache, the file watcher, the URLs handed to the
   desktop and the stderr line of a failed start (MDATK's) keep their forms; the command line prints
   what it printed. On Linux and macOS the helpers return their input. MDATK has no such rule (its
@@ -2378,12 +2394,12 @@ lines) and the suggested file names (`<project_name or MDATK>.mdatk.toml`,
 - **WN-14: where the settings are (owner decision D16).** Linux: the recent list in MDATK's shared
   `$XDG_CONFIG_HOME/mdatk/settings.toml` (else `~/.config/mdatk`; its other keys kept, AP-17),
   MDBridge's own settings and the recovery copies in `$XDG_CONFIG_HOME/mdbridge` (`recovery/`);
-  nothing else goes into MDATK's folder. Windows: both in `%APPDATA%\MDBridge` (without APPDATA,
+  nothing else goes into MDATK's directory. Windows: both in `%APPDATA%\MDBridge` (without APPDATA,
   `%USERPROFILE%\AppData\Roaming\MDBridge`); MDATK's Windows build keeps its own file in
   `%USERPROFILE%\.config\mdatk`, which is not shared. MDBridge uses no Qt settings (no registry
   entries). *Tested:* `ProjectIo.ConfigFolders` (core, both platforms' rules),
   `WindowTests::settingsLocations` (opening a project writes the recent list there, a recovery copy
-  goes to `<own folder>/recovery`, saving removes it).
+  goes to `<own directory>/recovery`, saving removes it).
 
 ## Interface: the edit model (src/core/project_document.cpp, problems.cpp; milestone 5 W0-B)
 
@@ -2407,9 +2423,9 @@ Its deliberate differences from MDATK v0.0.4.1:
   values above, saved byte for byte).
 - **ED-02: paths as written; Save As rebases them** (AP-06, owner decision D8). MDATK's GUI wrote
   every path absolute on save (`topology = "demo.parm7"` became `/home/.../demo/demo.parm7`), so a
-  moved or shared project folder broke after one save. The document keeps paths as the file has them
-  (relative to the project's folder, `~`, absolute) and gives the resolved project (what
-  `loadProject` reads) to runs; Save As to another folder rewrites the relative paths (the ones
+  moved or shared project directory broke after one save. The document keeps paths as the file has them
+  (relative to the project's directory, `~`, absolute) and gives the resolved project (what
+  `loadProject` reads) to runs; Save As to another directory rewrites the relative paths (the ones
   `resolvePaths` resolves, planner files and path settings included) so that they still name the same
   files (`inputs/a.parm7` saved from /p into /q is `../p/inputs/a.parm7`; another Windows drive: the
   absolute path); the undo steps are rebased too. *Tested:* `PathsStayAsWritten`,
@@ -2463,7 +2479,7 @@ Its deliberate differences from MDATK v0.0.4.1:
   programs' saves). The document can write a recovery copy (a project file with `recovery_of` and
   `recovery_folder` entries, written atomically into `<mdbridge config>/recovery/`; the project file is
   never written without Save), list the copies and reopen one (modified, at its original path, paths
-  rebased when its folder differs). `changedOnDisk()` tells whether the project file's settings changed
+  rebased when its directory differs). `changedOnDisk()` tells whether the project file's settings changed
   since it was opened or saved (a step log appended by a run is no change). *Tested:* `RecoveryCopies`,
   `ChangedOnDisk`.
 
@@ -2528,14 +2544,14 @@ after its field path. Deliberate differences from MDATK v0.0.4.1:
   reachable with Tab and has an accessible name. File dialogs are the platform's (D3) with MDATK's
   filters, each pattern also in lower and upper case (MDATK's match ignores case; Qt's dialogs do not on
   Linux). *Tested:* `valueWidgetsIgnoreTheMouseWheel`, `everyEditorIsNamedAndReachable`.
-- **FW-08: files picked inside the project folder are stored relative** (owner decision, in the spirit
-  of D8; MDATK 0.0.4.1 and 0.1.1 store the dialog's absolute path). A file or folder chosen with
-  *Browse…* (path fields and the list editors' Browse) that lies inside the folder of the project's
-  file, the folder itself included, is stored relative to it as a user would write it, with `/`
+- **FW-08: files picked inside the project directory are stored relative** (owner decision, in the spirit
+  of D8; MDATK 0.0.4.1 and 0.1.1 store the dialog's absolute path). A file or directory chosen with
+  *Browse…* (path fields and the list editors' Browse) that lies inside the directory of the project's
+  file, the directory itself included, is stored relative to it as a user would write it, with `/`
   separators on every platform (`inputs/system.parm7`, `.`; `./~x.nc` for a name starting with `~`,
-  which would read as the home folder); a pick outside the folder (a parent or a sibling folder,
+  which would read as the home directory); a pick outside the directory (a parent or a sibling directory,
   another drive or share on Windows) or in a project not saved yet stays absolute, with the platform's
-  separators. So a project folder that is moved or shared keeps working (AP-06), and Save as rebases
+  separators. So a project directory that is moved or shared keeps working (AP-06), and Save as rebases
   these paths like typed ones. The test is lexical: a pick through a symbolic link stays absolute; on
   Windows letter case is ignored (ASCII letters; `relativePath` compares components as `ntpath.relpath`
   does, which also makes Save as rebase `C:\Work\Proj` paths against `c:\work\proj` to the short form). *Tested:* `pickedPathsInsideTheProjectAreRelative`
@@ -2758,7 +2774,7 @@ came with milestone 6 (section "the density fit in the window"). Deliberate diff
 - **WA-01: job buttons are disabled while a job runs.** MDATK disabled Render, Render still,
   Export PDBs and Re-render (its busy widgets) but left *Run cleaning now* and *Inspect system*
   clickable, to answer `Another job is still running.`; MDBridge disables those too (0.1.1 kept
-  MDATK's list). *Open output folder* and *Open video* stay usable during a job, as in MDATK.
+  MDATK's list). *Open output directory* and *Open video* stay usable during a job, as in MDATK.
   *Tested:* `ActionTests::enableStates` (tests/gui/test_actions.cpp).
 - **WA-02: what blocks a job (owner decision D7).** v0.0.4.1's rules: text a field could not take
   blocks every job (MDATK's `collect()` errors); Render, Render still and Export PDBs also need a
@@ -2769,12 +2785,12 @@ came with milestone 6 (section "the density fit in the window"). Deliberate diff
   checks them inside the job, as `render --from-cache` does. 0.1.1's per-output checks ("only what
   is about to run can block it") wait for the post-parity phase (D7). *Tested:*
   `ActionTests::blockingRules`.
-- **WA-03: Open video opens the newest video of this output folder.** MDATK preferred the video of
-  the last *Render* of the session whenever that file still existed, also after the output folder
+- **WA-03: Open video opens the newest video of this output directory.** MDATK preferred the video of
+  the last *Render* of the session whenever that file still existed, also after the output directory
   was changed to another one, and a *Re-render from cache* did not count, so Open video played the
   older video. MDBridge remembers the video of a Render or a Re-render and opens it only while it
-  is in the folder the settings name; otherwise latest_video. Equal modification times pick the
-  last name (MDATK: the directory order), and only files count (not folders named like a video).
+  is in the directory the settings name; otherwise latest_video. Equal modification times pick the
+  last name (MDATK: the directory order), and only files count (not directories named like a video).
   *Tested:* `ActionTests::exportRerenderInspect`, `openFolderAndVideo`, `latestVideo`.
 - **WA-04: Inspect system shows its result.** Its result is only in the log, which is folded by
   default: MDBridge unfolds the log when the job ends. A group that selects nothing is logged as
@@ -2786,14 +2802,14 @@ came with milestone 6 (section "the density fit in the window"). Deliberate diff
   cleans a copy of the settings with cleaning on, as MDATK; the project's own setting is not
   changed. *Tested:* `ActionTests::runCleaningWithoutCpptraj` (the failure path; cpptraj is not
   part of the test environment).
-- **WA-06: the desktop through Qt.** *Open output folder* and *Open video* use
+- **WA-06: the desktop through Qt.** *Open output directory* and *Open video* use
   `QDesktopServices::openUrl` (Explorer on Windows; the XDG portal or `xdg-open` on Linux) instead
   of MDATK's FileManager1 D-Bus call, `inode/directory` handler and `xdg-open` chain; the log line
   is `Opened <path>` without MDATK's `(<how>)`, the path shown with the platform's separators
-  (WN-12: on Windows `\` throughout, also for a video found by listing the folder). The result
+  (WN-12: on Windows `\` throughout, also for a video found by listing the directory). The result
   dialogs of Render (`Video:`, `Parameter log:`) and Export PDBs list the files the same way; the
-  URL handed to the desktop is made from the resolved folder (`/` form). When nothing can open it:
-  `Could not open the folder` / `Could not open the video`. *Tested:* `ActionTests::openFolderAndVideo` (the opener replaced by the test),
+  URL handed to the desktop is made from the resolved directory (`/` form). When nothing can open it:
+  `Could not open the directory` / `Could not open the video`. *Tested:* `ActionTests::openFolderAndVideo` (the opener replaced by the test),
   `realFramePreviewAndRender`, `exportRerenderInspect`.
 - **WA-07: the still fits the screen (AP-18).** MDATK scaled the still to a fixed 1 200 px width;
   MDBridge shows it at its own size when it fits and otherwise scales it, aspect kept, to 90 % of
@@ -2960,9 +2976,11 @@ MDATK 0.0.11's RNAdo (`gui/rnado.py`, `logpanel.py`, `launch.py`, `projectui.py`
 with the fixes of its release review (CHANGELOG 0.0.11, "Fixes from the release review") and 0.1.2's
 code where it fixed them; not MDATK 0.1.x's later RNAdo features (parallel runs and their budgets,
 *stop step*, cluster profiles and jobs, the applications-menu item, cat-proof mode, superseded runs:
-D10, the post-parity phase). The planner's canvas (W3-B) and the script wizard (W3-C) go into RNAdo's
-central area and `openWizard` (`setPlannerWidget`, `setWizardOpener`); the PDB clean-up and the
-structure builder are there already (TW-01).
+D10, the post-parity phase). The planner (W3-B, "Interface: the Project Planner") fills RNAdo's
+central area and the script wizard (W3-C, "Interface: the script wizard") opens through
+`Host::openWizard` (both wired in at the wave-3 integration: `setPlannerWidget`, `setWizardOpener`,
+RN-10); the PDB clean-up and the structure builder are RNAdo's only (TW-01). The analysis window has
+no planner, wizard or tool window of its own any more: its *RNAdo* menu starts RNAdo (RN-06).
 
 - **RN-01: RNAdo, a program of its own (owner decision D7; wave-3 decisions 1, 3 and 4).** MDATK
   0.0.4.1 has the Project Planner, the wizard and the two tools in the analysis window. RNAdo is MDATK
@@ -2980,7 +2998,8 @@ structure builder are there already (TW-01).
   `rnado.desktop` and the icons are in the AppDir; on Windows `rnado-gui.exe` (no console; its own
   icon and AppUserModelID `MDBridge.RNAdo`), a Start-menu entry *RNAdo*, an optional desktop
   shortcut and start in the installer. Deviations from 0.0.11: the version and "MDBridge's workflow
-  planner" in its texts (D11); the icon and wordmark are W3-F's redrawn art (wave-3 decision 2).
+  planner" in its texts (D11); the icon and wordmark are W3-F's redrawn art (wave-3 decisions 2 and 6;
+  placeholder icons until it lands).
   *Tested:* `RnadoTests::layoutMenuAndShortcuts`, `saveWritesOnlyThePlan`, `newCloseAndSaveAs`,
   `cancelAndClosingDuringARun`, `Process.AppRunRecordsTheQtPlatformAndStartsRnado`, the smoke test's
   `--rnado` (`rnado PROJECT --screenshot`, `rnado tools` equal to `workflow tools`, a link named
@@ -2997,7 +3016,7 @@ structure builder are there already (TW-01).
   `onFinished` come on the interface thread. `useForAnalysis` saves the plan first (asking) and says
   how to take the files in the analysis window, as 0.1.2; `withoutEdit` leaves a project without
   unsaved changes without them and adds no undo step (`ProjectDocument::withoutEdit`); `openWizard`
-  says the wizard is not in the build until W3-C's is wired in. *Tested:*
+  opens W3-C's script wizard (RN-10). *Tested:*
   `RnadoTests::runScriptsMarksEveryLine`, `aFailedScriptAndTheStepsNotStarted`,
   `confirmationAndRefusals`, `cancelAndClosingDuringARun`, `useForAnalysisSavesThePlanFirst`,
   `withoutEditLeavesNoUnsavedChange`, `ProjectDocument.AdoptMarkSavedAndWithoutEdit`.
@@ -3052,7 +3071,10 @@ structure builder are there already (TW-01).
   `WindowTests::externalChange`, `ProjectIo.TheFileLockIsReentrantWithinTheProcess`,
   `ProjectDocument.AdoptMarkSavedAndWithoutEdit`.
 - **RN-06: starting RNAdo from the analysis window (0.1.2 `launch.py`, 0.0.11's review fixes).**
-  *Open in RNAdo…* saves the project first when it has unsaved changes (asks; a project without a
+  The analysis window's *RNAdo* menu (header bar) has *Open in RNAdo…* (Ctrl+P), *Script wizard: open
+  in RNAdo…* (Ctrl+Shift+W), *PDB clean-up: open in RNAdo…*, *Structure builder: open in RNAdo…*
+  (RNAdo started with `--open wizard`, `pdb` or `builder`) and *Use the plan's files* (RN-07). Each
+  saves the project first when it has unsaved changes (asks; a project without a
   file can also open RNAdo without it), then starts RNAdo on the file: the AppImage (`$APPIMAGE rnado
   …`) only when MDBridge itself runs from it (its executable in `$APPDIR`), with
   `APPIMAGE_EXTRACT_AND_RUN=1` and `NO_CLEANUP=1` when it runs extracted; otherwise the RNAdo program
@@ -3068,7 +3090,7 @@ structure builder are there already (TW-01).
   plan's analysis step (step type `mdatk`, "MDBridge analysis", RF-06) reads, from the plan saved in
   the project file (looked at first); with several such steps the window asks which; cleaning is
   switched on when the step's `clean` setting says so. One undo step. Deviation: paths inside the
-  project folder are stored relative, as the file pickers store them (FW-08); MDATK stores absolute
+  project directory are stored relative, as the file pickers store them (FW-08); MDATK stores absolute
   paths. *Tested:* `RnadoTests::useThePlansFiles`.
 - **RN-08: the scripts get the user's own `QT_QPA_PLATFORM`** (the counterpart of 0.0.11's "your
   own PYTHONPATH"). The AppImage's AppRun sets `QT_QPA_PLATFORM=xcb` for its window when it is unset,
@@ -3078,22 +3100,23 @@ structure builder are there already (TW-01).
   when it was unset) and leaves the record out, as it leaves out the AppImage's library paths
   (CMD-07, WR-03). *Tested:* `Process.ChildEnvironmentRestoresTheUsersQtPlatform`,
   `Process.AppRunRecordsTheQtPlatformAndStartsRnado`, `openInRnadoStartsTheProgram`.
-- **RN-09: plans that look compounds up are resolved on the job thread (LUA-18, LUA-11).** A plan
+- **RN-09: plans that look compounds up are resolved on the job thread (LUA-18, LUA-11; MDBridge's
+  own: MDATK 0.0.4.1 ... 0.1.2 write a plan in the window's event loop).** A plan
   whose generators may call `mdb.pubchem` is resolved and written on the host's job thread, never in
   the window's event loop, where the Qt transport refuses; `rnado::planOptions(project, reporter)`
-  (`rnado/plan_jobs.hpp`) gives the window's plans the `workflow` commands' options (plan folder,
+  (`rnado/plan_jobs.hpp`) gives the window's plans the `workflow` commands' options (plan directory,
   groups, the program's generators with PubChem through the program's transport, D6's program) with
   `limits.cancel` the job's Cancel, and `runPlanJob` runs such a plan on the job thread. *Tested:*
   `RnadoTests::planJobsRunOnTheJobThread`.
 - **RN-10: the planner, the script wizards and the open project's own step types (wave-3
-  integration).** The planner (W3-B) fills RNAdo's central area, its status line in the status bar;
+  integration; MDATK 0.0.11's RNAdo layout, the step types per project MDBridge's own, US-01).** The planner (W3-B) fills RNAdo's central area, its status line in the status bar;
   `Host::openWizard` opens W3-C's wizards (one per step; they close when another project, or none,
   becomes RNAdo's, and with the window). `Host::stepTypes()` is the open project's registry (US-01):
   when a project opens, its plan first resolves with the built-in step types alone, then its user steps
-  are loaded (`loadProjectSteps`, their problems in the output log), the paths outside its folder of a
+  are loaded (`loadProjectSteps`, their problems in the output log), the paths outside its directory of a
   project opened from another place are asked about (US-04: before any plan resolves with those steps),
   and the planner resolves again; New / Close project and another project drop them; *Save as* into
-  another folder reloads them (its `steps/`); *User step types…* (menu) shows US-03's page with
+  another directory reloads them (its `steps/`); *User step types…* (menu) shows US-03's page with
   *Reload*. Closing RNAdo closes the tool windows and wizards but keeps their host, which the planner
   holds until the window goes. *Tested:* `RnadoTests::projectStepTypesAndOutsidePaths`,
   `layoutMenuAndShortcuts`, `cancelAndClosingDuringARun`.
@@ -3190,13 +3213,13 @@ differences:
   `build_appimage.sh`). The AppImage carries copies of the desktop libraries Qt needs (OpenGL / EGL
   dispatch, X11, xcb, fontconfig, freetype and what they need) for minimal and server installs.
   MDATK 0.0.4.1 (and still 0.1.1, `_internal/fallback`) and MDBridge until now put the whole
-  fallback folder first on `LD_LIBRARY_PATH` as soon as the host lacked *one* of them, so the
+  fallback directory first on `LD_LIBRARY_PATH` as soon as the host lacked *one* of them, so the
   bundled fontconfig, freetype, X11 and GL dispatch replaced the host's, although AppRun's own
   comment said the host's copies must win (they belong to its graphics driver and font set-up).
-  Now each copy is in a folder of its own (`usr/lib/fallback/<name>/<name>`) and AppRun puts on the
-  library path only the folders of the libraries the host lacks (present: in the loader's cache,
-  `ldconfig -p`, a standard library folder or a folder of the caller's `LD_LIBRARY_PATH`), so the
-  host's copy of every other one still wins; nothing is written at start (the folders are in the
+  Now each copy is in a directory of its own (`usr/lib/fallback/<name>/<name>`) and AppRun puts on the
+  library path only the directories of the libraries the host lacks (present: in the loader's cache,
+  `ldconfig -p`, a standard library directory or a directory of the caller's `LD_LIBRARY_PATH`), so the
+  host's copy of every other one still wins; nothing is written at start (the directories are in the
   read-only image). The GL vendor-neutral dispatch libraries (glvnd: libGLdispatch, libGLX, libGL,
   libEGL, libOpenGL, libGLES*; any member linuxdeploy put into `usr/lib` is moved to the fallback
   set) are one unit, as their packages are built and shipped together: when the host lacks any
@@ -3361,7 +3384,7 @@ make them reproducible within D10 on any kernel.
 - **CH-12 `density fit --save` keeps the project's paths** (MDATK-BUG-006 on the command line; ED-02;
   not fixed in 0.1.1; 0.1.2 keeps them too, report item 087).
   MDATK saved every path absolute; the project file is written with its paths as it had them and the
-  fit's density settings, a relative `--map` relative to the project folder, and `--save OTHER` rebases
+  fit's density settings, a relative `--map` relative to the project directory, and `--save OTHER` rebases
   the relative paths (Save As). Without `--project` (a new file from `--top` / `--traj`) MDATK's save is
   kept. In C++ the command opens the project in the edit model (`core::ProjectDocument`), sets the
   density fields in one edit and saves (`save()`, or `saveAs()` for another file, which rebases), so
@@ -3371,7 +3394,7 @@ make them reproducible within D10 on any kernel.
   by improvements_chem.py `_save_as_written`), in-process by `Commands.MatchMdatk`.
 - **CH-13 Missing input files are named** (not fixed in 0.1.1; 0.1.2 names them too, 095). A name that is
   not a file was parsed as PDB text ("no ATOM/HETATM records found ...", without the name); the
-  commands report "[Errno 2] No such file or directory: 'x.pdb'" (a folder: "[Errno 21] Is a
+  commands report "[Errno 2] No such file or directory: 'x.pdb'" (a directory: "[Errno 21] Is a
   directory") for their inputs and `--chain-reference`; PDB text given to the library is unchanged.
   In C++ an input is `chem::PdbSource::text` or `::file` (a file that cannot be opened throws
   `std::filesystem::filesystem_error`, which the commands report as above); text is never taken for
@@ -3823,7 +3846,7 @@ make them reproducible within D10 on any kernel.
   W3-A). Differences beyond the CH items: a group without its action prints its help and gives 2 (as
   MDATK); numbers read as Python's `float()` / `int()` (`nan`, `1_000`); a map that cannot be written
   names the operating system's reason (`io::writeMap`: "[Errno 2] No such file or directory" for a
-  missing folder, where it said "Permission denied" for every failure). The non-Watson-Crick pairings
+  missing directory, where it said "Permission denied" for every failure). The non-Watson-Crick pairings
   and triplexes of `build helix` came with W2-A (their 5 cases were pending in cli_parity.py until
   then).
   *Tested:* every case of cli_cases.json (none pending since W2-A; 423 against the `mdbridge` program with Qt and
@@ -3984,8 +4007,10 @@ WA-08's). MDATK 0.1.1 uses the same SciPy calls with the same options. The diffe
 
 MDATK's step generators are Python modules run in the program itself; MDBridge's are Lua files run
 in a sandboxed Lua 5.4.9 state (`docs/specs/m7-plan.md` 4.4, 4.5, owner decisions D1 and D8). No
-MDATK version (0.0.4.1 to 0.1.2) limits a generator or has user-added step files, so these follow
-the plan, not an MDATK design.
+MDATK version (0.0.4.1 to 0.1.2) limits a generator or has user-added step files, so LUA-01 ... LUA-21
+follow the plan, not an MDATK design; where an entry names MDATK behaviour, that is 0.0.4.1's and
+unchanged in 0.1.2 (LUA-09: `fortran_float`, base.py:499-517 of 0.1.2). The tests are in
+`tests/workflow/test_lua_host.cpp`, `test_lua_api.cpp` and `test_lua_security.cpp`.
 
 - **LUA-01 A generator that loops or grows without end is stopped and reported.** In MDATK an
   endless loop in a generator hangs the planner and a runaway allocation ends in MemoryError or the
@@ -4006,8 +4031,8 @@ the plan, not an MDATK design.
   tables to values with their keys in a fixed order (the order of the value they came from, else
   sorted by bytes), lets `pairs` over the settings visit keys in their order, and checks the
   bundled generators with a lint (`mdbridge_lua_lint`: `pairs`, `tostring`, float formats, `..` of
-  floats, libraries outside the sandbox). `LuaHostHashSeed.*` runs a generator under two seeds and
-  compares the bytes; `LuaLint.*` tests the lint.
+  floats, libraries outside the sandbox). *Tested:* `LuaHostHashSeed.*` runs a generator under two
+  seeds and compares the bytes; `LuaLint.*` tests the lint.
 
 - **LUA-03 A pathological pattern runs out of time instead of hanging.** Lua matches patterns in
   C, where the count hook that enforces LUA-01's budget never runs: its backtracking matcher takes
@@ -4053,8 +4078,8 @@ the plan, not an MDATK design.
 - **LUA-06 The string-hash seed stays fixed; the tests vary it.** The program seeds every state
   with the fixed `kDefaultHashSeed`, so a user step that iterates a map with `pairs` (hash order)
   writes the same bytes in every run and on every machine; a seed that changed per run would turn
-  such an accidental order into output that changes. The tests run generators under two seeds
-  (`Options::hashSeed`) and compare the bytes, which shows that no bundled output depends on it
+  such an accidental order into output that changes. *Tested:* the tests run generators under two
+  seeds (`Options::hashSeed`) and compare the bytes, which shows that no bundled output depends on it
   (`LuaSandboxValues.AGeneratorGivesTheSameBytesUnderTwoSeeds`, `LuaHostHashSeed.*`; wave 2 runs
   every generator case twice, plan 4.3). MDATK's dicts do not depend on string hashes (Python
   randomises them per process, but only set order follows them).
@@ -4171,9 +4196,9 @@ code before these entries each of them wrote, read, hung, crashed or leaked as d
   (cleared only when Lua's retry after a full collection succeeds), and `pcall` / `xpcall` pass the
   error on whatever status Lua reports. *Tested:* test_lua_security.cpp
   (SandboxErrors.CloseHandlersCannotSwallowOutOfMemory).
-- **LUA-17 `ctx.existing_path` gives handles to files inside the plan folder only.** It took any
+- **LUA-17 `ctx.existing_path` gives handles to files inside the plan directory only.** It took any
   path (`/etc/passwd`, `../id_rsa`, symbolic links), and `mdb.read_text` read what it named. It now
-  gives a handle only for a regular file under the plan folder that is not reached through a
+  gives a handle only for a regular file under the plan directory that is not reached through a
   symbolic link (or junction) or `..` out of it, for a user step (built-in steps: LUA-21); otherwise
   nil.
   The step's own inputs come through `ctx.existing(port)` as before. A new `ctx.path_kind(key)`
@@ -4200,7 +4225,7 @@ code before these entries each of them wrote, read, hung, crashed or leaked as d
   user step's option `digits` (NaN, 1e300) was cast to int unchecked; it must be a whole number
   from 0 to 15 (`'digits' is not a whole number from 0 to 15`). *Tested:* test_lua_security.cpp
   (SandboxBugs.*).
-- **LUA-20 A user step's outputs are files in the plan folder or its own inputs.** A user step's
+- **LUA-20 A user step's outputs are files in the plan directory or its own inputs.** A user step's
   `mdb.port({"/home/v/.ssh/id_rsa"}, ...)` became the next step's input, which `ctx.existing`
   then opened. A user step's port paths must follow WP-04's rules for a plan-relative path (no
   absolute path, no `..`) or be one of its own input files passed on; otherwise its
@@ -4212,7 +4237,7 @@ code before these entries each of them wrote, read, hung, crashed or leaked as d
   2026-11-29, as recommended). The built-in steps are MDBridge's own code; they only parse such a
   file for their checks (amber-build: an own CP frcmod, extra libraries, `loadOff` files) and send
   nothing anywhere, so they read it as MDATK does, also outside the project. LUA-17's confinement to
-  the plan folder holds for user steps. *Tested:* test_lua_security.cpp
+  the plan directory holds for user steps. *Tested:* test_lua_security.cpp
   (SandboxFiles.BuiltInStepsReadTheirSettingsFilesAnywhere).
 - The limits of LUA-10, LUA-11, LUA-12 and LUA-18 (20 s per call; 300 s and 4e9 instructions per plan
   operation; 1 instruction per 16 allocated bytes; PubChem 8 lookups per call and 32 per plan; format
@@ -4224,25 +4249,26 @@ code before these entries each of them wrote, read, hung, crashed or leaked as d
 generators (`mdb.rna`) and `workflow restraints` use. Expected data: `tests/data/lua-api/rna_cases.json`
 (`tests/parity/make_lua_api_cases.py`, MDATK v0.0.4.1; the improved result where these entries apply,
 MDATK's own under `mdatk`); tests: `tests/workflow/test_rna.cpp`, `LuaApiRna.AsTheCppPort`. No later
-MDATK changes these, so they follow no MDATK design.
+MDATK changes these (rna.py is unchanged up to 0.1.2), so RNA-01 ... RNA-03 are MDBridge's own.
 
 - **RNA-01 A sequence with other characters names them as typed.** rna.py upper-cases the text with
   Python's full case mapping before it looks for characters other than A, C, G, U (T read as U), so
   "ACGUé" is refused with "...: É" and "ACGUß" with "...: S", a letter that is not in the text.
   MDBridge upper-cases ASCII letters only (no other character becomes a base either way, checked
   over every code point) and names the others as typed: "...: é", "...: ß". Which sequences are
-  accepted does not change.
+  accepted does not change. *Tested:* `Rna.ParseSequenceAsMdatk` (the parse_sequence cases).
 - **RNA-02 Chains without an id are named A-Z, a-z, 0-9.** rna.py names unlabelled chains with the
   next unused character from "A" on and goes on past "Z" with "[", "\", "]" ... (a 27th strand gets
   chain "["), which neither PDB files, FARFAR2's `A:1-6` ranges nor rna.py's own FASTA headers read
   back. MDBridge continues with a-z and 0-9 (the characters an explicit chain id may have) and
   refuses a 63rd chain: "too many chains: at most 62 (chain ids A-Z, a-z, 0-9)". Up to 26 chains
-  nothing changes.
+  nothing changes. *Tested:* `Rna.ParseSequenceAsMdatk`.
 - **RNA-03 A residue outside the sequence is an error that says so.** `RNAModel.base` indexes the
   sequence string, so pairs without a sequence (a dot-bracket and no sequence; MDATK's WG-10 case)
   fail with Python's "string index out of range", and residue 0 silently gives the last base.
   MDBridge raises "residue N is not in the sequence (M residues)" (WG-10's planner message comes
-  before it in the steps that need it).
+  before it in the steps that need it). *Tested:* `Rna.ModelsAsMdatk` (the models cases),
+  `Rna.ModelAccessors`.
 
 ## Workflow: the plan engine (src/workflow/plan.cpp, context.cpp; milestone 7 W1-A)
 
@@ -4252,7 +4278,7 @@ of the step types plug in through `workflow::Generator` (Lua files from mileston
 case of `tests/data/workflow` (make_workflow_cases.py: MDATK v0.0.4.1 with
 `tests/parity/improvements_workflow.py`) is replayed through the engine with stub generators that
 give back what MDATK's generator gave (`tests/workflow/test_plan_cases.cpp`): the order, labels,
-inputs, every issue the engine adds and its place, output sources, folders, the files written with
+inputs, every issue the engine adds and its place, output sources, directories, the files written with
 their modes, skipped steps, the master script, the summary and the stamp equal MDATK's with these
 fixes. `tests/workflow/test_plan.cpp` holds the counterparts of MDATK's plan tests
 (test_workflows.py: naming, connect and order, collisions / loops / unknown step types, write +
@@ -4270,12 +4296,12 @@ master + summary + stamp, plan saved in the project) with C++ stub generators.
   `readersOf`). *Tested:* plan.json (plan:errors-upstream, plan:errors-two-sources), templates.json
   (template:amber ... with dummy inputs); test_plan.cpp (PlanRunner.*).
 - **WG-03: two steps that would write the same output file is an error** (MDATK 0.1.2
-  `Plan._check_shared_outputs`, ported). Without step folders, steps that share a number write the
+  `Plan._check_shared_outputs`, ported). Without step directories, steps that share a number write the
   same names (SimRNA and FARFAR2 models at step 02 both promise `<project>_02_model-01_<stamp>.pdb`),
   and MDATK 0.0.4.1 only notes `step number 02 is used by ...`, so a reader of one step's models gets
   the other's. Each such output of the later step is the error `output 'best': <path> is also
   written by <step>; give one of them another file name` (a pair with the same number and tag keeps
-  MDATK's own "same folder" error; files a step passes on from its inputs or file settings do not
+  MDATK's own `same folder` error; files a step passes on from its inputs or file settings do not
   count). *Tested:* plan.json (plan:shared-outputs, plan:shared-outputs+step-folders);
   test_plan.cpp (PlanResolve.SharedOutputFilesAreErrors).
 - **WG-14: plan files are written as project files are** (PRJ-13). MDATK writes each plan file to
@@ -4306,6 +4332,8 @@ master + summary + stamp, plan saved in the project) with C++ stub generators.
   written: internal error while writing this step)`) and the summary (`- ERROR: internal error while
   writing this step: <text>` under the step's checks) are written. Lua generators report their
   errors with file and line, and running out of time or memory (LUA-01), through the same path.
+  MDBridge's own: MDATK 0.1.2 catches a generator's exception in `check` / `output_values` only
+  (plan.py:387-402 of 0.1.2), as 0.0.4.1 does.
   *Tested:* test_plan.cpp (PlanResolve.GeneratorErrorsAreTheStepsIssues,
   PlanWrite.GeneratorFailureSkipsOnlyItsStep).
 - **WP-02: the summary says which MDBridge the scripts start** (owner decisions D3 and D6). The
@@ -4323,11 +4351,12 @@ master + summary + stamp, plan saved in the project) with C++ stub generators.
 - **WP-03: on Windows plan paths are written with '/'.** Paths of hand-picked files are made
   absolute with MDBridge's Windows rules (`ntpath.hpp`: generic form) and plan paths (written files,
   the master, the summary, the runner's scripts) are joined in that form, as MDBridge stores every
-  path on Windows ("Windows paths"); MDATK's Windows build joins with `\`. On Linux and macOS
-  nothing changes. *Tested:* test_plan.cpp runs on Windows CI with the paths in generic form; the
+  path on Windows ("Windows paths"); MDATK's Windows build joins with `\` (0.1.2 too). On Linux and
+  macOS nothing changes. *Tested:* test_plan.cpp runs on Windows CI with the paths in generic form; the
   cases (POSIX paths) run on Linux and macOS.
-- **WP-04: generated files stay in their step folder.** MDATK joins a generated file's name to the
-  step folder as it comes (plan.py:471), so a name such as `/home/v/.bashrc` (an absolute second
+- **WP-04: generated files stay in their step directory** (MDBridge's own, from the security review of
+  2026-11-28; no MDATK version checks the names). MDATK joins a generated file's name to the
+  step directory as it comes (plan.py:471), so a name such as `/home/v/.bashrc` (an absolute second
   argument replaces the first), `../../x` or, on Windows, `C:\...` or `\\host\share\...` wrote
   anywhere, and `./x` and `x` slipped past the "also written by" check. A generated name must now be
   a relative POSIX path whose parts are not empty, `.` or `..`, without control characters, `\`,
@@ -4336,30 +4365,38 @@ master + summary + stamp, plan saved in the project) with C++ stub generators.
   a space, not a project file (`.mdatk.toml`), at most 255 bytes per part
   (`workflow::generatedNameProblem`). LuaStep::generate refuses such a name, the plan checks the
   names of every generator again (C++ ones too) and skips the step with `internal error while
-  writing this step: the file name '../x' leaves the step folder ('..')`; names that differ only in
+  writing this step: the file name '../x' leaves the step directory ('..')`; names that differ only in
   case count as one file, and a step's file cannot be the master script or the summary. *Tested:*
   test_lua_security.cpp (SandboxNames.*), test_plan_security.cpp (PlanWriteNames.*).
-- **WP-05: plan writes never follow a symbolic link.** MDATK (and MDBridge before) wrote
-  `<path>.tmp` with an ordinary open, which follows a link, and created the step folders through
-  links, so a plan folder unpacked from an archive with `01_x/<name>.sh.tmp -> ~/.bashrc` or `01_x
+- **WP-05: plan writes never follow a symbolic link** (MDBridge's own, from the security review; no
+  MDATK version checks). MDATK (and MDBridge before) wrote
+  `<path>.tmp` with an ordinary open, which follows a link, and created the step directories through
+  links, so a plan directory unpacked from an archive with `01_x/<name>.sh.tmp -> ~/.bashrc` or `01_x
   -> ~/.config/autostart` overwrote files outside it, even with built-in steps only. The temporary
   file is now `<path>.<16 random hex>.tmp`, created exclusively without following a link (`O_CREAT
   | O_EXCL | O_NOFOLLOW`; on Windows `_O_CREAT | _O_EXCL`), for project saves too; and a plan file is
-  written only when neither it nor any folder between the plan folder and it is a symbolic link or
+  written only when neither it nor any directory between the plan directory and it is a symbolic link or
   a junction (`core::writeFileInside`; otherwise the write stops with `refusing to write through a
-  symbolic link`). The plan folder itself may be a link. *Tested:* test_plan_security.cpp
-  (PlanWriteLinks.*: a linked step folder, a linked script, a planted temporary file, a project
+  symbolic link`). The plan directory itself may be a link. *Tested:* test_plan_security.cpp
+  (PlanWriteLinks.*: a linked step directory, a linked script, a planted temporary file, a project
   save), test_plan.cpp (PlanWrite.AtomicFilesWithoutLeftovers).
+- **WG-17: a Windows path in a script for Linux (open, not implemented yet).** On Windows MDATK writes
+  hand-picked paths as `C:\data\x.pdb` into bash scripts that run on Linux / WSL (plan.py:268-278; not
+  handled in MDATK 0.1.2). The plan (section 5) calls for a warning naming the path ("a Windows path in
+  a script for Linux / WSL; copy the file next to the plan or give its Linux path"). Not yet in the
+  code: MDBridge writes such paths in generic form (`C:/data/x.pdb`, WP-03) and warns about none, and
+  no test covers it (`tests/parity/improvements_workflow.py`: "needs a Windows host to show"). Open
+  for milestone 7 (docs/specs/m7-status.md).
 
 ## Workflow: the runner (src/workflow/runner.cpp, src/core/process.cpp; milestone 7 W1-C)
 
 MDATK's `mdatk/workflows/runner.py` in C++ (`workflow::runJobs`, `runScript`, `runnerProblem`;
 `plan_jobs` and `separate_scripts` are W1-A's `Plan::jobs` / `Plan::separateScripts`): the main
-scripts of the selected steps one after the other with `bash <script>` in the script's folder, the
+scripts of the selected steps one after the other with `bash <script>` in the script's directory, the
 output (standard output and error merged) passed on line by line as Python's text mode reads it
 (universal newlines, nothing else stripped, bytes that are not UTF-8 as U+FFFD), the line `==== step
 NN: <title> - bash <script>` before each, one step-log entry per script (step `NN`, the step's title
-and citations, command `bash <script>`, folder, output, summary `exit status N`; ok / failed /
+and citations, command `bash <script>`, directory, output, summary `exit status N`; ok / failed /
 cancelled), the first failure stops the run (`<script> (step NN) exited with status N`; a missing
 script: `<path> does not exist (write the plan's files first)`, logged `ScriptFailed: ...`), a
 cancel ends the script's process group (SIGTERM, SIGKILL after 10 s) and logs the step cancelled
@@ -4372,7 +4409,7 @@ cli_cases.json (W2-E's command, "Workflow: the commands").
 
 - **WG-02 (run): a step with errors is reported, its readers are not started** (MDATK 0.1.0
   `cli._run_plan_scripts`, ported). MDATK 0.0.4.1's `plan_jobs` silently leaves a step with errors
-  out and runs the steps that read from it on whatever an earlier run left in its folder.
+  out and runs the steps that read from it on whatever an earlier run left in its directory.
   `workflow::selectRun` gives, for the selection, the steps with errors (`<label> has errors and was
   not run: <errors joined by '; '>`), the steps that read from them through connections, directly or
   not (`<label>: not started (it reads from a step with errors)`), and the jobs of the others, which
@@ -4446,8 +4483,8 @@ cli_cases.json (W2-E's command, "Workflow: the commands").
   only, so a step with a *Conda environment* run from a program started from the menu failed at
   once with "conda: command not found". When the script calls `conda activate`, `conda shell.bash`
   or `conda run` outside a comment and conda is not on its PATH, conda is looked for as the cleaning
-  finds it (`$CONDA_EXE`, the usual installation folders, `~/.conda/environments.txt`) and its
-  `condabin` folder (else that of `bin/conda`) is put first on the script's PATH, with the line
+  finds it (`$CONDA_EXE`, the usual installation directories, `~/.conda/environments.txt`) and its
+  `condabin` directory (else that of `bin/conda`) is put first on the script's PATH, with the line
   `conda is not on PATH here (conda init sets it up for interactive shells only): using <conda>`;
   found nowhere, a warning says how to set CONDA_EXE. The scripts are unchanged. *Tested:*
   `RunnerEnvironment.CondaOnPath`.
@@ -4519,6 +4556,16 @@ sequence WG-10 (implemented in `secstruct.lua`).
   *Tested:* `tool:amber-build:buffer=nan / inf / -inf`, `tool:amber-md:stages.3.dt=nan / inf / -inf`
   (no longer pending), `StepTypeCoerce.MatchesMdatk` (coerce_cases.json, recorded with the patch:
   `improvements_workflow.apply_coerce`).
+- **WG-12: an integer setting given as infinity is a message, not a traceback** (MDBridge's own; not
+  fixed in MDATK 0.1.2). MDATK's `Option.coerce` calls `int(float(value))` (schema.py:89-90), so
+  `--set stages.0.maxcyc=1e400` (or `inf`) raises an `OverflowError` that neither the planner nor the
+  command line catches (cli.py:1014): the CLI ends with a Python traceback. `core::Option::coerce`
+  raises `cannot convert float infinity to integer` (Python's own text, as for NaN: `cannot convert
+  float NaN to integer`), which the planner shows as the setting's issue and the command line as an
+  `error:` line; a project's value falls back to the default with that warning, as WG-11's. On the
+  test side `improvements_workflow.py` (`_patch_coerce`) makes MDATK raise the same ValueError.
+  *Tested:* the cases `tool:amber-md:stages.0.maxcyc=inf` and `...=nan` (amber-md.json),
+  `StepTypeCoerce.Messages`, `StepTypeCoerce.MatchesMdatk` (coerce_cases.json).
 - **WG-22: TIP4P-D water cites the CHARMM22 ions it loads** (MDBridge's own; no MDATK version). With
   TIP4P-D water, AmberTools 26's `leaprc.water.tip4pd` (which `leaprc.RNA.Shaw` of the DESRES force
   field sources too) loads `frcmod.ions_charmm22` ("Ion parameters from CHARMM22. Beglov D & Roux B
@@ -4555,11 +4602,12 @@ sequence WG-10 (implemented in `secstruct.lua`).
   `ProjectIo.*` (the regenerated goldens).
 - **AM-01: relative file names of the settings are looked up in the plan.** MDATK's plan-time
   checks of an own CP frcmod and of extra residue libraries look a relative name up in the
-  program's working directory and the step folder relative to it (`os.path.isfile(path)`), so the
-  result depended on where the program was started. MDBridge looks it up in the plan folder and in
-  the step folder there (an absolute name as it is); a name found nowhere is treated as MDATK
+  program's working directory and the step directory relative to it (`os.path.isfile(path)`), so the
+  result depended on where the program was started. MDBridge looks it up in the plan directory and in
+  the step directory there (an absolute name as it is); a name found nowhere is treated as MDATK
   treats it (a library in leap's search path: "cannot check ... until the file can be read"; no
-  frcmod check). *Tested:* `tool:amber-build:fixture:cp_frcmod-new-types`,
+  frcmod check). MDBridge's own: MDATK 0.1.2 adds the step directory under the plan root but still
+  looks in the working directory first (amber.py `_lib_paths`). *Tested:* `tool:amber-build:fixture:cp_frcmod-new-types`,
   `tool:amber-build:fixture:l_duplex:libs-unread`.
 - **AM-02: NBfix19 cites its own paper.** MDATK cites NBfix19 (resource `nbfix19`) with the gHBfix19
   paper alone (Kührová et al. 2019), whose NBfix set is an earlier attempt; the pair terms MDATK
@@ -4569,7 +4617,8 @@ sequence WG-10 (implemented in `secstruct.lua`).
   V., ... 2026"). The resource now cites both, Kührová et al. 2019 then Mlýnský et al. 2026
   (Crossref-verified; `RESOURCE_KEYS` of `tests/parity/improvements_citations.py`, applied by
   `tools/gen_citation_data.py`), so the "Please cite" block of every NBfix19 build and the project's
-  citations name it. *Tested:* citation_cases.json, the amber-build cases' scripts.
+  citations name it. MDBridge's own (MDATK 0.1.2's `nbfix19` still cites `kuhrova2019` alone).
+  *Tested:* citation_cases.json, the amber-build cases' scripts.
 - **AM-03: an own CP frcmod warns that NBfix19 reaches the ribose O4'.** (kept as recommended: owner decision of 2026-11-29) With *CP parameters: Own
   frcmod file* the NBfix19 masks stay `@%O2` / `@%OS` (MDATK), and in Amber's RNA.lib OS types the
   ribose O4' as well as the bridging O3' / O5' (the CP library retypes only O3' / O5' to OR:
@@ -4607,7 +4656,7 @@ model and map as before); the rna_denovo flags file keeps them as written, as MD
   0.0.4.1's run scripts have no `set -e`, report a failed run with an `echo` and end with `xargs`, so
   the step ends with status 0 when every rna_denovo / SimRNA run failed, and the master script goes on
   to the models step with nothing to read. Now a failed run returns 1 and leaves a mark in a temporary
-  folder (`$FAILED`), the xargs line ends with `|| true`, and the script ends with `ERROR: every
+  directory (`$FAILED`), the xargs line ends with `|| true`, and the script ends with `ERROR: every
   rna_denovo run failed (see above)` (SimRNA: `every SimRNA run failed`) and status 1 when every run
   failed, or warns `WARNING: N of M rna_denovo runs failed (see above): their models are missing`
   (SimRNA: `... their trajectories are missing`) and goes on. *Tested:* the cases
@@ -4674,20 +4723,22 @@ model and map as before); the rna_denovo flags file keeps them as written, as MD
   `SimRna.RunScriptReportsFailedRunsAndWritesTheTrajectory`.
 - **MO-01: FARFAR2's existing FASTA and secstruct files are not read when the plan is checked.** With
   *Write FASTA and secstruct* off, MDATK opens the files named in the settings at plan time relative
-  to the program's current folder (`open(path)`), while the flags file gives them to rna_denovo
-  relative to the step folder, so a relative name gave the model of another file or none. MDBridge's
+  to the program's current directory (`open(path)`), while the flags file gives them to rna_denovo
+  relative to the step directory, so a relative name gave the model of another file or none. MDBridge's
   generators read only their own inputs (ctx.existing handles of connected or hand-picked input
   files; the API's file access after the security review), so a named file is treated as MDATK
   treats a file it cannot read: no model in the port data, no length on the box, and *All helix
   residues* asks for a secondary structure (type it, or use *Write FASTA and secstruct*). The flags
-  and the runs use the files as before. *Tested:* `Farfar2.ExistingFilesAreNotReadAtPlanTime`; the
+  and the runs use the files as before. MDBridge's own (MDATK 0.1.2 still opens them, farfar2.py:252).
+  *Tested:* `Farfar2.ExistingFilesAreNotReadAtPlanTime`; the
   case farfar2:make_inputs=False (empty names, as MDATK).
 - **MO-02: RNAMake base pairs and SimRNA restraint keywords are read in ASCII.** MDATK matches a base
   pair with Python's `\d`, which also takes other Unicode digits (`A٢٢٢-A251`), and upper-cases a
   restraint keyword with Unicode rules (`ſlope` reads as SLOPE); RNAMake and SimRNA read neither.
   MDBridge takes ASCII digits and compares the keywords in ASCII upper case, so such settings get the
   step's existing error / warning (`'A٢٢٢-A251' is not a base pair like A222-A251`, `restraint line
-  not understood: ...`). Settings of ASCII text behave as in MDATK (every case). *Tested:*
+  not understood: ...`). Settings of ASCII text behave as in MDATK (every case). MDBridge's own (MDATK
+  0.1.2 unchanged: rnamake.py `BP_RE`, simrna.py `.upper()`). *Tested:*
   `Rnamake.Commands`, `SimRna.Files` (lower-case keywords pass, `ſlope` is not understood), the
   rnamake and simrna cases.
 - **MO-03: the planner step refuses what the builder refuses.** The step's helix checks are the
@@ -4720,7 +4771,7 @@ holds the counterparts of MDATK's `test_refine.py` (21 tests), of the restraint-
 `test_dictionaries.py` (with the end-to-end run of the written script, a stand-in acedrg and
 `mdbridge dict finish`) and the syntax check of every script these cases write (`bash -n`, Python
 files `py_compile`). MDATK's later versions (0.1.1, 0.1.2) changed these step types only by features
-of the post-parity phase (L-DNA, folder tags, new step types: D10), so the fixes below are
+of the post-parity phase (L-DNA, directory tags, new step types: D10), so the fixes below are
 MDBridge's own unless named.
 
 - **D3 (restraint dictionaries): the script renames with `mdbridge dict finish`.** MDATK 0.0.4.1
@@ -4743,7 +4794,8 @@ MDBridge's own unless named.
   MDATK table", "XYZ is not in MDATK's table: ...", "(use the MDATK table for the phosphodiester
   form)". In MDBridge the table is chem/dictionaries' (`mdbridge dict list`: MDATK's twelve SMILES
   with the CCD's atoms, bonds and naming rules, CHD-01), which an MDBridge user knows by MDBridge's
-  name, so the texts say "MDBridge table" / "MDBridge's table" (the SMILES are unchanged). *Tested:* the restraint-dicts cases (file
+  name, so the texts say "MDBridge table" / "MDBridge's table" (the SMILES are unchanged). MDATK 0.1.2
+  unchanged (dictstep.py). *Tested:* the restraint-dicts cases (file
   descriptions and script comments; tests/parity/improvements_workflow.py patches MDATK the same
   way), `DictionariesMdatk.test_step_checks_custom_smiles_and_pubchem_options`,
   `test_step_pubchem_used_or_refused_when_writing`, `test_global_section_lower_case_code_and_wizard_preview`.
@@ -4752,7 +4804,8 @@ MDBridge's own unless named.
   sugars with D names), "rename them to the CCD components (0A ...) with 'mdatk pdb clean --scheme
   ccd'" (a 5'-OH variant with a phosphate) and "annotate it with 'mdatk pdb annotate'" (no REMARK
   950 pairs), commands an MDBridge user does not have; MDBridge names `mdbridge pdb clean --scheme
-  ccd` and `mdbridge pdb annotate`, which take the same options. *Tested:* the `fixture:annotated`,
+  ccd` and `mdbridge pdb annotate`, which take the same options. MDATK 0.1.2 unchanged (refine.py).
+  *Tested:* the `fixture:annotated`,
   `l_duplex` and `d_duplex` cases of phenix-rsr and coot-rsr,
   `RefineMdatk.test_amber_style_and_cpptraj_names_are_flagged`,
   `test_5prime_variant_with_a_phosphate_is_flagged`, `test_phenix_eff_from_annotation`.
@@ -4760,7 +4813,7 @@ MDBridge's own unless named.
   the annotation* on and no STACK record in the model MDATK says "the annotation has no STACK
   records (they come from the barnaba engine)"; MDBridge's `pdb annotate` has no Barnaba engine and
   writes no STACK records (CH-14), so the info reads "the annotation has no STACK records (they come
-  from MDATK's barnaba engine; 'mdbridge pdb annotate' writes none)". *Tested:*
+  from MDATK's barnaba engine; 'mdbridge pdb annotate' writes none)". MDATK 0.1.2 unchanged. *Tested:*
   `RefineMdatk.test_phenix_eff_from_annotation` (no case reaches it: a model with pairs is needed).
 - **RF-05: the refinement checks know the L-DNA names MDBridge reads** (follows MDATK 0.1.2
   `refine.model_report` / `model_issues`, without 0.1.x's builder port data, D10). MDBridge reads the
@@ -4777,10 +4830,11 @@ MDBridge's own unless named.
   *Tested:* `RefineDna.LdnaNamesAreCcdEntriesAndDnaNamesGetTheirOwnFix` (both steps); the same
   messages from MDATK with improvements_workflow.py's port (checked by running it on that model; no
   case of tests/data/workflow has DNA).
-- **RF-04: an existing-file step whose path is a folder warns.** MDATK checks the path with
-  `os.path.exists`, so a folder passes as an existing file and feeds the next step a folder;
-  MDBridge's check asks for a file and warns "file not found (yet): <path>" for a folder as for a
-  missing file (the output still names the path, as MDATK's). *Tested:*
+- **RF-04: an existing-file step whose path is a directory warns.** MDATK checks the path with
+  `os.path.exists`, so a directory passes as an existing file and feeds the next step a directory;
+  MDBridge's check asks for a file and warns "file not found (yet): <path>" for a directory as for a
+  missing file (the output still names the path, as MDATK's). MDBridge's own (MDATK 0.1.2 misc.py still
+  uses `os.path.exists`). *Tested:*
   `PlanningSteps.ExistingFileFollowsItsKindAndPath`.
 - **RF-06: the analysis step is labelled "MDBridge analysis"** (owner decision of 2026-11-28: "the
   label should become “MDBridge analysis”"). MDATK's step type `mdatk` is labelled "MDATK analysis"
@@ -4898,7 +4952,8 @@ runs them in-process, `tests/cli/test_workflow_commands.cpp` holds the counterpa
   (workflow_generate_input_spaces, unchanged); every amber-md script passes `bash -n`.
 - **WC-05: `workflow restraints` writes its DISANG file with LF line ends on every platform**, as the
   plan writes the amber-restraints step's file (WG-14). MDATK opens it in text mode, so on Windows it
-  gets CR LF, which pmemd on Linux reads into its namelist values. On Linux nothing changes. *Tested:*
+  gets CR LF, which pmemd on Linux reads into its namelist values. On Linux nothing changes.
+  MDBridge's own, as WG-14 (MDATK 0.1.2 unchanged). *Tested:*
   cli_cases.json (workflow_restraints*, Linux).
 
 ## Workflow: user step types (src/workflow/lua/user_steps.cpp, src/workflow/outside_paths.cpp, src/core/step_types.cpp; milestone 7 W3-D)
@@ -4909,7 +4964,8 @@ has nothing to compare: its step types are Python classes registered once in a g
 (0.1.2's `user-script` step, a script typed into one step, is another feature, left for later by
 D10). The registry's behaviour and messages stay MDATK's (`bad or duplicate tool name 'x'`, `x:
 duplicate option keys [...]`, `unknown step type 'x' (known: ...)`, `tools_by_category` with other
-categories under *Other*); what follows is MDBridge's own design. Tests:
+categories under *Other*); what follows (US-01 ... US-05) is MDBridge's own design, as no MDATK
+version has user step files. Tests:
 `tests/workflow/test_user_steps.cpp`, `tests/cli/test_user_step_commands.cpp` (mdbridge_user_steps_tests),
 `tests/gui/test_user_steps_gui.cpp` (gui.user_steps), `tests/core/test_step_types.cpp`.
 
@@ -4923,52 +4979,57 @@ categories under *Other*); what follows is MDBridge's own design. Tests:
   carries the step types its generators bring (`Generator(shared_ptr<const StepType>)`,
   `Generators::findType / type / types().byCategory()`), and each open project gets its own,
   `workflow::lua::ProjectSteps`: a copy of the program's built-in generators (shared, not reloaded)
-  plus its user steps. A project's step type resolves against the built-ins, the user's folders and
-  its own folders only; closing the project (destroying its ProjectSteps) drops its steps once no plan
+  plus its user steps. A project's step type resolves against the built-ins, the user's directories and
+  its own directories only; closing the project (destroying its ProjectSteps) drops its steps once no plan
   holds them, and a `Plan` holds the generators its steps use, so a plan outlives its project safely.
   The graph edits take the registry (`addNode`, `nextStep`, `scratchNode`, `stepTitle`: an optional
   last argument; without it the built-ins). *Tested:* `UserStepRegistry.*` (two projects with a step
   `us-same` each run their own; closing while a plan is open, then the step freed with the plan; 64 more
   step types joining without moving the first; run under AddressSanitizer), `StepTypeRegister.*`.
 - **US-02 Where user steps come from (D8).** Every `*.lua` directly in: the project's `steps/`; the
-  folders the project lists in `[workflow] user_step_folders` (relative to the project file; written
-  only when not empty). The plan's text named this key `step_folders`, but that key already exists in
-  MDATK 0.0.4.1 and 0.1.x as the bool *One sub-folder per step*, so MDBridge uses a key of its own
-  (PROVISIONAL, owner question W3-D-2); then the folders listed in `<config>/settings.toml`
-  `[user_steps] folders` (`<config>` = `~/.config/mdbridge`, `%APPDATA%\MDBridge`: WN-14's folder of
-  MDBridge's own settings; relative to it); then the user folder `<config>/steps`. Files load in byte
-  order of their names; a folder named twice keeps its first place. A step type defined in more than
+  directories the project lists in `[workflow] user_step_dirs` (relative to the project file; written
+  only when not empty; the name is the owner's decision of 2026-11-29, docs/specs/m7-plan.md section 7
+  item 8, for the key W3-D had provisionally called `user_step_folders`). The plan's text first named
+  this list `step_folders`, but MDATK 0.0.4.1 and 0.1.x use that key for the bool whose comment reads `One sub-folder per
+  step` (which MDBridge writes as `step_dirs` and reads under both names, TERM-02), so the list has a
+  key of its own; then the directories listed in `<config>/settings.toml` `[user_steps] dirs`
+  (`<config>` = `~/.config/mdbridge`, `%APPDATA%\MDBridge`: WN-14's directory of
+  MDBridge's own settings; relative to it); then the user directory `<config>/steps`. Files load in byte
+  order of their names; a directory named twice keeps its first place. A step type defined in more than
   one place is taken from the first and a warning naming every file goes to each of them (plan risk
   5). Errors are per file: a file that cannot be read or is larger than 4 MiB, a syntax or runtime
   error, a declaration that does not fit, a file running past its budget, a built-in's name or a name
   used twice in the file (that step only; the file's other steps load) are reported with the file and
   line and the other files load. A file that declares no step (a module: user steps cannot read
-  modules, `mdb.require` reads MDBridge's own) is a warning; a listed folder that does not exist is a
-  warning; the project's `steps/` and the user folder may be missing. The path settings of user steps
-  are resolved against the project file's folder as core resolves the built-ins' when it loads a
-  project (`resolveUserStepPaths`). *Tested:* `UserStepLoading.*`, `UserStepExample.ItsPathSettings...`.
+  modules, `mdb.require` reads MDBridge's own) is a warning; a listed directory that does not exist is a
+  warning; the project's `steps/` and the user directory may be missing. The path settings of user steps
+  are resolved against the project file's directory as core resolves the built-ins' when it loads a
+  project (`resolveUserStepPaths`). *Tested:* `UserStepLoading.*`, `UserStepExample.ItsPathSettingsAreRelativeToTheProjectFile`.
 - **US-03 The settings page *User step types*** (`app/gui/workflow/user_steps/user_steps_page.hpp`,
-  also as `UserStepsDialog`): the folders in their order with where each comes from and how many
+  also as `UserStepsDialog`): the directories in their order with where each comes from and how many
   files it has, each file with the step types it gave and its first error or warning (all of them and
-  the file's SHA-256 in the tooltip), the folders' problems above, and *Reload*. The `workflow`
+  the file's SHA-256 in the tooltip), the directories' problems above, and *Reload*. The `workflow`
   commands print the same problems as `error:` / `warning:` lines on stderr; `workflow tools` lists
   the user's step types, `check`, `write`, `run` and `generate` also the `-p` project's. *Tested:*
   `UserStepsGuiTest::pageListsFoldersFilesAndProblems` (screenshot `user-steps-page.png`),
   `UserStepCommands.*`.
-- **US-04 Paths outside the project folder** (owner decision of 2026-11-29). A project shared with its
+- **US-04 Paths outside the project directory** (owner decision of 2026-11-29). A project shared with its
   steps can name files anywhere: a hand-picked input, a setting of kind file, a built-in step passing
-  such a file on, the plan folder itself (to which LUA-17 confines a user step's reads). Before user
+  such a file on, the plan directory itself (to which LUA-17 confines a user step's reads). Before user
   steps get handles to them, `workflow::outsidePaths` names each absolute path (relative ones resolved
-  first, so `../x` counts) outside the project file's folder with every place it is used, the plan
+  first, so `../x` counts) outside the project file's directory with every place it is used, the plan
   resolved with the built-in generators only so no user step runs; for a project opened from another
   place the window asks (`user_steps::checkPathsAtOpen`: one question naming every path, *Use them as
   written* or *Choose for each…*, then per path *Use as written* or *Choose another location…*; a new
-  location is applied as one undo step, relative when inside the project folder), and the `workflow`
-  commands print `warning: <path> is outside the project folder <folder> and the plan's steps can
+  location is applied as one undo step, relative when inside the project directory), and the `workflow`
+  commands print `warning: <path> is outside the project directory <directory> and the plan's steps can
   read it: <where> (...)` for each when user steps are loaded (projects without user steps print what
-  MDATK prints). "Opened from another place" is PROVISIONAL (owner question W3-D-1): the project file
-  is not in the recent list read before it joins it, the only record MDBridge keeps of where projects
-  were opened. *Tested:* `OutsidePaths.*`, `UserStepsGuiTest::promptAcceptsOrChoosesAnotherLocation`,
+  MDATK prints). A project counts as opened from another place when the absolute path of its project
+  file changes (owner decision of 2026-11-29, docs/specs/m7-plan.md section 7 item 7: "A project should
+  count as opened from another place when the absolute path to the project file itself changes."):
+  copied, moved, downloaded, cloned or opened on another machine. This replaces W3-D's provisional
+  rule (a project file not in the recent list), and is implemented with the terminology sweep
+  (TERM-01). *Tested:* `OutsidePaths.*`, `UserStepsGuiTest::promptAcceptsOrChoosesAnotherLocation`,
   `UserStepCommands.CheckLoadsTheProjectsStepsAndWarnsAboutOutsidePaths`.
 - **US-05 The step log names the user steps a write used** (plan 4.5): the `workflow write` entry's
   output has one line per user step type of the plan, `user step 'x' (version 1.0): <file>, SHA-256
@@ -4978,7 +5039,7 @@ categories under *Other*); what follows is MDBridge's own design. Tests:
 - The example step (`docs/user-steps/example-rmsd.lua`, an RMSD analysis with cpptraj) is loaded from a
   project's `steps/`, listed under *Analysis* in the planner's step types, and written through the plan
   engine by the tests; it passes the determinism lint (ctest `lua_lint_user_step_example`). A user step
-  cannot read files outside the plan folder (LUA-17) or run past its budget (LUA-10): both checked
+  cannot read files outside the plan directory (LUA-17) or run past its budget (LUA-10): both checked
   for a step that came with a project (`UserStepSandbox.*`).
 
 ## Interface: the Project Planner (src/app/gui/workflow/planner; milestone 7 W3-B)
@@ -4989,7 +5050,7 @@ connections as curves, the dot grid, a status dot per box, the box text of the s
 red ring on a required input nothing feeds; drag, rubber-band connect, Delete, Ctrl+wheel zoom 0.4 ...
 2.0, double click for the wizard, the context menu), toolbar, naming bar, details pane and status line,
 with MDATK's labels, tooltips, messages ("Some steps have errors", "Nothing written yet", "No
-topology", "Cannot connect: <reason>", "Wrote N files to <folder> (K steps skipped)", "Project
+topology", "Cannot connect: <reason>", `Wrote N files to <folder> (K steps skipped)`, "Project
 Planner: ..." and "Master script: ..." in the log), the step-log entry of a write ("workflow write",
 "Generated the plan's files") and its default geometry. The plan work is the workflow library's
 (`workflow::Plan`, `connect`, `addNode`, `removeNode`, `applyTemplate`, `newStampAfter`,
@@ -5022,12 +5083,12 @@ fields are W3-C's, set through the document there). Deliberate differences:
   but a step type with more ports (a user step, D8; settings that add ports) overlapped the box below.
   0.0.15's moving of notes is left for later (plan section 2). *Tested:*
   `PlannerTests::arrangeKeepsBoxesApart` (a step with eight outputs; MDATK's own boxes 200 units apart).
-- **PL-04: *Open folder* says when no file manager opens the folder** (MDATK 0.1.2: "Could not open the
-  folder"); 0.0.4.1 ignored the failure. *Tested:* `PlannerTests::openFolderSaysWhatHappened` (the
+- **PL-04: *Open directory* says when no file manager opens the directory** (MDATK 0.1.2: `Could not open the
+  folder`); 0.0.4.1 ignored the failure. *Tested:* `PlannerTests::openFolderSaysWhatHappened` (the
   file-manager seam of `plan_support.hpp`).
 - **PL-05: the bars wrap, long texts are elided or wrapped** (MDATK 0.0.15's `flow_row`). The toolbar and
   the naming bar move their groups onto a further line when the window is narrower than the row instead
-  of making it wider; the plan folder is elided at its start, the status line in its middle (the whole
+  of making it wider; the plan directory is elided at its start, the status line in its middle (the whole
   text in the tooltip), the details' file list and checks wrap anywhere (long paths) as MDATK's
   character-wrapped labels. Box texts are elided to their room as MDATK's `_text`, at every interface
   scale. *Tested:* `PlannerTests::boxesAndBarsFit` (every title, box text and port label inside its box,
@@ -5043,13 +5104,15 @@ fields are W3-C's, set through the document there). Deliberate differences:
   no loop) and *Select a connection* the box's connections. The canvas is named "Plan canvas", its
   description names the keys and follows the selection ("Selected step: 03 · Amber · MD stages
   (info)"); every control is named and reached with Tab, toolbar, naming bar, canvas, details. *Tested:*
-  `PlannerTests::keyboardUseOfTheCanvas`, `everyControlIsNamedAndReachable`.
+  `PlannerTests::keyboardUseOfTheCanvas`, `everyControlIsNamedAndReachable`. MDBridge's own (MDATK 0.1.2's
+  canvas adds Backspace and Space, planner.py `_on_key`).
 - **PL-07: a plan that looks compounds up on PubChem is written on the host's job thread** (LUA-18; the
   wave-3 plan, W3-A row). When a step to be written has its generator's `pubchem_setting` on, the plan is
   resolved and written in a background job (the window answers, the progress bar shows it), and the
   job's Cancel stops the generators (LUA-11): the lookup in progress ends at its timeout, the step's files
   are not written and the step-log entry says `cancelled`; a Cancel that comes after the files were
-  written changes nothing. Every other write stays in the window's thread, as MDATK's. *Tested:*
+  written changes nothing. Every other write stays in the window's thread, as MDATK's. MDBridge's own
+  (MDATK 0.1.2 writes every plan in the event loop, planner.py `write`). *Tested:*
   `PlannerTests::pubchemWritesRunOnTheJobThread` (a server that never answers, a 1 s timeout).
 - **PL-08: *Run…* starts what `workflow::selectRun` leaves** (WG-02, WG-13, as `mdbridge workflow
   run`). MDATK 0.0.4.1 handed `plan_jobs` of every step written to the window's runner, including steps
@@ -5062,13 +5125,15 @@ fields are W3-C's, set through the document there). Deliberate differences:
 - **PL-09: a dragged box keeps a position with a decimal point.** MDATK stored Python's `round()`
   after a drag, an int, so the project file got `x = 700` for a moved box and `x = 40.0` for the
   others; MDBridge's plan model holds positions as numbers with a decimal point and writes `x = 700.0`
-  (MDATK reads both). The recorded case expects it (`improvements_gui.apply_planner`; MDATK's file under
+  (MDATK reads both). MDBridge's own (MDATK 0.1.2 still snaps to whole grid units with `round()`). The
+  recorded case expects it (`improvements_gui.apply_planner`; MDATK's file under
   `mdatk/`). *Tested:* `recordedCases(planner_template_connect_write)`.
-- **PL-10: the canvas fills the visible area and the plan folder is stored like other picked paths.**
+- **PL-10: the canvas fills the visible area and the plan directory is stored like other picked paths.**
   MDATK's drawing area always filled its scrolled window; Qt's scroll area shows the widget at its own
-  size, so the canvas grows to the visible area. A folder chosen with *Change…* is stored as the file
-  fields store a picked path (D8: relative to the project's folder when inside it), where MDATK wrote it
-  absolute; `workflow.out_dir` is resolved against the project's folder as before. *Tested:* the
+  size, so the canvas grows to the visible area. A directory chosen with *Change…* is stored as the file
+  fields store a picked path (D8: relative to the project's directory when inside it), where MDATK wrote it
+  absolute; `workflow.out_dir` is resolved against the project's directory as before. MDBridge's own (FW-08's
+  rule; Qt's scroll area). *Tested:* the
   screenshots; `forms::pickedPathText`'s tests (FW items).
 - **PL-11: a plan resolved after an edit has 10 s; user steps are written on the job thread (wave-3
   integration).** The planner resolves the plan on the interface thread after each edit, as MDATK
@@ -5076,8 +5141,9 @@ fields are W3-C's, set through the document there). Deliberate differences:
   window. The resolution after an edit gets 10 s (`kInteractiveSeconds`; the built-in steps take
   milliseconds; a step over it reports the limit), and *Write* / *Run…* of a selection with a user
   step run on the host's job thread with Cancel, as PubChem writes do (PL-07). User steps' path
-  settings are resolved against the project's folder before planning (`withUserStepPaths`, US-02).
-  *Tested:* the planner tests; `UserStepSandbox.*` (the limits).
+  settings are resolved against the project's directory before planning (`withUserStepPaths`, US-02).
+  MDBridge's own (no MDATK version has user steps). *Tested:* the planner tests (`PlannerTests::recordedCases`,
+  `pubchemWritesRunOnTheJobThread` for the job thread); `UserStepSandbox.*` (the limits).
 
 ## Interface: the script wizard (src/app/gui/workflow/wizard; milestone 7 W3-C)
 
@@ -5085,8 +5151,8 @@ MDATK v0.0.4.1's `WizardWindow`, `OptionForm` and `RecordEditor` (`mdatk/gui/wiz
 step types that write files listed by category (stand-alone; the settings of each kept in the project's
 `[workflow] scratch`, the one used last last, so the wizard reopens on it), or one planner step (*Edit in
 wizard…*: its inputs from the plan's connections); the step type's label and description; the naming row
-(project name, step number, title, time stamp with *New*, the folder with *Change…*, the project name,
-time stamp and folder only stand-alone); a *Files* page (each input port with the file chosen for it, or
+(project name, step number, title, time stamp with *New*, the directory with *Change…*, the project name,
+time stamp and directory only stand-alone); a *Files* page (each input port with the file chosen for it, or
 where a connection takes it from, and the files the step produces) and a page per section of the schema
 (`core::StepType`: check boxes, radio buttons, combo boxes, number fields, text, multi-line text and file
 fields, greyed out by `requires`; a repeated section as a list of records with *Add* from the section's
@@ -5095,8 +5161,8 @@ belong to another kind of stage are hidden); *Checks* (errors, then warnings, th
 an error or warning marked in its colour; clicking one selects its page and record) and *Preview* (every
 file the step writes, the last one shown first); the status line (`8 files · 0 errors · 3 warnings`);
 *Defaults*, *Write and run…*, *Write files* (blocked while there are errors; the step log entry
-"workflow write", "Script wizard: <step type>"; the plan's stamp fixed by the first write), *Open folder*
-and *Close*. The texts, labels, tooltips and the log line ("Wizard wrote 8 files to <folder>") are
+"workflow write", "Script wizard: <step type>"; the plan's stamp fixed by the first write), *Open directory*
+and *Close*. The texts, labels, tooltips and the log line (`Wizard wrote 8 files to <folder>`) are
 0.0.4.1's. MDATK 0.1.2's *Commands* tab is for later (docs/specs/m7-plan.md section 2). The window is
 `app::wizard::WizardWindow(tools::Host&, nodeId)`; its option widgets are M5's field widgets
 (`forms::CheckField`, `ComboField`, `LineField`, `MultiLineField`, `PathField`; numbers and radio buttons
@@ -5141,7 +5207,9 @@ as `forms::FieldWidget`s of its own on M5's `NumberBox` and `FlowLayout`). Delib
   may take up to a write's limit.
 - **WZ-06: settings of a later MDATK are kept (PRJ-09).** v0.0.4.1 normalised a step's settings when the
   wizard opened it and dropped the keys its step type does not know; MDBridge keeps them after the
-  others, also through *Defaults*.
+  others, also through *Defaults* (PRJ-09, owner decision D9 of milestone 5; MDATK 0.1.2's wizard
+  still normalises them away). *Tested:* no test of its own yet (open; the wizard's code keeps them,
+  `wizard_window.cpp`, and the project-file tests of PRJ-09 keep unknown keys through load and save).
 - **WZ-07: the wizard follows the plan (0.1.2).** v0.0.4.1's wizard showed the step as it was when the
   wizard opened. As 0.1.2 (`_show_naming`, `_port_signature`), the fields show the document's values after
   every change: the planner's title and step number, a connection made or deleted (the *Files* page shows
@@ -5150,9 +5218,10 @@ as `forms::FieldWidget`s of its own on M5's `NumberBox` and `FlowLayout`). Delib
   plan closes with "Script wizard: the step n3 is no longer in the plan". *Tested:*
   `followsThePlannersEdits`.
 - **WZ-08: *New* never gives the current stamp (WG-15).** v0.0.4.1's `new_stamp()` within the minute of
-  the current stamp returned it again; *New* takes `workflow::newStampAfter`, as the planner's.
-- **WZ-09: *Open folder* says when it cannot open the folder (0.1.2).** A desktop without a file
-  manager left v0.0.4.1's button without effect; MDBridge says "Could not open the folder". *Tested:*
+  the current stamp returned it again; *New* takes `workflow::newStampAfter`, as the planner's (not
+  changed in MDATK 0.1.2). *Tested:* `PlanStamp.NewStampNeverRepeatsTheCurrentOne` (the function).
+- **WZ-09: *Open directory* says when it cannot open the directory (0.1.2).** A desktop without a file
+  manager left v0.0.4.1's button without effect; MDBridge says "Could not open the directory". *Tested:*
   `openFolder`.
 - **WZ-10: layout for Qt and every scale.** Multi-line options are five lines high (0.0.10's taller
   boxes), radio buttons wrap onto further lines when the page is narrow, the step type list is as wide as
@@ -5170,12 +5239,24 @@ settings changed, inputs, issues, files, *Write* / *Run* sensitivity, status, st
 sensitivity and visibility, the preview's text), the files written and the project saved compared with
 MDATK's. The project files' `saved` and step-log `time` values are left out of the comparison: the
 generator's clock advances one second per reading, and MDBridge reads it at other times (a plan per
-preview). On Windows the cases' hand-picked `/x/...` inputs are drive-relative (and WG-17 warns about
-them), so the snapshots after them and the files are compared on Linux only. `plannerStepWizard` compares
+preview). On Windows the cases' hand-picked `/x/...` inputs are drive-relative (WG-17, still open,
+would warn about them), so the snapshots after them and the files are compared on Linux only. `plannerStepWizard` compares
 the wizard of step `n3` of `planner_template_connect_write` (the planner's actions made through the plan
 engine). `everyStepTypeBuildsPreviewsAndWrites` builds every step type's form and writes, for each, the
 first error-free single-step case of `tests/data/workflow/cases`, byte-equal to the plan engine's
 recorded texts (RNAMake, which has no such case, with its start and end base pairs typed).
+
+## Terminology: directory, not folder (owner decisions of 2026-11-29)
+
+docs/specs/m7-plan.md section 7, "Later answers", items 8 and 10: every text a person reads says
+directory and subdirectory, not folder; names MDATK's file formats store keep loading.
+
+- **TERM-01** (placeholder: the terminology sweep supplies this entry's text; the coordinator merges
+  it): "directory" / "subdirectory" in the program's texts, messages and documentation.
+- **TERM-02** (placeholder: the terminology sweep supplies this entry's text; the coordinator merges
+  it): the project file's `[workflow] step_dirs` and the node key `dir_tag`, with MDATK's `step_folders`
+  and `folder_tag` read as aliases (MDATK 0.0.4.1 ignores `step_dirs` in a project MDBridge saved until
+  MDATK makes the same change).
 
 ## Planned (from the improvement register; add each entry here when it lands)
 

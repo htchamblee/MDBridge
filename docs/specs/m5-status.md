@@ -22,7 +22,7 @@ and log view (`src/app/gui/jobs/`), `demo` / `clean` / `citations` (with the pro
 (CMD-08).
 
 Known issue for W3 (packaging), resolved in wave 3 (PKG-01): when the host lacked one of the
-AppImage's fallback libraries, AppRun put the whole `usr/lib/fallback` folder first on
+AppImage's fallback libraries, AppRun put the whole `usr/lib/fallback` directory first on
 LD_LIBRARY_PATH, so the bundled fontconfig, freetype, X11 and GL replaced the host's.
 
 ## Wave 1: done (CI green at 70b8a42)

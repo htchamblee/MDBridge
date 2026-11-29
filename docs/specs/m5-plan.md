@@ -68,7 +68,7 @@ full quality 250 ms after (208-345). Messages `Cannot draw this layout: …` (13
 | File dialogs and filters: topology, trajectory, reference, data, map, project (`*.mdatk.toml`), parameter logs, BibTeX | app.py:56-63, widgets.py:246-312 | 5 |
 | Save / Save as: overwrite confirmation, default name `<workflow.project_name or MDATK>.mdatk.toml`, `.mdatk.toml` appended when missing | app.py:1509-1543 | 5 |
 | Project log dialog (`time  step  [status]  title` + summary) | app.py:1545-1572 | 5 |
-| Demo system (folder chooser, background job, opens the project) | app.py:1574-1593 | 5 (D13) |
+| Demo system (directory chooser, background job, opens the project) | app.py:1574-1593 | 5 (D13) |
 | About and citations (text of `project_resources` grouped, *Export BibTeX…*) | app.py:1648-1720 | 5 |
 | Open output folder (FileManager1 D-Bus, `inode/directory`, xdg-open; Explorer), open latest video (`latest_video` by mtime) | desktop.py, app.py:1722-1752 | 5 |
 | Jobs: one at a time (`Another job is still running.`), worker thread, throttled progress (0.5 %), log lines, error dialog + traceback in the log, `Cancelled` | worker.py, app.py:1911-1942 | 5 |
@@ -192,7 +192,7 @@ it (same probes run against it) and how it was fixed; where it was, MDBridge fol
 | AP-03 | Colour buttons parse with GDK and write `#rrggbb`: Matplotlib colours MDATK itself accepts become black (`tab:orange` → `#000000`, `#ff000080` → `#000000`) and names are rewritten (`gold` → `#ffd700`) (widgets.py:38-49, 361) | colour field keeps the text; the picker writes `#rrggbb`; validity by MDBridge's Matplotlib colour grammar (RN-12) | not fixed | done: ED-01, FW-02 |
 | AP-04 | Chart formats are three check boxes: `formats = ["jpg", "svg"]` saves as `["svg"]`, none ticked saves `["png"]` (app.py:1371-1376) | every format the charts support (RN-11) selectable; unknown entries kept and flagged | not fixed | done: FW-03, PG-02 |
 | AP-05 | Fixed combos keep the previous project's choice when a value is not in the list (`visual.renderer = "vulkan"` saved as `software` after a project with `software`); first time: `""` (widgets.py:353) | an unknown value stays, shown as `<value> (unknown)` and flagged by the check; never replaced | not fixed | done: FW-03 |
-| AP-06 | Saving from the GUI writes every path absolute (`topology = "demo.parm7"` → `/…/demo/demo.parm7`, `out_dir`), so a project folder that is moved or shared breaks after one save; `init` keeps them relative (cli.py:214) | paths written as the file had them (relative to the project folder); Save as to another folder rebases relative paths — D8 | not fixed | done: ED-02, FW-08 |
+| AP-06 | Saving from the GUI writes every path absolute (`topology = "demo.parm7"` → `/…/demo/demo.parm7`, `out_dir`), so a project directory that is moved or shared breaks after one save; `init` keeps them relative (cli.py:214) | paths written as the file had them (relative to the project directory); Save as to another directory rebases relative paths — D8 | not fixed | done: ED-02, FW-08 |
 | AP-07 | Empty slots become panels on save: a 4-slot preset with 2 panels is saved with 4 (two `contacts/atom_pairs` series without titles) (app.py:1282-1320) | empty slots stay empty (drawn as placeholders); `layout.panels` keeps its length | not fixed | done: LE-05 |
 | AP-08 | Changing the preset to fewer slots drops the extra panels at once and for good (equal_4 → single → equal_4 loses panel 2) (app.py:1137-1141, 1282) | panels beyond the slots are kept (render's existing `ignoring M extra panel(s)` warning) until the user removes them | not fixed | done: LE-05 |
 | AP-09 | A panel swap or preset change while a slot's options JSON is invalid raises out of the signal handler (swap silently not done) (app.py:356-363) | the action is refused with the located message | fixed in 0.1.0 (c6d8d15, gui/app.py): adopt | done: LE-05 |
@@ -308,7 +308,7 @@ page), `forms/` (bound field widgets), `canvas/` (editor), `jobs/` (job runner, 
 | Chunk | Needs | Content | Acceptance |
 |---|---|---|---|
 | **W2-A Layout page + canvas editor** | W1-A, W0-B; M4 render APIs | slot editors (type, data key + label, group combos, more keys, automatic titles, options JSON with AP-09), presets (AP-07, AP-08); editor canvas on `PreviewWidget`'s worker drawing: slot hit areas from `Figure::tightBox`, drag-to-swap with highlight and label, rotate (`orientation::drag`, `StructurePanel::setRotation`, fast quality, settle 250 ms), wheel zoom (AP-20), map move / rotate (`nudgeDensity`, transform + anchor + `fit_info` texts), double-click → slot editor, cursors; 3D view placement (D4) | `test_canvas_shows_layout…`, `test_drag_rotates_structure_and_swaps_panels`, `test_density_map_fit_shadow_and_drag` (drag part), `test_slot_defaults…`; saved `layout` / `rotation` / `zoom` / `density` equal MDATK's for the same mouse paths |
-| **W2-B Actions** | W0-D, W1-A..C | Render, Cancel, Render still (preview dialog), Export PDBs, Re-render from cache, Inspect system, Run cleaning (D12), Create demo, Open output folder / video (`QDesktopServices`, `latest_video`), result dialogs, About + BibTeX export through `withRunKeys` (AP-16, AP-18) | `test_real_frame_preview_and_render`, `test_citation_text…` counterparts; smoke test renders the demo from the window |
+| **W2-B Actions** | W0-D, W1-A..C | Render, Cancel, Render still (preview dialog), Export PDBs, Re-render from cache, Inspect system, Run cleaning (D12), Create demo, Open output directory / video (`QDesktopServices`, `latest_video`), result dialogs, About + BibTeX export through `withRunKeys` (AP-16, AP-18) | `test_real_frame_preview_and_render`, `test_citation_text…` counterparts; smoke test renders the demo from the window |
 
 ### Wave 3
 
@@ -355,7 +355,7 @@ Also accepted: the pre-M5 fix wave from the MDATK 0.1.1 comparison (section 5).
 - **D5 Undo**: recommend undo / redo (Ctrl+Z, Ctrl+Shift+Z) of whole-project snapshots for every edit
   and canvas action (a drag = one step), not persisted (MDATK has none).
 - **D6 Unsaved changes and auto-save**: recommend a modified marker, the Save / Discard / Cancel
-  question (AP-13), and a recovery copy every 2 minutes in the user config folder offered at the next
+  question (AP-13), and a recovery copy every 2 minutes in the user config directory offered at the next
   start; the project file itself is never written without Save.
 - **D7 Validation semantics**: recommend the 0.0.10 presentation (badges, located messages) in M5 and
   keeping v0.0.4.1's blocking rules until the post-parity phase (they change CLI output).
@@ -400,7 +400,7 @@ Also accepted: the pre-M5 fix wave from the MDATK 0.1.1 comparison (section 5).
   (AP-09, -11, -12, -15, -17, -18 and section 5.1 items) are applied test-side with the version named.
 - **D19 Translations**: recommend English only, all strings through `tr()` so they can be added later.
 - **D20 Crash reports**: recommend local only: on a crash write a report (stack trace; minidump on
-  Windows) to the user config folder and offer it at the next start for sending by e-mail; no
+  Windows) to the user config directory and offer it at the next start for sending by e-mail; no
   network reporting.
 
 ---------------------------------------------------------------------------------------------------

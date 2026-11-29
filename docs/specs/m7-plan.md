@@ -40,7 +40,7 @@ Command line: `cli.py:371-417, 574-760, 934-994`. None of it imports MDAnalysis,
 | Piece | MDATK | MDBridge |
 |---|---|---|
 | Step-type schemas: `Option` (8 kinds, `coerce`, `requires`), `Section` (repeated records, templates), `Port`, `Issue`, `FILE_KINDS` (17), `TOOLS`, `CATEGORIES`, `normalise`, `defaults` | schema.py:21-269, registry.py:11-44, base.py:144-225 | done (M5: `core::StepType`, src/core/include/mdbridge/core/step_types.hpp, generated from MDATK by tools/gen_step_types.py into src/core/step_types.inc; tests/data/step-types) |
-| File naming `<project>_<step>_<tool>_<stamp>.<ext>`, step folders, `parse_name` | naming.py:26-73 | done (M5: core/naming.hpp) |
+| File naming `<project>_<step>_<tool>_<stamp>.<ext>`, step directories, `parse_name` | naming.py:26-73 | done (M5: core/naming.hpp) |
 | Plan model `PlanNode`, `PlanEdge`, `WorkflowParams` (+ 0.1.x keys kept), path resolution of `files` and `path_settings`, comments of every setting | config.py:414-461, 540-543; workflows/__init__.py:24-33; projectfile.py:200-260 | done (M5: core/project.hpp:642-733, PRJ-09; tests/data/project-file/workflow) |
 | Step log, `logged`, output tail (20 000 characters) | projectfile.py:51, 389-480 | done (M5: core/step_log.hpp) |
 | Citation block of a script header (`comment_lines`, `step_resources`) | citations.py:61-142 | done (M5: core/citations.hpp:66-88) |
@@ -55,14 +55,14 @@ Command line: `cli.py:371-417, 574-760, 934-994`. None of it imports MDAnalysis,
 | Part | MDATK (file:line) | What it does |
 |---|---|---|
 | `PortValue` | base.py:21-39 | files along a connection: `paths` (plan-relative, or absolute when hand-picked), `kind`, `data` (facts known at plan time: `rna_model`, `chirality`, `nbfix`, `hmr`, `c4`, `mg_pairs`, `velocities`, `box`, `pairs` ...), `source`, `source_label` |
-| `StepContext` | base.py:42-120 | names (`name`, `own`, `from_own`), inputs (`has`, `value`, `inp`, `inps`, `data`, `rel` = relative to the step folder by `posixpath.relpath`, `abspath`, `existing` = the absolute path when the file exists now, `source_label`), `groups`, `preview` (the wizard's preview: no network or slow work) |
+| `StepContext` | base.py:42-120 | names (`name`, `own`, `from_own`), inputs (`has`, `value`, `inp`, `inps`, `data`, `rel` = relative to the step directory by `posixpath.relpath`, `abspath`, `existing` = the absolute path when the file exists now, `source_label`), `groups`, `preview` (the wizard's preview: no network or slow work) |
 | `Tool` | base.py:123-243 | `name`, `label`, `category`, `tag`, `description`, `generates`, `sections`, `inputs` / `outputs` (or `input_ports(s)` / `output_ports(s)` when settings change them), `path_settings`; `check`, `output_values`, `generate`, `describe` (box text), `resources` (citation ids) |
 | `normalise` | base.py:168-211 | defaults overlaid with coerced settings; bad values -> default + warning issue "<message> - using the default"; unknown keys logged and dropped (MDBridge keeps them, PRJ-09) |
 | Shell helpers | base.py:251-335 | `env_section` / `env_lines` (conda activation, setup lines), `script_header` (shebang, title, "Project P, step NN - written by MDATK 0.0.4.1 on <date>", "MDATK only writes this script; review it, then run it with: bash <script>", `set -eo pipefail`, `cd "$(dirname "$0")"`), `require_file` (`[ -s f ] || { echo "ERROR: ..." >&2; exit 1; }`), `fortran_float` (10.0, 0.002, 1.0e-6), `shell_quote`, `extra_lines`, `extra_flags` (`#` comments, also after a flag) |
 | `embed` | scripts/__init__.py:15-37 | a helper module's source (`inspect.getsource`) without its docstring and `__future__` line, a new docstring, `# --- settings written by MDATK ---` with constants as Python `repr`, and `sys.exit(<call>)` |
 | `Plan` resolve | plan.py:150-318 | duplicate ids, unknown types, invalid edges (warnings), topological order keyed by (step, y, x, id) (:212-234: independent steps follow the canvas position), per step: inputs from connections (merged for `multiple` ports) or hand-picked files (`;`-separated, `abspath(expanduser)`, :268-278), the "connect a step that produces it or choose a file" error, `check` and `output_values` (an exception becomes "internal error while checking this step: <text>", :286-291), (step, tag) collisions and shared step numbers (:296-317) |
 | `Plan.write` | plan.py:348-382 | steps with errors skipped, a file written by two steps skips the second (:359-365), atomic writes `<path>.tmp` + `os.replace`, mode 0755 for `run`, `run-separate`, `helper` (:471-478), the stamp fixed on first write (:374-375), master `<project>_00_plan_<stamp>.sh` and summary `.md` only for a whole-plan write |
-| Master script, summary | plan.py:384-448 | master: `bash "<rel>"` per `run` file in plan order, `#   run separately: bash <rel>`, `#   (not written: the step has errors)`; summary: folder, type, inputs (with source), outputs, files written, checks (no info lines), notes as quotes |
+| Master script, summary | plan.py:384-448 | master: `bash "<rel>"` per `run` file in plan order, `#   run separately: bash <rel>`, `#   (not written: the step has errors)`; summary: directory, type, inputs (with source), outputs, files written, checks (no info lines), notes as quotes |
 | `generate_step` | plan.py:451-468 | inserts the "Please cite" block after the header comments of `run` / `run-separate` scripts |
 | Stand-alone wizard, analysis link | plan.py:486-517 | `scratch_node` (one settings record per step type in `workflow.scratch`), `single_step_plan`, `analysis_inputs` |
 | Templates | plan.py:525-618 | `amber`, `farfar2-amber`, `builder-amber`, `cryoem-refine`, `amber-gromacs`; columns 280 px, rows 190 px |
@@ -126,7 +126,7 @@ change the master order only through the topological key (plan.py:219-221, read)
 ### 1.6 Runner (`runner.py`)
 
 `plan_jobs` collects the `run` files of the steps without errors in plan order (:88-107);
-`run_jobs` runs them one after the other with `bash <path>` in the script's folder, a new session
+`run_jobs` runs them one after the other with `bash <path>` in the script's directory, a new session
 (process group), `frozen.child_env()` (frozen.py:108), output streamed line by line, one step-log entry
 per script (`step` "NN", the step's title and citations, `command`, `folder`, `output`, `summary`
 "exit status N"), the first failure stops (:164-187). Cancel: SIGTERM to the group, SIGKILL after 10 s
@@ -157,7 +157,7 @@ All options and outputs read from cli.py:934-994 and confirmed by running (secti
 
 | Element | MDATK | MDBridge |
 |---|---|---|
-| Project Planner window: canvas (boxes with ports, connections drawn as curves, drag, rubber-band connect, Delete, Ctrl+wheel zoom, context menu: wizard, duplicate, delete, use for analysis), toolbar (*Add step* by category, *Templates*, *Delete*, *Arrange*, zoom, *Fit*, *Save project*, *Write all files*, *Run…*, *Open folder*), naming bar (project, time stamp, *New stamp*, step folders, folder), details pane (title, step number, issues, ports, files), status line | gui/planner.py:67-1056 (toolbar :610-664, naming :666-700, details :702-830, write / run :971-1003, use for analysis :1012-1022) | - (disabled shell, Ctrl+P reserved) |
+| Project Planner window: canvas (boxes with ports, connections drawn as curves, drag, rubber-band connect, Delete, Ctrl+wheel zoom, context menu: wizard, duplicate, delete, use for analysis), toolbar (*Add step* by category, *Templates*, *Delete*, *Arrange*, zoom, *Fit*, *Save project*, *Write all files*, *Run…*, *Open folder*), naming bar (project, time stamp, *New stamp*, step directories, directory), details pane (title, step number, issues, ports, files), status line | gui/planner.py:67-1056 (toolbar :610-664, naming :666-700, details :702-830, write / run :971-1003, use for analysis :1012-1022) | - (disabled shell, Ctrl+P reserved) |
 | Script wizard: tool list, forms built from the schema (`OptionForm`: check boxes, radio buttons, combo boxes, spin buttons, text, multi-line, file fields; greyed by `requires`), repeated sections (`RecordEditor`: list, *Add* from templates, duplicate, remove, move), files page (connected / chosen inputs), issues list (click selects the field), live preview of every file, *Write*, *Write and run*, *Defaults*, *Open folder*; stand-alone (scratch settings) or a box's *Edit in wizard…* | gui/wizard.py:44-910 | - (disabled shell, Ctrl+Shift+W reserved) |
 | Analysis window hooks: *Project Planner…*, *Script wizard…*, `apply_inputs` (*Use for analysis*: topology / trajectories into Input & cleaning, cleaning on), `run_scripts` (confirmation listing the scripts, background job, log) | app.py:1595-1630, 1944-1987 | - |
 
@@ -227,14 +227,14 @@ side (`improvements_workflow.py`).
 | Both programs on one project: RNAdo writes only the plan, re-reads before saving, takes newer analysis settings; the analysis window notices and merges | 0.0.11 (:1669-1676, 1697-1746) | M7-decided (M5 plan line 235) |
 | Scripts started from a desktop-menu launch get the user's shell set-up (conda) and their own `PYTHONPATH` | 0.0.11, 0.0.13, 0.0.14 (:490-499, :977-986, :1712) | M7 (runner environment, W1-C) |
 | Run a selection of steps; independent steps at the same time (*Parallel*), later CPU / GPU budgets and stop buttons | 0.0.6, 0.0.7, 0.0.12 (:1906-1911, :1892-1903, :1367-1410) | later (keys already kept, PRJ-09) |
-| Previous runs (*Check previous runs*, `adopted`), completed runs moved aside (`supersede_runs`, `workflow supersede`), output log per script, folder tags, `workflow status / manifest / jobs` | 0.0.10-0.0.13 | later |
+| Previous runs (*Check previous runs*, `adopted`), completed runs moved aside (`supersede_runs`, `workflow supersede`), output log per script, directory tags, `workflow status / manifest / jobs` | 0.0.10-0.0.13 | later |
 | Cluster job scripts, cluster profiles, estimated wall times, `<project>_00_submit_<stamp>.sh`, `mdatk cluster` | 0.1.0 (:167-200) | later |
 | Missing programs reported before a step runs; setup file | 0.0.15 (:400-414) | later |
 | New step types: `namd-mdff`, `user-script`, `model-check`, `rosetta-audit`, `frame-check`, `register-census`, `ensemble-compare`, `map-model-score`, `body-hybrids`, `decoy-interface`; templates `amber-mdff`, `decoy-validation`; file sets (`collection` ports) and kind `table` | 0.0.8-0.0.15 | later (D10) |
 | Helper scripts: `prep_pdb` keeps phosphate-only residues and drops Rosetta virtual residues (VRT / XXX), `helix_dist` and `gmx_posre` handle DNA / L-DNA names | 0.0.13 and later | later (post-parity; owner, 2026-11-28: M7 writes the 0.0.4.1 texts, D4) |
 | Amber: generated L-RNA / L-DNA libraries, DNA force fields, RNA force field *None*, per-stage dry trajectories, production stage options, three-character names only | 0.0.8-0.1.0 | later |
 | Wizard *Commands* tab; planner layout (boxes keep apart, outlined connections, scrolling while dragging, select all, write selected); cat-proof mode | 0.0.12-0.0.15 | later |
-| File naming, step folders, master and summary names, roles, `finished()` stage skipping, option keys, CLI names and JSON | 0.0.4.1 ... 0.1.2 (unchanged; 0.0.8's golden test pins 0.0.7's output) | convention |
+| File naming, step directories, master and summary names, roles, `finished()` stage skipping, option keys, CLI names and JSON | 0.0.4.1 ... 0.1.2 (unchanged; 0.0.8's golden test pins 0.0.7's output) | convention |
 
 ---------------------------------------------------------------------------------------------------
 
@@ -309,7 +309,7 @@ cases. The Coot script (refine.py) and the embedded helpers are MDATK's own code
 - `improvements_workflow.py`: the WG patches applied to MDATK on the test side (as `improvements_*.py`),
   each naming the MDATK version whose design it follows.
   Masking as built (W0-A, accepted): the version after the program's name (`MDBridge <VERSION>`),
-  dates (`<DATE>`) and the plan folder (`<ROOT>`) are masked; the name MDBridge itself stays in the
+  dates (`<DATE>`) and the plan directory (`<ROOT>`) are masked; the name MDBridge itself stays in the
   expected text (D11 sets it), so a file that names the wrong program fails the comparison.
 - `make_workflow_goldens.py` (exists, M5): extended with plans that hold every step type's
   non-default settings, saved stamps and scratch records.
@@ -336,7 +336,7 @@ programs, reads the clock or the environment.
 |---|---|---|
 | `step{ name, label, category, tag, description, generates, path_settings, inputs, outputs, input_ports(s), output_ports(s), check(s, ctx), output_values(s, ctx), generate(s, ctx), describe(s), resources(s) }` | `workflow::LuaStep`, registered in `core::registerStepType` | built-in steps take their schema from `core` (step_types.inc, D2); a user step declares `sections` in Lua with the same fields as `core::Option` / `Section` |
 | `s` | the normalised settings as a read-only table (`core::Value`: Lua integer = Int, float = Float, records as arrays) | |
-| `ctx` | `StepContext` (1.2): `project`, `step`, `stamp`, `tag`, `folder`, `title`, `node_id`, `groups`, `preview`, `today` (the date for headers, from C++), `name`, `own`, `from_own`, `has`, `value`, `inp`, `inps`, `data`, `rel`, `existing` (a handle, not a path the script can open), `existing_path` (a handle for a regular file under the plan folder only, LUA-17), `path_kind` ("file" / "folder" / "missing" for a setting of kind file, no handle), `source_label` | |
+| `ctx` | `StepContext` (1.2): `project`, `step`, `stamp`, `tag`, `folder`, `title`, `node_id`, `groups`, `preview`, `today` (the date for headers, from C++), `name`, `own`, `from_own`, `has`, `value`, `inp`, `inps`, `data`, `rel`, `existing` (a handle, not a path the script can open), `existing_path` (a handle for a regular file under the plan directory only, LUA-17), `path_kind` ("file" / "folder" / "missing" for a setting of kind file, no handle), `source_label` | |
 | `mdb.issue(level, message, keys)`, `mdb.file(name, content, role, description)`, `mdb.port(paths, kind, data)` | `core::Issue`, `GeneratedFile`, `PortValue` | |
 | `mdb.text`: `fortran_float`, `shell_quote`, `extra_lines`, `extra_flags`, `env_lines`, `script_header`, `require_file`, `repr` (Python repr of values), `format(spec, x)` (the Python format specs MDATK uses: `d`, `02d`, `g`, `.Nf`, `.Ne`, `!r`), `utf8` (length and slices in code points) | C++ (`core::pythonRepr`, `formatG` ...) | numbers never go through Lua's `tostring` / `string.format` (risk 1) |
 | `mdb.helper(name, constants, call, doc)` | the stored helper texts (4.6) and `embed`'s layout | |
@@ -353,10 +353,10 @@ whose order reaches output (ordered arrays or `mdb.sorted_pairs`), no `tostring`
 
 - Where (owner decision D8): built-in generators are compiled in (`src/workflow/lua/*.lua` as
   resources). User steps are read, without an opt-in, from `<config>/mdbridge/steps/*.lua`, from the
-  project's own `steps/*.lua` beside the project file, and from any further folders listed in the
+  project's own `steps/*.lua` beside the project file, and from any further directories listed in the
   settings or in the project (`[workflow] step_folders`, relative to the project file, so a project
-  and its steps travel together). Order of precedence: project folders, then the settings' folders,
-  then the user folder; a step defined in more than one place is taken from the first and a warning
+  and its steps travel together). Order of precedence: project directories, then the settings' directories,
+  then the user directory; a step defined in more than one place is taken from the first and a warning
   names every file. The step log records each user step's file path and SHA-256, so a run can be
   reproduced on another machine.
 - Sandbox: a fresh `_ENV` per file with only `mdb`, `string`, `table`, `math` (no `math.random`
@@ -396,7 +396,7 @@ follows that design. Each lands as a DIFFERENCES entry (prefix WG).
 |---|---|---|---|
 | WG-01 | Hand-picked inputs with spaces are written unquoted: `-c /tmp/my dir/sys.rst7 -ref /tmp/my dir/sys.rst7` (ran; amber.py:1512 and the other `ctx.inp` uses without `shell_quote`: amber.py:813, 1029; farfar2.py:284, 295; gromacs.py:361, 367; rnamake.py:140; simrna.py:228) | every path in a shell line through `shell_quote` (unchanged text for ordinary paths); a DISANG path with white space (mdin namelist) is a planner error naming it | fixed in 0.1.0: adopt |
 | WG-02 | The master script calls the main script of a step whose inputs come from a step with errors (ran: template `amber`, steps 01 / 02 not written, `bash "03_amber-md/..."` still in the master); `workflow run` and the GUI's *Run…* start such steps too (runner.py:94-106) | `run` reports the step with errors, starts none of its readers and exits 1; the master writes `#   (not run: reads from 01 · Amber · system build, which has errors)` for them | `run` fixed in 0.1.0; the master still calls them (plan.py:662-693): adopt + extend |
-| WG-03 | Without step folders two steps with one number write the same output files (ran: SimRNA and FARFAR2 models at step 02 both promise `demo_02_model-01_<stamp>.pdb`; only the info "step number 02 is used by ..."), so a reader of one gets the other's models | an error per colliding output, 0.1.2's text (`output 'best': <path> is also written by <step>; give one of them another file name`) | fixed (plan.py:536-548 of 0.1.2): adopt |
+| WG-03 | Without step directories two steps with one number write the same output files (ran: SimRNA and FARFAR2 models at step 02 both promise `demo_02_model-01_<stamp>.pdb`; only the info "step number 02 is used by ..."), so a reader of one gets the other's models | an error per colliding output, 0.1.2's text (`output 'best': <path> is also written by <step>; give one of them another file name`) | fixed (plan.py:536-548 of 0.1.2): adopt |
 | WG-04 | A stage split into segments repeats its temperature ramp: `heat-cont.in` has `temp0=0.0` and `&wt type='TEMP0', istep1=0, istep2=20000, value1=0.0, value2=300.0` again (ran; amber.py:1489-1495, 1524-1527) | the ramp in the first segment only; later segments hold `temp0` | fixed in 0.1.0: adopt |
 | WG-05 | A stage named like another stage's segment run (`eq` in 2 segments and a stage `eq-001`) is accepted (ran: no issue); both write `eq-001.out` / `.rst7`, and `finished` then skips the second stage | an error naming both stages | fixed in 0.1.0: adopt |
 | WG-06 | The default positional-restraint mask `:1-N` counts residues by (chain, number) (amber.py:228-245): a duplex with blank chain ids and both strands numbered from 1 gives half the solute (ran: two TER-separated strands of 4 residues count 4) | count as tleap reads (a new residue at a name, chain or number change or a TER), 0.1.2's `count_solute_residues` (amber.py:319-341 of 0.1.2) | fixed in 0.1.0: adopt |
@@ -464,9 +464,9 @@ Lua modules `amber_common.lua`, `secstruct.lua`), `lua/lint.*`; `src/app/command
 | Package | Needs | Content | Acceptance |
 |---|---|---|---|
 | **W3-A RNAdo program** | W1-A, M6 W3-B host | `rnado` executable (AppImage action, Start-menu entry, `rnado [PROJECT] [--open wizard\|pdb\|builder]`), the host interface extended (run / stop scripts, use for analysis), the PDB clean-up and builder windows moved, the analysis window's Workflow menu opening RNAdo, the scripts' `QT_QPA_PLATFORM` as the user had it (the AppImage's AppRun sets `xcb` when it is unset: record the original there and restore it in the runner's `childEnvironment`, as 0.0.11 does for `PYTHONPATH`), co-editing (RNAdo saves only `[workflow]`, re-reads first; the analysis window merges); plans whose generators look compounds up (`mdb.pubchem`, LUA-18) are resolved and written on a worker thread, never inside the window's event loop (the Qt transport refuses there), with `PlanOptions::limits.cancel` wired to the window's Cancel (LUA-11) | GUI cases; both programs on one file keep each other's changes |
-| **W3-B Planner window** | W3-A, W2 | canvas, toolbar, naming bar, details pane, write / run with confirmation, *Open folder*, *Use for analysis*, undo for plan edits (M5's edit model) | the planner GUI cases; Qt Test at 100 / 150 / 200 % scale |
+| **W3-B Planner window** | W3-A, W2 | canvas, toolbar, naming bar, details pane, write / run with confirmation, *Open directory*, *Use for analysis*, undo for plan edits (M5's edit model) | the planner GUI cases; Qt Test at 100 / 150 / 200 % scale |
 | **W3-C Script wizard** | W3-A, W2, M5 forms | forms and record editor from the schema, files page, issues, live preview, write / run | `test_standalone_wizard_every_tool`, `test_wizard_stage_editor` counterparts |
-| **W3-D User steps** | W1-B | loading from the user, project and listed folders with their precedence (D8), settings page listing them with errors, an example step and its documentation; the step-type registry for steps loaded when a project opens (security review 2026-11-28, finding 9): `core::registerStepType` appends to a `std::vector<StepType>` that `findStepType`, `Generator::type()` and `ResolvedStep::type` point into, so registering at project open leaves those pointers dangling, and nothing unregisters, so a project's step types stay for the session and take the name of a later project's own step. Required: stable addresses (e.g. a node-based container or `shared_ptr<const StepType>`), a registry per open project (its user steps registered there and dropped when it closes), and no cross-project name takeover (a project's step resolves only against the built-ins, the user folder and its own folders); absolute paths outside the project folder (hand-picked inputs, file settings, built-in steps' port paths) in a project opened from another place: a warning naming each, and a prompt to accept the path as written or choose another location, before user steps get handles to them (owner decision of 2026-11-29) | a user step appears in *Add step*, writes files, cannot read files or run longer than its budget |
+| **W3-D User steps** | W1-B | loading from the user, project and listed directories with their precedence (D8), settings page listing them with errors, an example step and its documentation; the step-type registry for steps loaded when a project opens (security review 2026-11-28, finding 9): `core::registerStepType` appends to a `std::vector<StepType>` that `findStepType`, `Generator::type()` and `ResolvedStep::type` point into, so registering at project open leaves those pointers dangling, and nothing unregisters, so a project's step types stay for the session and take the name of a later project's own step. Required: stable addresses (e.g. a node-based container or `shared_ptr<const StepType>`), a registry per open project (its user steps registered there and dropped when it closes), and no cross-project name takeover (a project's step resolves only against the built-ins, the user directory and its own directories); absolute paths outside the project directory (hand-picked inputs, file settings, built-in steps' port paths) in a project opened from another place: a warning naming each, and a prompt to accept the path as written or choose another location, before user steps get handles to them (owner decision of 2026-11-29) | a user step appears in *Add step*, writes files, cannot read files or run longer than its budget |
 | **W3-E Docs** | all | DIFFERENCES "Workflow" (every WG item: what, why, how tested, version followed), LICENSING (Lua), ATTRIBUTION (Mg sets, NBfix / 0BPh, CP, TIP4P/2005), ARCHITECTURE status, `docs/specs/m7-status.md` | reviewed against the code |
 
 ### Critical path and parallelism
@@ -506,10 +506,10 @@ The owner accepted every recommendation below except D8, which was changed as wr
   `<python> -m mdatk` (the option key stays).
 - **D7 GUI host**: recommend confirming M5 D1: planner, wizard, PDB clean-up and builder in the
   `rnado` program with co-editing, opened from the analysis window's Workflow menu.
-- **D8 User `.lua` steps** (owner, 2026-11-28: the recommendation of the user folder only was too
+- **D8 User `.lua` steps** (owner, 2026-11-28: the recommendation of the user directory only was too
   conservative; projects must be shareable between machines with their steps, and the user organizes
-  them as they see fit): loaded without an opt-in from the user folder, the project's `steps/` and
-  folders listed in the settings or the project, in that precedence from the project down (4.5);
+  them as they see fit): loaded without an opt-in from the user directory, the project's `steps/` and
+  directories listed in the settings or the project, in that precedence from the project down (4.5);
   the sandbox of 4.5 stays (it also keeps the generators deterministic).
 - **D9 Physics fixes of 0.0.5-0.0.8 in M7**: recommend adopting the L-RNA Mg²⁺ pair terms of the D
   twins, both Mg type names in the frcmod, *Separate HO and O2 types* on for new projects, the dry
@@ -524,7 +524,7 @@ The owner accepted every recommendation below except D8, which was changed as wr
   test side `improvements_workflow.py` already sets it), the regenerated `step_types.inc`, and
   `make_workflow_goldens.py` with the D9 default applied, its goldens regenerated.
 - **D10 0.1.x features**: recommend none in M7 beyond D7 and D9 (no cluster jobs, budgets, previous
-  runs, supersede, folder tags, new step types, `user-script`); they start the post-parity phase.
+  runs, supersede, directory tags, new step types, `user-script`); they start the post-parity phase.
 - **D11 Program name and dates in generated files**: recommend "written by MDBridge <version>" /
   "MDBridge only writes this script" (as CMD-08 and M6 D13), every other byte as MDATK; parity masks
   name, version and date.
@@ -593,9 +593,9 @@ Later answers (owner, 2026-11-29):
    demo structure (MDATK's test_workflow_integration counterparts); fake programs for the run paths.
 4. **Plan-time file reads**: L-RNA detection, the solute count, the direct DISANG file, dictionary
    codes and Phenix pairs depend on input files, so cases need real fixtures. Mitigation: the
-   generator copies them into the case folders; the C++ tests read the same files.
+   generator copies them into the case directories; the C++ tests read the same files.
 5. **Sandbox and security of user steps** (D8): Lua code in a shared project runs when the project
-   is opened. The owner judges this an unlikely attack vector and chose project folders for sharing.
+   is opened. The owner judges this an unlikely attack vector and chose project directories for sharing.
    Mitigation: the sandbox (no `io` / `os` / `package` / `debug`, files only through the binding,
    memory and time limits), the step log naming each file with its SHA-256, and a warning for a step
    defined in more than one place.
