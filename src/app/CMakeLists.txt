@@ -79,6 +79,15 @@ add_library(mdbridge_app STATIC
     gui/tools/tool_window.hpp
     gui/tools/tool_windows.cpp
     gui/tools/tool_windows.hpp
+    # the Project Planner (milestone 7 W3-B)
+    gui/workflow/planner/plan_support.cpp
+    gui/workflow/planner/plan_support.hpp
+    gui/workflow/planner/planner_canvas.cpp
+    gui/workflow/planner/planner_canvas.hpp
+    gui/workflow/planner/planner_geometry.cpp
+    gui/workflow/planner/planner_geometry.hpp
+    gui/workflow/planner/planner_widget.cpp
+    gui/workflow/planner/planner_widget.hpp
     project_summary.cpp
     project_summary.hpp
     pubchem_qt.cpp
