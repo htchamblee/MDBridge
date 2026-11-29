@@ -864,6 +864,68 @@ TEST(ProjectDocument, ChangedOnDisk) {
     EXPECT_TRUE(doc.changedOnDisk());
 }
 
+// Two programs on one file (milestone 7 W3-A): what another program saved is taken over without an
+// undo step (adopt), a save by other means marks the state saved (markSaved), and a change made
+// without the user (withoutEdit, 0.1.2 Host.without_edit) leaves no unsaved change and no undo step.
+TEST(ProjectDocument, AdoptMarkSavedAndWithoutEdit) {
+    TempDir dir;
+    const fs::path path = dir / "p.mdatk.toml";
+    saveProject(path, Project{});
+    ProjectDocument doc;
+    doc.open(path);
+    doc.setText("notes", "one");
+    doc.setText("notes", "two");
+    std::vector<DocumentChange> events;
+    doc.addListener([&events](const DocumentChange& c) { events.push_back(c); });
+    // adopt: in every state, no undo step, the modified flag unchanged
+    EXPECT_TRUE(doc.adopt([](Project& p) { p.workflow.project_name = "theirs"; }));
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(events[0].kind, DocumentChange::Kind::Edit);
+    EXPECT_TRUE(events[0].affects("workflow.project_name"));
+    EXPECT_FALSE(events[0].modifiedChanged);
+    EXPECT_TRUE(doc.isModified());
+    doc.undo();
+    EXPECT_EQ(doc.project().notes, "one");
+    EXPECT_EQ(doc.project().workflow.project_name, "theirs");  // undo does not bring the old plan back
+    doc.redo();
+    EXPECT_EQ(doc.project().workflow.project_name, "theirs");
+    EXPECT_FALSE(doc.adopt([](Project& p) { p.workflow.project_name = "theirs"; }));  // nothing changed
+    // markSaved: the file holds this state (written another way)
+    editProjectWorkflow(path, [](WorkflowParams& w) { w.project_name = "theirs"; });
+    EXPECT_TRUE(doc.changedOnDisk());
+    events.clear();
+    doc.markSaved();
+    EXPECT_FALSE(doc.isModified());
+    EXPECT_FALSE(doc.changedOnDisk());
+    ASSERT_EQ(events.size(), 1u);
+    EXPECT_EQ(events[0].kind, DocumentChange::Kind::Saved);
+    EXPECT_TRUE(events[0].modifiedChanged);
+    EXPECT_TRUE(doc.canUndo());  // undo stays
+    // withoutEdit: no unsaved change afterwards, no undo step of its own
+    const std::string label = doc.undoLabel();
+    doc.withoutEdit([&doc] {
+        doc.setText("workflow.stamp", "20261129-1200");
+        doc.edit("defaults", [](Project& p) { p.workflow.out_dir = "plan"; });
+    });
+    EXPECT_EQ(doc.project().workflow.stamp, "20261129-1200");
+    EXPECT_EQ(doc.project().workflow.out_dir, "plan");
+    EXPECT_FALSE(doc.isModified());
+    EXPECT_EQ(doc.undoLabel(), label);
+    // with unsaved changes they stay unsaved
+    doc.setText("notes", "three");
+    const std::string notesLabel = doc.undoLabel();
+    doc.withoutEdit([&doc] { doc.setText("workflow.stamp", "20261129-1300"); });
+    EXPECT_TRUE(doc.isModified());
+    EXPECT_EQ(doc.undoLabel(), notesLabel);
+    // the file's state remembered anew
+    Project other = loadProject(path);
+    other.notes = "elsewhere";
+    saveProject(path, other);
+    EXPECT_TRUE(doc.changedOnDisk());
+    doc.rememberDiskState();
+    EXPECT_FALSE(doc.changedOnDisk());
+}
+
 TEST(ProjectDocument, OpenErrorsLeaveTheDocument) {
     ProjectDocument doc;
     doc.setText("notes", "mine");

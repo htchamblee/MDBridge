@@ -1,0 +1,1116 @@
+#include "rnado/rnado_window.hpp"
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <exception>
+#include <iostream>
+#include <mutex>
+#include <string_view>
+#include <system_error>
+#include <tuple>
+#include <utility>
+
+#include <QAction>
+#include <QCloseEvent>
+#include <QEvent>
+#include <QFileSystemWatcher>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QLabel>
+#include <QMenu>
+#include <QMetaObject>
+#include <QPalette>
+#include <QProgressBar>
+#include <QPushButton>
+#include <QSplitter>
+#include <QStatusBar>
+#include <QTimer>
+#include <QToolBar>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+#include "citations.hpp"
+#include "gui/dialogs/prompts.hpp"
+#include "gui/dialogs/text_dialog.hpp"
+#include "gui/display_path.hpp"
+#include "gui/forms/field_spec.hpp"
+#include "gui/forms/field_widgets.hpp"
+#include "gui/jobs/job_runner.hpp"
+#include "gui/tools/tool_windows.hpp"
+#include "mdbridge/core/log.hpp"
+#include "mdbridge/core/naming.hpp"
+#include "mdbridge/core/paths.hpp"
+#include "mdbridge/core/project_file.hpp"
+#include "mdbridge/core/project_io.hpp"
+#include "mdbridge/core/settings.hpp"
+#include "mdbridge/core/step_types.hpp"
+#include "mdbridge/version.hpp"
+#include "mdbridge/workflow/runner.hpp"
+#include "rnado/launch.hpp"
+#include "rnado/log_panel.hpp"
+#include "rnado/rnado_host.hpp"
+
+namespace mdbridge::app::rnado {
+
+namespace fs = std::filesystem;
+
+namespace {
+
+constexpr int kLogHeight = 230;        // the output log panel's first height (0.1.2 LOG_HEIGHT)
+constexpr int kDiskCheckDelayMs = 300;  // after a file-watcher event (0.1.2 WATCH_DELAY_MS)
+constexpr const char* kProjectSuffix = ".mdatk.toml";
+
+QString qs(const std::string& text) { return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size())); }
+std::string utf8(const QString& text) { return forms::toStdString(text); }
+QString display(const fs::path& path) { return gui::displayPath(path); }
+fs::path toPath(const QString& file) { return core::pathFromUtf8(utf8(file)); }
+QString describe(const std::exception& e) { return QString::fromUtf8(e.what()); }
+QString stepNumber(std::int64_t step) { return qs(core::stepLabel(step)); }
+
+std::string entryText(const core::Value& entry, std::string_view key) {
+    const core::Value* v = entry.find(key);
+    if (!v || v->isNull()) return {};
+    if (const auto* s = v->get<std::string>()) return *s;
+    if (const auto* t = v->get<core::DateTime>()) {
+        std::string text = t->isoformat();
+        if (text.size() > 10 && text[10] == 'T') text[10] = ' ';
+        return text;
+    }
+    if (const auto* i = v->get<std::int64_t>()) return std::to_string(*i);
+    if (const auto* d = v->get<double>()) return QString::number(*d, 'f', 1).toStdString();
+    return {};
+}
+
+double entryNumber(const core::Value& entry, std::string_view key) {
+    const core::Value* v = entry.find(key);
+    if (!v) return 0.0;
+    if (const auto* d = v->get<double>()) return *d;
+    if (const auto* i = v->get<std::int64_t>()) return static_cast<double>(*i);
+    return 0.0;
+}
+
+}  // namespace
+
+// ---- construction ------------------------------------------------------------------------------
+
+RnadoWindow::RnadoWindow(QWidget* parent) : QMainWindow(parent), m_prompter(&defaultPrompter()) {
+    setObjectName(QStringLiteral("rnadoWindow"));
+    resize(1400, 920);
+    m_log = new OutputLogPanel;
+    m_log->setStoredLog([this](int step, const QString& title) { return storedLog(step, title); });
+    m_jobs = new jobs::JobRunner(m_log->sink(), this);
+    // closing during a run (0.0.11: "Scripts are still running", "Closing RNAdo stops them.")
+    m_jobs->setAsker([this](QWidget*, jobs::CloseQuestion question, const QString& title) {
+        if (question == jobs::CloseQuestion::JobRunning) {
+            const bool scripts = m_running;
+            const QString answer =
+                ask(QStringLiteral("running"), display(projectFile()),
+                    scripts ? tr("Scripts are still running") : tr("A job is still running"),
+                    scripts ? tr("Scripts are still running") : tr("%1 is still running.").arg(title),
+                    scripts ? tr("Closing RNAdo stops them.") : tr("Closing cancels it and waits until it has stopped."),
+                    {{QStringLiteral("cancel"), tr("Cancel")},
+                     {QStringLiteral("stop"), scripts ? tr("Stop them and close") : tr("Cancel it and close")}},
+                    QStringLiteral("cancel"));
+            return answer == QLatin1String("stop") ? jobs::CloseAnswer::Close : jobs::CloseAnswer::Cancel;
+        }
+        const QString answer = ask(QStringLiteral("not_stopped"), display(projectFile()), tr("The job has not stopped yet"),
+                                   tr("%1 has not stopped yet.").arg(title),
+                                   tr("It may still be finishing or removing the files it writes. Closing now can "
+                                      "leave incomplete files behind."),
+                                   {{QStringLiteral("wait"), tr("Keep waiting")},
+                                    {QStringLiteral("close"), tr("Close anyway")},
+                                    {QStringLiteral("cancel"), tr("Cancel")}});
+        if (answer == QLatin1String("wait")) return jobs::CloseAnswer::KeepWaiting;
+        return answer == QLatin1String("close") ? jobs::CloseAnswer::Close : jobs::CloseAnswer::Cancel;
+    });
+    connect(m_jobs, &jobs::JobRunner::errorReported, this, [this](const QString& text, const QString& detail) {
+        prompter().message(this, MessageKind::Error, gui::displayPathsIn(text), gui::displayPathsIn(detail));
+    });
+
+    createActions();
+    createHeader();
+
+    auto* central = new QWidget(this);
+    central->setObjectName(QStringLiteral("central"));
+    auto* outer = new QVBoxLayout(central);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+    outer->addWidget(createChangeBar());
+    m_split = new QSplitter(Qt::Vertical, central);
+    m_split->setObjectName(QStringLiteral("split"));
+    m_split->setChildrenCollapsible(false);
+    auto* placeholder = new QLabel(tr("The plan canvas is not part of this build yet: the script wizard, the PDB "
+                                      "clean-up and the structure builder are in the header bar."),
+                                   m_split);
+    placeholder->setObjectName(QStringLiteral("planner.placeholder"));
+    placeholder->setAlignment(Qt::AlignCenter);
+    placeholder->setWordWrap(true);
+    placeholder->setEnabled(false);
+    m_planner = placeholder;
+    m_split->addWidget(m_planner);
+    m_split->addWidget(m_log);
+    m_split->setStretchFactor(0, 1);
+    m_split->setStretchFactor(1, 0);
+    m_split->setSizes({920 - kLogHeight - 140, kLogHeight});
+    outer->addWidget(m_split, 1);
+    setCentralWidget(central);
+    createStatusBar();
+    addAction(m_log->foldAction());  // Ctrl+L
+    connect(m_log, &OutputLogPanel::expandedChanged, this, [this](bool on) {
+        if (on) {
+            m_log->setMaximumHeight(QWIDGETSIZE_MAX);
+            if (!m_splitSizes.isEmpty()) m_split->setSizes(m_splitSizes);
+        } else {
+            m_splitSizes = m_split->sizes();
+            m_log->setMaximumHeight(m_log->minimumSizeHint().height());  // the header alone
+        }
+    });
+
+    m_tools = std::make_unique<tools::ToolWindows>(std::make_unique<RnadoHost>(*this));
+    m_watcher = new QFileSystemWatcher(this);
+    connect(m_watcher, &QFileSystemWatcher::fileChanged, this,
+            [this] { QTimer::singleShot(kDiskCheckDelayMs, this, &RnadoWindow::checkDisk); });
+    m_document.addListener([this](const core::DocumentChange& change) {
+        updateTitle();
+        if (change.kind == core::DocumentChange::Kind::Replaced || change.affects("workflow")) updateSteps();
+    });
+    adopt({}, std::nullopt);
+    appendLog(tr("%1 %2 (%3) ready. Everything runs on this computer.")
+                  .arg(QString::fromLatin1(kTitle), QString::fromLatin1(kVersion), tr(kTagline)));
+}
+
+RnadoWindow::~RnadoWindow() {
+    m_tools.reset();  // the tool windows close first (a running build is cancelled and waited for)
+    if (m_jobs->running()) m_jobs->stop(m_jobs->stopWait());  // a run's scripts are stopped
+}
+
+QAction* RnadoWindow::makeAction(const QString& name, const QString& text, const QKeySequence& key, const QString& tip) {
+    auto* a = new QAction(text, this);
+    a->setObjectName(QStringLiteral("action.") + name);
+    if (!key.isEmpty()) a->setShortcut(key);
+    if (!tip.isEmpty()) a->setToolTip(tip);
+    a->setStatusTip(tip);
+    addAction(a);
+    m_actions[a->objectName()] = a;
+    return a;
+}
+
+QAction* RnadoWindow::action(const QString& name) const {
+    const auto it = m_actions.find(name.startsWith(QLatin1String("action.")) ? name : QStringLiteral("action.") + name);
+    return it == m_actions.end() ? nullptr : it->second;
+}
+
+void RnadoWindow::createActions() {
+    connect(makeAction(QStringLiteral("new"), tr("New project"), QKeySequence(Qt::CTRL | Qt::Key_N),
+                       tr("Start an empty plan, tied to no project file (Ctrl+N)")),
+            &QAction::triggered, this, &RnadoWindow::newProject);
+    connect(makeAction(QStringLiteral("open"), tr("Open project…"), QKeySequence(Qt::CTRL | Qt::Key_O),
+                       tr("Open a project file (Ctrl+O)")),
+            &QAction::triggered, this, &RnadoWindow::chooseAndOpen);
+    connect(makeAction(QStringLiteral("browse"), tr("Browse…"), {}, tr("Choose a project file")), &QAction::triggered,
+            this, &RnadoWindow::chooseAndOpen);
+    connect(makeAction(QStringLiteral("save"), tr("Save"), QKeySequence(Qt::CTRL | Qt::Key_S),
+                       tr("Save the plan into the project file (Ctrl+S); the analysis settings in the file stay as "
+                          "they are")),
+            &QAction::triggered, this, [this] { saveProject(false); });
+    connect(makeAction(QStringLiteral("save_as"), tr("Save as…"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S),
+                       tr("Save the project to a new file (Ctrl+Shift+S)")),
+            &QAction::triggered, this, [this] { saveProject(true); });
+    connect(makeAction(QStringLiteral("close_project"), tr("Close project"), {},
+                       tr("Close the project and return to an empty, unsaved plan (asks first when the plan has "
+                          "unsaved changes)")),
+            &QAction::triggered, this, &RnadoWindow::closeProject);
+    connect(makeAction(QStringLiteral("wizard"), tr("Script wizard…"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W),
+                       tr("Write control files and scripts for one program (Ctrl+Shift+W)")),
+            &QAction::triggered, this, [this] { openWizard(); });
+    connect(makeAction(QStringLiteral("pdb_tools"), tr("PDB clean-up…"), {},
+                       tr("Repair, rename (D/L-RNA naming schemes), re-chain and renumber PDB files")),
+            &QAction::triggered, this, &RnadoWindow::openPdbTools);
+    connect(makeAction(QStringLiteral("builder"), tr("Structure builder…"), {},
+                       tr("Ideal A-form helices (D / L), base mutations and rigid-body fits into a density map")),
+            &QAction::triggered, this, &RnadoWindow::openBuilder);
+    connect(makeAction(QStringLiteral("show_log"), tr("Show the output log"), {},
+                       tr("Unfold the output log with its live lines (Ctrl+L folds it)")),
+            &QAction::triggered, this, &RnadoWindow::showLog);
+    connect(makeAction(QStringLiteral("project_log"), tr("Project log…"), {}, tr("The steps run in this project")),
+            &QAction::triggered, this, &RnadoWindow::showProjectLog);
+    connect(makeAction(QStringLiteral("about"), tr("About RNAdo"), {}, tr("About RNAdo, and what to cite")),
+            &QAction::triggered, this, &RnadoWindow::showAbout);
+    QAction* cancelAction = makeAction(QStringLiteral("cancel"), tr("Cancel"), {}, tr("Stop the running scripts"));
+    connect(cancelAction, &QAction::triggered, this, &RnadoWindow::cancel);
+    m_jobs->addStoppable(cancelAction);
+}
+
+void RnadoWindow::createHeader() {
+    auto* bar = new QToolBar(tr("Project"), this);
+    bar->setObjectName(QStringLiteral("header"));
+    bar->setMovable(false);
+    bar->setFloatable(false);
+    bar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    const auto button = [&](const char* name, const QString& text, const QString& tip) {
+        auto* b = new QToolButton(bar);
+        b->setObjectName(QStringLiteral("header.") + QString::fromLatin1(name));
+        b->setText(text);
+        b->setToolTip(tip);
+        b->setFocusPolicy(Qt::TabFocus);
+        QAction* a = action(QString::fromLatin1(name));
+        connect(b, &QToolButton::clicked, a, &QAction::trigger);
+        return b;
+    };
+    QToolButton* open = button("open", tr("Open"), tr("Open a project file (Ctrl+O); the arrow: recent projects, or browse"));
+    m_openMenu = new QMenu(open);
+    m_openMenu->setObjectName(QStringLiteral("menu.open"));
+    m_openMenu->setToolTipsVisible(true);
+    connect(m_openMenu, &QMenu::aboutToShow, this, &RnadoWindow::fillOpenMenu);
+    open->setMenu(m_openMenu);
+    open->setPopupMode(QToolButton::MenuButtonPopup);
+    bar->addWidget(open);
+    bar->addWidget(button("save", tr("Save"), action(QStringLiteral("save"))->toolTip()));
+    auto* spacer = new QWidget(bar);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    bar->addWidget(spacer);
+    bar->addWidget(button("wizard", tr("Script wizard"), action(QStringLiteral("wizard"))->toolTip()));
+    bar->addWidget(button("pdb_tools", tr("PDB clean-up"), action(QStringLiteral("pdb_tools"))->toolTip()));
+    bar->addWidget(button("builder", tr("Structure builder"), action(QStringLiteral("builder"))->toolTip()));
+
+    auto* menuButton = new QToolButton(bar);
+    menuButton->setObjectName(QStringLiteral("header.menu"));
+    menuButton->setText(tr("Menu"));
+    menuButton->setIcon(QIcon::fromTheme(QStringLiteral("open-menu-symbolic")));
+    menuButton->setAccessibleName(tr("Main menu"));
+    menuButton->setToolTip(tr("New, open, save, tools, About RNAdo"));
+    menuButton->setPopupMode(QToolButton::InstantPopup);
+    menuButton->setFocusPolicy(Qt::TabFocus);
+    m_menu = new QMenu(menuButton);
+    m_menu->setObjectName(QStringLiteral("menu.main"));
+    m_menu->setToolTipsVisible(true);
+    for (const char* name : {"new", "open", "save", "save_as", "close_project", "", "wizard", "pdb_tools", "builder", "",
+                             "show_log", "project_log", "", "about"}) {
+        if (*name == '\0') m_menu->addSeparator();
+        else m_menu->addAction(action(QString::fromLatin1(name)));
+    }
+    menuButton->setMenu(m_menu);
+    bar->addWidget(menuButton);
+    addToolBar(Qt::TopToolBarArea, bar);
+}
+
+QWidget* RnadoWindow::createChangeBar() {
+    m_changeBar = new QFrame(this);
+    m_changeBar->setObjectName(QStringLiteral("change"));
+    m_changeBar->setFrameShape(QFrame::StyledPanel);
+    m_changeBar->setAutoFillBackground(true);
+    QPalette palette = m_changeBar->palette();
+    palette.setColor(QPalette::Window, palette.color(QPalette::ToolTipBase));
+    palette.setColor(QPalette::WindowText, palette.color(QPalette::ToolTipText));
+    m_changeBar->setPalette(palette);
+    auto* layout = new QHBoxLayout(m_changeBar);
+    layout->setContentsMargins(8, 4, 8, 4);
+    m_changeText = new QLabel(m_changeBar);
+    m_changeText->setObjectName(QStringLiteral("change.text"));
+    m_changeText->setWordWrap(true);
+    layout->addWidget(m_changeText, 1);
+    auto* reload = new QPushButton(tr("Reload it"), m_changeBar);
+    reload->setObjectName(QStringLiteral("change.reload"));
+    reload->setToolTip(tr("Read the plan the other program saved (your unsaved changes to the plan are lost)"));
+    connect(reload, &QPushButton::clicked, this, &RnadoWindow::reloadPlanFromDisk);
+    layout->addWidget(reload);
+    auto* keep = new QPushButton(tr("Keep mine"), m_changeBar);
+    keep->setObjectName(QStringLiteral("change.keep"));
+    keep->setToolTip(tr("Go on with your plan; saving replaces the one the other program saved"));
+    connect(keep, &QPushButton::clicked, this, &RnadoWindow::keepMyPlan);
+    layout->addWidget(keep);
+    m_changeBar->hide();
+    return m_changeBar;
+}
+
+QWidget* RnadoWindow::createStatusBar() {
+    QStatusBar* bar = statusBar();
+    bar->setObjectName(QStringLiteral("statusbar"));
+    m_statusLine = new QLabel(bar);
+    m_statusLine->setObjectName(QStringLiteral("status.line"));
+    m_statusLine->setTextFormat(Qt::PlainText);
+    bar->addWidget(m_statusLine, 1);
+    m_progress = new QProgressBar(bar);
+    m_progress->setObjectName(QStringLiteral("progress"));
+    m_progress->setRange(0, 1000);
+    m_progress->setValue(0);
+    m_progress->setTextVisible(true);
+    m_progress->setFixedWidth(300);
+    m_progress->setFormat(m_jobs->statusText());
+    bar->addPermanentWidget(m_progress);
+    auto* cancelButton = new QToolButton(bar);
+    cancelButton->setObjectName(QStringLiteral("status.cancel"));
+    cancelButton->setDefaultAction(action(QStringLiteral("cancel")));
+    cancelButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    bar->addPermanentWidget(cancelButton);
+    connect(m_jobs, &jobs::JobRunner::statusChanged, this, [this](double fraction, const QString& text) {
+        m_progress->setValue(static_cast<int>(fraction * 1000.0));
+        m_progress->setFormat(text);
+    });
+    return bar;
+}
+
+void RnadoWindow::fillOpenMenu() {
+    m_openMenu->clear();
+    const std::vector<fs::path> recent = core::recentProjects();
+    if (!recent.empty()) {
+        QAction* head = m_openMenu->addAction(tr("Recent projects"));
+        head->setEnabled(false);
+        int n = 0;
+        for (const fs::path& path : recent) {
+            QAction* item = m_openMenu->addAction(display(path.filename()));
+            item->setObjectName(QStringLiteral("recent:%1").arg(n++));
+            item->setToolTip(display(path));
+            item->setData(qs(core::pathToUtf8(path)));
+            connect(item, &QAction::triggered, this, [this, path] { openPath(path); });
+        }
+        m_openMenu->addSeparator();
+    }
+    m_openMenu->addAction(action(QStringLiteral("browse")));
+}
+
+void RnadoWindow::setPrompter(Prompter* prompter) { m_prompter = prompter ? prompter : &defaultPrompter(); }
+
+void RnadoWindow::setPlannerWidget(QWidget* planner) {
+    if (!planner || planner == m_planner) return;
+    const QList<int> sizes = m_split->sizes();
+    QWidget* old = m_split->replaceWidget(0, planner);
+    m_planner = planner;
+    delete old;
+    m_split->setSizes(sizes);
+}
+
+void RnadoWindow::setStatusLine(const QString& text) { m_statusLine->setText(text); }
+
+QString RnadoWindow::ask(const QString& kind, const QString& path, const QString& title, const QString& text,
+                         const QString& detail, const std::vector<std::pair<QString, QString>>& choices,
+                         const QString& defaultId) {
+    Question q;
+    q.kind = kind;
+    q.path = path;
+    q.title = title;
+    q.text = gui::displayPathsIn(text);
+    q.detail = gui::displayPathsIn(detail);
+    q.choices = choices;
+    q.defaultId = defaultId;
+    return prompter().ask(this, q);
+}
+
+// ---- log and messages ------------------------------------------------------------------------------
+
+void RnadoWindow::appendLog(const QString& text) { m_log->feed(text); }
+
+void RnadoWindow::showError(const QString& text, const QString& detail) {
+    appendLog(QStringLiteral("ERROR: ") + text + (detail.isEmpty() ? QString() : QStringLiteral(": ") + detail));
+    prompter().message(this, MessageKind::Error, gui::displayPathsIn(text), gui::displayPathsIn(detail));
+}
+
+void RnadoWindow::showInfo(const QString& text, const QString& detail) {
+    appendLog(text + (detail.isEmpty() ? QString() : QStringLiteral(": ") + detail));
+    prompter().message(this, MessageKind::Info, gui::displayPathsIn(text), gui::displayPathsIn(detail));
+}
+
+void RnadoWindow::showStatus(const QString& text, int timeoutMs) { statusBar()->showMessage(gui::displayPathsIn(text), timeoutMs); }
+
+void RnadoWindow::showLog() {
+    m_log->showLive();
+    m_log->setExpanded(true);
+}
+
+void RnadoWindow::toggleLog() { m_log->setExpanded(!m_log->expanded()); }
+
+QString RnadoWindow::storedLog(int step, const QString& title) const {
+    const fs::path file = projectFile();
+    if (file.empty()) return tr("The project has not been saved yet, so nothing has been logged.");
+    const std::string number = core::stepLabel(step);
+    std::vector<const core::Value*> entries;
+    const core::Array log = core::readLog(file);
+    for (const core::Value& e : log) {
+        if (entryText(e, "step") == number) entries.push_back(&e);
+    }
+    if (entries.empty()) return QString();
+    const core::Value* e = entries.back();
+    for (auto it = entries.rbegin(); it != entries.rend(); ++it) {
+        if (qs(entryText(**it, "title")) == title) {
+            e = *it;
+            break;
+        }
+    }
+    const auto field = [e](std::string_view key, const char* missing) {
+        const std::string text = entryText(*e, key);
+        return text.empty() ? QString::fromLatin1(missing) : qs(text);
+    };
+    QStringList lines;
+    lines << tr("Step %1 · %2 · %3 · started %4 · %5 s")
+                 .arg(field("step", "?"), field("title", ""), field("status", "?"), field("time", "?"))
+                 .arg(entryNumber(*e, "duration_s"), 0, 'f', 1);
+    if (const std::string command = entryText(*e, "command"); !command.empty()) {
+        const std::string folder = entryText(*e, "folder");
+        lines << QStringLiteral("$ ") + qs(command) + (folder.empty() ? QString() : tr("   (in %1)").arg(qs(folder)));
+    }
+    if (const std::string summary = entryText(*e, "summary"); !summary.empty()) lines << qs(summary);
+    lines << QString();
+    const std::string output = entryText(*e, "output");
+    lines << (output.empty() ? tr("(no output stored)") : qs(output));
+    return lines.join(QLatin1Char('\n'));
+}
+
+void RnadoWindow::showProjectLog() {
+    const fs::path file = projectFile();
+    if (file.empty()) {
+        showInfo(tr("The project has no file yet"), tr("Save the project; the steps you run are then logged in it."));
+        return;
+    }
+    QStringList lines;
+    for (const core::Value& e : core::readLog(file)) {
+        lines << qs(entryText(e, "time")) + QStringLiteral("  ") + qs(entryText(e, "step").empty() ? "?" : entryText(e, "step")) +
+                     QStringLiteral("  [") + qs(entryText(e, "status").empty() ? "?" : entryText(e, "status")) +
+                     QStringLiteral("]  ") + qs(entryText(e, "title"));
+        if (const std::string summary = entryText(e, "summary"); !summary.empty()) lines << QStringLiteral("    ") + qs(summary);
+    }
+    m_log->feed(tr("Project log:") + QLatin1Char('\n') +
+                (lines.isEmpty() ? tr("Nothing has been run in this project yet.") : lines.join(QLatin1Char('\n'))));
+    showLog();
+}
+
+void RnadoWindow::showAbout() {
+    core::Project project;
+    try {
+        project = m_document.resolvedProject();
+    } catch (const std::exception&) {
+        project = m_document.project();
+    }
+    const QString text = qs(citationText(projectCitations(project)));
+    const QString heading =
+        tr("<p align=\"center\"><img src=\":/mdbridge/icons/rnado-wordmark.png\" width=\"520\"></p>"
+           "<p align=\"center\"><big><b>%1</b></big> %2 · %3</p>"
+           "<p>Plans the steps from sequence to MD ensemble (Rosetta FARFAR2, SimRNA, RNAMake, Amber, GROMACS, VMD, "
+           "refinement), writes their control files and scripts with consistent names, and runs them on request. Part "
+           "of MDBridge; everything runs on this computer. Copyright © 2026 the MDBridge author. All rights "
+           "reserved.</p>")
+            .arg(QString::fromLatin1(kTitle), QString::fromLatin1(kVersion), tr(kTagline).toHtmlEscaped());
+    auto* dialog = new TextDialog(this, tr("About RNAdo"), heading, text, false);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->open();
+}
+
+// ---- the project -----------------------------------------------------------------------------------
+
+fs::path RnadoWindow::projectFile() const { return m_document.isParamsLog() ? fs::path() : m_document.path(); }
+
+bool RnadoWindow::planChanged() const { return coedit::workflowData(m_document.project()) != m_memWorkflow; }
+
+void RnadoWindow::updateTitle() {
+    QString name;
+    if (m_document.isParamsLog()) {
+        name = tr("%1 (settings of a run, unsaved)").arg(display(m_document.path().filename()));
+    } else if (m_document.hasPath()) {
+        name = display(m_document.path());
+    } else {
+        name = tr("unsaved project");
+    }
+    setWindowTitle(tr("%1[*] - RNAdo").arg(name));
+    setWindowModified(planChanged());
+}
+
+void RnadoWindow::updateSteps() {
+    std::vector<std::pair<int, QString>> steps;
+    for (const core::PlanNode& node : m_document.project().workflow.nodes) {
+        const core::StepType* type = core::findStepType(node.tool);
+        if (type == nullptr || !type->generates) continue;  // 0.1.2 checkable
+        steps.emplace_back(static_cast<int>(node.step), qs(workflow::stepTitle(node)));
+    }
+    m_log->setSteps(steps);
+}
+
+void RnadoWindow::watch() {
+    if (!m_watcher->files().isEmpty()) m_watcher->removePaths(m_watcher->files());
+    const fs::path file = projectFile();
+    std::error_code ec;
+    if (!file.empty() && fs::exists(file, ec)) m_watcher->addPath(qs(core::pathToUtf8(file)));
+}
+
+void RnadoWindow::hideChangeBar() { m_changeBar->hide(); }
+
+bool RnadoWindow::changeBarShown() const { return !m_changeBar->isHidden(); }
+
+QString RnadoWindow::changeBarText() const { return m_changeText->text(); }
+
+void RnadoWindow::adopt(const fs::path& path, std::optional<coedit::DiskState> state) {
+    m_disk = std::move(state);
+    std::error_code ec;
+    if (!m_disk && !path.empty() && fs::is_regular_file(path, ec)) {
+        try {  // what the file holds (the document may already differ from it)
+            m_disk = coedit::DiskState::read(path).first;
+        } catch (const std::exception& e) {
+            core::logWarning("could not read " + core::pathToUtf8(path) + ": " + e.what());
+        }
+    }
+    m_memWorkflow = coedit::workflowData(m_document.project());
+    watch();
+    hideChangeBar();
+    updateTitle();
+    updateSteps();
+}
+
+bool RnadoWindow::confirmDiscard() {
+    if (!planChanged()) return true;
+    const QString answer = ask(QStringLiteral("unsaved"), display(projectFile()), tr("Unsaved changes"),
+                               tr("Save the changes to the plan?"), tr("Your changes are lost if you do not save them."),
+                               {{QStringLiteral("save"), tr("Save")},
+                                {QStringLiteral("discard"), tr("Don't save")},
+                                {QStringLiteral("cancel"), tr("Cancel")}});
+    if (answer == QLatin1String("save")) return saveProject(false);
+    return answer == QLatin1String("discard");
+}
+
+// ---- the project's life: the one place each (milestone 7 integration: W3-D's project steps are
+// loaded in loadProject after the document is opened and before any plan is resolved, and dropped in
+// clearProject and when another project is loaded)
+
+void RnadoWindow::loadProject(const fs::path& path, std::vector<std::string>* warnings, bool remember) {
+    std::optional<coedit::DiskState> state = coedit::DiskState::read(path).first;  // throws: nothing changed
+    m_document.open(path, warnings);
+    if (m_document.isParamsLog()) {
+        state.reset();  // replaying a run: Save must not overwrite the log
+    } else if (remember) {
+        core::addRecent(path);
+    }
+    adopt(projectFile(), std::move(state));
+}
+
+void RnadoWindow::clearProject() {
+    m_document.newProject();
+    adopt({}, std::nullopt);
+}
+
+bool RnadoWindow::startWith(const fs::path& path) {
+    try {
+        std::vector<std::string> warnings;
+        loadProject(path, &warnings, true);
+        for (const std::string& warning : warnings) std::cerr << "WARNING: " << warning << '\n';
+    } catch (const std::exception& e) {
+        const QString reason = describe(e);
+        prompter().printError(QStringLiteral("warning: could not load %1: %2").arg(qs(core::pathToUtf8(path)), reason));
+        // started from the applications menu no terminal shows the warning
+        appendLog(QStringLiteral("ERROR: Could not open %1: %2\nThis is an empty, unsaved plan instead.")
+                      .arg(display(path), reason));
+        return false;
+    }
+    return true;
+}
+
+bool RnadoWindow::openTool(const QString& name) {
+    if (name == QLatin1String("wizard")) openWizard();
+    else if (name == QLatin1String("pdb")) openPdbTools();
+    else if (name == QLatin1String("builder")) openBuilder();
+    else return false;
+    return true;
+}
+
+void RnadoWindow::newProject() {
+    if (!confirmDiscard()) return;
+    clearProject();
+    appendLog(tr("New project (unsaved)."));
+}
+
+void RnadoWindow::closeProject() {
+    if (!confirmDiscard()) return;
+    const fs::path file = projectFile();
+    clearProject();
+    appendLog(file.empty() ? tr("Closed the plan: empty plan (unsaved).")
+                           : tr("Closed %1: empty plan (unsaved).").arg(display(file.filename())));
+}
+
+void RnadoWindow::chooseAndOpen() {
+    forms::FileDialogRequest request;
+    request.mode = forms::PathMode::OpenFile;
+    request.title = tr("Open project");
+    request.start = qs(m_document.folder());
+    request.filters = {forms::nameFilter(forms::projectFiles()), forms::nameFilter(forms::runLogFiles()), tr("All files (*)")};
+    const QStringList picked = forms::runFileDialog(this, request);
+    if (!picked.isEmpty() && !picked.front().isEmpty()) openPath(toPath(picked.front()));
+}
+
+bool RnadoWindow::openPath(const fs::path& path) {
+    if (!confirmDiscard()) return false;
+    std::vector<std::string> warnings;
+    try {
+        loadProject(path, &warnings, true);
+    } catch (const std::exception& e) {
+        showError(tr("Could not open %1").arg(display(path)), describe(e));
+        return false;
+    }
+    for (const std::string& warning : warnings) appendLog(QStringLiteral("WARNING: ") + qs(warning));
+    if (m_document.isParamsLog()) {
+        appendLog(tr("Loaded the settings of the run logged in %1 (save them as a project to keep them)").arg(display(path)));
+    } else {
+        appendLog(tr("Opened project %1").arg(display(path)));
+    }
+    return true;
+}
+
+fs::path RnadoWindow::askSavePath() {
+    const std::string& name = m_document.project().workflow.project_name;
+    forms::FileDialogRequest request;
+    request.mode = forms::PathMode::SaveFile;
+    request.title = tr("Save project");
+    request.start = qs(core::pathToUtf8(core::pathFromUtf8(m_document.folder()) /
+                                        core::pathFromUtf8((name.empty() || name == "project" ? std::string("rnado") : name) +
+                                                           kProjectSuffix)));
+    request.filters = {forms::nameFilter(forms::projectFiles())};
+    request.confirmOverwrite = false;  // asked below, about the final name (AP-11)
+    const QStringList picked = forms::runFileDialog(this, request);
+    if (picked.isEmpty() || picked.front().isEmpty()) return {};
+    QString file = picked.front();
+    if (!file.endsWith(QLatin1String(".toml"))) file += QLatin1String(kProjectSuffix);
+    const fs::path path = toPath(file);
+    std::error_code ec;
+    if (fs::exists(path, ec) &&
+        ask(QStringLiteral("overwrite"), display(path), tr("Replace the file"), tr("Replace %1?").arg(display(path.filename())),
+            tr("%1 exists already. Saving replaces it.").arg(display(path)),
+            {{QStringLiteral("replace"), tr("Replace")}, {QStringLiteral("cancel"), tr("Cancel")}},
+            QStringLiteral("cancel")) != QLatin1String("replace")) {
+        return {};
+    }
+    return path;
+}
+
+bool RnadoWindow::saveProject(bool saveAs) {
+    const fs::path file = projectFile();
+    std::error_code ec;
+    if (saveAs || file.empty() || !fs::is_regular_file(file, ec)) {
+        const fs::path path = askSavePath();
+        if (path.empty()) return false;
+        if (m_disk && m_disk->changed()) {  // the newest analysis settings of the file this project came from
+            try {
+                auto [state, disk] = coedit::DiskState::read(m_disk->path);
+                takeNewerOther(state, disk);
+            } catch (const std::exception&) {
+            }
+        }
+        std::optional<coedit::DiskState> state;
+        try {
+            if (path.has_parent_path()) fs::create_directories(path.parent_path(), ec);
+            m_document.saveAs(path);
+            state = coedit::DiskState::read(path).first;
+        } catch (const std::exception& e) {
+            showError(tr("Could not save the project"), describe(e));
+            return false;
+        }
+        core::addRecent(path);
+        adopt(path, std::move(state));
+        appendLog(tr("Saved project %1").arg(display(path)));
+        return true;
+    }
+    // Save: only the plan into the open file; after any question re-read, compare and write under the
+    // file's lock, so a plan or settings another program saved while the question was open are not
+    // overwritten unseen (0.0.11's review fix)
+    std::optional<std::pair<core::Value, std::vector<core::ResidueGroup>>> agreedPlan;
+    std::optional<coedit::DiskState> written;
+    for (int attempt = 0; attempt < coedit::kSaveAttempts && !written; ++attempt) {
+        coedit::DiskState state;
+        core::Project disk;
+        try {
+            std::tie(state, disk) = coedit::DiskState::read(file);
+        } catch (const std::exception& e) {
+            showError(tr("Could not read %1").arg(display(file)), describe(e));
+            return false;
+        }
+        takeNewerOther(state, disk);  // renamed groups first: a plan renamed only is no conflict
+        const core::Value base = m_disk ? m_disk->workflow : state.workflow;
+        if (state.workflow != base && !agreed(agreedPlan, state, disk)) {
+            // another program saved a plan since RNAdo read the file
+            if (!planChanged()) {
+                reopen(file);
+                appendLog(tr("Nothing to save: reloaded the plan another program saved in %1").arg(display(file)));
+                return true;
+            }
+            const QString answer =
+                ask(QStringLiteral("plan_changed"), display(file), tr("Another program changed the plan in this project file"),
+                    tr("Another program changed the plan in this project file"),
+                    tr("%1 holds a plan saved after RNAdo read it. Replace it with yours, or reload it (your unsaved "
+                       "changes are lost)?")
+                        .arg(display(file)),
+                    {{QStringLiteral("cancel"), tr("Cancel")},
+                     {QStringLiteral("reload"), tr("Reload theirs")},
+                     {QStringLiteral("replace"), tr("Replace with mine")}},
+                    QStringLiteral("cancel"));
+            if (answer == QLatin1String("reload")) {
+                reloadPlanFromDisk();
+                return false;
+            }
+            if (answer != QLatin1String("replace")) return false;
+            agreedPlan = std::make_pair(state.workflow, disk.groups);
+        }
+        try {
+            const core::ProjectFileLock lock(file);
+            auto [now, current] = coedit::DiskState::read(file);
+            takeNewerOther(now, current);
+            const core::Value nowBase = m_disk ? m_disk->workflow : now.workflow;
+            if (now.workflow != nowBase && !agreed(agreedPlan, now, current)) continue;  // a newer plan: ask about it
+            const core::WorkflowParams mine = m_document.project().workflow;
+            core::editProjectWorkflow(file, [&mine](core::WorkflowParams& workflow) { workflow = mine; });
+            written = coedit::DiskState::read(file).first;  // what was merged and written
+        } catch (const std::exception& e) {
+            showError(tr("Could not save the plan"), describe(e));
+            return false;
+        }
+    }
+    if (!written) {
+        showError(tr("Could not save the plan"), tr("Other programs kept saving %1; try again.").arg(display(file)));
+        return false;
+    }
+    m_disk = std::move(written);
+    m_memWorkflow = coedit::workflowData(m_document.project());
+    m_document.markSaved();
+    hideChangeBar();
+    core::addRecent(file);
+    appendLog(tr("Saved the plan to %1").arg(display(file)));
+    updateTitle();
+    return true;
+}
+
+// ---- co-editing ------------------------------------------------------------------------------------
+
+void RnadoWindow::takeOther(const core::Project& disk) {
+    const std::vector<coedit::GroupRename> renames = coedit::groupRenames(m_document.project().groups, disk.groups);
+    // the settings besides the plan as the file has them now; residue groups another program renamed
+    // are renamed in every state of the plan, in the plan last read and in the saved one, so a plan
+    // that differs from the file's only by those renames is no conflict
+    m_document.adopt([&](core::Project& p) {
+        core::Project next = disk;
+        next.workflow = coedit::renamedWorkflow(std::move(p.workflow), renames);
+        p = std::move(next);
+    });
+    if (!renames.empty()) {
+        m_memWorkflow = coedit::renamedData(m_memWorkflow, renames);
+        if (m_disk) m_disk->workflow = coedit::renamedData(m_disk->workflow, renames);
+        appendLog(tr("Residue groups renamed by another program, followed in the plan: %1").arg(qs(coedit::renamesText(renames))));
+    }
+    updateSteps();
+    updateTitle();
+}
+
+void RnadoWindow::takeNewerOther(const coedit::DiskState& state, const core::Project& disk) {
+    if (!m_disk || state.other == m_disk->other) return;
+    takeOther(disk);
+    m_disk->other = state.other;
+    appendLog(tr("%1 changed on disk: took its new analysis settings (residue groups, folders)")
+                  .arg(display(state.path.filename())));
+}
+
+bool RnadoWindow::agreed(const std::optional<std::pair<core::Value, std::vector<core::ResidueGroup>>>& agreedPlan,
+                         const coedit::DiskState& state, const core::Project& disk) const {
+    if (!agreedPlan) return false;
+    return state.workflow == coedit::renamedData(agreedPlan->first, coedit::groupRenames(agreedPlan->second, disk.groups));
+}
+
+// The file's plan as RNAdo's (it counts as saved): the document read again, the undo of the old plan gone.
+void RnadoWindow::reopen(const fs::path& path) {
+    try {
+        loadProject(path, nullptr, false);
+    } catch (const std::exception& e) {
+        showError(tr("Could not read %1").arg(display(path)), describe(e));
+    }
+}
+
+void RnadoWindow::checkDisk() {
+    if (!m_disk || !m_disk->changed()) return;
+    coedit::DiskState state;
+    core::Project disk;
+    try {
+        std::tie(state, disk) = coedit::DiskState::read(m_disk->path);
+    } catch (const std::exception& e) {  // e.g. a text editor left it half-written: look again later
+        core::logWarning("could not re-read " + core::pathToUtf8(m_disk->path) + ": " + e.what());
+        return;
+    }
+    std::error_code ec;
+    if (!m_watcher->files().contains(qs(core::pathToUtf8(state.path))) && fs::exists(state.path, ec)) {
+        m_watcher->addPath(qs(core::pathToUtf8(state.path)));  // an atomic save replaced the file watched
+    }
+    takeNewerOther(state, disk);
+    if (state.workflow == m_disk->workflow) {  // also when the plan changed only by group renames
+        m_disk = state;
+        return;
+    }
+    if (!planChanged()) {
+        reopen(state.path);
+        appendLog(tr("Reloaded the plan: another program saved %1").arg(display(state.path)));
+        return;
+    }
+    // both changed: the stamp is taken (no new question at every activation), the old plan stays the base
+    m_disk = coedit::DiskState{state.path, state.stamp, m_disk->workflow, state.other};
+    m_changeText->setText(tr("Another program saved a different plan in %1. Reload it (your unsaved changes to the plan "
+                             "are lost), or keep yours (saving replaces it)?")
+                              .arg(display(state.path.filename())));
+    m_changeBar->show();
+}
+
+void RnadoWindow::reloadPlanFromDisk() {
+    if (!m_disk) return;
+    const fs::path path = m_disk->path;
+    reopen(path);
+    appendLog(tr("Reloaded the plan from %1").arg(display(path)));
+}
+
+void RnadoWindow::keepMyPlan() {
+    hideChangeBar();
+    if (!m_disk) return;
+    try {  // their plan becomes the base: saving replaces it without asking again
+        auto [state, disk] = coedit::DiskState::read(m_disk->path);
+        takeNewerOther(state, disk);
+        m_disk = state;
+    } catch (const std::exception&) {
+        return;
+    }
+    appendLog(tr("Kept your plan; saving replaces the one the other program saved"));
+}
+
+void RnadoWindow::withoutEdit(const std::function<void()>& change) {
+    const bool unedited = !planChanged();
+    m_document.withoutEdit(change);
+    if (unedited) m_memWorkflow = coedit::workflowData(m_document.project());
+    updateTitle();
+}
+
+// ---- the tools -------------------------------------------------------------------------------------
+
+tools::Host& RnadoWindow::host() const { return m_tools->host(); }
+
+void RnadoWindow::openWizard(const std::string& nodeId) {
+    if (m_wizardOpener) {
+        m_wizardOpener(nodeId);
+        return;
+    }
+    // provisional until the coordinator wires in W3-C's wizard window (setWizardOpener)
+    showInfo(tr("The script wizard is not part of this build yet"),
+             tr("It comes with the plan canvas; the PDB clean-up and the structure builder work."));
+}
+
+void RnadoWindow::openPdbTools() { m_tools->openPdbTools(); }
+
+void RnadoWindow::openBuilder() { m_tools->openBuilder(); }
+
+void RnadoWindow::useForAnalysis(const std::string& topology, const std::vector<std::string>& trajectories, bool clean) {
+    if (planChanged() || projectFile().empty()) {
+        // the analysis window's "Use the plan's files" reads the plan from the project file
+        const QString answer = ask(QStringLiteral("save_for_analysis"), display(projectFile()),
+                                   tr("Save the plan for the analysis window?"), tr("Save the plan for the analysis window?"),
+                                   tr("The MDBridge analysis window reads the plan from the project file."),
+                                   {{QStringLiteral("save"), tr("Save")}, {QStringLiteral("cancel"), tr("Cancel")}});
+        if (answer != QLatin1String("save") || !saveProject(false)) return;
+    }
+    QString detail = tr("Topology: %1\nTrajectories: %2 file(s)").arg(display(core::pathFromUtf8(topology))).arg(trajectories.size());
+    if (clean) detail += tr("\nCleaning with cpptraj: on");
+    detail += tr("\n\nIn the MDBridge analysis window (mdbridge gui %1) choose Input & cleaning → 'Use the plan's files'.")
+                  .arg(display(projectFile().filename()));
+    showInfo(tr("Files for the MDBridge analysis"), detail);
+}
+
+// ---- running scripts ------------------------------------------------------------------------------
+
+namespace {
+
+// What the runner's threads share with the interface thread during one run.
+struct RunShared {
+    std::mutex mutex;
+    std::vector<bool> started;
+    std::size_t done = 0;
+    std::size_t total = 0;
+    std::optional<std::int64_t> failedStep;
+};
+
+}  // namespace
+
+bool RnadoWindow::runScripts(const tools::ScriptRunRequest& request, QWidget* parent,
+                             std::function<void(const workflow::ScriptJob& job, workflow::JobState state)> onState,
+                             std::function<void(tools::RunOutcome outcome)> onFinished) {
+    if (request.jobs.empty()) {
+        showError(tr("No scripts to run"), tr("None of the selected steps has a script to run here."));
+        return false;
+    }
+    if (const std::optional<std::string> problem = workflow::runnerProblem()) {
+        // Windows (D12) or no bash: the scripts are written, they run elsewhere
+        QStringList paths;
+        for (std::size_t k = 0; k < request.jobs.size() && k < 20; ++k) paths << qs(request.jobs[k].path);
+        showInfo(tr("Scripts written, not run"), qs(*problem) + tr("\n\nScripts:\n") + paths.join(QLatin1Char('\n')));
+        return false;
+    }
+    if (m_jobs->running()) {
+        showError(tr("Scripts are still running"), tr("Wait for them to finish, or cancel them first."));
+        return false;
+    }
+    // the confirmation (0.1.2 confirm_run with one script at a time)
+    QStringList lines;
+    for (const workflow::ScriptJob& job : request.jobs) {
+        lines << tr("• step %1 (%2): %3").arg(stepNumber(job.step), qs(job.title), qs(core::pathBasename(job.path)));
+    }
+    QString detail = lines.join(QLatin1Char('\n'));
+    detail += tr("\n\nThe scripts run one after the other on this computer; a failure stops the steps that depend on it, "
+                 "Cancel stops the running script. Their output appears in the output log, each line marked with its "
+                 "step number.");
+    if (!request.separate.empty()) {
+        detail += tr("\n\n%1 script(s) marked 'run separately' (e.g. production) are not started: until they have "
+                     "finished, their step waits and the steps that read from it do not start.")
+                      .arg(request.separate.size());
+        for (const std::string& s : request.separate) detail += QStringLiteral("\n• ") + qs(core::pathBasename(s));
+    }
+    const fs::path file = projectFile();
+    if (!file.empty()) {
+        detail += tr("\n\nEach run is logged in %1.").arg(display(file.filename()));
+    } else {
+        detail += tr("\n\nThe project has not been saved, so the runs are not logged (save it first to keep a log).");
+    }
+    std::vector<std::pair<QString, QString>> choices{{QStringLiteral("run"), tr("Run")}};
+    if (!request.separate.empty() && !request.withSeparate.empty()) {
+        choices.emplace_back(QStringLiteral("run_separate"),
+                             tr("Also run the scripts marked 'run separately' here, each after its step's main script"));
+    }
+    choices.emplace_back(QStringLiteral("cancel"), tr("Cancel"));
+    Question q;
+    q.kind = QStringLiteral("run");
+    q.path = display(file);
+    q.title = tr("Run generated scripts");
+    q.text = tr("Run %1 generated script(s)?").arg(request.jobs.size());
+    q.detail = gui::displayPathsIn(detail);
+    q.choices = choices;
+    const QString answer = prompter().ask(parent ? parent : this, q);
+    if (answer != QLatin1String("run") && answer != QLatin1String("run_separate")) return false;
+    const std::vector<workflow::ScriptJob> toRun =
+        answer == QLatin1String("run_separate") ? request.withSeparate : request.jobs;
+
+    showLog();
+    auto shared = std::make_shared<RunShared>();
+    shared->total = toRun.size();
+    shared->started.assign(toRun.size(), false);
+    const QPointer<RnadoWindow> guard(this);
+    workflow::RunnerOptions options;
+    options.project = file;
+    options.onLine = [sink = m_log->scriptSink(false)](const std::string& line) { sink(qs(line)); };
+    options.onStderr = [sink = m_log->scriptSink(true)](const std::string& line) { sink(qs(line)); };
+    options.stepMarks = true;
+    const auto feed = m_log->scriptSink(false);
+    auto stateCallback = std::make_shared<std::function<void(const workflow::ScriptJob&, workflow::JobState)>>(std::move(onState));
+    auto finishedCallback = std::make_shared<std::function<void(tools::RunOutcome)>>(std::move(onFinished));
+
+    m_running = true;
+    // the end of the run, whichever way it ends (the runner's finished signal follows every outcome)
+    auto connection = std::make_shared<QMetaObject::Connection>();
+    *connection = connect(m_jobs, &jobs::JobRunner::finished, this, [this, connection, finishedCallback](jobs::JobOutcome outcome) {
+        disconnect(*connection);
+        m_running = false;
+        const tools::RunOutcome result = outcome == jobs::JobOutcome::Succeeded ? tools::RunOutcome::Succeeded
+                                         : outcome == jobs::JobOutcome::Cancelled ? tools::RunOutcome::Cancelled
+                                                                                  : tools::RunOutcome::Failed;
+        if (*finishedCallback) (*finishedCallback)(result);
+        emit scriptsFinished(result);
+    });
+
+    const auto work = [toRun, options, shared, feed, guard, stateCallback](const core::Reporter& reporter) mutable {
+        options.cancelled = [&reporter] { return reporter.cancelled(); };
+        options.onState = [&](std::size_t index, const workflow::ScriptJob& job, workflow::JobState state) {
+            const QString name = qs(core::pathBasename(job.path));
+            const QString head = QStringLiteral("==== step %1: %2 - ").arg(stepNumber(job.step), qs(job.title));
+            bool counted = false;
+            {
+                const std::lock_guard<std::mutex> lock(shared->mutex);
+                switch (state) {
+                case workflow::JobState::Running:
+                    shared->started[index] = true;
+                    break;
+                case workflow::JobState::Ok:
+                    feed(head + QStringLiteral("finished (%1)").arg(name));
+                    counted = true;
+                    break;
+                case workflow::JobState::Failed:
+                    shared->failedStep = job.step;
+                    feed(head + QStringLiteral("failed (%1)").arg(name));
+                    counted = true;
+                    break;
+                case workflow::JobState::Cancelled:
+                    feed(head + (shared->started[index] ? QStringLiteral("cancelled (%1)").arg(name)
+                                                        : QStringLiteral("not started (the run was cancelled)")));
+                    counted = true;
+                    break;
+                case workflow::JobState::Skipped:
+                    feed(head + QStringLiteral("not started (step %1 did not succeed)")
+                                    .arg(shared->failedStep ? stepNumber(*shared->failedStep) : QStringLiteral("?")));
+                    counted = true;
+                    break;
+                case workflow::JobState::Queued:
+                    break;
+                }
+                if (counted) ++shared->done;
+            }
+            if (counted) {
+                const std::size_t n = shared->done;
+                reporter.progress(static_cast<double>(n) / static_cast<double>(shared->total),
+                                  std::to_string(n) + " of " + std::to_string(shared->total) + " script(s) done");
+            }
+            if (*stateCallback && guard) {
+                const workflow::ScriptJob copy = job;
+                QMetaObject::invokeMethod(guard.data(), [guard, stateCallback, copy, state] {
+                    if (guard && *stateCallback) (*stateCallback)(copy, state);
+                }, Qt::QueuedConnection);
+            }
+        };
+        try {
+            return workflow::runJobs(toRun, options);
+        } catch (const workflow::ScriptFailed& failed) {
+            const QString mark = shared->failedStep ? QStringLiteral("[%1] ").arg(stepNumber(*shared->failedStep)) : QString();
+            feed(mark + QStringLiteral("ERROR: ") + qs(failed.what()));
+            throw;
+        }
+    };
+    const auto done = [this](const std::vector<workflow::ScriptResult>& results) {
+        appendLog(tr("Run finished: %1 script(s) ok, 0 waiting, 0 not started").arg(results.size()));
+        showInfo(tr("Scripts finished"), tr("%1 script(s) finished").arg(results.size()));
+    };
+    const auto failed = [this](const jobs::JobFailure& failure) { appendLog(tr("Run stopped: %1").arg(failure.message)); };
+    appendLog(tr("Running %1 script(s)%2")
+                  .arg(toRun.size())
+                  .arg(file.empty() ? QString() : tr("; each run is logged in %1").arg(display(file.filename()))));
+    if (!m_jobs->start(tr("Running generated scripts"), work, done, failed)) {
+        disconnect(*connection);
+        m_running = false;
+        return false;
+    }
+    return true;
+}
+
+void RnadoWindow::cancel() { m_jobs->cancel(); }
+
+void RnadoWindow::stopScripts() {
+    if (m_jobs->running()) {
+        appendLog(tr("Stopping every running script …"));
+        m_jobs->cancel();
+    }
+}
+
+// ---- closing -------------------------------------------------------------------------------------
+
+void RnadoWindow::closeEvent(QCloseEvent* event) {
+    if (!m_jobs->confirmClose(this)) {  // a run asks first and its scripts are stopped
+        event->ignore();
+        return;
+    }
+    if (!confirmDiscard()) {
+        event->ignore();
+        return;
+    }
+    m_tools.reset();  // the tool windows close with RNAdo
+    m_tools = std::make_unique<tools::ToolWindows>(std::make_unique<RnadoHost>(*this));
+    event->accept();
+}
+
+void RnadoWindow::changeEvent(QEvent* event) {
+    QMainWindow::changeEvent(event);
+    if (event->type() == QEvent::ActivationChange && isActiveWindow()) {
+        QTimer::singleShot(0, this, &RnadoWindow::checkDisk);
+    }
+}
+
+}  // namespace mdbridge::app::rnado

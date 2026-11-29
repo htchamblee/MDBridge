@@ -292,6 +292,79 @@ TEST(Process, ChildEnvironmentLeavesTheAppImageOut) {
     }
 }
 
+// W3-A: the scripts get the user's own QT_QPA_PLATFORM, which AppRun recorded before it set xcb
+TEST(Process, ChildEnvironmentRestoresTheUsersQtPlatform) {
+    const auto value = [](const std::vector<std::pair<std::string, std::string>>& env, const std::string& name) {
+        for (const auto& [n, v] : env) {
+            if (n == name) {
+                return std::optional<std::string>(v);
+            }
+        }
+        return std::optional<std::string>();
+    };
+    std::vector<std::pair<std::string, std::optional<std::string>>> saved;
+    for (const char* name : {"QT_QPA_PLATFORM", "MDBRIDGE_ORIG_QT_QPA_PLATFORM"}) {
+        const char* v = std::getenv(name);
+        saved.emplace_back(name, v ? std::optional<std::string>(v) : std::nullopt);
+    }
+    setenv("QT_QPA_PLATFORM", "xcb", 1);
+    setenv("MDBRIDGE_ORIG_QT_QPA_PLATFORM", "wayland", 1);  // the user's
+    auto env = core::process::childEnvironment();
+    EXPECT_EQ(value(env, "QT_QPA_PLATFORM"), std::optional<std::string>("wayland"));
+    EXPECT_EQ(value(env, "MDBRIDGE_ORIG_QT_QPA_PLATFORM"), std::nullopt);
+    setenv("MDBRIDGE_ORIG_QT_QPA_PLATFORM", "", 1);  // unset before AppRun set xcb
+    env = core::process::childEnvironment();
+    EXPECT_EQ(value(env, "QT_QPA_PLATFORM"), std::nullopt);
+    EXPECT_EQ(value(env, "MDBRIDGE_ORIG_QT_QPA_PLATFORM"), std::nullopt);
+    unsetenv("QT_QPA_PLATFORM");  // a record without the variable: the user's comes back
+    setenv("MDBRIDGE_ORIG_QT_QPA_PLATFORM", "offscreen", 1);
+    EXPECT_EQ(value(core::process::childEnvironment(), "QT_QPA_PLATFORM"), std::optional<std::string>("offscreen"));
+    unsetenv("MDBRIDGE_ORIG_QT_QPA_PLATFORM");  // not started by AppRun: as it is
+    setenv("QT_QPA_PLATFORM", "xcb", 1);
+    EXPECT_EQ(value(core::process::childEnvironment(), "QT_QPA_PLATFORM"), std::optional<std::string>("xcb"));
+    for (const auto& [name, v] : saved) {
+        if (v) {
+            setenv(name.c_str(), v->c_str(), 1);
+        } else {
+            unsetenv(name.c_str());
+        }
+    }
+}
+
+// W3-A: packaging/linux/AppRun records the user's QT_QPA_PLATFORM (set or not) before it sets xcb,
+// and runs RNAdo for a first argument `rnado` and for links named rnado*
+TEST(Process, AppRunRecordsTheQtPlatformAndStartsRnado) {
+    test::TempDir work;
+    const fs::path appdir = work / "AppDir";
+    fs::create_directories(appdir / "usr/bin");
+    fs::copy_file(fs::path(MDBRIDGE_SOURCE_DIR) / "packaging/linux/AppRun", appdir / "AppRun");
+    fs::permissions(appdir / "AppRun", fs::perms::owner_all, fs::perm_options::add);
+    writeScript(appdir / "usr/bin/mdbridge",
+                "#!/bin/sh\necho \"args=$*\"\necho \"qpa=${QT_QPA_PLATFORM-unset}\"\n"
+                "echo \"orig=${MDBRIDGE_ORIG_QT_QPA_PLATFORM-unset}\"\n");
+    fs::create_symlink(appdir / "AppRun", work / "rnado");
+    const auto run = [&](const std::vector<std::string>& argv, const std::vector<std::pair<std::string, std::string>>& extra) {
+        core::process::RunOptions options;
+        auto env = core::process::childEnvironment();
+        env.erase(std::remove_if(env.begin(), env.end(), [](const auto& e) {
+                      return e.first == "QT_QPA_PLATFORM" || e.first == "MDBRIDGE_ORIG_QT_QPA_PLATFORM";
+                  }),
+                  env.end());
+        env.insert(env.end(), extra.begin(), extra.end());
+        options.environment = env;
+        std::string out;
+        options.onOutput = [&out](std::string_view chunk) { out += chunk; };
+        EXPECT_EQ(core::process::run(argv, options).exitCode, 0);
+        return out;
+    };
+    const std::string appRun = core::pathToUtf8(appdir / "AppRun");
+    EXPECT_EQ(run({appRun, "rnado", "p.mdatk.toml"}, {}), "args=rnado p.mdatk.toml\nqpa=xcb\norig=\n");
+    EXPECT_EQ(run({appRun, "rnado", "run", "-p", "x"}, {{"QT_QPA_PLATFORM", "wayland"}}),
+              "args=rnado run -p x\nqpa=wayland\norig=wayland\n");
+    EXPECT_EQ(run({core::pathToUtf8(work / "rnado"), "p.mdatk.toml"}, {}), "args=rnado p.mdatk.toml\nqpa=xcb\norig=\n");
+    EXPECT_EQ(run({appRun, "tools"}, {}), "args=tools\nqpa=xcb\norig=\n");
+}
+
 TEST(Process, Which) {
     test::TempDir work;
     writeScript(work / "bin" / "tool", "#!/bin/sh\n");

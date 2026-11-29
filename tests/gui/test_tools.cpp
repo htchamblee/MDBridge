@@ -1,6 +1,6 @@
 // mdbridge_gui_tools_tests: the PDB clean-up and structure builder windows (src/app/gui/tools,
-// milestone 6 W3-B, owner decision D1): opened from the analysis window's Workflow menu, hosted
-// through tools::Host (also without the analysis window), the counterparts of MDATK's
+// milestone 6 W3-B, owner decision D1): opened from RNAdo's header bar and menu (milestone 7 W3-A,
+// owner decision 4 of wave 3: in RNAdo only), hosted through tools::Host (also by another host), the counterparts of MDATK's
 // test_pdb_tools_window_checks_and_cleans and test_builder_non_wc_helix_builds_in_the_background,
 // the files they write equal to what `mdbridge pdb clean` / `build helix` / `build mutate` / `build
 // fit` write, Cancel of a fit logged as cancelled, closing during a build, the keyboard and
@@ -33,6 +33,7 @@
 #include <QDoubleSpinBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QLocale>
 #include <QPlainTextEdit>
 #include <QProgressBar>
@@ -65,6 +66,8 @@
 #include "mdbridge/core/project_document.hpp"
 #include "mdbridge/core/project_file.hpp"
 #include "mdbridge/io/pdb.hpp"
+#include "rnado/log_panel.hpp"
+#include "rnado/rnado_window.hpp"
 
 namespace fs = std::filesystem;
 using namespace mdbridge;
@@ -131,7 +134,7 @@ bool isControl(QWidget* w) {
            qobject_cast<QAbstractSpinBox*>(w) || qobject_cast<QPlainTextEdit*>(w) || qobject_cast<QTabBar*>(w);
 }
 
-// A host that is not the analysis window (milestone 7's RNAdo will be one).
+// A host that is not RNAdo's window.
 class FakeHost : public app::tools::Host {
 public:
     QWidget* window() override { return nullptr; }
@@ -163,14 +166,14 @@ private:
     app::jobs::JobRunner m_jobs{[](const QString&) {}};
 };
 
-// The analysis window with a saved default project in a folder of its own, the current folder.
+// RNAdo's window with a saved default project in a folder of its own, the current folder.
 struct Fixture {
     QTemporaryDir tmp;
     fs::path dir;
     fs::path project;
     fs::path cwd;
     guitest::RecordingPrompter prompter;
-    std::optional<app::MainWindow> window;
+    std::optional<app::rnado::RnadoWindow> window;
 
     Fixture() {
         dir = core::pathFromUtf8(tmp.path().toStdString());
@@ -179,15 +182,14 @@ struct Fixture {
         project = dir / "p.mdatk.toml";
         fs::copy_file(kData / "projects/default.mdatk.toml", project);
         fs::copy_file(kFourResidues, dir / "in.pdb");
-        window.emplace(render::Renderer::Software);
+        window.emplace();
         window->setPrompter(&prompter);
         window->resize(1320, 920);
         window->show();
         if (!QTest::qWaitForWindowExposed(&*window)) qWarning("the window was not exposed");
-        if (!window->openPath(project, false)) qWarning("the project did not open");
+        if (!window->openPath(project)) qWarning("the project did not open");
     }
     ~Fixture() {
-        window->cancelLoad();
         window->setPrompter(nullptr);
         window.reset();
         fs::current_path(cwd);
@@ -202,9 +204,9 @@ struct Fixture {
         return tools().builder();
     }
     std::vector<std::string> log() {
-        window->logView()->flush();
+        window->logPanel()->flush();
         std::vector<std::string> out;
-        for (const QString& line : window->logView()->text().split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+        for (const QString& line : window->logPanel()->text().split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
             out.push_back(line.toStdString());
         }
         return out;
@@ -282,24 +284,26 @@ void ToolTests::initTestCase() {
     qputenv("APPDATA", m_config.path().toUtf8());
 }
 
-// D1: the menu entries open the windows (one of each, shown again), the planner and the wizard stay
-// shells until milestone 7
+// D1 / owner decision 4 of wave 3: RNAdo's menu entries and header buttons open the windows (one of
+// each, shown again); the analysis window has none of them any more
 void ToolTests::menuOpensTheTools() {
     Fixture f;
-    for (const char* name : {"planner", "wizard"}) {
-        QAction* a = f.window->action(QString::fromLatin1(name));
-        QVERIFY2(a && !a->isEnabled(), name);
-        QVERIFY(a->toolTip().contains(QStringLiteral("milestone 7")));
-    }
     for (const char* name : {"pdb_tools", "builder"}) {
         QAction* a = f.window->action(QString::fromLatin1(name));
         QVERIFY2(a && a->isEnabled(), name);
-        QVERIFY(!a->toolTip().contains(QStringLiteral("milestone")));
+        QVERIFY(f.window->mainMenu()->actions().contains(a));
+        QVERIFY(f.window->findChild<QToolButton*>(QStringLiteral("header.") + QString::fromLatin1(name)));
+    }
+    {
+        app::MainWindow analysis(render::Renderer::Software);
+        for (const char* name : {"pdb_tools", "builder", "planner", "wizard"}) {
+            QVERIFY2(!analysis.action(QString::fromLatin1(name)), name);
+        }
     }
     PdbToolsWindow* pdb = f.openPdbTools();
     QVERIFY(pdb && pdb->isVisible());
     QCOMPARE(pdb->windowTitle(), QStringLiteral("PDB clean-up"));
-    QCOMPARE(pdb->parentWidget(), &*f.window);  // above the analysis window (MDATK's transient_for)
+    QCOMPARE(pdb->parentWidget(), &*f.window);  // above RNAdo's window (MDATK's transient_for)
     QCOMPARE(f.openPdbTools(), pdb);            // the open window again
     BuilderWindow* builder = f.openBuilder();
     QVERIFY(builder && builder->isVisible());
@@ -343,7 +347,8 @@ void ToolTests::pdbToolsWindowChecksAndCleans() {
     QCOMPARE(entryText(entries[1], "step"), std::string("pdb clean"));
     QCOMPARE(entryText(entries[1], "title"), std::string("PDB clean-up of in.pdb"));
     QVERIFY(entries[1].find("command") == nullptr);
-    QVERIFY(!f.window->externalChangeShown());  // a step log appended is no change of the settings
+    f.window->checkDisk();
+    QVERIFY(!f.window->changeBarShown());  // a step log appended is no change of the settings
     dlg->close();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QVERIFY(!f.tools().pdbTools());
@@ -588,7 +593,7 @@ void ToolTests::closingDuringABuildAsks() {
     QVERIFY(!fs::exists(f.dir / "duplex_fit.pdb"));
 }
 
-// D1 / TW-01: the tools know only their host (milestone 7 hosts them in RNAdo)
+// D1 / TW-01: the tools know only their host (RNAdo's window in the program)
 void ToolTests::hostedWithoutTheAnalysisWindow() {
     QTemporaryDir tmp;
     const fs::path dir = core::pathFromUtf8(tmp.path().toStdString());

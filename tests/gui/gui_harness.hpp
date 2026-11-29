@@ -4,6 +4,7 @@
 // project key), screenshots for CI artifacts (never compared).
 
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -19,6 +20,10 @@
 #include "mdbridge/core/value.hpp"
 
 class QWidget;
+
+namespace mdbridge::app::tools {
+class ToolWindows;
+}
 
 namespace mdbridge::app {
 class MainWindow;
@@ -191,8 +196,13 @@ private:
     void toolAction(const core::Value& action, const std::string& what);
     core::Value toolSnapshot(const core::Value& spec) const;
     QStringList dialogAnswer(const app::forms::FileDialogRequest& request) const;
+    // The tool windows of the cases recorded from MDATK 0.0.4.1, where the analysis window hosted
+    // them: hosted here by the analysis window (milestone 7 moved them into RNAdo, which the RNAdo
+    // tests cover); created on first use.
+    app::tools::ToolWindows& tools() const;
 
     app::MainWindow& m_window;
+    mutable std::unique_ptr<app::tools::ToolWindows> m_tools;
     RecordingPrompter m_prompter;
     core::Array m_snapshots;
     core::Value m_current;  // the action being run

@@ -50,6 +50,12 @@ InputPage::InputPage(forms::FormContext& context, QWidget* parent)
     setTableHeight(trajectories, 90);
     files->form()->add(tr("Trajectories"), trajectories,
                tr("Amber NetCDF .nc (preferred), DCD, XTC, ... (several files are concatenated)"));
+    // milestone 7 W3-A (MDATK 0.0.11): the files RNAdo's plan feeds its analysis step
+    m_usePlanFiles = makeButton(tr("Use the plan's files"), QStringLiteral("inputs.use_plan"),
+                                tr("Take the topology and trajectories that the plan's MDBridge analysis step reads "
+                                   "(the plan RNAdo saved in this project file)"));
+    files->form()->addButtons({m_usePlanFiles});
+    connect(m_usePlanFiles, &QPushButton::clicked, this, &InputPage::usePlanFilesRequested);
 
     // ---- Frames, time and external data
     Section* frames = addSection(QStringLiteral("frames"), tr("Frames, time and external data"));

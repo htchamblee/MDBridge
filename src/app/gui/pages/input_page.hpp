@@ -19,6 +19,7 @@ public:
     QPushButton* detectButton() const { return m_detect; }
     QPushButton* runCleaningButton() const { return m_runCleaning; }
     QPushButton* inspectButton() const { return m_inspect; }
+    QPushButton* usePlanFilesButton() const { return m_usePlanFiles; }
 
     // *Detect*: the first conda environment that has bin/cpptraj goes into cleaning.conda_env (MDATK
     // detect_conda); without one the log says where it looked. Returns the environment chosen ("").
@@ -30,6 +31,9 @@ signals:
     // The window's actions (milestone 5 W2-B): *Run cleaning now* and *Inspect system*.
     void runCleaningRequested();
     void inspectSystemRequested();
+    // *Use the plan's files* (milestone 7 W3-A, MDATK 0.0.11): the analysis step's inputs of the
+    // plan RNAdo saved in the project file.
+    void usePlanFilesRequested();
     // *Detect* found nothing: MDATK's info dialog ("No conda environment with cpptraj found", detail).
     void information(const QString& text, const QString& detail);
 
@@ -39,6 +43,7 @@ private:
     QPushButton* m_detect = nullptr;
     QPushButton* m_runCleaning = nullptr;
     QPushButton* m_inspect = nullptr;
+    QPushButton* m_usePlanFiles = nullptr;
 };
 
 }  // namespace mdbridge::app::pages

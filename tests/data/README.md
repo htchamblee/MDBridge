@@ -1215,7 +1215,9 @@ python -I -B tests/parity/make_gui_cases.py /tmp/mdatk tests/data
 
 `gui/tools/` drives MDATK v0.0.4.1's PDB clean-up and structure builder windows
 (`mdatk/gui/pdbdialog.py`, `builderdialog.py`, opened from the analysis window's Workflow menu) in
-the same way; MDBridge's windows are `src/app/gui/tools` (`docs/DIFFERENCES.md` TW-xx). Before
+the same way; MDBridge's windows are `src/app/gui/tools` (`docs/DIFFERENCES.md` TW-xx), in RNAdo
+since milestone 7 (TW-01); the harness hosts them on the analysis window, as MDATK 0.0.4.1 did, so
+the cases' log lines and questions stay the analysis window's. Before
 the first tool case the generator fixes the step log's durations (`logged()` times a step with
 `time.monotonic`: 0.0; the harness's clock stands still too) and, in the improved pass, applies
 `improvements_chem.py` (the chemistry's CH items, D13) and `improvements_gui.apply_tools` (TW-02,

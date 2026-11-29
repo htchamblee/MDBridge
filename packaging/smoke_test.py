@@ -3,7 +3,7 @@
     python packaging/smoke_test.py EXE [--gui] [--expect-renderer auto|vulkan|software] [--version X.Y.Z]
                                        [--text-report OUT.json] [--compare-text-report REF.json]
                                        [--screenshot-dir DIR] [--expect-fallback LIBS|none]
-                                       [--gui-exe GUI_EXE]
+                                       [--gui-exe GUI_EXE] [--rnado] [--rnado-exe RNADO_EXE]
 
 Runs, in order:
 
@@ -44,6 +44,11 @@ Runs, in order:
   target, mdbridge-gui.exe), started as a double-click on a project or "Open with" does:
   ``GUI_EXE PROJECT`` (with a short script that checks the project was opened and takes a
   screenshot).
+* ``--rnado``: RNAdo, the workflow planner (milestone 7 W3-A): ``EXE rnado PROJECT --screenshot PNG``
+  shows RNAdo's window on the project (its title names the file; the window drawn); ``EXE rnado
+  tools`` prints what ``EXE workflow tools`` prints; for an AppImage also a link named ``rnado`` to it
+  (AppRun starts RNAdo for links named rnado*). ``--rnado-exe RNADO_EXE``: the program RNAdo's
+  shortcut starts (Windows: rnado-gui.exe), started the same way.
 
 Uses the standard library only; exits with 1 when a check fails.
 """
@@ -426,6 +431,39 @@ def gui_exe_check(gui_exe):
               f"exit {r.returncode}; {report}; {r.stderr.strip()[-600:]}")
 
 
+def rnado_window_check(label: str, command, work: str):
+    """RNAdo's window on a project, photographed: the report of ``--screenshot``."""
+    project = demo_project(work)
+    png = os.path.join(work, f"rnado-{len(os.listdir(work))}.png")
+    r = subprocess.run([*command, project, "--screenshot", png], capture_output=True, encoding="utf-8",
+                       errors="replace", timeout=300, env=env(**gui_config_env(work)))
+    report = last_json_line(r.stdout)
+    check(f"{label} PROJECT: RNAdo's window on the project ({report.get('width')} x {report.get('height')})",
+          r.returncode == 0 and report.get("program") == "rnado" and os.path.basename(project) in report.get("title", "")
+          and os.path.isfile(png) and os.path.getsize(png) > 5000,
+          f"exit {r.returncode}; {report}; {r.stderr.strip()[-600:]}")
+    if SCREENSHOT_DIR and os.path.isfile(png):
+        os.makedirs(SCREENSHOT_DIR, exist_ok=True)
+        shutil.copy(png, os.path.join(SCREENSHOT_DIR, f"rnado-{label.split()[0].replace(os.sep, '_')}.png"))
+
+
+def rnado_check(exe, rnado_exe):
+    """RNAdo, the workflow planner: `EXE rnado`, `rnado ACTION` as `workflow ACTION`, the AppImage's link."""
+    with tempfile.TemporaryDirectory() as work:
+        if exe:
+            rnado_window_check(f"{os.path.basename(exe)} rnado", [exe, "rnado"], work)
+            mine, theirs = run(exe, "rnado", "tools"), run(exe, "workflow", "tools")
+            check("rnado tools prints what workflow tools prints",
+                  mine.returncode == 0 and mine.stdout == theirs.stdout and "amber-md" in mine.stdout,
+                  f"exit {mine.returncode}; {mine.stderr.strip()[-300:]}")
+            if is_appimage(exe):  # a link named rnado (AppRun: links named rnado* start RNAdo)
+                link = os.path.join(work, "rnado")
+                os.symlink(exe, link)
+                rnado_window_check("rnado (a link to the AppImage)", [link], work)
+        if rnado_exe:
+            rnado_window_check(os.path.basename(rnado_exe), [rnado_exe], work)
+
+
 BUNDLED_FONTS = {"IBMPlexSerif-Regular.ttf", "IBMPlexSerif-Bold.ttf", "IBMPlexSerif-Italic.ttf",
                  "IBMPlexSerif-BoldItalic.ttf", "IBMPlexMath-Regular.ttf", "IBMPlexMono-Regular.ttf",
                  "IBMPlexMono-Bold.ttf"}
@@ -481,6 +519,8 @@ def main(argv=None) -> int:
                         "(comma-separated library names), or 'none'")
     parser.add_argument("--gui-exe", help="the program a desktop shortcut starts (Windows: mdbridge-gui.exe): "
                         "check that it opens a project given as its argument")
+    parser.add_argument("--rnado", action="store_true", help="also start RNAdo, the workflow planner")
+    parser.add_argument("--rnado-exe", help="the program RNAdo's shortcut starts (Windows: rnado-gui.exe)")
     args = parser.parse_args(argv)
     exe = os.path.abspath(args.exe)
     global SCREENSHOT_DIR, EXPECT_FALLBACK
@@ -547,6 +587,8 @@ def main(argv=None) -> int:
         gui_edit_check(exe, is_appimage(exe))
     if args.gui_exe:
         gui_exe_check(os.path.abspath(args.gui_exe))
+    if args.rnado or args.rnado_exe:
+        rnado_check(exe if args.rnado else None, os.path.abspath(args.rnado_exe) if args.rnado_exe else None)
 
     print(f"\n{'all checks passed' if not FAILED else str(len(FAILED)) + ' check(s) failed'}")
     return 1 if FAILED else 0

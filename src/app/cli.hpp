@@ -12,4 +12,7 @@ int cliMain(int argc, char** argv);
 // `mdbridge-gui` (Windows program without a console): the options of `mdbridge gui`.
 int guiEntryMain(int argc, char** argv);
 
+// `rnado-gui` (Windows program without a console, milestone 7 W3-A): the options of `mdbridge rnado`.
+int rnadoEntryMain(int argc, char** argv);
+
 }  // namespace mdbridge::app

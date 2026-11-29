@@ -85,6 +85,15 @@ struct RunnerOptions {
     // propagates; core::Cancelled (Ctrl-C) is reported as ScriptCancelled with the step logged
     // "cancelled", others log the step "failed".
     LineFunction onLine;
+    // When set: the scripts' standard error, line by line, apart from their output (which alone
+    // goes to onLine then), as MDATK 0.0.11's on_stderr for RNAdo's output log; the step log's
+    // output still holds both, in the order their lines arrived. Called on the runner's thread;
+    // an exception is handled as one of onLine. The command line leaves it unset (merged output).
+    LineFunction onStderr;
+    // 0.0.11 step_marks: every line a script prints (and the runner's notes about its environment)
+    // starts with its step number, "[03] ", in onLine and onStderr; the runner's own "==== step"
+    // lines and the step log's output have none. Off for the command line.
+    bool stepMarks = false;
     // The state of job `index` of the run (Queued for every job first). Exceptions are ignored.
     std::function<void(std::size_t index, const ScriptJob& job, JobState state)> onState;
     // Polled while a script runs (every 50 ms) and between scripts; true cancels the run: SIGTERM to

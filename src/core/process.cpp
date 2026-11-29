@@ -314,6 +314,22 @@ std::vector<std::pair<std::string, std::string>> childEnvironment() {
         env = std::move(kept);
     }
 #endif
+    // the user's own QT_QPA_PLATFORM, as AppRun found it before it set xcb for the window (W3-A)
+    const auto record = std::find_if(env.begin(), env.end(), [](const auto& entry) { return entry.first == kOriginalQtPlatform; });
+    if (record != env.end()) {
+        const std::string original = record->second;
+        env.erase(record);
+        const auto current = std::find_if(env.begin(), env.end(), [](const auto& entry) { return entry.first == "QT_QPA_PLATFORM"; });
+        if (original.empty()) {
+            if (current != env.end()) {
+                env.erase(current);
+            }
+        } else if (current != env.end()) {
+            current->second = original;
+        } else {
+            env.emplace_back("QT_QPA_PLATFORM", original);
+        }
+    }
     return env;
 }
 
@@ -458,6 +474,17 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
     }
     Handle reader(readEnd), writer(writeEnd);
     SetHandleInformation(reader.h, HANDLE_FLAG_INHERIT, 0);
+    const bool apart = static_cast<bool>(options.onError);  // standard error through a pipe of its own
+    Handle errorReader, errorWriter;
+    if (apart) {
+        HANDLE errorReadEnd = nullptr, errorWriteEnd = nullptr;
+        if (!CreatePipe(&errorReadEnd, &errorWriteEnd, &inherit, 0)) {
+            throw StartError(windowsErrorText(GetLastError(), ""));
+        }
+        errorReader.reset(errorReadEnd);
+        errorWriter.reset(errorWriteEnd);
+        SetHandleInformation(errorReader.h, HANDLE_FLAG_INHERIT, 0);
+    }
     Handle nul(CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit, OPEN_EXISTING,
                            FILE_ATTRIBUTE_NORMAL, nullptr));
 
@@ -466,7 +493,7 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
     startup.dwFlags = STARTF_USESTDHANDLES;
     startup.hStdInput = nul.h;
     startup.hStdOutput = writer.h;
-    startup.hStdError = writer.h;
+    startup.hStdError = apart ? errorWriter.h : writer.h;
 
     // as Python's subprocess: no application name, the resolved program first on the command line
     // (CreateProcessW then also runs .bat / .cmd files, as conda's are on Windows)
@@ -501,6 +528,7 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
     }
     ResumeThread(childThread.h);
     writer.reset();  // the child holds the write end now
+    errorWriter.reset();
 
     Result result;
     std::exception_ptr failure;  // of onOutput / cancelled: the job is ended as on a cancel
@@ -537,37 +565,62 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
     };
     const DWORD pause = static_cast<DWORD>(std::max<long long>(1, options.pollInterval.count()));
     char buffer[4096];
+    struct Stream {
+        HANDLE handle;
+        bool open;
+        const std::function<void(std::string_view chunk)>* deliver;
+    };
+    Stream streams[2] = {{reader.h, true, &options.onOutput}, {errorReader.h, apart, &options.onError}};
     while (true) {
         checkCancel();
-        DWORD available = 0;
-        if (!PeekNamedPipe(reader.h, nullptr, 0, nullptr, &available, nullptr)) {
-            break;  // broken pipe: every writer has ended
-        }
-        if (available == 0) {
-            if (WaitForSingleObject(child.h, 0) == WAIT_OBJECT_0) {
-                // the program ended; grandchildren may still hold the pipe: keep reading until it breaks
-                // unless nothing is left in the job (or the job is being ended)
-                if (stopping || jobProcesses() == 0) {
-                    break;
+        bool delivered = false;
+        bool anyOpen = false;
+        for (Stream& stream : streams) {
+            if (!stream.open) {
+                continue;
+            }
+            DWORD available = 0;
+            if (!PeekNamedPipe(stream.handle, nullptr, 0, nullptr, &available, nullptr)) {
+                stream.open = false;  // broken pipe: every writer has ended
+                continue;
+            }
+            anyOpen = true;
+            if (available == 0) {
+                continue;
+            }
+            DWORD got = 0;
+            if (!ReadFile(stream.handle, buffer, std::min<DWORD>(available, static_cast<DWORD>(sizeof buffer)), &got,
+                          nullptr) ||
+                got == 0) {
+                stream.open = false;
+                continue;
+            }
+            delivered = true;
+            if (*stream.deliver && !failure) {
+                try {
+                    (*stream.deliver)(std::string_view(buffer, got));
+                } catch (...) {
+                    failure = std::current_exception();
+                    if (!stopping) {
+                        stop();
+                    }
                 }
             }
-            Sleep(pause);
-            continue;
         }
-        DWORD got = 0;
-        if (!ReadFile(reader.h, buffer, std::min<DWORD>(available, static_cast<DWORD>(sizeof buffer)), &got, nullptr) || got == 0) {
+        if (!anyOpen) {
             break;
         }
-        if (options.onOutput && !failure) {
-            try {
-                options.onOutput(std::string_view(buffer, got));
-            } catch (...) {
-                failure = std::current_exception();
-                if (!stopping) {
-                    stop();
-                }
+        if (delivered) {
+            continue;
+        }
+        if (WaitForSingleObject(child.h, 0) == WAIT_OBJECT_0) {
+            // the program ended; grandchildren may still hold the pipe: keep reading until it breaks
+            // unless nothing is left in the job (or the job is being ended)
+            if (stopping || jobProcesses() == 0) {
+                break;
             }
         }
+        Sleep(pause);
     }
     // the program (and with untilAllEnd every process of its job) runs on with the output closed:
     // wait, honouring a cancel
@@ -751,9 +804,11 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
 
     int out[2] = {-1, -1};
     int err[2] = {-1, -1};
-    if (::pipe2(out, O_CLOEXEC) != 0 || ::pipe2(err, O_CLOEXEC) != 0) {
+    int stderrPipe[2] = {-1, -1};  // standard error apart (options.onError)
+    const bool apart = static_cast<bool>(options.onError);
+    if (::pipe2(out, O_CLOEXEC) != 0 || ::pipe2(err, O_CLOEXEC) != 0 || (apart && ::pipe2(stderrPipe, O_CLOEXEC) != 0)) {
         const int code = errno;
-        for (int fd : {out[0], out[1], err[0], err[1]}) {
+        for (int fd : {out[0], out[1], err[0], err[1], stderrPipe[0], stderrPipe[1]}) {
             if (fd >= 0) {
                 ::close(fd);
             }
@@ -761,6 +816,7 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
         throw StartError(errnoText(code, ""));
     }
     Fd outRead(out[0]), outWrite(out[1]), errRead(err[0]), errWrite(err[1]);
+    Fd stderrRead(stderrPipe[0]), stderrWrite(stderrPipe[1]);
     const std::vector<int> inherited = openDescriptors();
     const pid_t pid = ::fork();
     if (pid < 0) {
@@ -777,7 +833,7 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
             ::dup2(devnull, 0);
         }
         ::dup2(out[1], 1);
-        ::dup2(out[1], 2);
+        ::dup2(apart ? stderrPipe[1] : out[1], 2);
         // close_fds: nothing else of this process reaches the program (e.g. the AppImage runtime's
         // descriptors, which would keep the AppImage mounted while a program the script started
         // runs); close-on-exec keeps err[1] usable until execve
@@ -802,6 +858,7 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
     }
     outWrite.reset();
     errWrite.reset();
+    stderrWrite.reset();
     int execError = 0;
     {
         ssize_t got = 0;
@@ -822,7 +879,9 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
     bool stopping = false;
     int status = 0;
     bool exited = false;
-    bool pipeOpen = true;
+    bool outOpen = true;
+    bool errOpen = apart;
+    bool pipeOpen = true;  // outOpen || errOpen
     Clock::time_point killAt{};
     Clock::time_point killedAt{};
     bool killed = false;
@@ -852,31 +911,53 @@ Result run(const std::vector<std::string>& argv, const RunOptions& options) {
             killedAt = Clock::now();
         }
         if (pipeOpen) {
-            pollfd p{outRead.fd, POLLIN, 0};
-            const int ready = ::poll(&p, 1, timeout);
+            pollfd p[2]{};
+            bool isError[2]{};
+            nfds_t count = 0;
+            if (outOpen) {
+                p[count] = pollfd{outRead.fd, POLLIN, 0};
+                isError[count++] = false;
+            }
+            if (errOpen) {
+                p[count] = pollfd{stderrRead.fd, POLLIN, 0};
+                isError[count++] = true;
+            }
+            const int ready = ::poll(p, count, timeout);
+            bool delivered = false;
             if (ready < 0 && errno != EINTR) {
-                pipeOpen = false;
+                outOpen = errOpen = false;
             } else if (ready > 0) {
-                const ssize_t got = ::read(outRead.fd, buffer, sizeof buffer);
-                if (got < 0) {
-                    if (errno != EINTR && errno != EAGAIN) {
-                        pipeOpen = false;
+                for (nfds_t k = 0; k < count; ++k) {
+                    if (p[k].revents == 0) {
+                        continue;
                     }
-                } else if (got == 0) {
-                    pipeOpen = false;  // every writer has closed the pipe
-                } else {
-                    if (options.onOutput && !failure) {
-                        try {
-                            options.onOutput(std::string_view(buffer, static_cast<std::size_t>(got)));
-                        } catch (...) {
-                            failure = std::current_exception();
-                            if (!stopping) {
-                                stop();
+                    bool& open = isError[k] ? errOpen : outOpen;
+                    const ssize_t got = ::read(p[k].fd, buffer, sizeof buffer);
+                    if (got < 0) {
+                        if (errno != EINTR && errno != EAGAIN) {
+                            open = false;
+                        }
+                    } else if (got == 0) {
+                        open = false;  // every writer has closed the pipe
+                    } else {
+                        const auto& deliver = isError[k] ? options.onError : options.onOutput;
+                        if (deliver && !failure) {
+                            try {
+                                deliver(std::string_view(buffer, static_cast<std::size_t>(got)));
+                            } catch (...) {
+                                failure = std::current_exception();
+                                if (!stopping) {
+                                    stop();
+                                }
                             }
                         }
+                        delivered = true;
                     }
-                    continue;  // read on while there is output
                 }
+            }
+            pipeOpen = outOpen || errOpen;
+            if (delivered) {
+                continue;  // read on while there is output
             }
         } else {
             // the output is closed: check now and then (a /proc scan per check with untilAllEnd)

@@ -11,6 +11,10 @@
 ; registered, as in MDATK's installer: Windows associates by the last extension only, and claiming
 ; .toml would take every TOML file (docs/DIFFERENCES.md PKG-03). CI checks the entry and its target
 ; (.github/workflows/ci.yml, job windows; packaging/smoke_test.py --gui-exe).
+; RNAdo, the workflow planner (milestone 7 W3-A; MDATK 0.0.11's installer): the Start-menu entry
+; "RNAdo" starts bin\rnado-gui.exe (its own icon and AppUserModelID MDBridge.RNAdo, so Windows groups
+; its windows apart from MDBridge's), with an optional desktop shortcut and an optional start after
+; installing.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -57,6 +61,7 @@ ChangesEnvironment=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "rnadodesktopicon"; Description: "Create a desktop shortcut for RNAdo, the workflow planner"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "addtopath"; Description: "Add the mdbridge command line program to PATH"; GroupDescription: "Command line:"; Flags: unchecked
 
 [Files]
@@ -64,11 +69,14 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 
 [Icons]
 Name: "{group}\MDBridge"; Filename: "{app}\bin\mdbridge-gui.exe"
+Name: "{group}\RNAdo"; Filename: "{app}\bin\rnado-gui.exe"; Comment: "RNAdo, the workflow planner of MDBridge"; \
+    AppUserModelID: "MDBridge.RNAdo"
 Name: "{group}\MDBridge command prompt"; Filename: "{cmd}"; Parameters: "/k ""{app}\bin\mdbridge.exe"" --help"; \
     WorkingDir: "{%USERPROFILE}"
 Name: "{group}\Licences"; Filename: "{app}\THIRD_PARTY_NOTICES.txt"
 Name: "{group}\{cm:UninstallProgram,MDBridge}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\MDBridge"; Filename: "{app}\bin\mdbridge-gui.exe"; Tasks: desktopicon
+Name: "{autodesktop}\RNAdo"; Filename: "{app}\bin\rnado-gui.exe"; Tasks: rnadodesktopicon; AppUserModelID: "MDBridge.RNAdo"
 
 [Registry]
 ; per-user or all-users PATH entry, depending on the install mode
@@ -80,6 +88,7 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environmen
 
 [Run]
 Filename: "{app}\bin\mdbridge-gui.exe"; Description: "{cm:LaunchProgram,MDBridge}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\bin\rnado-gui.exe"; Description: "{cm:LaunchProgram,RNAdo}"; Flags: nowait postinstall skipifsilent unchecked
 
 [Code]
 function EnvironmentKey(var Root: Integer): string;

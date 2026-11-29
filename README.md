@@ -188,7 +188,8 @@ structure builder, restraint dictionaries and the density fit, checked against M
   The search runs on several threads; the result does not depend on their number.
 - **Windows**: *Global search* and *Refine* on the Structure view page run the fit as a job with
   progress and Cancel; the placement found is one undo step. *PDB clean-up…* and *Structure
-  builder…* (pages *Ideal helix*, *Mutate*, *Fit to map*) in the Workflow menu write what the
+  builder…* (pages *Ideal helix*, *Mutate*, *Fit to map*) in RNAdo, the workflow planner (`mdbridge
+  rnado`, opened from the analysis window's *RNAdo* menu since milestone 7), write what the
   commands write for the same options.
 - **Reference data**: the builder's and the dictionaries' tables come from primary sources in
   `data/sources/` (the CCD components A, C, G, U and 0A, 0C, 0G, 0U, PDB 4JRD, the Arnott A-RNA fibre

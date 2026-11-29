@@ -3,8 +3,10 @@
 // decision D4 as amended) around one core::ProjectDocument and its forms::FormContext.
 //
 //   header      Open (+ drop-down: recent projects, Demo project…, Browse…), Save, Save as…,
-//               Workflow (PDB clean-up and structure builder: tools/tool_windows.hpp, milestone 6
-//               D1; planner and wizard: shells until milestone 7, D2), Undo / Redo (D5), the main
+//               RNAdo (milestone 7 W3-A: Open in RNAdo… Ctrl+P; Script wizard / PDB clean-up /
+//               Structure builder: open in RNAdo… (Ctrl+Shift+W for the wizard), which start the
+//               RNAdo program on the project file, rnado/launch.hpp; Use the plan's files as
+//               inputs), Undo / Redo (D5), the main
 //               menu (New project (defaults), Close project, Create
 //               demo system…, Project log…, Export citations (BibTeX)…, Citations…, Graphics…,
 //               About MDBridge)
@@ -20,9 +22,14 @@
 //
 // Unsaved changes (AP-13, D6): the title carries the modified marker; New, Open, Close project and
 // closing the window ask Save / Discard / Cancel; a recovery copy of a modified project is written
-// every 2 minutes (core::writeRecovery) and offered at the next start (offerRecoveries()). A file
-// another program changed is noticed (a bar offers to reload it) and Save asks before replacing
-// it. Questions, messages and file dialogs go through prompter() and forms::runFileDialog, so the
+// every 2 minutes (core::writeRecovery) and offered at the next start (offerRecoveries()).
+//
+// Both programs on one file (milestone 7 W3-A; MDATK 0.0.11, 0.1.2 gui/app.py, rnado/co_editing.hpp):
+// RNAdo owns the file's plan. A plan RNAdo saved is taken over (the file watcher, activation), with
+// this window's residue-group renames replayed on it; analysis settings another program saved are
+// reloaded when this window has no unsaved changes, otherwise a bar offers Reload them / Keep mine.
+// Save asks its questions first, then re-reads the file and writes it with the file's plan, under
+// the file's lock. Questions, messages and file dialogs go through prompter() and forms::runFileDialog, so the
 // GUI tests answer them.
 
 #include <atomic>
@@ -30,6 +37,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -47,6 +55,7 @@
 #include "mdbridge/render/example.hpp"
 #include "mdbridge/render/molecule/scene.hpp"
 #include "mdbridge/render/view.hpp"
+#include "rnado/co_editing.hpp"
 
 class QAbstractButton;
 class QAction;
@@ -69,10 +78,6 @@ class LogView;
 
 namespace problems {
 class ProblemsPanel;
-}
-
-namespace tools {
-class ToolWindows;
 }
 
 namespace pages {
@@ -150,9 +155,21 @@ public:
     const std::vector<Page>& pages() const { return m_pages; }
     // The problems list (W1-D), shown by the header's problems button.
     problems::ProblemsPanel* problemsPanel() const { return m_problems; }
-    // The PDB clean-up and structure builder windows of the Workflow menu (milestone 6 W3-B, D1),
-    // hosted by this window through tools::Host.
-    tools::ToolWindows& toolWindows() const { return *m_tools; }
+    // ---- RNAdo (milestone 7 W3-A) ----
+
+    // *Open in RNAdo…* and *… open in RNAdo…*: saves the project first when it has unsaved changes
+    // (asks), then starts the RNAdo program on its file, opening `tool` ("wizard", "pdb",
+    // "builder"; "" for the plan) as well; the start is watched for 3 s and an error shown instead of
+    // "Started RNAdo". False when it was not started.
+    bool openInRnado(const QString& tool = QString());
+    // *Use the plan's files*: the topology and trajectories the plan's analysis step (step type
+    // `mdatk`, "MDBridge analysis") reads, from the plan saved in the file (asks which step when
+    // there are several; `nodeId` names one). False when nothing was taken.
+    bool usePlanInputs(const std::string& nodeId = {});
+    // Takes `topology` and `trajectories` as the analysis inputs (cleaning on with `clean`).
+    bool applyInputs(const std::string& topology, const std::vector<std::string>& trajectories, bool clean = true);
+    // The project file as last read or written here (none without a file).
+    const std::optional<coedit::DiskState>& diskState() const { return m_disk; }
 
     // The page shown ("input", "groups", ...), and showing one.
     QString currentPage() const;
@@ -209,8 +226,12 @@ public:
     void writeRecoveryNow();
     // The text dialog opened last (Project log, Citations, About; null once closed).
     TextDialog* lastDialog() const { return m_dialog; }
-    // The external-change bar is shown.
+    // The external-change bar is shown, and its text.
     bool externalChangeShown() const;
+    QString externalChangeText() const;
+    // The bar's Keep mine: the other program's analysis settings become the base, so saving
+    // replaces them without asking again.
+    void keepMine();
     // Checks whether the file changed on disk (the file watcher and window activation call it).
     void checkDisk();
 
@@ -242,6 +263,14 @@ private:
     // Save / Discard / Cancel when modified (true: go on). `doing`: what is about to happen.
     bool confirmUnsaved(const QString& doing);
     bool saveTo(const std::filesystem::path& target, bool asNew);
+    // co-editing (0.1.2 app.py save_project, _newer_settings, _take_newer_plan, _take_disk)
+    bool saveMerged(const std::filesystem::path& target, bool asNew);
+    void rememberFile();
+    std::vector<coedit::GroupRename> ownRenames() const;
+    std::optional<std::pair<coedit::DiskState, core::Project>> newerSettings(const std::optional<core::Value>& agreed);
+    bool takeNewerPlan(const std::optional<core::Value>& agreed);
+    void takeDisk(const coedit::DiskState& state, const core::Project& disk);
+    void takePlan(const core::WorkflowParams& workflow);
     std::filesystem::path askSavePath();
     void afterReplace(const std::filesystem::path& opened);
     void updateDisplayRoots();  // the folders displayPathsIn knows (WN-12)
@@ -308,8 +337,12 @@ private:
     QElapsedTimer m_keyClock;             // since the last arrow key on the canvas (WN-13)
     std::shared_ptr<void> m_gpu;          // render::panels::GpuStageRenderers while it may be used
 
-    // the workflow tools (W3-B): closed first when the window goes
-    std::unique_ptr<tools::ToolWindows> m_tools;
+    // co-editing with RNAdo (W3-A): the file as last read or written, the residue groups it had
+    // (this window's renames since are replayed on a plan RNAdo saves), and the other program's
+    // analysis settings the bar offered to keep yours over (saving replaces those without asking)
+    std::optional<coedit::DiskState> m_disk;
+    std::vector<core::ResidueGroup> m_diskGroups;
+    std::optional<core::Value> m_offered;
 };
 
 }  // namespace mdbridge::app

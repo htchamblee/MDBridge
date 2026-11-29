@@ -414,9 +414,15 @@ ScriptRun runScript(const std::string& path, const RunnerOptions& options) {
     ScriptEnvironment environment = scriptEnvironment(path, options);
     std::vector<std::string> captured;
     core::process::LineSplitter splitter(core::process::LineSplitter::Mode::Universal);
+    core::process::LineSplitter errorSplitter(core::process::LineSplitter::Mode::Universal);
     const auto deliver = [&](std::string line) {
         captured.push_back(std::move(line));
         say(options.onLine, captured.back());
+    };
+    // standard error apart (RNAdo); captured with the output in the order the lines arrive
+    const auto deliverError = [&](std::string line) {
+        captured.push_back(std::move(line));
+        say(options.onStderr, captured.back());
     };
     core::process::RunOptions run;
     const std::string folder = dirname(path);
@@ -431,11 +437,21 @@ ScriptRun runScript(const std::string& path, const RunnerOptions& options) {
             deliver(std::move(line));
         }
     };
+    if (options.onStderr) {
+        run.onError = [&](std::string_view chunk) {
+            for (std::string& line : errorSplitter.add(chunk)) {
+                deliverError(std::move(line));
+            }
+        };
+    }
     core::process::Result result;
     try {
         result = core::process::run({*bash, path}, run);
         if (std::optional<std::string> rest = splitter.finish()) {
             deliver(std::move(*rest));
+        }
+        if (std::optional<std::string> rest = errorSplitter.finish()) {
+            deliverError(std::move(*rest));
         }
     } catch (const core::Cancelled&) {  // Ctrl-C in onLine: the script was stopped
         throw ScriptCancelled("script run interrupted", join(captured, "\n"));
@@ -477,6 +493,19 @@ std::vector<ScriptResult> runJobs(const std::vector<ScriptJob>& jobs, const Runn
         const std::string rel = core::pathBasename(job.path);
         const std::string number = core::stepLabel(job.step);
         const double start = core::clockMonotonic();
+        // 0.0.11 step_marks: the script's lines (and the notes about its environment) marked "[NN] "
+        RunnerOptions scriptOptions = options;
+        if (options.stepMarks) {
+            const std::string mark = "[" + number + "] ";
+            const auto marked = [&mark](const LineFunction& to) -> LineFunction {
+                if (!to) {
+                    return {};
+                }
+                return [to, mark](const std::string& line) { to(mark + line); };
+            };
+            scriptOptions.onLine = marked(options.onLine);
+            scriptOptions.onStderr = marked(options.onStderr);
+        }
         std::optional<int> code;
         try {
             say(options.onLine, "==== step " + number + ": " + job.title + " - bash " + rel);
@@ -486,7 +515,7 @@ std::vector<ScriptResult> runJobs(const std::vector<ScriptJob>& jobs, const Runn
                 entry.folder = dirname(job.path);
                 ScriptRun run;
                 try {
-                    run = runScript(job.path, options);
+                    run = runScript(job.path, scriptOptions);
                 } catch (const ScriptCancelled& cancelled) {
                     entry.output = cancelled.output();
                     throw;

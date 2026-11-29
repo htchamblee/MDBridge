@@ -4,6 +4,7 @@
 // test_config_selections.py that save or load files are ported.
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <stdexcept>
@@ -328,6 +329,40 @@ TEST(ProjectIo, OptionalValuesAndRoundTrip) {
 }
 
 // tests/test_projectfile.py::test_examples_load_and_rewrite_identically (the examples are empty)
+// projectfile.locked (W3-A): re-entrant within the process, so a program re-reads, merges and writes
+// under one lock; another thread waits until it is released
+TEST(ProjectIo, TheFileLockIsReentrantWithinTheProcess) {
+    TempDir dir;
+    const fs::path path = dir / "p.mdatk.toml";
+    saveProject(path, Project{});
+    std::atomic<bool> otherSaved{false};
+    std::thread other;
+    {
+        const ProjectFileLock outer(path);
+        {
+            const ProjectFileLock inner(path);  // no deadlock
+            Project p = loadProject(path);
+            p.notes = "inside";
+            saveProject(path, p);  // takes the lock again
+            editProjectWorkflow(path, [](WorkflowParams& w) { w.project_name = "locked"; });
+        }
+        other = std::thread([&] {
+            Project p = loadProject(path);
+            p.notes = "other thread";
+            saveProject(path, p);
+            otherSaved = true;
+        });
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        EXPECT_FALSE(otherSaved.load());  // waits for the outer lock
+        EXPECT_EQ(loadProject(path).notes, "inside");
+    }
+    other.join();
+    EXPECT_TRUE(otherSaved.load());
+    const Project p = loadProject(path);
+    EXPECT_EQ(p.notes, "other thread");
+    EXPECT_EQ(p.workflow.project_name, "locked");
+}
+
 TEST(ProjectIo, EmptyFileLoadsAsTheDefaults) {
     TempDir dir;
     writeFile(dir / "empty.mdatk.toml", "");

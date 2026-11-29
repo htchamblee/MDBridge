@@ -79,6 +79,13 @@ if [ "$(cache MDBRIDGE_FFMPEG)" = ON ] && ! ls "$APPDIR"/usr/lib/libavcodec.so.*
     exit 1
 fi
 
+# RNAdo, the workflow planner (milestone 7 W3-A): its desktop entry and icons in the AppDir (the
+# install put them there); AppRun starts it for `AppImage rnado ...` and links named rnado*
+for f in usr/share/applications/rnado.desktop usr/share/icons/hicolor/256x256/apps/rnado.png \
+         usr/share/icons/hicolor/scalable/apps/rnado.svg; do
+    [ -e "$APPDIR/$f" ] || { echo "the install did not put $f into the AppDir" >&2; exit 1; }
+done
+
 # fontconfig's configuration for hosts without one (AppRun); the figure fonts are compiled in
 install -D -m 644 "$HERE/fonts.conf" "$APPDIR/usr/share/mdbridge/fontconfig/fonts.conf"
 

@@ -4,8 +4,11 @@
 #   ./MDBridge-x86_64.AppImage                      the interface
 #   ./MDBridge-x86_64.AppImage project.mdatk.toml   the interface with that project
 #   ./MDBridge-x86_64.AppImage COMMAND ...           the command line (--help lists the commands)
+#   ./MDBridge-x86_64.AppImage rnado [PROJECT]       RNAdo, the workflow planner (rnado ACTION ...:
+#                                                    the workflow commands)
 #
-# A symbolic link to the AppImage named "mdbridge-gui" always starts the interface.
+# A symbolic link to the AppImage named "mdbridge-gui" always starts the interface, one named "rnado"
+# (or rnado-anything) RNAdo (`mdbridge rnado ARGS`).
 HERE="$(dirname "$(readlink -f "$0")")"
 MDBRIDGE="$HERE/usr/bin/mdbridge"
 
@@ -86,13 +89,20 @@ fi
 
 # X11, also in Wayland sessions (through XWayland): the AppImage has no Wayland platform plugin yet.
 # The commands that draw without a window (render, charts, preview, fonts, demo --run) use "offscreen" instead
-# (set by the program), so they need no display.
+# (set by the program), so they need no display. The user's own value (empty: unset) is recorded first:
+# the programs MDBridge starts (the scripts RNAdo runs) get it back (core::process::childEnvironment).
+MDBRIDGE_ORIG_QT_QPA_PLATFORM="${QT_QPA_PLATFORM-}"
+export MDBRIDGE_ORIG_QT_QPA_PLATFORM
 QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
 export QT_QPA_PLATFORM
 
 case "$(basename "${ARGV0:-$0}")" in
+    rnado*) exec "$MDBRIDGE" rnado "$@" ;;
     mdbridge-gui*) exec "$MDBRIDGE" gui "$@" ;;
 esac
+if [ "${1:-}" = rnado ]; then  # RNAdo, or `rnado ACTION ...` (the workflow commands)
+    exec "$MDBRIDGE" "$@"
+fi
 if [ $# -eq 0 ]; then
     exec "$MDBRIDGE" gui
 fi
