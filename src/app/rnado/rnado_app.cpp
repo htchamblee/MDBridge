@@ -22,6 +22,9 @@
 #include "rnado/rnado_window.hpp"
 
 #ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #include <shobjidl.h>
 #endif

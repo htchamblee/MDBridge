@@ -583,10 +583,18 @@ if(MDBRIDGE_BUILD_APP)
     set_target_properties(mdbridge_gui_rnado_tests PROPERTIES AUTOMOC ON)
     target_include_directories(mdbridge_gui_rnado_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
     target_link_libraries(mdbridge_gui_rnado_tests PRIVATE mdbridge_app mdbridge::render_panels_vulkan Qt6::Test)
-    target_compile_definitions(mdbridge_gui_rnado_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+    target_compile_definitions(mdbridge_gui_rnado_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
+                               MDBRIDGE_GUI_SCREENSHOT_DIR="${CMAKE_BINARY_DIR}/gui-screenshots")
     mdbridge_target_warnings(mdbridge_gui_rnado_tests)
     add_test(NAME gui.rnado COMMAND mdbridge_gui_rnado_tests)
     set_tests_properties(gui.rnado PROPERTIES LABELS gui ENVIRONMENT "${MDBRIDGE_QT_TEST_ENVIRONMENT}" TIMEOUT 900)
+    foreach(scale 150 200)
+        math(EXPR scale_whole "${scale} / 100")
+        math(EXPR scale_part "${scale} % 100")
+        add_test(NAME gui.rnado.scale${scale} COMMAND mdbridge_gui_rnado_tests layoutMenuAndShortcuts screenshots)
+        set_tests_properties(gui.rnado.scale${scale} PROPERTIES LABELS gui TIMEOUT 600
+                             ENVIRONMENT "${MDBRIDGE_QT_TEST_ENVIRONMENT};QT_SCALE_FACTOR=${scale_whole}.${scale_part}")
+    endforeach()
 
     # the interface's job runner and log view (src/app/gui/jobs; Qt Test, offscreen platform): job
     # texts, one job at a time, progress throttle, cancel paths, failures, close-while-running

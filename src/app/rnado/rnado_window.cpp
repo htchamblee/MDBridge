@@ -102,7 +102,7 @@ RnadoWindow::RnadoWindow(QWidget* parent) : QMainWindow(parent), m_prompter(&def
     m_log->setStoredLog([this](int step, const QString& title) { return storedLog(step, title); });
     m_jobs = new jobs::JobRunner(m_log->sink(), this);
     // closing during a run (0.0.11: "Scripts are still running", "Closing RNAdo stops them.")
-    m_jobs->setAsker([this](QWidget* parent, jobs::CloseQuestion question, const QString& title) {
+    m_jobs->setAsker([this](QWidget*, jobs::CloseQuestion question, const QString& title) {
         if (question == jobs::CloseQuestion::JobRunning) {
             const bool scripts = m_running;
             const QString answer =
@@ -113,7 +113,6 @@ RnadoWindow::RnadoWindow(QWidget* parent) : QMainWindow(parent), m_prompter(&def
                     {{QStringLiteral("cancel"), tr("Cancel")},
                      {QStringLiteral("stop"), scripts ? tr("Stop them and close") : tr("Cancel it and close")}},
                     QStringLiteral("cancel"));
-            (void)parent;
             return answer == QLatin1String("stop") ? jobs::CloseAnswer::Close : jobs::CloseAnswer::Cancel;
         }
         const QString answer = ask(QStringLiteral("not_stopped"), display(projectFile()), tr("The job has not stopped yet"),
@@ -976,13 +975,13 @@ bool RnadoWindow::runScripts(const tools::ScriptRunRequest& request, QWidget* pa
     q.choices = choices;
     const QString answer = prompter().ask(parent ? parent : this, q);
     if (answer != QLatin1String("run") && answer != QLatin1String("run_separate")) return false;
-    const std::vector<workflow::ScriptJob> jobs =
+    const std::vector<workflow::ScriptJob> toRun =
         answer == QLatin1String("run_separate") ? request.withSeparate : request.jobs;
 
     showLog();
     auto shared = std::make_shared<RunShared>();
-    shared->total = jobs.size();
-    shared->started.assign(jobs.size(), false);
+    shared->total = toRun.size();
+    shared->started.assign(toRun.size(), false);
     const QPointer<RnadoWindow> guard(this);
     workflow::RunnerOptions options;
     options.project = file;
@@ -1006,7 +1005,7 @@ bool RnadoWindow::runScripts(const tools::ScriptRunRequest& request, QWidget* pa
         emit scriptsFinished(result);
     });
 
-    const auto work = [jobs, options, shared, feed, guard, stateCallback](const core::Reporter& reporter) mutable {
+    const auto work = [toRun, options, shared, feed, guard, stateCallback](const core::Reporter& reporter) mutable {
         options.cancelled = [&reporter] { return reporter.cancelled(); };
         options.onState = [&](std::size_t index, const workflow::ScriptJob& job, workflow::JobState state) {
             const QString name = qs(core::pathBasename(job.path));
@@ -1055,7 +1054,7 @@ bool RnadoWindow::runScripts(const tools::ScriptRunRequest& request, QWidget* pa
             }
         };
         try {
-            return workflow::runJobs(jobs, options);
+            return workflow::runJobs(toRun, options);
         } catch (const workflow::ScriptFailed& failed) {
             const QString mark = shared->failedStep ? QStringLiteral("[%1] ").arg(stepNumber(*shared->failedStep)) : QString();
             feed(mark + QStringLiteral("ERROR: ") + qs(failed.what()));
@@ -1068,7 +1067,7 @@ bool RnadoWindow::runScripts(const tools::ScriptRunRequest& request, QWidget* pa
     };
     const auto failed = [this](const jobs::JobFailure& failure) { appendLog(tr("Run stopped: %1").arg(failure.message)); };
     appendLog(tr("Running %1 script(s)%2")
-                  .arg(jobs.size())
+                  .arg(toRun.size())
                   .arg(file.empty() ? QString() : tr("; each run is logged in %1").arg(display(file.filename()))));
     if (!m_jobs->start(tr("Running generated scripts"), work, done, failed)) {
         disconnect(*connection);

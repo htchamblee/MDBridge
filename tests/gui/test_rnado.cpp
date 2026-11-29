@@ -13,6 +13,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -40,6 +41,7 @@
 #include <QTimer>
 #include <QToolButton>
 
+#include "cli.hpp"
 #include "gui/dialogs/prompts.hpp"
 #include "gui/display_path.hpp"
 #include "gui/forms/field_widgets.hpp"
@@ -221,6 +223,9 @@ private slots:
     void launchCommands();
     void openInRnadoStartsTheProgram();
     void groupRenamesWorkedOut();
+    void rnadoActionsAreTheWorkflowCommands();
+    void startWithABrokenFile();
+    void screenshots();
 
 private:
     QTemporaryDir m_config;
@@ -990,6 +995,80 @@ void RnadoTests::groupRenamesWorkedOut() {
     core::Project p;
     p.workflow = renamed;
     QCOMPARE(noteText(p, "n"), std::string("group:A1 and group:B1"));
+}
+
+// `mdbridge rnado ACTION ...` is `mdbridge workflow ACTION ...`: the same code, the same output
+void RnadoTests::rnadoActionsAreTheWorkflowCommands() {
+    QTemporaryDir tmp;
+    const fs::path project = core::pathFromUtf8(tmp.path().toStdString()) / "p.mdatk.toml";
+    fs::copy_file(kData / "projects/default.mdatk.toml", project);
+    const auto run = [](std::vector<std::string> args) {
+        std::vector<char*> argv;
+        for (std::string& a : args) argv.push_back(a.data());
+        std::ostringstream out;
+        std::streambuf* previous = std::cout.rdbuf(out.rdbuf());
+        const int code = app::cliMain(static_cast<int>(argv.size()), argv.data());
+        std::cout.rdbuf(previous);
+        return std::make_pair(code, out.str());
+    };
+    for (const std::vector<std::string>& tail :
+         {std::vector<std::string>{"tools"}, {"tools", "amber-md"}, {"check", "-p", core::pathToUtf8(project)},
+          {"template"}}) {
+        std::vector<std::string> viaRnado{"mdbridge", "rnado"};
+        std::vector<std::string> viaWorkflow{"mdbridge", "workflow"};
+        viaRnado.insert(viaRnado.end(), tail.begin(), tail.end());
+        viaWorkflow.insert(viaWorkflow.end(), tail.begin(), tail.end());
+        const auto [codeR, textR] = run(viaRnado);
+        const auto [codeW, textW] = run(viaWorkflow);
+        QCOMPARE(codeR, codeW);
+        QCOMPARE(QString::fromStdString(textR), QString::fromStdString(textW));
+        QVERIFY2(!textW.empty(), tail.front().c_str());
+    }
+}
+
+// `rnado PROJECT` with a file that does not load: MDATK's stderr line, the log says it (no terminal
+// shows stderr when started from the applications menu), an empty unsaved plan
+void RnadoTests::startWithABrokenFile() {
+    Answers prompter;
+    RnadoWindow w;
+    w.setPrompter(&prompter);
+    const fs::path broken = kData / "projects/broken.mdatk.toml";
+    QVERIFY(!w.startWith(broken));
+    QCOMPARE(prompter.stderrLines.size(), 1);
+    QVERIFY(prompter.stderrLines.front().startsWith(QStringLiteral("warning: could not load ")));
+    w.logPanel()->flush();
+    QVERIFY(w.logPanel()->text().contains(QStringLiteral("This is an empty, unsaved plan instead.")));
+    QVERIFY(w.projectFile().empty());
+    QVERIFY(prompter.messages.isEmpty());
+    w.setPrompter(nullptr);
+}
+
+// RNAdo's window and its output log after a run, for review (artifacts; also at 150 % and 200 %:
+// ctest gui.rnado.scale150 / scale200)
+void RnadoTests::screenshots() {
+    Fixture f;
+    RnadoWindow& w = *f.rnado;
+    app::tools::ScriptRunRequest request;
+    request.jobs = {f.job(1, "Amber · system build", "a.sh", "echo building\necho 'WARNING: a note' >&2\n"),
+                    f.job(2, "Amber · MD", "b.sh", "echo 'ERROR: no pmemd' >&2\nexit 1\n")};
+    f.prompter.answers[QStringLiteral("run")] = QStringLiteral("run");
+    QSignalSpy finished(&w, &RnadoWindow::scriptsFinished);
+    QVERIFY(w.host().runScripts(request, nullptr));
+    QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 60000);
+    w.logPanel()->flush();
+    QTest::qWait(100);
+    const fs::path dir = MDBRIDGE_GUI_SCREENSHOT_DIR;
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    const QByteArray scale = qgetenv("QT_SCALE_FACTOR");
+    const QString suffix = scale.isEmpty() ? QString() : QStringLiteral("-%1").arg(qRound(scale.toDouble() * 100));
+    const QString file = qs(dir / ("rnado-window" + suffix.toStdString() + ".png"));
+    QVERIFY(w.grab().save(file));
+    // the header's buttons fit (nothing cut off at 150 / 200 %)
+    for (const char* name : {"header.open", "header.save", "header.wizard", "header.pdb_tools", "header.builder", "header.menu"}) {
+        auto* b = w.findChild<QToolButton*>(QString::fromLatin1(name));
+        QVERIFY2(b && b->isVisible() && b->width() >= b->sizeHint().width() - 1, name);
+    }
 }
 
 int main(int argc, char** argv) {
