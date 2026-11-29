@@ -310,9 +310,10 @@ std::string undrive(const std::string& text) {
     return std::regex_replace(text, drive, "/x/");
 }
 
-// Every "D:/" of an absolute path the plan wrote from a recorded case's POSIX path, as "/"
+// Every "D:/" of an absolute path the plan wrote from a recorded case's POSIX path, as "/" (after any
+// character that is no letter, digit or '_': a space, a quote, '=', '(', Tcl's '{')
 std::string undriveAll(const std::string& text) {
-    static const std::regex drive("(^|[\\s'\"=(])[A-Za-z]:/");  // no raw string: moc misreads its quote
+    static const std::regex drive("(^|[^A-Za-z0-9_])[A-Za-z]:/");
     return std::regex_replace(text, drive, "$1/");
 }
 #endif

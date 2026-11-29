@@ -1014,6 +1014,11 @@ void RnadoTests::groupRenamesWorkedOut() {
 
 // `mdbridge rnado ACTION ...` is `mdbridge workflow ACTION ...`: the same code, the same output
 void RnadoTests::rnadoActionsAreTheWorkflowCommands() {
+#ifdef _WIN32
+    // cliMain parses the process's own command line on Windows (CLI11's ensure_utf8 reads it in UTF-16),
+    // so the arguments cannot be given in-process; the rewrite is the same code on every platform
+    QSKIP("cliMain reads this process's own command line on Windows");
+#endif
     QTemporaryDir tmp;
     const fs::path project = core::pathFromUtf8(tmp.path().toStdString()) / "p.mdatk.toml";
     fs::copy_file(kData / "projects/default.mdatk.toml", project);
