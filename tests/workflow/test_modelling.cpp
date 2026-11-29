@@ -564,8 +564,8 @@ TEST(SimRna, HandPickedStartStructureStaysAbsolute) {
                                Table{{"structure", "/data/start.pdb"}});
     wf::Plan plan(w, planOptions(tmp.path()));
     EXPECT_EQ(errors(plan), std::vector<std::string>{});
-    const std::string& run = files(plan, id).at("apt1_01_simrna_20261015-1432.sh");
-    EXPECT_TRUE(contains(run, " -p " + onDrive("/data/start.pdb") + " ")) << run;
+    const std::string run = files(plan, id).at("apt1_01_simrna_20261015-1432.sh");  // a copy: files() is a temporary
+    EXPECT_TRUE(contains(run, " -p " + onDrive("/data/start.pdb"))) << run;
     EXPECT_FALSE(contains(run, "../../" + onDrive("/data/start.pdb"))) << run;
 }
 

@@ -663,37 +663,49 @@ jobs:
     # 60 min in run 46160428924 and 101 min in run 46181404352 (every step 1.5-1.9 times slower: the
     # runner, not the code), so the limit leaves room for such a runner
     timeout-minutes: 150
+    permissions:
+      contents: read
+      actions: read  # the decide step reads which commit's regeneration last passed
     env:
       LC_ALL: C.UTF-8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      # The job runs only when an input of the generators changed since the previous commit: the
-      # generators (tools, tests/parity), their sources (data), the committed data they must write
-      # (tests/data, the generated tables src/**/*.inc and src/workflow/helpers) or this workflow.
-      # C++ / Lua sources, the C++ tests, CMake, packaging, third_party and documentation are not
-      # read by any generator (no build here), and MDATK is pinned (v0.0.4.1, 0.1.1's commit; the
-      # owner keeps MDATK unchanged until parity). Every other file counts as an input; tags,
-      # manual runs (workflow_dispatch) and pushes whose previous commit is unknown run everything.
+      # The job runs only when an input of the generators changed since the newest commit of this
+      # branch whose regeneration ran and passed (not merely the previous commit: a run cancelled by
+      # a later push, cancel-in-progress, never checked its commit): the generators (tools,
+      # tests/parity), their sources (data), the committed data they must write (tests/data, the
+      # generated tables src/**/*.inc and src/workflow/helpers) or this workflow. C++ / Lua sources,
+      # the C++ tests, CMake, packaging, third_party and documentation are not read by any generator
+      # (no build here), and MDATK is pinned (v0.0.4.1, 0.1.1's commit; the owner keeps MDATK
+      # unchanged until parity). Every other file counts as an input; tags, manual runs
+      # (workflow_dispatch), pull requests and pushes without such a commit (among the branch's last
+      # 30 finished runs, or when the API cannot be read) run everything.
       - name: Whether the generators' inputs changed
         id: decide
         env:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
-          BEFORE: ${{ github.event.before }}
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           since=""
-          if [ "$EVENT" = push ] && [[ "$REF" != refs/tags/* ]] && [ -n "$BEFORE" ] && [[ "$BEFORE" != 0000000* ]]; then
-            since="$BEFORE"
-          elif [ "$EVENT" = pull_request ] && [ -n "$BASE" ]; then
-            since="$BASE"
+          if [ "$EVENT" = push ] && [[ "$REF" != refs/tags/* ]]; then
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=$BRANCH&status=completed&per_page=30" \
+                     --jq '.workflow_runs[] | "\(.id) \(.head_sha)"' 2>/dev/null) || runs=""
+            while read -r id sha; do
+              [ -n "$id" ] || continue
+              step=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" \
+                       --jq '.jobs[] | select(.name | startswith("Committed test data")) | .steps[]
+                             | select(.name | startswith("Regenerate every data set")) | .conclusion' 2>/dev/null) || step=""
+              if [ "$step" = success ]; then since="$sha"; break; fi
+            done <<< "$runs"
           fi
           run=true
           reason="a $EVENT event on $REF"
           if [ -n "$since" ] && git fetch --quiet --depth=1 origin "$since" 2>/dev/null; then
             run=false
-            reason="no input of the generators changed since ${since:0:12}"
+            reason="no input of the generators changed since ${since:0:12}, whose regeneration passed"
             while IFS= read -r f; do
               [ -n "$f" ] || continue
               case "$f" in

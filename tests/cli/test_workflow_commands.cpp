@@ -318,7 +318,10 @@ TEST(WorkflowCommands, TemplateEditsTheProjectUnderItsLockAndRefusesParameterLog
                     "# ---- step log (entries are appended; newest last) ----\n\n[[log]]\nstep = \"render\"\n"
                     "title = \"Render\"\nstatus = \"ok\"\ntime = 2026-10-15T14:32:05\n");
     ASSERT_EQ(runIn(tmp.path(), {"workflow", "template", "amber-gromacs", "-p", "p.mdatk.toml"}).exit, 0);
-    const std::string text = test::readFile(tmp.path() / "p.mdatk.toml");
+    std::string text = test::readFile(tmp.path() / "p.mdatk.toml");
+    for (std::size_t at = text.find("\r\n"); at != std::string::npos; at = text.find("\r\n", at)) {
+        text.erase(at, 1);  // a project file has the platform's line ends (CR LF on Windows)
+    }
     EXPECT_TRUE(contains(text, "topology = \"in/sys.parm7\"")) << text;
     EXPECT_TRUE(contains(text, "tool = \"gromacs\"")) << text;
     EXPECT_TRUE(text.ends_with("[[log]]\nstep = \"render\"\ntitle = \"Render\"\nstatus = \"ok\"\ntime = 2026-10-15T14:32:05\n"))
