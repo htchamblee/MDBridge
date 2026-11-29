@@ -2067,6 +2067,7 @@ which MDATK version's design it follows, and how it is tested.
 | TW-01 ... TW-08 | the PDB clean-up and structure builder windows (milestone 6) | 01 hosted tools, in RNAdo only since milestone 7 (D1, wave-3 decision 4), 02 *Check* of a file that is not UTF-8, 03 a cancelled fit, 04 closing during a build, 05 annotation engines without Barnaba, 06 a missing reference PDB named, 07 the other pairings built (W2-A), the kinds RNA does not form greyed out (CH-18), 08 paths and files as the platform and the command line have them |
 | RN-01 ... RN-09 | RNAdo, the workflow planner (milestone 7 W3-A) | 01 a program of its own (D7, wave-3 decisions 1, 3, 4), 02 the host and its runs, 03 the output log panel, bounded, 04 standard error and step marks from the runner, 05 both programs on one file, 06 starting RNAdo from the analysis window, 07 *Use the plan's files*, 08 the scripts get the user's own QT_QPA_PLATFORM, 09 plans that look compounds up resolved on the job thread |
 | PL-01 ... PL-10 | the Project Planner (milestone 7 W3-B) | 01 a hosted widget, undoable plan edits, a click does not reorder, 02 *Delete connection* only the connection (0.0.15), 03 *Arrange* by height (0.0.15), 04 *Open folder* failures said (0.1.2), 05 bars wrap, texts elided (0.0.15), 06 the canvas by keyboard and screen reader (WN-13), 07 PubChem writes on the job thread with Cancel (LUA-18), 08 *Run…* through `selectRun` (WG-02, WG-13), 09 dragged positions as floats, 10 the canvas fills its area, *Change…* stores picked paths (D8) |
+| WZ-01 ... WZ-10 | the script wizard (milestone 7 W3-C) | 01 hosted by RNAdo, every change an edit (D7), 02 numbers keep every digit (0.1.2), 03 text an option cannot take flagged, 04 the live preview off the interface thread, 05 PubChem steps written as a job (LUA-18), 06 a later MDATK's settings kept (PRJ-09), 07 the wizard follows the plan (0.1.2), 08 *New* never gives the current stamp (WG-15), 09 *Open folder* failures said (0.1.2), 10 layout at every scale |
 | JB-01 ... JB-04 | jobs and the log | 01 closing asks and waits, 02 the log never floods, 03 Copy / Save / dark styles, 04 failures |
 | WA-01 ... WA-09 | the window's actions | 01 job buttons while a job runs, 02 what blocks a job (D7), 03 Open video, 04 Inspect system, 05 cleaned files shown, 06 the desktop through Qt, 07 the still fits the screen, 08 Centre on model, 09 run citations |
 | WF-01 ... WF-03 | the density fit in the window (milestone 6 W3-A) | 01 one undo step, nothing on Cancel, 02 a map changed during the fit, 03 the reference frame reloaded only for new cleaned files |
@@ -5057,6 +5058,102 @@ fields are W3-C's, set through the document there). Deliberate differences:
   fields store a picked path (D8: relative to the project's folder when inside it), where MDATK wrote it
   absolute; `workflow.out_dir` is resolved against the project's folder as before. *Tested:* the
   screenshots; `forms::pickedPathText`'s tests (FW items).
+
+## Interface: the script wizard (src/app/gui/workflow/wizard; milestone 7 W3-C)
+
+MDATK v0.0.4.1's `WizardWindow`, `OptionForm` and `RecordEditor` (`mdatk/gui/wizard.py:44-910`): the
+step types that write files listed by category (stand-alone; the settings of each kept in the project's
+`[workflow] scratch`, the one used last last, so the wizard reopens on it), or one planner step (*Edit in
+wizard…*: its inputs from the plan's connections); the step type's label and description; the naming row
+(project name, step number, title, time stamp with *New*, the folder with *Change…*, the project name,
+time stamp and folder only stand-alone); a *Files* page (each input port with the file chosen for it, or
+where a connection takes it from, and the files the step produces) and a page per section of the schema
+(`core::StepType`: check boxes, radio buttons, combo boxes, number fields, text, multi-line text and file
+fields, greyed out by `requires`; a repeated section as a list of records with *Add* from the section's
+templates, *Duplicate*, *Remove*, *Move up*, *Move down* and the selected record's form, whose fields that
+belong to another kind of stage are hidden); *Checks* (errors, then warnings, then infos; the fields with
+an error or warning marked in its colour; clicking one selects its page and record) and *Preview* (every
+file the step writes, the last one shown first); the status line (`8 files · 0 errors · 3 warnings`);
+*Defaults*, *Write and run…*, *Write files* (blocked while there are errors; the step log entry
+"workflow write", "Script wizard: <step type>"; the plan's stamp fixed by the first write), *Open folder*
+and *Close*. The texts, labels, tooltips and the log line ("Wizard wrote 8 files to <folder>") are
+0.0.4.1's. MDATK 0.1.2's *Commands* tab is for later (docs/specs/m7-plan.md section 2). The window is
+`app::wizard::WizardWindow(tools::Host&, nodeId)`; its option widgets are M5's field widgets
+(`forms::CheckField`, `ComboField`, `LineField`, `MultiLineField`, `PathField`; numbers and radio buttons
+as `forms::FieldWidget`s of its own on M5's `NumberBox` and `FlowLayout`). Deliberate differences:
+
+- **WZ-01: hosted by RNAdo; every change is an edit of the project (owner decision D7, MDATK 0.0.11).**
+  The wizard knows only `tools::Host` (0.1.2's `gui/host.py`). What the user enters (an option, a file, a
+  record added, duplicated, removed or moved, *Defaults*, the step's number and title, the naming, *New*,
+  *Change…*, the stamp a first write fixes) is one undo step of the host's document, so undo, redo and the
+  modified marker cover them; v0.0.4.1 changed the plan in memory with no undo. Opening the wizard and
+  choosing a step type fill in the step's defaults (and move its scratch settings last) through
+  `Host::withoutEdit`: no change of the plan (0.0.11: "opening a script wizard and choosing a tool no
+  longer marks the plan as changed"). The window title ends in " · RNAdo" (0.1.2). *Tested:*
+  `WizardTests::openingIsNoEditAndEditsUndo`, `recordEditorOperations` (each operation one undo step,
+  undone and redone).
+- **WZ-02: numbers keep every digit (MDATK-BUG-002, 0.1.2).** v0.0.4.1 showed an optional number with
+  `f"{v:g}"` (six significant digits, so a stored 3.14159265 came back as 3.14159 on the next store) and
+  the others in spin buttons rounded to the option's digits; MDBridge shows every number as the project
+  file has it (0.1.2's `W.number_text`; FW-02). An optional number left empty is unset (the step's
+  default). *Tested:* `optionalNumbersKeepEveryDigit`.
+- **WZ-03: text an option cannot take is flagged, never stored.** v0.0.4.1's optional number fields
+  turned unreadable text silently into "not set" while still showing it, and its spin buttons clamped
+  typed values to the option's range. MDBridge checks typed text with the schema (`Option::coerce`):
+  text it refuses stays shown, flagged with the schema's message ("nstlim: expected an integer, got
+  '2.5'", "… must be >= 1"), and the setting keeps its value; Esc shows the stored value again (AP-10,
+  FW-04). The spin arrows still stop at the option's range. *Tested:* `refusedTextIsFlaggedNotStored`.
+- **WZ-04: the live preview off the interface thread, typed text included.** v0.0.4.1 resolved and
+  generated the step in the event loop 250 ms after every key (stored at once). MDBridge stores text when
+  the field is left (Return, Tab: one undo step, not one per key), and previews 250 ms after the last
+  change on a worker thread, with what is typed but not stored yet, so the files and checks follow the
+  typing; a newer change cancels a computation still running (the generators' limits, LUA-11), and the
+  window stays responsive however long a generator takes. As MDATK, the preview never looks compounds up
+  (`StepContext::preview`). *Tested:* `typedTextIsPreviewedBeforeItIsStored`, `previewStaysResponsive`
+  (a generator taking 0.8 s: the event loop keeps running; two changes give one preview, of the last).
+- **WZ-05: a step that looks compounds up on PubChem is written as a job (LUA-18).** v0.0.4.1 wrote
+  every step in the event loop; a restraint-dictionaries step with *Fetch from PubChem* waited for the
+  network there. MDBridge writes such a step (a Lua step whose `pubchem_setting` is on) as a job of the
+  host (`Host::jobs`: its progress text and Cancel, passed to the generators' limits), the others at once
+  as MDATK. *Tested:* `pubchemStepWritesOnTheJobThread` (a PubChem stand-in asked once, off the
+  interface thread, and never by the preview).
+- **WZ-06: settings of a later MDATK are kept (PRJ-09).** v0.0.4.1 normalised a step's settings when the
+  wizard opened it and dropped the keys its step type does not know; MDBridge keeps them after the
+  others, also through *Defaults*.
+- **WZ-07: the wizard follows the plan (0.1.2).** v0.0.4.1's wizard showed the step as it was when the
+  wizard opened. As 0.1.2 (`_show_naming`, `_port_signature`), the fields show the document's values after
+  every change: the planner's title and step number, a connection made or deleted (the *Files* page shows
+  the connection or the file field), undo, another program's plan (co-editing); a step that moves in the
+  plan (a step before it deleted) is edited at its new place, and the wizard of a step deleted from the
+  plan closes with "Script wizard: the step n3 is no longer in the plan". *Tested:*
+  `followsThePlannersEdits`.
+- **WZ-08: *New* never gives the current stamp (WG-15).** v0.0.4.1's `new_stamp()` within the minute of
+  the current stamp returned it again; *New* takes `workflow::newStampAfter`, as the planner's.
+- **WZ-09: *Open folder* says when it cannot open the folder (0.1.2).** A desktop without a file
+  manager left v0.0.4.1's button without effect; MDBridge says "Could not open the folder". *Tested:*
+  `openFolder`.
+- **WZ-10: layout for Qt and every scale.** Multi-line options are five lines high (0.0.10's taller
+  boxes), radio buttons wrap onto further lines when the page is narrow, the step type list is as wide as
+  its longest label, and an "&" in a label is shown, not taken as a keyboard shortcut ("Solvent & ions").
+  Clicking an issue also puts the focus on its field (v0.0.4.1 only selected the page and the record).
+  Every control is named for screen readers and reachable with Tab (WN-13). *Tested:*
+  `everyControlIsNamedAndReachable`, `pagesFitTheWindow` (nothing cut off; also at 150 % and 200 %:
+  ctest `gui.wizard.scale150`, `scale200`), `checksSelectTheirField`, `screenshots` (artifacts
+  `wizard-*.png`).
+
+Parity with MDATK: `WizardTests::standaloneWizardEveryTool` and `wizardStageEditor` replay MDATK's
+`test_standalone_wizard_every_tool` and `test_wizard_stage_editor` from their recorded GUI cases
+(`tests/data/gui/workflow/wizard_every_tool`, `wizard_stage_editor`): every snapshot (step type, pages,
+settings changed, inputs, issues, files, *Write* / *Run* sensitivity, status, step and title, the fields'
+sensitivity and visibility, the preview's text), the files written and the project saved compared with
+MDATK's. The project files' `saved` and step-log `time` values are left out of the comparison: the
+generator's clock advances one second per reading, and MDBridge reads it at other times (a plan per
+preview). On Windows the cases' hand-picked `/x/...` inputs are drive-relative (and WG-17 warns about
+them), so the snapshots after them and the files are compared on Linux only. `plannerStepWizard` compares
+the wizard of step `n3` of `planner_template_connect_write` (the planner's actions made through the plan
+engine). `everyStepTypeBuildsPreviewsAndWrites` builds every step type's form and writes, for each, the
+first error-free single-step case of `tests/data/workflow/cases`, byte-equal to the plan engine's
+recorded texts (RNAMake, which has no such case, with its start and end base pairs typed).
 
 ## Planned (from the improvement register; add each entry here when it lands)
 

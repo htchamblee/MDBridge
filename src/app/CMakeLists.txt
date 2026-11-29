@@ -88,6 +88,17 @@ add_library(mdbridge_app STATIC
     gui/workflow/planner/planner_geometry.hpp
     gui/workflow/planner/planner_widget.cpp
     gui/workflow/planner/planner_widget.hpp
+    # the script wizard (milestone 7 W3-C)
+    gui/workflow/wizard/option_fields.cpp
+    gui/workflow/wizard/option_fields.hpp
+    gui/workflow/wizard/option_form.cpp
+    gui/workflow/wizard/option_form.hpp
+    gui/workflow/wizard/record_editor.cpp
+    gui/workflow/wizard/record_editor.hpp
+    gui/workflow/wizard/wizard_engine.cpp
+    gui/workflow/wizard/wizard_engine.hpp
+    gui/workflow/wizard/wizard_window.cpp
+    gui/workflow/wizard/wizard_window.hpp
     project_summary.cpp
     project_summary.hpp
     pubchem_qt.cpp
