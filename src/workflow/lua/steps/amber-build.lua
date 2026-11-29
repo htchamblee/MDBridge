@@ -13,7 +13,7 @@
 --          with an info
 --   AM-03  an own CP frcmod with NBfix19: a warning that the HO-OS pair reaches the ribose O4'
 --   AM-01  relative file names of the settings (an own CP frcmod, extra libraries) are looked up in
---          the plan folder and the step folder
+--          the plan directory and the step directory
 
 local common = mdb.require("amber_common")
 local text = mdb.text
@@ -347,7 +347,7 @@ local function unit_list(units, limit)
     return join(shown, ", ") .. (#names > limit and " ..." or "")
 end
 
--- AM-01: a file name of the settings: absolute, or relative to the plan folder or the step folder
+-- AM-01: a file name of the settings: absolute, or relative to the plan directory or the step directory
 local function lib_handle(ctx, path)
     local found = ctx.existing_path(path)
     if found == nil and ctx.folder ~= "" then
@@ -1073,7 +1073,7 @@ local function generate(s, ctx)
     end
     local pdb_chosen = chosen
     if cp_lib(s) or (solvated(s) and s.water == "tip4p2005") then
-        extend(sh, {"# AmberTools data folder (from tleap on PATH when AMBERHOME is not set)",
+        extend(sh, {"# AmberTools data directory (from tleap on PATH when AMBERHOME is not set)",
                     'AMBERHOME="${AMBERHOME:-$(dirname "$(dirname "$(readlink -f "$(command -v tleap)")")")}"',
                     '[ -f "$AMBERHOME/dat/leap/lib/RNA.lib" ] || { echo "ERROR: AmberTools data not found under '
                     .. '$AMBERHOME; set AMBERHOME" >&2; exit 1; }', ""})

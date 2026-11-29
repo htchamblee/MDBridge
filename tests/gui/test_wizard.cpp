@@ -6,7 +6,7 @@
 // (tests/data/workflow/cases), the record editor's operations and their undo, opening without an
 // edit (Host::withoutEdit), the live preview off the interface thread (typed text included, never a
 // PubChem lookup), a step that looks compounds up written as a job, Write and run, the Checks list
-// selecting fields, Open folder, following the planner's edits, the keyboard and accessibility rules,
+// selecting fields, Open directory, following the planner's edits, the keyboard and accessibility rules,
 // and screenshots at the scale of the run (ctest gui.wizard.scale150 / scale200; artifacts). Qt
 // Test, offscreen.
 
@@ -558,8 +558,8 @@ bool isControl(QWidget* w) {
            qobject_cast<QListWidget*>(w);
 }
 
-// A new project saved in a folder of its own, its output folder "out" there (a new project's
-// default is relative to the current folder).
+// A new project saved in a directory of its own, its output directory "out" there (a new project's
+// default is relative to the current directory).
 struct Project {
     QTemporaryDir tmp;
     fs::path dir;
@@ -804,7 +804,7 @@ void WizardTests::everyStepTypeBuildsPreviewsAndWrites() {
             QVERIFY2(fs::exists(file), qPrintable(where + " " + qs(rel)));
             std::string got = replaceAll(workflow::maskVersionAndDates(readFile(file)), core::pathToUtf8(root), "<ROOT>");
 #ifdef _WIN32
-            // the plan writes absolute paths with '/' and the drive first (WP-03): the folder in that form,
+            // the plan writes absolute paths with '/' and the drive first (WP-03): the directory in that form,
             // and the cases' hand-picked POSIX paths ("/golden/...") as "D:/golden/..."
             got = replaceAll(got, root.generic_string(), "<ROOT>");
             got = undriveAll(got);
@@ -1162,7 +1162,7 @@ void WizardTests::checksSelectTheirField() {
     QVERIFY(w->checksTabText().startsWith(QStringLiteral("Checks (")));
 }
 
-// Open folder: the step folder once written, else the plan folder; a message when neither exists
+// Open directory: the step directory once written, else the plan directory; a message when neither exists
 void WizardTests::openFolder() {
     const ConstantClock clock(at(2026, 11, 25, 12, 0));
     FakeHost host;
@@ -1186,7 +1186,7 @@ void WizardTests::openFolder() {
     QTest::mouseClick(w->button(QStringLiteral("open_folder")), Qt::LeftButton);
     QCOMPARE(opened.size(), 1);
     QVERIFY(opened.front().endsWith(QStringLiteral("project_workflow/01_amber-md")));
-    QVERIFY(host.errors.last().startsWith(QStringLiteral("Could not open the folder")));
+    QVERIFY(host.errors.last().startsWith(QStringLiteral("Could not open the directory")));
 }
 
 // A planner step's wizard follows the planner: a title typed there, a connection made, the step

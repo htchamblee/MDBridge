@@ -1,4 +1,4 @@
-// mdbridge_lua_lint FILE_OR_FOLDER...: the determinism lint (lint.hpp) over Lua files; folders are
+// mdbridge_lua_lint FILE_OR_DIR...: the determinism lint (lint.hpp) over Lua files; directories are
 // searched recursively for *.lua. Prints each finding as "file:line:column: rule: message" and
 // exits with 0 if there is none, 1 if there are findings or a file cannot be read, 2 on bad usage.
 
@@ -17,7 +17,7 @@ namespace fs = std::filesystem;
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::fprintf(stderr, "usage: mdbridge_lua_lint FILE_OR_FOLDER...\n");
+        std::fprintf(stderr, "usage: mdbridge_lua_lint FILE_OR_DIR...\n");
         return 2;
     }
     std::vector<fs::path> files;

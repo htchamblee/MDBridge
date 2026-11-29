@@ -126,7 +126,7 @@ std::string generatedNameProblem(std::string_view name) {
         const std::size_t end = name.find('/', start);
         const std::string_view part = name.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start);
         if (part == "..") {
-            return "leaves the step folder ('..')";
+            return "leaves the step directory ('..')";
         }
         if (part.empty() || part == ".") {
             return "has an empty or '.' part";

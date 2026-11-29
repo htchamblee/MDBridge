@@ -1948,8 +1948,8 @@ std::optional<std::string> fileSetting(const ApiData& data, std::string_view key
     return std::string();
 }
 
-// existing_path(path): a handle when `path` (absolute, or relative to the plan folder) is a regular
-// file now that lies under the plan folder and is not reached through a symbolic link (or junction)
+// existing_path(path): a handle when `path` (absolute, or relative to the plan directory) is a regular
+// file now that lies under the plan directory and is not reached through a symbolic link (or junction)
 // or ".." out of it (LUA-17); else nil. The step's inputs come through ctx.existing.
 int ctxExistingPath(lua_State* L) {
     int a = 0;
@@ -1962,7 +1962,7 @@ int ctxExistingPath(lua_State* L) {
     const std::string full = ctx.abspath(path);
     const std::filesystem::path file = core::pathFromUtf8(full);
     std::error_code error;
-    // LUA-17: a user step reads only files under the plan folder; LUA-21: a built-in step reads the
+    // LUA-17: a user step reads only files under the plan directory; LUA-21: a built-in step reads the
     // files its settings name wherever they are (trusted code that only parses them)
     if (std::filesystem::is_regular_file(file, error) && (apiData(L).options.builtIn || insideFolder(file, ctx.root))) {
         pushFileHandle(L, full);
@@ -1972,7 +1972,7 @@ int ctxExistingPath(lua_State* L) {
     return 1;
 }
 
-// path_kind(key): "file", "folder" or "missing" for the step's setting `key` of kind file, resolved as
+// path_kind(key): "file", "directory" or "missing" for the step's setting `key` of kind file, resolved as
 // the plan resolves a hand-picked file (os.path.abspath(os.path.expanduser(path))); nil for any other
 // key. What the file holds stays out of reach.
 int ctxPathKind(lua_State* L) {
@@ -1990,7 +1990,7 @@ int ctxPathKind(lua_State* L) {
     if (!file.empty() && std::filesystem::is_regular_file(file, error)) {
         kind = "file";
     } else if (!file.empty() && std::filesystem::is_directory(file, error)) {
-        kind = "folder";
+        kind = "directory";
     }
     lua_pushstring(L, kind);
     return 1;

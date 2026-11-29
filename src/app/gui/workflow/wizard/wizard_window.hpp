@@ -10,13 +10,13 @@
 // a node id): the step's type is fixed and its inputs come from the plan's connections.
 //
 // The window: the step type's label and description, the naming row (project name, step number,
-// title, time stamp with New, the folder with Change…; the project name, time stamp and folder only
+// title, time stamp with New, the directory with Change…; the project name, time stamp and directory only
 // stand-alone), a tab per page (Files: the input ports, with the file chosen for each port no
 // connection feeds, and the files the step produces; one tab per section of the schema: an
 // OptionForm, or a RecordEditor for a repeated section), Checks (the step's issues; clicking one
 // selects its field) and Preview (every file the step writes, generated from the settings as they
 // are, typed text included), the status line ("8 files · 0 errors · 3 warnings") and the buttons
-// Defaults, Write and run…, Write files, Open folder, Close.
+// Defaults, Write and run…, Write files, Open directory, Close.
 //
 // Everything the user changes is an edit of the host's document (one undo step each, the modified
 // marker: forms::FieldWidget); opening the wizard and choosing a step type fill in the step's
@@ -154,7 +154,7 @@ public:
     void openFolder();
     // New: a new time stamp (WG-15: never the current one).
     void newStamp();
-    // Change…: the folder of the generated steps (stand-alone).
+    // Change…: the directory of the generated steps (stand-alone).
     void chooseFolder();
 
     // A write job is running.
@@ -165,7 +165,7 @@ public:
     // 250 ms timer): false when it was not shown within `timeoutMs`.
     bool waitForPreview(int timeoutMs = 60000);
 
-    // How Open folder opens the folder (QDesktopServices::openUrl by default; tests record).
+    // How Open directory opens the directory (QDesktopServices::openUrl by default; tests record).
     using UrlOpener = std::function<bool(const QUrl& url)>;
     void setUrlOpener(UrlOpener opener);
 

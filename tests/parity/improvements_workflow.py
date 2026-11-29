@@ -274,6 +274,32 @@ def apply_schema_defaults():
             if opt.key == "split_types":
                 opt.default = True
     misc.AnalysisTool.label = "MDBridge analysis"  # RF-06
+    _schema_terms()
+
+
+def _schema_terms():
+    """TERM-01 (owner decision 8): the step types' texts in directory terms (labels, tooltips,
+    descriptions, placeholders, choices, section titles, template labels, file kinds); keys unchanged.
+    Idempotent."""
+    from mdatk.workflows import registry, schema
+    from improvements_terms import directory_terms as d
+
+    def port(p):
+        p.label, p.tooltip = d(p.label), d(p.tooltip)
+
+    for t in registry.TOOLS.values():
+        cls = type(t)
+        cls.label, cls.description = d(t.label), d(t.description)
+        for p in list(t.inputs) + list(t.outputs):
+            port(p)
+        for sec in t.sections:
+            sec.title, sec.tooltip, sec.item_label = d(sec.title), d(sec.tooltip), d(sec.item_label)
+            sec.templates = type(sec.templates)((tid, d(label), values) for tid, label, values in sec.templates)
+            for o in sec.options:
+                o.label, o.tooltip, o.placeholder, o.unit = d(o.label), d(o.tooltip), d(o.placeholder), d(o.unit)
+                o.choices = type(o.choices)((c[0], d(c[1]), *c[2:]) for c in o.choices)
+    for kind, (label, exts) in list(schema.FILE_KINDS.items()):
+        schema.FILE_KINDS[kind] = (d(label), exts)
 
 
 def apply_coerce():

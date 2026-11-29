@@ -41,7 +41,7 @@
 // lookups (LUA-11, LUA-18). The texts a step gives the program (issues, descriptions, labels,
 // errors) are made safe to show (displayText, LUA-14); a user step's names and keys with control
 // characters are refused. generate's file names follow workflow::generatedNameProblem (WP-04) and
-// a user step's output port paths stay in the plan folder or are its own inputs (LUA-20).
+// a user step's output port paths stay in the plan directory or are its own inputs (LUA-20).
 
 #include <cstdint>
 #include <memory>

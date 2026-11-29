@@ -569,7 +569,7 @@ case("tools", "builder_fit", "Structure builder: Fit to map, a local refinement 
 # scenarios as action scripts (wf.*), driven through the windows' own methods and widgets (the planner
 # canvas' press / motion / release handlers with synthetic events at the ports, the details pane, the
 # wizard's forms, record editor, input fields and buttons); the plan files written and the project saved
-# compared. Generated texts under the plan folder are masked as improvements_workflow.mask() masks them
+# compared. Generated texts under the plan directory are masked as improvements_workflow.mask() masks them
 # (D11: the version after the program's name, dates). The improved pass applies improvements_workflow.py
 # too (the planner's New stamp: WG-15). The planner's questions are answered by the script ("answers":
 # {"errors": "yes" / "no"}); its messages are recorded as dialogs.
@@ -1464,6 +1464,7 @@ def worker(kind, mdatk, data, cases_file, out_file):
 
     # -- the Project Planner and the script wizard (milestone 7, W0-A)
     import improvements_workflow as IW  # mask() in both passes; the patches in the improved one
+    import improvements_terms as IT  # TERM-01 / TERM-02 in the improved pass (IG.apply patches MDATK)
 
     wf_ready = []
 
@@ -1651,7 +1652,7 @@ def worker(kind, mdatk, data, cases_file, out_file):
                     "issues": [[plan.steps[nid].label if nid in plan.steps else "plan", i.level, i.message]
                                for nid, i in plan.all_issues()],
                     "naming": {"project": wf_.project_name, "stamp": wf_.stamp, "use_stamp": wf_.use_stamp,
-                               "step_folders": wf_.step_folders, "shown": pl.stamp_label.get_text()},
+                               "step_dirs": wf_.step_folders, "shown": pl.stamp_label.get_text()},
                     "status": pl.status.get_text()}
         which = spec.get("wizard")
         if which is not None:
@@ -1804,11 +1805,12 @@ def worker(kind, mdatk, data, cases_file, out_file):
                 os.makedirs(os.path.dirname(os.path.join(work, name)) or work, exist_ok=True)
                 shutil.copyfile(os.path.join(data, rel), os.path.join(work, name))
             Clock.t = INPUT_CLOCK
-            for name, builder in c["build"].items():
-                if "file_" + builder in builders:
-                    builders["file_" + builder](os.path.join(work, name))
-                else:
-                    builders[builder]().save(os.path.join(work, name))
+            with IT.raw():  # the inputs are MDATK's own files in both passes
+                for name, builder in c["build"].items():
+                    if "file_" + builder in builders:
+                        builders["file_" + builder](os.path.join(work, name))
+                    else:
+                        builders[builder]().save(os.path.join(work, name))
             for n in os.listdir(work):
                 if n.startswith(".") and n.endswith(".lock"):
                     os.remove(os.path.join(work, n))
@@ -1859,14 +1861,17 @@ def worker(kind, mdatk, data, cases_file, out_file):
             for n, e in files.items():  # the plan's generated texts: D11's masks (improvements_workflow.mask)
                 if "_workflow/" in n and "text" in e:
                     e["text"] = IW.mask(e["text"])
+                if improved and "text" in e and not n.endswith(".toml"):  # TERM-01: scripts, summaries
+                    e["text"] = IT.directory_terms(e["text"])
             spath = os.path.join(cfg, "mdatk", "settings.toml")
             settings = None
             if os.path.isfile(spath):
                 with open(spath, encoding="utf-8") as fh:
                     settings = subst(fh.read())
             fix = lambda o: json.loads(subst(json.dumps(o, ensure_ascii=False)))  # noqa: E731
+            terms = IT.terms_deep if improved else (lambda o: o)  # TERM-01: what the window shows and says
             results[c["name"]] = {"inputs": inputs, "files": files, "settings": settings,
-                                  **{k: fix(getattr(H, k)) for k in OUTCOME_KEYS}}
+                                  **{k: terms(fix(getattr(H, k))) for k in OUTCOME_KEYS}}
         finally:
             os.chdir(start_dir)
             for folder in (work, cfg, home):

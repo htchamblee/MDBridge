@@ -106,8 +106,8 @@ std::string strip(std::string_view text) {
     return std::string(text.substr(start, end - start + 1));
 }
 
-// shutil.which(name, path=pathValue) on POSIX: the first executable regular file in the folders of
-// `pathValue` (an empty entry is the current folder).
+// shutil.which(name, path=pathValue) on POSIX: the first executable regular file in the directories of
+// `pathValue` (an empty entry is the current directory).
 std::optional<std::string> whichIn(std::string_view name, std::string_view pathValue) {
 #ifdef _WIN32
     (void)pathValue;
@@ -191,7 +191,7 @@ std::optional<std::string> runnerProblem() {
     // D12: MDATK's behaviour (written, not run) and message
     return std::string(
         "The generated scripts are bash scripts for Linux; MDBridge on Windows writes them but cannot run them. "
-        "Copy the project folder to a Linux machine or cluster, or open it in WSL (Windows Subsystem for Linux), "
+        "Copy the project directory to a Linux machine or cluster, or open it in WSL (Windows Subsystem for Linux), "
         "and run each script there with: bash <script>");
 #else
     if (!core::process::which("bash")) {

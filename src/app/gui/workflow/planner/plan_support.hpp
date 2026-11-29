@@ -1,10 +1,10 @@
 #pragma once
 // What the Project Planner needs of the plan engine besides the host (milestone 7 W3-B): the step
 // generators, the PlanOptions of a project (as the `workflow` commands build them,
-// src/app/commands/workflow_commands.cpp: the plan folder, the groups, the generators, how the
+// src/app/commands/workflow_commands.cpp: the plan directory, the groups, the generators, how the
 // scripts start MDBridge (D6), the per-operation limits with a Cancel flag, LUA-11), whether
 // writing a selection of steps may look compounds up on PubChem (then it runs on the host's job
-// thread, never in the window's event loop: LUA-18), and the seam that opens a folder in the file
+// thread, never in the window's event loop: LUA-18), and the seam that opens a directory in the file
 // manager (QDesktopServices; tests replace it).
 //
 // The step types come from the host (tools::Host::stepTypes(): the open project's registry with its
@@ -32,12 +32,12 @@ const workflow::Generators& bundledGenerators();
 inline constexpr double kInteractiveSeconds = 10.0;
 
 // `project` (resolved: its paths absolute, as ProjectDocument::resolvedProject gives it) with the path
-// settings of the user steps of `generators` resolved against the folder of `projectFile` as well
+// settings of the user steps of `generators` resolved against the directory of `projectFile` as well
 // (workflow::lua::resolveUserStepPaths, W3-D; core resolves only the built-in step types' paths).
 core::Project withUserStepPaths(core::Project project, const std::filesystem::path& projectFile,
                                 const workflow::Generators& generators);
 
-// The options of a plan of `project` (a resolved project: its paths absolute): the plan folder
+// The options of a plan of `project` (a resolved project: its paths absolute): the plan directory
 // core::workflowDir, the groups, `generators`, workflow::mdbridgeProgram(), `cancel` as the limits'
 // Cancel flag (nullptr: none).
 workflow::PlanOptions planOptions(const core::Project& project, const workflow::Generators& generators,

@@ -44,8 +44,10 @@ from mdatk import projectfile as PF  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import improvements_cli  # noqa: E402
+import improvements_terms  # noqa: E402
 
 improvements_cli.apply()  # MDBridge's validation and messages (PRJ-01, PRJ-03; PRJ-07 / PRJ-09)
+improvements_terms.apply_mdatk()  # TERM-01 / TERM-02: MDBridge's key names and comments (after PRJ-09)
 
 os.makedirs(OUT, exist_ok=True)
 
@@ -136,11 +138,16 @@ def unwrap(tp):
             return tp
 
 
+def plain_name(cls, name):
+    """The key of a field in the project file (TERM-02: step_dirs for WorkflowParams.step_folders)."""
+    return improvements_terms.RENAMED.get(name, name) if cls.__name__ in ("WorkflowParams", "PlanNode") else name
+
+
 def model_paths(cls=C.Project, prefix=()):
-    """(path, type) of every field, depth first in declaration order."""
+    """(path, type) of every field, depth first in declaration order; paths of project-file keys."""
     hints = typing.get_type_hints(cls)
     for f in dataclasses.fields(cls):
-        path = prefix + (f.name,)
+        path = prefix + (plain_name(cls, f.name),)
         yield path, hints[f.name]
         sub = unwrap(hints[f.name])
         if dataclasses.is_dataclass(sub):
@@ -157,7 +164,7 @@ def leaf_paths(cls=C.Project, prefix=()):
             list_of = typing.get_origin(tp) in (list, typing.List)
             yield from leaf_paths(sub, prefix + ((f.name, 0) if list_of else (f.name,)))
         else:
-            yield prefix + (f.name,), tp
+            yield prefix + (plain_name(cls, f.name),), tp
 
 
 def nest(path, value):

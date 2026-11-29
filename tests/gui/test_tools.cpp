@@ -91,7 +91,7 @@ std::string readFile(const fs::path& path) {
 
 QString qs(const fs::path& path) { return QString::fromStdString(core::pathToUtf8(path)); }
 // A path as the windows show it (gui::displayPath, WN-12): '\\' throughout on Windows, where the
-// fixture's folder is Qt's '/' path joined to a name by '\\'; unchanged elsewhere.
+// fixture's directory is Qt's '/' path joined to a name by '\\'; unchanged elsewhere.
 QString shown(const fs::path& path) { return app::gui::displayPath(path); }
 
 std::vector<std::string> residueNames(const std::string& text) {
@@ -166,7 +166,7 @@ private:
     app::jobs::JobRunner m_jobs{[](const QString&) {}};
 };
 
-// RNAdo's window with a saved default project in a folder of its own, the current folder.
+// RNAdo's window with a saved default project in a directory of its own, the current directory.
 struct Fixture {
     QTemporaryDir tmp;
     fs::path dir;

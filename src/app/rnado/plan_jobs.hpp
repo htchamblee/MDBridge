@@ -1,7 +1,7 @@
 #pragma once
 // Plans in the interface (milestone 7 W3-A, for the planner W3-B and the script wizard W3-C): how a
 // window's plan gets its PlanOptions, the same as the `workflow` commands' (workflow_commands.cpp
-// planOptions): the plan folder and residue groups of the project, the program's generators (the
+// planOptions): the plan directory and residue groups of the project, the program's generators (the
 // bundled Lua steps with mdb.pubchem through the program's PubChem transport, LUA-18), how the
 // scripts start MDBridge (D6) and the per-operation limits with the job's Cancel (LUA-11).
 //

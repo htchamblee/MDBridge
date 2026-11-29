@@ -790,7 +790,7 @@ TEST(AmberMdatkTests, MgPairsCoverCpTypesAndWarn) {
                                           kStructure),
                                      "warning"),
                             "not a published combination"));
-    // the frcmod lies in the plan folder: generators read only files under the plan root (LUA-17)
+    // the frcmod lies in the plan directory: generators read only files under the plan root (LUA-17)
     const fs::path root("/tmp/mdbridge-amber-plan");
     fs::create_directories(root);
     const fs::path cp = root / "frcmod.cp";

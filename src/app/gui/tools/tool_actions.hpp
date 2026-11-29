@@ -33,7 +33,7 @@ namespace mdbridge::app::tools {
 // errors, the message otherwise.
 std::string errorText(const std::exception& error);
 
-// os.path.isfile(path) of a path as typed (relative to the current folder).
+// os.path.isfile(path) of a path as typed (relative to the current directory).
 bool isFile(const std::string& path);
 // os.path.abspath(a) == os.path.abspath(b)
 bool samePath(const std::string& a, const std::string& b);

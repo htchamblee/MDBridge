@@ -36,6 +36,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import improvements_workflow  # noqa: E402  D9: MDBridge's schema defaults
 
 improvements_workflow.apply_schema_defaults()
+import improvements_terms  # noqa: E402
+
+improvements_terms.apply_mdatk()  # TERM-01 / TERM-02: MDBridge's key names and comments
 
 PF._now = lambda: _dt.datetime(2026, 10, 15, 14, 32, 0)  # noqa: E731
 

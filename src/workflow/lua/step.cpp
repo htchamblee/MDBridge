@@ -344,7 +344,7 @@ std::vector<std::string> resultStrings(const std::string& file, const std::strin
     return out;
 }
 
-// LUA-20 (user steps): a port path is a plain plan-relative path that stays in the plan folder
+// LUA-20 (user steps): a port path is a plain plan-relative path that stays in the plan directory
 // (generatedNameProblem's rules), or one of the step's own input files passed on as it is.
 std::string portPathProblem(const std::string& path, const StepContext& ctx) {
     for (const auto& [port, value] : ctx.inputs) {
@@ -355,7 +355,7 @@ std::string portPathProblem(const std::string& path, const StepContext& ctx) {
     }
     const std::string problem = generatedNameProblem(path);
     return problem.empty() ? std::string() : "the path " + repr(displayText(path, 200)) + " " + problem +
-                                                 " (a user step's outputs are files in the plan folder, or its "
+                                                 " (a user step's outputs are files in the plan directory, or its "
                                                  "own inputs)";
 }
 
@@ -609,7 +609,7 @@ std::vector<GeneratedFile> LuaStep::generate(const core::Table& settings, const 
         const std::string role = resultText(file(), name(), "generate", record, "role", false);
         generated.role = role.empty() ? std::string(kRoleInput) : role;
         generated.description = displayText(resultText(file(), name(), "generate", record, "description", false));
-        // WP-04: a name that stays in the step folder, for every generator (the plan checks again)
+        // WP-04: a name that stays in the step directory, for every generator (the plan checks again)
         const std::string problem = generatedNameProblem(generated.name);
         if (!problem.empty()) {
             badResult(file(), name(), "generate", "the file name " + repr(displayText(generated.name, 200)) + ", which " + problem);

@@ -1369,7 +1369,7 @@ TEST(PlanningSteps, ExistingFileFollowsItsKindAndPath) {
     EXPECT_EQ(registry().find("input-file")->describe(core::stepType("input-file").normalise({{"path", Value(pdb)}}, nullptr,
                                                                                               [](const std::string&) {})),
               "x.pdb");
-    // a folder is no file for a step to read (MDATK: os.path.exists)
+    // a directory is no file for a step to read (MDATK: os.path.exists)
     wf::Plan folder = step("input-file", {{"path", Value(pathText(tmp.path()))}});
     EXPECT_TRUE(anyContains(messages(folder, "warning"), "file not found (yet)"));
 }

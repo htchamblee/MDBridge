@@ -1,10 +1,10 @@
 #pragma once
 // Trajectory cleaning with cpptraj: MDATK's mdatk/cleaning/cpptraj.py (find_cpptraj, build_script,
-// cpptraj_command, run_cpptraj, clean). A cpptraj input script is written into a folder keyed by
+// cpptraj_command, run_cpptraj, clean). A cpptraj input script is written into a directory keyed by
 // the inputs and the cleaning settings (<cache_dir>/cleaned/<cleaning key>, or cleaning.output_dir),
 // cpptraj runs there (directly or through `conda run`) with its output streamed line by line, and
 // a marker MDATK_clean.json records the result; a later request with the same key reuses the
-// cleaned files. Folder, file names, script, marker and messages are MDATK v0.0.4.1's, so MDATK
+// cleaned files. Directory, file names, script, marker and messages are MDATK v0.0.4.1's, so MDATK
 // and MDBridge reuse each other's cleaned files.
 //
 // Differences (docs/DIFFERENCES.md CMD-03 ... CMD-05): a cancel ends cpptraj within 50 ms, also
@@ -65,7 +65,7 @@ std::vector<std::string> cpptrajCommand(const core::CleaningParams& params,
                                         const std::function<void(const std::string&)>& log = {});
 
 // clean(params, topology, trajectories, cache_dir, log, progress, cancel, force): the cleaned
-// files, reused ("Reusing cleaned trajectory from <dir>") when the folder's marker has this key and
+// files, reused ("Reusing cleaned trajectory from <dir>") when the directory's marker has this key and
 // both outputs exist, unless `force`. Otherwise the command is resolved, the old marker removed,
 // the script written and listed ("cpptraj script written to <path>:", then each line indented by
 // four spaces), cpptraj run with every output line passed to reporter.rawLog and its percentages
@@ -78,7 +78,7 @@ CleanResult clean(const core::CleaningParams& params, const std::string& topolog
                   const core::Reporter& reporter, bool force = false);
 
 // The cleaned files of a finished cleaning with these inputs and settings, without running
-// anything: (Pipeline.cleaned_if_available of MDATK 0.1.0, which also checks the key of a folder
+// anything: (Pipeline.cleaned_if_available of MDATK 0.1.0, which also checks the key of a directory
 // given as cleaning.output_dir). std::nullopt when there is none.
 std::optional<CleanResult> cleanedIfAvailable(const core::CleaningParams& params, const std::string& topology,
                                               const std::vector<std::string>& trajectories,

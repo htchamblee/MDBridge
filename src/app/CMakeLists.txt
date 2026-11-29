@@ -129,7 +129,7 @@ target_link_libraries(mdbridge_app
             mdbridge::video CLI11::CLI11)
 mdbridge_target_warnings(mdbridge_app)
 # User step types (milestone 7 W3-D): their settings page and the prompt about paths outside the
-# project folder (owner decision of 2026-11-29)
+# project directory (owner decision of 2026-11-29)
 target_sources(mdbridge_app PRIVATE
     gui/workflow/user_steps/outside_paths_prompt.cpp
     gui/workflow/user_steps/outside_paths_prompt.hpp

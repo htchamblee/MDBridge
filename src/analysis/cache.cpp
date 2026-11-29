@@ -756,7 +756,7 @@ std::string absolute(const std::string& dir) {
 #endif
 }
 
-// os.path.join: the folders are absolute in generic form ('/' separators) on every platform and the
+// os.path.join: the directories are absolute in generic form ('/' separators) on every platform and the
 // names relative, so '/' joins them.
 std::string joinPath(const std::string& dir, std::string_view name) { return core::posixpath::join(dir, name); }
 

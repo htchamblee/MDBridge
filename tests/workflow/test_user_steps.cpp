@@ -1,20 +1,22 @@
 // User step types (milestone 7 W3-D; owner decision D8; DIFFERENCES US-01 ... US-05): the registry of
 // one project (two projects with the same step name do not see each other's, closing drops them, no
-// dangling pointers: security review finding 9), loading from the four kinds of folder with their
+// dangling pointers: security review finding 9), loading from the four kinds of directory with their
 // precedence and errors per file, the example step of docs/user-steps.md through the plan engine (it
-// appears in Add step's list, writes files, cannot read outside the plan folder or run past its
-// budget), and the absolute paths outside the project folder (owner decision of 2026-11-29).
+// appears in Add step's list, writes files, cannot read outside the plan directory or run past its
+// budget), and the absolute paths outside the project directory (owner decision of 2026-11-29).
 #include <gtest/gtest.h>
 
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/project.hpp"
 #include "mdbridge/core/project_document.hpp"
+#include "mdbridge/core/project_file.hpp"
 #include "mdbridge/core/project_io.hpp"
 #include "mdbridge/core/settings.hpp"
 #include "mdbridge/core/step_types.hpp"
@@ -37,7 +39,7 @@ using core::Value;
 using mdbridge::test::readFile;
 using mdbridge::test::TempDir;
 
-// test::writeFile, with the folders made first
+// test::writeFile, with the directories made first
 void writeFile(const fs::path& path, std::string_view text) {
     fs::create_directories(path.parent_path());
     mdbridge::test::writeFile(path, text);
@@ -72,7 +74,7 @@ void setEnvironment(const char* name, const std::string& value) {
 #endif
 }
 
-// The settings folder (core::mdbridgeConfigDir) in a temporary folder for the test.
+// The settings directory (core::mdbridgeConfigDir) in a temporary directory for the test.
 class ScopedConfig {
 public:
     explicit ScopedConfig(const fs::path& root) {
@@ -248,7 +250,7 @@ TEST(UserStepLoading, FoldersInTheirOrderOfPrecedence) {
     const fs::path config = dir / "config";
     fs::create_directories(config);
     writeFile(config / "settings.toml",
-              "recent = []\n[user_steps]\nfolders = [\"lab\", \"" + generic(dir / "abs") + "\", \"~/home-steps\", 7]\n");
+              "recent = []\n[user_steps]\ndirs = [\"lab\", \"" + generic(dir / "abs") + "\", \"~/home-steps\", 7]\n");
     const lua::UserStepSettings user = lua::userStepSettings(config);
     ASSERT_EQ(user.folders.size(), 3u);
     EXPECT_EQ(generic(user.folders[0].path), generic(config / "lab"));
@@ -256,36 +258,36 @@ TEST(UserStepLoading, FoldersInTheirOrderOfPrecedence) {
     EXPECT_EQ(generic(user.folders[1].path), generic(dir / "abs"));
     EXPECT_TRUE(user.folders[2].path.is_absolute());
     ASSERT_EQ(user.problems.size(), 1u);
-    EXPECT_TRUE(contains(user.problems[0], "holds 7, which is not a folder")) << user.problems[0];
-    EXPECT_EQ(generic(user.userFolder), generic(config / "steps"));
+    EXPECT_TRUE(contains(user.problems[0], "holds 7, which is not a directory")) << user.problems[0];
+    EXPECT_EQ(generic(user.userDir), generic(config / "steps"));
 
     core::WorkflowParams w;
-    w.user_step_folders = {"shared", "../other", "steps", generic(dir / "abs")};
+    w.user_step_dirs = {"shared", "../other", "steps", generic(dir / "abs")};
     const fs::path file = dir / "proj" / "p.mdatk.toml";
-    const std::vector<lua::StepFolder> folders = lua::stepFolders(file, w, user);
+    const std::vector<lua::StepDir> folders = lua::stepDirs(file, w, user);
     std::vector<std::string> paths;
     std::vector<lua::StepSource> sources;
-    for (const lua::StepFolder& f : folders) {
+    for (const lua::StepDir& f : folders) {
         paths.push_back(generic(f.path));
         sources.push_back(f.source);
     }
-    // steps/ first; a folder named twice keeps its first place (the project's "steps", the settings'
+    // steps/ first; a directory named twice keeps its first place (the project's "steps", the settings'
     // absolute one)
     EXPECT_EQ(paths, (std::vector<std::string>{generic(dir / "proj" / "steps"), generic(dir / "proj" / "shared"),
                                                 generic(dir / "other"), generic(dir / "abs"), generic(config / "lab"),
                                                 generic(user.folders[2].path), generic(config / "steps")}));
-    EXPECT_EQ(sources, (std::vector<lua::StepSource>{lua::StepSource::ProjectSteps, lua::StepSource::ProjectFolder,
-                                                      lua::StepSource::ProjectFolder, lua::StepSource::ProjectFolder,
-                                                      lua::StepSource::SettingsFolder, lua::StepSource::SettingsFolder,
-                                                      lua::StepSource::UserFolder}));
-    // without a project file: the user's folders alone
-    EXPECT_EQ(lua::stepFolders({}, core::WorkflowParams{}, user).size(), 4u);
-    // a settings file that is no TOML: a problem, no folders
+    EXPECT_EQ(sources, (std::vector<lua::StepSource>{lua::StepSource::ProjectSteps, lua::StepSource::ProjectDir,
+                                                      lua::StepSource::ProjectDir, lua::StepSource::ProjectDir,
+                                                      lua::StepSource::SettingsDir, lua::StepSource::SettingsDir,
+                                                      lua::StepSource::UserDir}));
+    // without a project file: the user's directories alone
+    EXPECT_EQ(lua::stepDirs({}, core::WorkflowParams{}, user).size(), 4u);
+    // a settings file that is no TOML: a problem, no directories
     writeFile(config / "settings.toml", "[user_steps\n");
     const lua::UserStepSettings broken = lua::userStepSettings(config);
     EXPECT_TRUE(broken.folders.empty());
     ASSERT_EQ(broken.problems.size(), 1u);
-    EXPECT_TRUE(contains(broken.problems[0], "the folders of user steps it lists are not read"));
+    EXPECT_TRUE(contains(broken.problems[0], "the directories of user steps it lists are not read"));
     EXPECT_TRUE(lua::userStepSettings(dir / "nowhere").problems.empty());
 }
 
@@ -297,25 +299,25 @@ TEST(UserStepLoading, ADuplicateIsTakenFromTheFirstPlaceAndNamedEverywhere) {
     fs::create_directories(config / "steps");
     fs::create_directories(dir / "settings-folder");
     fs::create_directories(dir / "listed");
-    writeFile(config / "settings.toml", "[user_steps]\nfolders = [\"" + generic(dir / "settings-folder") + "\"]\n");
+    writeFile(config / "settings.toml", "[user_steps]\ndirs = [\"" + generic(dir / "settings-folder") + "\"]\n");
     writeFile(config / "steps" / "dup.lua",
               "return {api = 1, version = '1', steps = {{name = 'us-dup', label = 'User'}, {name = 'us-u', label = 'U'}}}\n");
     writeFile(dir / "settings-folder" / "dup.lua", stepFile("us-dup", "Settings"));
     writeFile(dir / "listed" / "z.lua", stepFile("us-dup", "Listed"));
     writeFile(dir / "listed" / "a.lua", stepFile("us-l", "L"));
     const fs::path file = project(dir / "proj", {{"dup.lua", stepFile("us-dup", "Project")}},
-                                  "user_step_folders = [\"../listed\"]\n");
+                                  "user_step_dirs = [\"../listed\"]\n");
     const auto steps = lua::loadProjectSteps(builtIns(), file, core::loadProject(file).workflow);
     EXPECT_EQ(steps->generators().findType("us-dup")->label, "Project");
     EXPECT_EQ(steps->generators().findType("us-l")->label, "L");
     EXPECT_EQ(steps->generators().findType("us-u")->label, "U");
     ASSERT_EQ(steps->files().size(), 5u);
-    // in precedence order, files in name order within a folder
+    // in precedence order, files in name order within a directory
     EXPECT_EQ(steps->files()[0].source, lua::StepSource::ProjectSteps);
     EXPECT_EQ(steps->files()[1].path.filename(), "a.lua");
     EXPECT_EQ(steps->files()[2].path.filename(), "z.lua");
-    EXPECT_EQ(steps->files()[3].source, lua::StepSource::SettingsFolder);
-    EXPECT_EQ(steps->files()[4].source, lua::StepSource::UserFolder);
+    EXPECT_EQ(steps->files()[3].source, lua::StepSource::SettingsDir);
+    EXPECT_EQ(steps->files()[4].source, lua::StepSource::UserDir);
     EXPECT_EQ(steps->files()[4].steps, std::vector<std::string>{"us-u"});
     EXPECT_EQ(steps->fileOf("us-dup"), &steps->files()[0]);
     // the warning names every file, in each of them, once in the messages
@@ -347,7 +349,7 @@ TEST(UserStepLoading, ABadFileDoesNotStopTheOthers) {
          {"h-runtime.lua", "error('broken on purpose')"},
          {"i-spin.lua", "while true do end"},
          {"notes.txt", "not a step"}},
-        "user_step_folders = [\"missing-folder\"]\n");
+        "user_step_dirs = [\"missing-folder\"]\n");
     fs::create_directories(dir / "proj" / "steps" / "sub");
     writeFile(dir / "proj" / "steps" / "sub" / "deeper.lua", stepFile("us-deeper", "Deeper"));
     writeFile(dir / "proj" / "steps" / "j-huge.lua", std::string(lua::kMaxStepFileBytes + 1, ' '));
@@ -384,9 +386,9 @@ TEST(UserStepLoading, ABadFileDoesNotStopTheOthers) {
         EXPECT_NE(f.path.filename(), "deeper.lua");  // no subfolders
         EXPECT_NE(f.path.filename(), "notes.txt");
     }
-    ASSERT_EQ(steps->folderProblems().size(), 1u);
-    EXPECT_TRUE(contains(steps->folderProblems()[0], "missing-folder")) << steps->folderProblems()[0];
-    EXPECT_TRUE(contains(steps->folderProblems()[0], "does not exist"));
+    ASSERT_EQ(steps->dirProblems().size(), 1u);
+    EXPECT_TRUE(contains(steps->dirProblems()[0], "missing-folder")) << steps->dirProblems()[0];
+    EXPECT_TRUE(contains(steps->dirProblems()[0], "does not exist"));
     const std::vector<std::string> lines = steps->messages();
     ASSERT_GE(lines.size(), 10u);
     EXPECT_EQ(lines[0].substr(0, 9), "warning: ");
@@ -503,7 +505,7 @@ TEST(UserStepSandbox, AProjectsStepCannotReadOutsideThePlanFolderOrRunPastItsBud
     EXPECT_EQ(plan.at("s").issues[0].message, "internal error while checking this step: the generator ran out of time");
 }
 
-// ---- absolute paths outside the project folder (owner decision of 2026-11-29, US-04) ---------------
+// ---- absolute paths outside the project directory (owner decision of 2026-11-29, US-04) ---------------
 
 TEST(OutsidePaths, NamesEachPathOutsideTheProjectFolder) {
     TempDir dir;
@@ -542,12 +544,12 @@ TEST(OutsidePaths, NamesEachPathOutsideTheProjectFolder) {
     // a user step's setting of kind file (its path setting, resolved from "../elsewhere/ref.pdb")
     EXPECT_EQ(paths[3].uses.at(0).label, "01 · RMSD (cpptraj, example): the setting 'Reference structure'");
     EXPECT_EQ(paths[3].uses.at(0).kind, wf::OutsideKind::FileSetting);
-    // one piece of a hand-picked list; the piece inside the project folder is not named
+    // one piece of a hand-picked list; the piece inside the project directory is not named
     EXPECT_EQ(paths[2].uses.at(0).kind, wf::OutsideKind::HandPicked);
     EXPECT_EQ(paths[2].uses.at(0).key, "workflow.nodes.1.files.trajectory");
     EXPECT_EQ(paths[2].uses.at(0).label, "01 · RMSD (cpptraj, example): the hand-picked input 'Trajectory'");
     EXPECT_EQ(wf::outsidePathWarning(paths[2], file),
-              "warning: " + elsewhere + "/md2.nc is outside the project folder " + utf8(proj) +
+              "warning: " + elsewhere + "/md2.nc is outside the project directory " + utf8(proj) +
                   " and the plan's steps can read it: 01 · RMSD (cpptraj, example): the hand-picked input 'Trajectory' "
                   "(keep it if you trust the project, or choose another location in the planner)");
     // the paths as written (a document's project) give the same paths
@@ -579,9 +581,69 @@ TEST(OutsidePaths, InsideTheFolderAndOpenedFromAnotherPlace) {
     EXPECT_FALSE(wf::insideFolder(generic(dir / "proj2" / "x.pdb"), folder));  // not a prefix of the name
     EXPECT_FALSE(wf::insideFolder(generic(folder) + "/../x.pdb", folder));
     EXPECT_FALSE(wf::insideFolder(generic(dir / "x.pdb"), folder));
+    // US-04 (owner decision 7): the path the file recorded when it was last saved against its own
     const fs::path file = folder / "p.mdatk.toml";
-    EXPECT_TRUE(wf::openedFromAnotherPlace(file, {}));
-    EXPECT_TRUE(wf::openedFromAnotherPlace(file, {dir / "other.mdatk.toml"}));
-    EXPECT_FALSE(wf::openedFromAnotherPlace(file, {dir / "other.mdatk.toml", folder / "." / "p.mdatk.toml"}));
-    EXPECT_FALSE(wf::openedFromAnotherPlace({}, {}));
+    EXPECT_TRUE(wf::openedFromAnotherPlace(file, std::nullopt));  // no record: MDATK or an older MDBridge
+    EXPECT_TRUE(wf::openedFromAnotherPlace(file, std::string()));
+    EXPECT_TRUE(wf::openedFromAnotherPlace(file, generic(dir / "other.mdatk.toml")));
+    EXPECT_TRUE(wf::openedFromAnotherPlace(file, generic(dir / "old" / "proj" / "p.mdatk.toml")));  // moved
+    EXPECT_FALSE(wf::openedFromAnotherPlace(file, generic(file)));
+    EXPECT_FALSE(wf::openedFromAnotherPlace(file, generic(folder) + "/./sub/../p.mdatk.toml"));  // normal forms
+    EXPECT_FALSE(wf::openedFromAnotherPlace({}, std::nullopt));
+#ifdef _WIN32
+    std::string upper = generic(file);
+    for (char& c : upper) c = static_cast<char>(c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c);
+    EXPECT_FALSE(wf::openedFromAnotherPlace(file, upper));  // names without case
+#endif
+}
+
+// US-04: the record a save writes, read back from the file: the same path is no other place, a moved
+// or copied file is; a file without the record (MDATK's) counts as moved until the next save records it.
+TEST(OutsidePaths, OpenedFromAnotherPlaceByTheRecordedPath) {
+    TempDir dir;
+    const fs::path file = dir / "proj" / "p.mdatk.toml";
+    core::Project p;
+    p.notes = "saved_path = \"/elsewhere/p.mdatk.toml\"";  // the user's notes are no record
+    core::saveProject(file, p);
+    const std::string text = readFile(file);
+    const std::string line = core::savedPathLine(file);
+    EXPECT_EQ(line.rfind("# saved_path = \"" + generic(fs::absolute(file).lexically_normal()) + "\"  # ", 0), 0u) << line;
+    EXPECT_NE(text.find("\nsaved = "), std::string::npos);
+    EXPECT_NE(text.find(line), std::string::npos) << text;
+    EXPECT_EQ(text.find(line), text.find('\n', text.find("\nsaved = ") + 1) + 1) << text;  // right after `saved`
+    EXPECT_EQ(core::recordedSavedPath(file), generic(fs::absolute(file).lexically_normal()));
+    EXPECT_FALSE(wf::openedFromAnotherPlace(file));
+    EXPECT_EQ(core::loadProject(file).notes, p.notes);  // a comment: the project reads as before
+
+    // copied and moved: the record names the old place
+    const fs::path copy = dir / "copy" / "p.mdatk.toml";
+    fs::create_directories(copy.parent_path());
+    fs::copy_file(file, copy);
+    EXPECT_TRUE(wf::openedFromAnotherPlace(copy));
+    const fs::path moved = dir / "moved.mdatk.toml";
+    fs::rename(file, moved);
+    EXPECT_TRUE(wf::openedFromAnotherPlace(moved));
+    // the next save records the new place (one record, not two)
+    core::saveProject(moved, core::loadProject(moved));
+    EXPECT_FALSE(wf::openedFromAnotherPlace(moved));
+    const std::string again = readFile(moved);
+    EXPECT_EQ(again.find("# saved_path = "), again.rfind("# saved_path = "));
+    // editProjectWorkflow (the `workflow` commands' saves) records it too
+    core::editProjectWorkflow(copy, [](core::WorkflowParams& w) { w.project_name = "c"; });
+    EXPECT_FALSE(wf::openedFromAnotherPlace(copy));
+
+    // a file MDATK wrote: no record; asked once, then recorded
+    const fs::path mdatk = dir / "mdatk.mdatk.toml";
+    writeFile(mdatk, "format = \"mdatk-project\"\nformat_version = 1\nmdatk_version = \"0.0.4.1\"\n"
+                     "# When the settings were last saved.\nsaved = 2026-10-15T14:32:00\nlog_file = \"\"\n");
+    EXPECT_EQ(core::recordedSavedPath(mdatk), std::nullopt);
+    EXPECT_TRUE(wf::openedFromAnotherPlace(mdatk));
+    core::saveProject(mdatk, core::loadProject(mdatk));
+    EXPECT_FALSE(wf::openedFromAnotherPlace(mdatk));
+    // only the comment lines right after the top-level `saved` count; a broken record is none
+    writeFile(mdatk, "saved = 2026-10-15T14:32:00\nlog_file = \"\"\n# saved_path = \"" + generic(mdatk) + "\"\n");
+    EXPECT_EQ(core::recordedSavedPath(mdatk), std::nullopt);
+    writeFile(mdatk, "saved = 2026-10-15T14:32:00\n# saved_path = \"unterminated\n");
+    EXPECT_EQ(core::recordedSavedPath(mdatk), std::nullopt);
+    EXPECT_EQ(core::recordedSavedPath(dir / "missing.mdatk.toml"), std::nullopt);
 }

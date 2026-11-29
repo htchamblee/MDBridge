@@ -121,7 +121,7 @@ core::WorkflowParams workflow(std::vector<core::PlanNode> nodes, std::vector<cor
     w.project_name = "apt1";
     w.stamp = kStamp;
     w.use_stamp = true;
-    w.step_folders = true;
+    w.step_dirs = true;
     w.nodes = std::move(nodes);
     w.edges = std::move(edges);
     return w;

@@ -379,7 +379,7 @@ SCENARIOS = [
             {"sources": ["out"], "exclude": ["out/new.cif", "out/tmp_new.cif", "{root}/out/0g5_out.cif"]},
         ],
     },
-    {   # hidden names, patterns, folders named *.cif, odd names
+    {   # hidden names, patterns, directories named *.cif, odd names
         "dirs": ["h", "h/.hid", "h/sub1", "h/sub2", "h/dir.cif", "we[ir]d*", ".dot"],
         "files": [["h/.hidden.cif", DICT, 0], ["h/vis.cif", DICT, 9], ["h/.hid/in.cif", DICT, 0],
                   ["h/sub1/x1.cif", DICT, 3], ["h/sub2/x2.cif", DICT, 2], ["h/sub2/xy.cif", DICT, 1],

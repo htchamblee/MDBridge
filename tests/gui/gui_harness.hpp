@@ -39,12 +39,12 @@ public:
 
 struct GuiCase {
     std::filesystem::path source;  // the case file
-    std::string name;              // its path under the cases folder, without .json ("harness/open_save_default")
+    std::string name;              // its path under the cases directory, without .json ("harness/open_save_default")
     std::string description;
     std::optional<core::DateTime> clock;
-    std::vector<std::pair<std::string, std::string>> files;     // case-folder name, path under the data folder
+    std::vector<std::pair<std::string, std::string>> files;     // case-folder name, path under the data directory
     core::Array actions;                                         // tables with "action"
-    std::vector<std::pair<std::string, std::string>> expected;  // case-folder name, path under the data folder
+    std::vector<std::pair<std::string, std::string>> expected;  // case-folder name, path under the data directory
     std::vector<std::string> needs;                              // "needs": features beyond this harness (W0-A cases)
     // "fitted" (a case that runs a density fit, which then needs "fitted"): expected files compared
     // by compareFittedFile with the file's tolerance (D10: a fit agrees within 0.5° and 0.2 Å; a
@@ -114,7 +114,7 @@ void typeKey(QWidget* root, const QString& key, const QString& text);
 // or <key>:down (by > 0), |by| times. Throws CaseError.
 void tableAction(QWidget* root, const QString& key, const std::string& what, int row, int by);
 
-// Saves `widget` as <dir>/<name>.png (the folder is made); returns the file. Throws CaseError.
+// Saves `widget` as <dir>/<name>.png (the directory is made); returns the file. Throws CaseError.
 std::filesystem::path saveScreenshot(QWidget* widget, const std::filesystem::path& dir, const std::string& name);
 
 // The application font of the GUI tests: the bundled IBM Plex Serif (render::bundledFont of
@@ -126,16 +126,17 @@ std::filesystem::path saveScreenshot(QWidget* widget, const std::filesystem::pat
 // registered.
 void useBundledFont();
 
-// The screenshot folder: $MDBRIDGE_GUI_SCREENSHOTS, else `fallback`.
+// The screenshot directory: $MDBRIDGE_GUI_SCREENSHOTS, else `fallback`.
 std::filesystem::path screenshotDir(const std::filesystem::path& fallback);
 
-// `text` with every occurrence of the folder `folder` replaced by `name`. With `anySeparator` (on
-// Windows) '\\' and '/' match each other in the folder, and the separators of the path that follows
+// `text` with every occurrence of the directory `folder` replaced by `name`. With `anySeparator` (on
+// Windows) '\\' and '/' match each other in the directory, and the separators of the path that follows
 // it, up to a space, quote, colon, comma, semicolon or closing bracket, become '/'.
 std::string replaceFolder(std::string text, const std::string& folder, const std::string& name, bool anySeparator);
 
-// The text as compared: CR LF -> LF, the case folder's absolute path (generic and native forms;
-// on Windows with either separator, the path after it with '/') -> {case_dir}.
+// The text as compared: CR LF -> LF, the case directory's absolute path (generic and native forms;
+// on Windows with either separator, the path after it with '/') -> {case_dir}; the lines
+// "# saved_path = ..." (US-04: where MDBridge saved a project file; MDATK writes none) left out.
 std::string normalise(std::string text, const std::filesystem::path& caseDir);
 
 // "" when equal, else where the texts first differ ("line 12: expected ... got ...").
@@ -168,7 +169,7 @@ public:
     CaseRunner(const CaseRunner&) = delete;
     CaseRunner& operator=(const CaseRunner&) = delete;
 
-    // The window started with `project` (case folder; as `mdbridge gui PROJECT`).
+    // The window started with `project` (case directory; as `mdbridge gui PROJECT`).
     void start(const std::string& project);
     void run(const core::Array& actions);
     void runAction(const core::Value& action);
@@ -225,12 +226,12 @@ std::string checkExpected(const GuiCase& c, const std::filesystem::path& dataDir
 
 // Every mismatch of the case's outcome (tests/data/README.md "gui": log, questions, dialogs,
 // snapshots, stderr, settings) with what `runner` recorded, `log` (the window's log lines) and the
-// settings file; texts with {case_dir} and {config_dir} for the two folders. "" when all agree.
+// settings file; texts with {case_dir} and {config_dir} for the two directories. "" when all agree.
 std::string checkOutcome(const GuiCase& c, const CaseRunner& runner, const std::vector<std::string>& log,
                          const std::filesystem::path& dataDir, const std::filesystem::path& caseDir,
                          const std::filesystem::path& configDir);
 
-// The text with the case and config folders (generic and native forms; on Windows with either
+// The text with the case and config directories (generic and native forms; on Windows with either
 // separator, the paths after them with '/') as {case_dir} / {config_dir}.
 std::string placeholders(std::string text, const std::filesystem::path& caseDir, const std::filesystem::path& configDir);
 

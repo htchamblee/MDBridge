@@ -44,6 +44,11 @@ if mdatk.__version__ != "0.1.1":
 
 C.Project.selection_problems = lambda self, *args, **kwargs: []  # see the module text
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import improvements_terms  # noqa: E402
+
+improvements_terms.apply_mdatk()  # TERM-02: MDBridge's key names in the plain data (step_dirs, dir_tag)
+
 os.makedirs(OUT, exist_ok=True)
 
 

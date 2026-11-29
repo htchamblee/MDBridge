@@ -1,5 +1,5 @@
 #pragma once
-// File and folder names of generated workflow files: MDATK's mdatk/workflows/naming.py.
+// File and directory names of generated workflow files: MDATK's mdatk/workflows/naming.py.
 
 #include <cstdint>
 #include <optional>

@@ -35,7 +35,7 @@ std::string repr(std::string_view text) { return core::pythonRepr(core::Value(st
 
 std::string utf8(const fs::path& path) { return core::pathToUtf8(path); }
 
-// The folder `entry` names (as written) against `base`: "~" expanded, relative ones joined to `base`,
+// The directory `entry` names (as written) against `base`: "~" expanded, relative ones joined to `base`,
 // normalised. Empty when `entry` is relative and there is no base.
 fs::path resolveFolder(const std::string& entry, const fs::path& base) {
     const std::string stripped = core::pythonStrip(entry);
@@ -52,7 +52,7 @@ fs::path resolveFolder(const std::string& entry, const fs::path& base) {
     return core::pathFromUtf8(core::resolvePath(stripped, utf8(base))).lexically_normal();
 }
 
-// A key for "the same folder": the normal form, case-folded where names ignore case
+// A key for "the same directory": the normal form, case-folded where names ignore case
 std::string folderKey(const fs::path& path) {
     std::string key = path.lexically_normal().generic_string();
     while (key.size() > 1 && key.back() == '/') {
@@ -117,30 +117,30 @@ std::string joined(const std::vector<std::string>& items, std::string_view separ
 std::string_view stepSourceLabel(StepSource source) {
     switch (source) {
     case StepSource::ProjectSteps:
-        return "the project's steps folder";
-    case StepSource::ProjectFolder:
-        return "a folder the project lists";
-    case StepSource::SettingsFolder:
-        return "a folder the settings list";
-    case StepSource::UserFolder:
+        return "the project's steps directory";
+    case StepSource::ProjectDir:
+        return "a directory the project lists";
+    case StepSource::SettingsDir:
+        return "a directory the settings list";
+    case StepSource::UserDir:
         break;
     }
-    return "the user folder";
+    return "the user directory";
 }
 
 UserStepSettings userStepSettings() {
     try {
         return userStepSettings(core::mdbridgeConfigDir());
-    } catch (const std::exception& e) {  // no home folder, ...
+    } catch (const std::exception& e) {  // no home directory, ...
         UserStepSettings out;
-        out.problems.push_back(std::string("the settings folder cannot be found: ") + e.what());
+        out.problems.push_back(std::string("the settings directory cannot be found: ") + e.what());
         return out;
     }
 }
 
 UserStepSettings userStepSettings(const fs::path& configDir) {
     UserStepSettings out;
-    out.userFolder = (configDir / "steps").lexically_normal();
+    out.userDir = (configDir / "steps").lexically_normal();
     const fs::path file = configDir / "settings.toml";
     std::error_code error;
     if (!fs::exists(file, error)) {
@@ -148,66 +148,66 @@ UserStepSettings userStepSettings(const fs::path& configDir) {
     }
     std::string text, problem;
     if (!readFile(file, text, problem)) {
-        out.problems.push_back(utf8(file) + " " + problem + ": the folders of user steps it lists are not read");
+        out.problems.push_back(utf8(file) + " " + problem + ": the directories of user steps it lists are not read");
         return out;
     }
     core::Value data;
     try {
         data = core::parseToml(text, utf8(file));
     } catch (const std::exception& e) {
-        out.problems.push_back(displayText(std::string(e.what())) + ": the folders of user steps it lists are not read");
+        out.problems.push_back(displayText(std::string(e.what())) + ": the directories of user steps it lists are not read");
         return out;
     }
     const core::Value* section = data.find("user_steps");
-    const core::Value* folders = section != nullptr ? section->find("folders") : nullptr;
+    const core::Value* folders = section != nullptr ? section->find("dirs") : nullptr;
     if (folders == nullptr) {
         return out;
     }
     const core::Array* items = folders->get<core::Array>();
     if (items == nullptr) {
-        out.problems.push_back(utf8(file) + ": [user_steps] folders is not a list of folders");
+        out.problems.push_back(utf8(file) + ": [user_steps] dirs is not a list of directories");
         return out;
     }
     for (const core::Value& item : *items) {
         const std::string* entry = item.get<std::string>();
         if (entry == nullptr) {
-            out.problems.push_back(utf8(file) + ": [user_steps] folders holds " + core::pythonRepr(item) +
-                                   ", which is not a folder");
+            out.problems.push_back(utf8(file) + ": [user_steps] dirs holds " + core::pythonRepr(item) +
+                                   ", which is not a directory");
             continue;
         }
         const fs::path path = resolveFolder(*entry, configDir);
         if (!path.empty()) {
-            out.folders.push_back(StepFolder{path, StepSource::SettingsFolder, *entry});
+            out.folders.push_back(StepDir{path, StepSource::SettingsDir, *entry});
         }
     }
     return out;
 }
 
-std::vector<StepFolder> stepFolders(const fs::path& projectFile, const core::WorkflowParams& workflow,
+std::vector<StepDir> stepDirs(const fs::path& projectFile, const core::WorkflowParams& workflow,
                                     const UserStepSettings& user) {
-    std::vector<StepFolder> candidates;
+    std::vector<StepDir> candidates;
     fs::path projectDir;
     if (!projectFile.empty()) {
         std::error_code error;
         const fs::path absolute = fs::absolute(projectFile, error);
         projectDir = (error ? projectFile : absolute).lexically_normal().parent_path();
-        candidates.push_back(StepFolder{(projectDir / "steps").lexically_normal(), StepSource::ProjectSteps, {}});
+        candidates.push_back(StepDir{(projectDir / "steps").lexically_normal(), StepSource::ProjectSteps, {}});
     }
-    for (const std::string& entry : workflow.user_step_folders) {
+    for (const std::string& entry : workflow.user_step_dirs) {
         const fs::path path = resolveFolder(entry, projectDir);
         if (!path.empty()) {
-            candidates.push_back(StepFolder{path, StepSource::ProjectFolder, entry});
+            candidates.push_back(StepDir{path, StepSource::ProjectDir, entry});
         }
     }
-    for (const StepFolder& folder : user.folders) {
+    for (const StepDir& folder : user.folders) {
         candidates.push_back(folder);
     }
-    if (!user.userFolder.empty()) {
-        candidates.push_back(StepFolder{user.userFolder.lexically_normal(), StepSource::UserFolder, {}});
+    if (!user.userDir.empty()) {
+        candidates.push_back(StepDir{user.userDir.lexically_normal(), StepSource::UserDir, {}});
     }
-    std::vector<StepFolder> out;
+    std::vector<StepDir> out;
     std::set<std::string> seen;
-    for (StepFolder& folder : candidates) {
+    for (StepDir& folder : candidates) {
         if (seen.insert(folderKey(folder.path)).second) {
             out.push_back(std::move(folder));
         }
@@ -217,29 +217,29 @@ std::vector<StepFolder> stepFolders(const fs::path& projectFile, const core::Wor
 
 // --- ProjectSteps ------------------------------------------------------------------------------------
 
-ProjectSteps::ProjectSteps(const Generators& builtIns, std::vector<StepFolder> folders, LoadOptions options,
+ProjectSteps::ProjectSteps(const Generators& builtIns, std::vector<StepDir> folders, LoadOptions options,
                            std::vector<std::string> settingsProblems)
     : m_generators(std::make_shared<Generators>(builtIns)),
       m_folders(std::move(folders)),
-      m_folderProblems(std::move(settingsProblems)) {
+      m_dirProblems(std::move(settingsProblems)) {
     options.origin = StepOrigin::User;
     // step type name -> the files defining it, the first one being the one used
     std::map<std::string, std::vector<std::size_t>, std::less<>> definedIn;
-    for (const StepFolder& folder : m_folders) {
+    for (const StepDir& folder : m_folders) {
         const std::string where = folder.listed.empty() ? std::string(stepSourceLabel(folder.source))
                                                         : std::string(stepSourceLabel(folder.source)) + ": " +
                                                               repr(folder.listed);
         std::error_code error;
         const fs::file_status status = fs::status(folder.path, error);
         if (!fs::exists(status)) {
-            if (folder.source == StepSource::ProjectFolder || folder.source == StepSource::SettingsFolder) {
-                m_folderProblems.push_back("the folder of user steps " + utf8(folder.path) + " (" + where +
+            if (folder.source == StepSource::ProjectDir || folder.source == StepSource::SettingsDir) {
+                m_dirProblems.push_back("the directory of user steps " + utf8(folder.path) + " (" + where +
                                            ") does not exist");
             }
             continue;
         }
         if (!fs::is_directory(status)) {
-            m_folderProblems.push_back(utf8(folder.path) + " (" + where + ") is not a folder");
+            m_dirProblems.push_back(utf8(folder.path) + " (" + where + ") is not a directory");
             continue;
         }
         std::vector<fs::path> found;
@@ -251,7 +251,7 @@ ProjectSteps::ProjectSteps(const Generators& builtIns, std::vector<StepFolder> f
             }
         }
         if (error) {
-            m_folderProblems.push_back("the folder of user steps " + utf8(folder.path) + " (" + where +
+            m_dirProblems.push_back("the directory of user steps " + utf8(folder.path) + " (" + where +
                                        ") cannot be read (" + error.message() + ")");
         }
         std::sort(found.begin(), found.end(), [](const fs::path& a, const fs::path& b) {
@@ -355,7 +355,7 @@ std::vector<std::string> ProjectSteps::messages() const {
             out.push_back(line);
         }
     };
-    for (const std::string& problem : m_folderProblems) {
+    for (const std::string& problem : m_dirProblems) {
         add("warning: " + problem);
     }
     for (const UserStepFile& file : m_files) {
@@ -372,7 +372,7 @@ std::vector<std::string> ProjectSteps::messages() const {
 std::unique_ptr<ProjectSteps> loadProjectSteps(const Generators& builtIns, const fs::path& projectFile,
                                                const core::WorkflowParams& workflow, const LoadOptions& options) {
     const UserStepSettings user = userStepSettings();
-    return std::make_unique<ProjectSteps>(builtIns, stepFolders(projectFile, workflow, user), options, user.problems);
+    return std::make_unique<ProjectSteps>(builtIns, stepDirs(projectFile, workflow, user), options, user.problems);
 }
 
 std::vector<std::string> resolveUserStepPaths(core::WorkflowParams& workflow, const fs::path& projectFile,

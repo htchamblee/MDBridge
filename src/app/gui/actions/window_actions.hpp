@@ -17,9 +17,9 @@
 // Differences from MDATK (docs/DIFFERENCES.md WA-01 ...): the job buttons are disabled while a
 // job runs (MDATK: Run cleaning now and Inspect system answered "Another job is still running.");
 // Open video prefers the video of the last render or re-render only while it is in the current
-// output folder (MDATK: also after the folder was changed, and a re-render did not count); Inspect
+// output directory (MDATK: also after the directory was changed, and a re-render did not count); Inspect
 // system unfolds the log, where its result is, and reports an empty group as such; after Run
-// cleaning the reference frame is loaded again from the cleaned files; the folder and the video
+// cleaning the reference frame is loaded again from the cleaned files; the directory and the video
 // open through QDesktopServices.
 //
 // Global search and Refine (milestone 6 W3-A) run the density fit of the command line
@@ -76,7 +76,7 @@ public:
     bool rerenderFromCache();      // Re-render video + charts from cache
     bool runCleaning();            // Run cleaning now
     bool inspectSystem();          // Inspect system
-    void openOutputFolder();       // Open output folder
+    void openOutputFolder();       // Open output directory
     void openVideo();              // Open video
     void centreOnModel();          // Structure view › Density map › Centre on model
     // Structure view › Density map › Global search ("global") / Refine ("manual")
@@ -93,7 +93,7 @@ public:
     // Centre on model can work: the reference frame is loaded and a map file is chosen.
     bool centreAvailable() const;
 
-    // How folders and files are opened (QDesktopServices::openUrl by default; tests record).
+    // How directories and files are opened (QDesktopServices::openUrl by default; tests record).
     using UrlOpener = std::function<bool(const QUrl& url)>;
     void setUrlOpener(UrlOpener opener);
 
@@ -101,7 +101,7 @@ public:
     // base name of `filename` with anything between its stem and extension (the time stamp), not
     // hidden (the encoder's temporary .MDATK_tmp_* files); equal times: the last name. "" when none.
     static std::filesystem::path latestVideo(const std::filesystem::path& outDir, const std::string& filename);
-    // The still's file: <temporary folder>/MDATK_still_<process id>.png (MDATK's name).
+    // The still's file: <temporary directory>/MDATK_still_<process id>.png (MDATK's name).
     static std::filesystem::path stillPath();
 
 signals:

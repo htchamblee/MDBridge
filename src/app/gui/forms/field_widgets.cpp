@@ -177,8 +177,8 @@ QIcon swatchIconOf(const QColor& colour) {
     return QIcon(pixmap);
 }
 
-// The folder (or file) a dialog starts at: the field's path made absolute against the project's
-// folder.
+// The directory (or file) a dialog starts at: the field's path made absolute against the project's
+// directory.
 QString startOf(const core::ProjectDocument& document, const QString& text) {
     const QDir folder(toQString(document.folder()));
     QString t = text.trimmed();

@@ -1,6 +1,6 @@
 #pragma once
 // The settings page of user step types (milestone 7 W3-D; owner decision D8; DIFFERENCES US-03):
-// the folders the open project's user steps are read from, in their order of precedence, each .lua
+// the directories the open project's user steps are read from, in their order of precedence, each .lua
 // file found there with the step types it gave, and its errors and warnings. Self-contained: RNAdo or
 // the planner shows it in its settings or in a dialog (UserStepsDialog) for the project's
 // workflow::lua::ProjectSteps, and gives it a reload function (the project's steps loaded again).
@@ -30,7 +30,7 @@ public:
     // one the button is hidden.
     void setReload(std::function<void()> reload);
 
-    // For tests: the list (top level: the folders, with where they come from and how many files in
+    // For tests: the list (top level: the directories, with where they come from and how many files in
     // the status column; their children: the files; columns: name, step types, status) and the
     // problems above it.
     QTreeWidget* tree() const { return m_tree; }

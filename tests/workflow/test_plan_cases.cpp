@@ -9,7 +9,7 @@
 // its box text and resources). Everything the engine adds is computed here and compared with MDATK's:
 // the order, the labels, the inputs from connections and hand-picked files (with their kinds and the
 // "file not found" warnings), every issue of the engine and its position among the generator's, the
-// sources of the output values, the folders, the shared-name checks (WG-03), the citation block in the
+// sources of the output values, the directories, the shared-name checks (WG-03), the citation block in the
 // scripts, the files written with their modes, the skipped steps, the master script (WG-02), the
 // summary and the stamp. Graph cases replay the planner's edits (add, connect, remove, templates,
 // scratch records, single-step plans, analysis inputs).
@@ -114,7 +114,7 @@ std::string mask(std::string text) {
 }
 
 struct Rooting {
-    std::string root;  // the plan folder of this run
+    std::string root;  // the plan directory of this run
     std::string unroot(std::string text) const {
         replaceAll(text, root, kRootMark);
         return mask(std::move(text));
@@ -233,7 +233,7 @@ bool engineIssue(const std::string& level, const std::string& message, const std
                  R"(^this step no longer has an input '.*'; that connection is ignored$)",
                  R"(^this step is part of a loop of connections$)", R"(^step numbers start at 1$)",
                  R"(^internal error while checking this step: )",
-                 R"( would write into the same folder with the same names: give one of them another step number$)",
+                 R"( would write into the same directory with the same names: give one of them another step number$)",
                  R"(^output '.*': .* is also written by .*; give one of them another file name$)"}) {
             p.emplace_back(text);
         }
@@ -443,7 +443,7 @@ core::WorkflowParams workflowFrom(const Value& w, const Rooting& r) {
     out.project_name = str(w, "project_name");
     out.stamp = str(w, "stamp");
     out.use_stamp = boolOf(member(w, "use_stamp"));
-    out.step_folders = boolOf(member(w, "step_folders"));
+    out.step_dirs = boolOf(member(w, "step_dirs"));
     for (const Value& n : arr(member(w, "nodes"))) {
         core::PlanNode node;
         node.id = str(n, "id");

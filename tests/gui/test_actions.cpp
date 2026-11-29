@@ -2,7 +2,7 @@
 // src/app/gui/actions/window_actions.*): MDATK's test_real_frame_preview_and_render and
 // test_citation_text_lists_project_resources counterparts, the enable / disable states of every
 // action while a job runs, v0.0.4.1's blocking rules (D7), Export PDBs, Re-render from cache,
-// Inspect system, Run cleaning, Centre on model, Open output folder / video (latest_video), Cancel
+// Inspect system, Run cleaning, Centre on model, Open output directory / video (latest_video), Cancel
 // in the middle of a render and closing the window during one (AP-14, no partial video left), the
 // smoke test that makes the demo system and renders it from the window (offscreen, software
 // renderer; the video parts need the FFmpeg build), screenshots of the result dialogs (CI
@@ -83,7 +83,7 @@ namespace {
 constexpr int kJobWait = 300000;  // ms: a job of these tests (the demo's analyses and video)
 
 QString qs(const fs::path& p) { return QString::fromStdString(core::pathToUtf8(p)); }
-// The output folder or one of its files as the window shows it: the platform's separators
+// The output directory or one of its files as the window shows it: the platform's separators
 // throughout (gui::displayPath, WN-12; WindowActions' display(), WA-06), while f.outDir() / name and
 // directory listings join with std::filesystem's '\\' on Windows. The same as core::pathToUtf8(p)
 // on Linux and macOS.
@@ -275,7 +275,7 @@ void ActionTests::enableStates() {
         QCOMPARE(w.action(QStringLiteral("create_demo"))->isEnabled(), !expected);
         QCOMPARE(w.action(QStringLiteral("cancel"))->isEnabled(), expected);
         for (QAbstractButton* b : busyButtons) QCOMPARE(b->isEnabled(), !expected);
-        // opening the folder or the video never waits for a job (MDATK)
+        // opening the directory or the video never waits for a job (MDATK)
         QVERIFY(w.action(QStringLiteral("open_output"))->isEnabled());
         QVERIFY(w.action(QStringLiteral("open_video"))->isEnabled());
     };
@@ -789,7 +789,7 @@ void ActionTests::openFolderAndVideo() {
     w.action(QStringLiteral("open_video"))->trigger();
     QCOMPARE(f.lastDialogText(), std::string("No video has been rendered yet."));
     QVERIFY(f.opened.empty());
-    // a folder with videos of earlier runs (and the encoder's temporary file of a running one)
+    // a directory with videos of earlier runs (and the encoder's temporary file of a running one)
     fs::create_directories(f.outDir());
     const auto write = [&](const char* name, int minutesAgo) {
         const fs::path p = f.outDir() / name;
@@ -814,7 +814,7 @@ void ActionTests::openFolderAndVideo() {
     w.action(QStringLiteral("open_video"))->trigger();
     QCOMPARE(f.lastDialogText(), std::string("Could not open the video"));
     w.action(QStringLiteral("open_output"))->trigger();
-    QCOMPARE(f.lastDialogText(), std::string("Could not open the folder"));
+    QCOMPARE(f.lastDialogText(), std::string("Could not open the directory"));
 }
 
 // MDATK desktop.latest_video

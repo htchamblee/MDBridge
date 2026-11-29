@@ -1,5 +1,5 @@
 -- The restraint-dictionary step (MDATK v0.0.4.1 mdatk/workflows/dictstep.py): for every residue
--- code a SMILES file, acedrg (CCP4) or phenix.elbow (Phenix) on it in its own work folder, then
+-- code a SMILES file, acedrg (CCP4) or phenix.elbow (Phenix) on it in its own work directory, then
 -- `mdbridge dict finish`, which renames the program's atoms to the model's CCD / PDB atom names and
 -- sets the component id and group (owner decision D3: MDBridge's own command with MDATK's
 -- arguments instead of an embedded copy of MDATK's dictionaries.py, so the milestone 6 fixes and

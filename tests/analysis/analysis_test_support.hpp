@@ -198,7 +198,7 @@ inline std::filesystem::path dataPath(std::string_view path) {
 }
 
 // The generator's placeholders put back into a message: "<tests/data/analysis>/x" -> "{out}/x",
-// "<tests/data>/x" -> "{data}/x" (either separator after the folder).
+// "<tests/data>/x" -> "{data}/x" (either separator after the directory).
 inline std::string withPlaceholders(std::string text) {
     const auto put = [&text](const std::filesystem::path& dir, std::string_view placeholder) {
         for (const std::string& prefix : {core::pathToUtf8(dir), dir.generic_string()}) {

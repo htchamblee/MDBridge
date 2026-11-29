@@ -6,7 +6,7 @@
 // A plan is the directed graph of core::WorkflowParams (the [workflow] table of a project).
 // Resolving it walks the steps in dependency order, hands every step the files its upstream steps
 // will produce (or the files chosen by hand), runs the step's checks and collects the files of its
-// own outputs. Writing it generates every step's files into <plan folder>/<NN>_<tag>/ plus a master
+// own outputs. Writing it generates every step's files into <plan directory>/<NN>_<tag>/ plus a master
 // script and a Markdown summary named <project>_00_plan_<stamp>.{sh,md}.
 //
 // The behaviour of each step type comes from its Generator (context.hpp), its schema from core.
@@ -93,7 +93,7 @@ struct WriteReport {
 std::string mdbridgeProgram();
 
 struct PlanOptions {
-    // The plan folder (made absolute against the current directory). Needed for writing; without it,
+    // The plan directory (made absolute against the current directory). Needed for writing; without it,
     // paths stay plan-relative.
     std::string root;
     std::vector<core::ResidueGroup> groups;
@@ -140,7 +140,7 @@ public:
     std::vector<std::pair<std::string, Issue>> allIssues() const;
     // An error in the plan or in any of the steps (of `ids`).
     bool hasErrors(const Selection& ids = std::nullopt) const;
-    // `path` joined to the plan folder when relative.
+    // `path` joined to the plan directory when relative.
     std::string nodePath(std::string_view path) const;
 
     // The step's files (generated on first use): nothing for unknown steps, steps that write no
@@ -155,8 +155,8 @@ public:
     // file, WG-14), executables with mode 0755. A step whose generator gives a name that
     // generatedNameProblem refuses, or the name of the master script or summary, is skipped with
     // the reason; names that differ only in case count as the same file (WP-04). Never writes
-    // through a symbolic link or junction below the plan folder (WP-05). Throws
-    // std::invalid_argument("no plan folder set") without a root and
+    // through a symbolic link or junction below the plan directory (WP-05). Throws
+    // std::invalid_argument("no plan directory set") without a root and
     // std::filesystem::filesystem_error when a file cannot be written (or would be written through
     // a link).
     WriteReport write(const Selection& ids = std::nullopt, bool master = true);

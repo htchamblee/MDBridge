@@ -151,7 +151,7 @@ LaunchCommand rnadoCommand(const fs::path& project, std::string_view tool, std::
         command.argv = {environment.appimage, "rnado"};
     } else {
 #ifdef _WIN32
-        // the programs share one folder: rnado-gui.exe next to this one
+        // the programs share one directory: rnado-gui.exe next to this one
         command.argv = {core::pathToUtf8(core::pathFromUtf8(environment.executable).parent_path() / "rnado-gui.exe")};
 #else
         command.argv = {environment.executable, "rnado"};
@@ -169,7 +169,7 @@ LaunchCommand rnadoCommand(const fs::path& project, std::string_view tool, std::
     command.environment = core::process::childEnvironment();
     if (how == LaunchMode::AppImageExtracted && prefix.empty()) {
         // without FUSE the AppImage runs only extracted: RNAdo's runtime reuses this program's
-        // folder (same name) and must leave it in place when RNAdo ends
+        // directory (same name) and must leave it in place when RNAdo ends
         setVariable(command.environment, "APPIMAGE_EXTRACT_AND_RUN", "1");
         setVariable(command.environment, "NO_CLEANUP", "1");
     }

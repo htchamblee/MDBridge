@@ -5,7 +5,7 @@
 // (libavcodec, libavformat, libavutil, libswscale; packaging/ffmpeg) and does the same in process:
 // RGBA -> yuv420p (swscale), the chosen encoder, an MP4 file with the `moov` box in front
 // (`-movflags +faststart`), no audio, frame k at time k / fps. The file is written under a temporary
-// name in the target folder (`.MDATK_tmp_<pid>_<name>`, as MDATK) and renamed when finished;
+// name in the target directory (`.MDATK_tmp_<pid>_<name>`, as MDATK) and renamed when finished;
 // failures and abort() remove it.
 //
 // Codecs (RN-07, docs/DIFFERENCES.md "Rendering: video encoding"): `libx264` (the project files' default),
@@ -96,7 +96,7 @@ struct EncoderOptions {
 
 class VideoEncoder {
 public:
-    // Opens `.MDATK_tmp_<pid>_<name>` next to `path` (the folder must exist) and the encoder.
+    // Opens `.MDATK_tmp_<pid>_<name>` next to `path` (the directory must exist) and the encoder.
     // `warn` receives the codec message (CodecChoice::message) and other one-line warnings.
     VideoEncoder(const std::filesystem::path& path, const EncoderOptions& options,
                  std::function<void(const std::string&)> warn = {});
@@ -123,7 +123,7 @@ private:
     std::unique_ptr<Impl> m;
 };
 
-// The temporary name MDATK uses: `<folder>/.MDATK_tmp_<pid>_<file name>`.
+// The temporary name MDATK uses: `<directory>/.MDATK_tmp_<pid>_<file name>`.
 std::filesystem::path temporaryVideoPath(const std::filesystem::path& path);
 
 }  // namespace mdbridge::render::video

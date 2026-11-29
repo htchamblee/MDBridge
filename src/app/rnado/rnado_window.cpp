@@ -52,6 +52,7 @@
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/version.hpp"
 #include "mdbridge/workflow/lua/user_steps.hpp"
+#include "mdbridge/workflow/outside_paths.hpp"
 #include "mdbridge/workflow/runner.hpp"
 #include "pubchem.hpp"
 #include "pubchem_qt.hpp"
@@ -596,7 +597,8 @@ bool RnadoWindow::confirmDiscard() {
 
 void RnadoWindow::loadProject(const fs::path& path, std::vector<std::string>* warnings, bool remember) {
     std::optional<coedit::DiskState> state = coedit::DiskState::read(path).first;  // throws: nothing changed
-    const std::vector<fs::path> recent = core::recentProjects();  // US-04: before this file joins the list
+    // US-04: read before anything saves the file (Save records its path)
+    const bool elsewhere = workflow::openedFromAnotherPlace(path);
     const bool another = !m_document.hasPath() || m_document.path() != path;
     if (another) closeWizards();
     // until the project's own step types are loaded, its plan resolves with the built-ins alone: no
@@ -614,7 +616,7 @@ void RnadoWindow::loadProject(const fs::path& path, std::vector<std::string>* wa
         core::addRecent(path);
     }
     adopt(projectFile(), std::move(state));
-    reloadSteps(another, recent);
+    reloadSteps(another && elsewhere);
 }
 
 void RnadoWindow::clearProject() {
@@ -631,7 +633,7 @@ const workflow::Generators& RnadoWindow::stepTypes() const {
     return m_steps ? m_steps->generators() : tools::programGenerators();
 }
 
-void RnadoWindow::reloadSteps(bool checkPaths, const std::vector<fs::path>& recent) {
+void RnadoWindow::reloadSteps(bool checkPaths) {
     m_steps.reset();
     workflow::lua::LoadOptions options;  // the user steps' mdb.pubchem as the built-ins' (LUA-18)
     const NetworkBackend network = qtNetworkBackend();
@@ -648,10 +650,10 @@ void RnadoWindow::reloadSteps(bool checkPaths, const std::vector<fs::path>& rece
     }
     if (m_steps) {
         for (const std::string& line : m_steps->messages()) appendLog(QString::fromStdString(line));
-        // US-04: before any plan resolves with these steps, the paths outside the project folder of a
+        // US-04: before any plan resolves with these steps, the paths outside the project directory of a
         // project opened from another place
         if (checkPaths && !file.empty() && !m_document.isParamsLog()) {
-            user_steps::checkPathsAtOpen(this, prompter(), m_document, m_steps->generators(), recent);
+            user_steps::checkPathsAtOpen(this, prompter(), m_document, m_steps->generators(), true);
         }
     }
     if (auto* planner = qobject_cast<workflow_gui::PlannerWidget*>(m_planner)) planner->stepTypesChanged();
@@ -784,7 +786,7 @@ bool RnadoWindow::saveProject(bool saveAs) {
         core::addRecent(path);
         const bool moved = file.empty() || file.parent_path() != path.parent_path();
         adopt(path, std::move(state));
-        if (moved) reloadSteps(false);  // the project's steps/ folder is the new one's (W3-D)
+        if (moved) reloadSteps(false);  // the project's steps/ directory is the new one's (W3-D)
         appendLog(tr("Saved project %1").arg(display(path)));
         return true;
     }
@@ -881,7 +883,7 @@ void RnadoWindow::takeNewerOther(const coedit::DiskState& state, const core::Pro
     if (!m_disk || state.other == m_disk->other) return;
     takeOther(disk);
     m_disk->other = state.other;
-    appendLog(tr("%1 changed on disk: took its new analysis settings (residue groups, folders)")
+    appendLog(tr("%1 changed on disk: took its new analysis settings (residue groups, directories)")
                   .arg(display(state.path.filename())));
 }
 

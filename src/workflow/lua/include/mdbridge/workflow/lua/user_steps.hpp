@@ -3,12 +3,12 @@
 // 4.5 and W3-D; DIFFERENCES US-01 ... US-05; docs/user-steps.md for authors).
 //
 // Where they come from, in this order of precedence (D8, "from the project down"):
-//   1. the project's own steps/ folder, beside the project file;
-//   2. the folders the project lists ([workflow] user_step_folders, relative to the project file);
-//   3. the folders the settings list ([user_steps] folders in <config>/settings.toml, where <config>
+//   1. the project's own steps/ directory, beside the project file;
+//   2. the directories the project lists ([workflow] user_step_dirs, relative to the project file);
+//   3. the directories the settings list ([user_steps] dirs in <config>/settings.toml, where <config>
 //      is core::mdbridgeConfigDir(): ~/.config/mdbridge, %APPDATA%\MDBridge; relative to <config>);
-//   4. the user folder, <config>/steps.
-// Every *.lua file directly in a folder is read (no subfolders), in byte order of the names, without
+//   4. the user directory, <config>/steps.
+// Every *.lua file directly in a directory is read (no subdirectories), in byte order of the names, without
 // an opt-in. A step type defined in more than one place is taken from the first and a warning names
 // every file (plan risk 5); a file that fails (it cannot be read, a syntax error, a bad declaration,
 // a built-in's name) is reported with its error and the other files load as usual.
@@ -32,41 +32,41 @@
 
 namespace mdbridge::workflow::lua {
 
-enum class StepSource { ProjectSteps, ProjectFolder, SettingsFolder, UserFolder };
+enum class StepSource { ProjectSteps, ProjectDir, SettingsDir, UserDir };
 
-// "the project's steps folder", "a folder the project lists", "a folder the settings list", "the
-// user folder" (the settings page and the messages).
+// "the project's steps directory", "a directory the project lists", "a directory the settings list", "the
+// user directory" (the settings page and the messages).
 std::string_view stepSourceLabel(StepSource source);
 
-struct StepFolder {
+struct StepDir {
     std::filesystem::path path;  // absolute, lexically normal
-    StepSource source = StepSource::UserFolder;
+    StepSource source = StepSource::UserDir;
     std::string listed;          // the entry as written in the project or the settings ("" for 1 and 4)
 };
 
-// The user's own part of the folders: <config>/steps and the settings' list.
+// The user's own part of the directories: <config>/steps and the settings' list.
 struct UserStepSettings {
-    std::filesystem::path userFolder;
-    std::vector<StepFolder> folders;     // the settings' folders, in their order
+    std::filesystem::path userDir;
+    std::vector<StepDir> folders;     // the settings' directories, in their order
     std::vector<std::string> problems;   // a settings file that cannot be read, entries that are no text
 };
 
-// Reads <configDir>/settings.toml ([user_steps] folders = ["...", ...]: absolute, relative to
+// Reads <configDir>/settings.toml ([user_steps] dirs = ["...", ...]: absolute, relative to
 // configDir, or starting with "~"). A missing file is no problem. Never throws. The first form reads
 // core::mdbridgeConfigDir().
 UserStepSettings userStepSettings();
 UserStepSettings userStepSettings(const std::filesystem::path& configDir);
 
-// The folders of D8 in their order of precedence for the project file `projectFile` (empty: a project
-// without a file, which has only the user's folders) and its plan. A folder named twice keeps its
+// The directories of D8 in their order of precedence for the project file `projectFile` (empty: a project
+// without a file, which has only the user's directories) and its plan. A directory named twice keeps its
 // first place.
-std::vector<StepFolder> stepFolders(const std::filesystem::path& projectFile, const core::WorkflowParams& workflow,
+std::vector<StepDir> stepDirs(const std::filesystem::path& projectFile, const core::WorkflowParams& workflow,
                                     const UserStepSettings& user);
 
-// One .lua file found in a folder.
+// One .lua file found in a directory.
 struct UserStepFile {
     std::filesystem::path path;   // absolute
-    StepSource source = StepSource::UserFolder;
+    StepSource source = StepSource::UserDir;
     std::string sha256;           // of its text ("" when it could not be read)
     std::vector<std::string> steps;     // the step types registered from it, in its order
     std::vector<std::string> errors;    // "<file>: <message>" (the file, or one of its steps, is not loaded)
@@ -82,8 +82,8 @@ public:
     // starts as a copy of `builtIns` (the program's built-in generators, which the copy shares).
     // `options` are the files' limits and services; their origin is always StepOrigin::User. Never
     // throws for a file: each file's problems are in files(). `settingsProblems` (UserStepSettings::
-    // problems) start folderProblems().
-    ProjectSteps(const Generators& builtIns, std::vector<StepFolder> folders, LoadOptions options = {},
+    // problems) start dirProblems().
+    ProjectSteps(const Generators& builtIns, std::vector<StepDir> folders, LoadOptions options = {},
                  std::vector<std::string> settingsProblems = {});
     ~ProjectSteps();
     ProjectSteps(const ProjectSteps&) = delete;
@@ -95,37 +95,37 @@ public:
     // The same registry, shared (a background job can hold it after the project closed).
     std::shared_ptr<const Generators> sharedGenerators() const { return m_generators; }
 
-    const std::vector<StepFolder>& folders() const { return m_folders; }
-    // Every file found, folder by folder in precedence order.
+    const std::vector<StepDir>& folders() const { return m_folders; }
+    // Every file found, directory by directory in precedence order.
     const std::vector<UserStepFile>& files() const { return m_files; }
-    // Problems of the settings and of a folder itself (a listed folder that does not exist or cannot
+    // Problems of the settings and of a directory itself (a listed directory that does not exist or cannot
     // be read).
-    const std::vector<std::string>& folderProblems() const { return m_folderProblems; }
+    const std::vector<std::string>& dirProblems() const { return m_dirProblems; }
     // The user steps registered, in precedence order.
     const std::vector<std::shared_ptr<const LuaStep>>& steps() const { return m_steps; }
     // The user step `name` and the file it came from; nullptr / nullptr when there is none.
     const LuaStep* step(std::string_view name) const;
     const UserStepFile* fileOf(std::string_view name) const;
-    // Every problem as a line for a terminal or log, in order: "warning: <folder problem>", then each
+    // Every problem as a line for a terminal or log, in order: "warning: <directory problem>", then each
     // file's "error: <...>" and "warning: <...>" lines (a warning naming several files once).
     std::vector<std::string> messages() const;
 
 private:
     std::shared_ptr<Generators> m_generators;
-    std::vector<StepFolder> m_folders;
+    std::vector<StepDir> m_folders;
     std::vector<UserStepFile> m_files;
-    std::vector<std::string> m_folderProblems;
+    std::vector<std::string> m_dirProblems;
     std::vector<std::shared_ptr<const LuaStep>> m_steps;
 };
 
 // The steps of the project file `projectFile` (empty for none) with its plan `workflow`, from the
-// folders of stepFolders() with the user's settings (userStepSettings()).
+// directories of stepDirs() with the user's settings (userStepSettings()).
 std::unique_ptr<ProjectSteps> loadProjectSteps(const Generators& builtIns, const std::filesystem::path& projectFile,
                                                const core::WorkflowParams& workflow, const LoadOptions& options = {});
 
 // resolve_node_paths for user steps (US-02): core resolves the path settings of the built-in step
 // types when it loads a project, before the project's user steps are known; this resolves those of
-// the user step types of `generators` the same way (core::resolvePath against the folder of
+// the user step types of `generators` the same way (core::resolvePath against the directory of
 // `projectFile`; nodes and scratch nodes). Returns the keys changed ("workflow.nodes.2.settings.x").
 // Nothing without a project file.
 std::vector<std::string> resolveUserStepPaths(core::WorkflowParams& workflow, const std::filesystem::path& projectFile,

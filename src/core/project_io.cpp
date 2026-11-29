@@ -386,18 +386,18 @@ void replaceFileBytes(const fs::path& path, std::string_view bytes, bool executa
 
 void replaceFileInside(const fs::path& root, std::string_view relative, std::string_view bytes, bool executable) {
     if (relative.empty() || relative.front() == '/') {
-        throw fs::filesystem_error("not a path inside the plan folder", pathFromUtf8(relative),
+        throw fs::filesystem_error("not a path inside the plan directory", pathFromUtf8(relative),
                                    std::make_error_code(std::errc::invalid_argument));
     }
     std::error_code made;
-    fs::create_directories(root, made);  // the plan folder itself (it may be a link)
+    fs::create_directories(root, made);  // the plan directory itself (it may be a link)
     fs::path at = root;
     std::size_t start = 0;
     for (;;) {
         const std::size_t end = relative.find('/', start);
         const std::string_view part = relative.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start);
         if (part.empty() || part == "." || part == "..") {
-            throw fs::filesystem_error("not a path inside the plan folder", pathFromUtf8(relative),
+            throw fs::filesystem_error("not a path inside the plan directory", pathFromUtf8(relative),
                                        std::make_error_code(std::errc::invalid_argument));
         }
         at /= pathFromUtf8(part);
@@ -413,14 +413,14 @@ void replaceFileInside(const fs::path& root, std::string_view relative, std::str
             break;
         }
         if (!fs::exists(status)) {
-            fs::create_directory(at, error);  // a folder made at the same time by another writer is fine
+            fs::create_directory(at, error);  // a directory made at the same time by another writer is fine
             status = fs::symlink_status(at, error);
         }
         if (isLink(status)) {
             refuseLink(at, "refusing to write through a symbolic link");
         }
         if (!fs::is_directory(status)) {
-            throw fs::filesystem_error("cannot create the folder", at,
+            throw fs::filesystem_error("cannot create the directory", at,
                                        error ? error : std::make_error_code(std::errc::not_a_directory));
         }
         start = end + 1;
@@ -469,7 +469,7 @@ ProjectLock::ProjectLock(const fs::path& path) : m_state(std::make_unique<State>
     }
     const int fd = ::open(lock.c_str(), O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0666);
     if (fd < 0) {
-        return;  // a read-only folder: the thread lock only, as MDATK
+        return;  // a read-only directory: the thread lock only, as MDATK
     }
     int rc = 0;
     while ((rc = ::flock(fd, LOCK_EX)) != 0 && errno == EINTR) {
@@ -711,7 +711,7 @@ void saveProject(const fs::path& path, const Project& project, const TomlDocFunc
     fs::create_directories(pathFromUtf8(detail::absoluteDirectory(path)));
     detail::ProjectLock lock(path);
     const auto [logPart, logFile] = existingLog(path);
-    std::string text = projectText(project, logFile, doc);
+    std::string text = withSavedPath(projectText(project, logFile, doc), path);  // US-04
     if (!logPart.empty()) {
         text += "\n";
         text += logPart;
@@ -732,7 +732,7 @@ void editProjectWorkflow(const fs::path& path, const std::function<void(Workflow
     project.mdatkVersion = version && version->isString() ? version->stringOr() : std::string();
     edit(project.workflow);
     const auto [logPart, logFile] = existingLog(path);
-    std::string text = projectText(project, logFile);
+    std::string text = withSavedPath(projectText(project, logFile), path);  // US-04
     if (!logPart.empty()) {
         text += "\n";
         text += logPart;

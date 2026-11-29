@@ -6,7 +6,7 @@
 // …`) only when MDBridge itself runs from it (its executable lies in $APPDIR; APPIMAGE and APPDIR
 // alone are not enough, a terminal started from another AppImage passes them on), with
 // APPIMAGE_EXTRACT_AND_RUN=1 and NO_CLEANUP=1 when the AppImage runs extracted (no FUSE, or $APPDIR
-// no mount point), so RNAdo reuses the extracted folder and leaves it in place; otherwise the RNAdo
+// no mount point), so RNAdo reuses the extracted directory and leaves it in place; otherwise the RNAdo
 // program next to this one (Windows: rnado-gui.exe; elsewhere this program as `mdbridge rnado`).
 // RNAdo gets the user's environment (core::process::childEnvironment: without the AppImage's
 // additions, with the user's own QT_QPA_PLATFORM), a session of its own, standard input from the

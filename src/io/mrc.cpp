@@ -726,7 +726,7 @@ void writeMap(const fs::path& path, const DensityMap& map) {
     }
     errno = 0;
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    if (!out) {  // open()'s reason, as Python's OSError names it ([Errno 2] for a missing folder)
+    if (!out) {  // open()'s reason, as Python's OSError names it ([Errno 2] for a missing directory)
         const int reason = errno;
         throw fs::filesystem_error("cannot write file", path,
                                    reason != 0 ? std::error_code(reason, std::generic_category())

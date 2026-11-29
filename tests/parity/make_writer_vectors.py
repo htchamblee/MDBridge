@@ -43,6 +43,10 @@ sys.path.insert(0, MDATK)
 
 from mdatk import projectfile as PF  # noqa: E402
 from mdatk import tomlio  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import improvements_terms  # noqa: E402
+
+improvements_terms.apply_mdatk()  # TERM-01 / TERM-02: MDBridge's key names and comments
 
 HERE = os.path.abspath(sys.argv[2])
 os.makedirs(HERE, exist_ok=True)

@@ -135,7 +135,7 @@ std::string keyPath(const std::string& where, std::string_view key) {
     return where + "." + tomlKey(key);
 }
 
-// The folders of Project that are properties, not fields (PRJ-07): name the field to set.
+// The directories of Project that are properties, not fields (PRJ-07): name the field to set.
 std::string unknownKeyHint(std::string_view path) {
     if (path == "project.out_dir" || path == "project.cache_dir") {
         return " (did you mean output." + std::string(path.substr(8)) + "?)";
@@ -263,7 +263,22 @@ public:
             fail(where + ": expected an object, got " + std::string(pythonTypeName(v)));
         }
         T result{};
+        // TERM-02: a table with both a key and its MDATK name (step_dirs and step_folders, dir_tag and
+        // folder_tag) uses the new one, whatever their order, with a warning
+        const std::string_view renamed = oldName<T>();
+        const std::string_view current = alias<T>(renamed);
+        const auto has = [&](std::string_view name) {
+            return std::any_of(table->begin(), table->end(), [&](const auto& e) { return e.first == name; });
+        };
+        const bool both = !renamed.empty() && has(renamed) && has(current);
+        if (both) {
+            m_warnings.push_back(where + ": both '" + std::string(current) + "' and '" + std::string(renamed) +
+                                 "' given; '" + std::string(current) + "' is used");
+        }
         for (const auto& [given, value] : *table) {
+            if (both && given == renamed) {
+                continue;
+            }
             const std::string_view key = alias<T>(given);
             const std::string at = where + "." + std::string(key);
             bool oneTrajectory = false;  // a string for inputs.trajectories: a one-item list
@@ -286,15 +301,36 @@ public:
         out = std::move(result);
     }
 
+    // The warnings of the tables read so far (TERM-02's duplicate names).
+    const std::vector<std::string>& warnings() const { return m_warnings; }
+
 private:
+    std::vector<std::string> m_warnings;
+
     template <class T>
     static std::string_view alias(std::string_view key) {
         if constexpr (std::is_same_v<T, InputParams>) {
             return key == "trajectory" ? "trajectories" : key;
         } else if constexpr (std::is_same_v<T, Project>) {
             return key == "input" ? "inputs" : key;
+        } else if constexpr (std::is_same_v<T, WorkflowParams>) {
+            return key == "step_folders" ? "step_dirs" : key;  // TERM-02: MDATK's name
+        } else if constexpr (std::is_same_v<T, PlanNode>) {
+            return key == "folder_tag" ? "dir_tag" : key;  // TERM-02: MDATK 0.1.x's name
         } else {
             return key;
+        }
+    }
+
+    // TERM-02: the MDATK name of a renamed key of T ("" for none)
+    template <class T>
+    static std::string_view oldName() {
+        if constexpr (std::is_same_v<T, WorkflowParams>) {
+            return "step_folders";
+        } else if constexpr (std::is_same_v<T, PlanNode>) {
+            return "folder_tag";
+        } else {
+            return {};
         }
     }
 
@@ -384,7 +420,15 @@ Project projectFromPlain(const Value& data, std::string_view baseDir,
         std::erase_if(*table, [](const auto& entry) { return oneOf(entry.first, kMetaKeys); });
     }
     Project project;
-    Reader().read(input, "project", project);
+    Reader reader;
+    reader.read(input, "project", project);
+    for (const std::string& message : reader.warnings()) {
+        if (warnings) {
+            warnings->push_back(message);
+        } else {
+            logWarning(message);
+        }
+    }
     if (const std::vector<std::string> unknown = unknownKeyPaths(project); !unknown.empty()) {
         const std::string message = unknownKeysWarning(unknown);
         if (warnings) {

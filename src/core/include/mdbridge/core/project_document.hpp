@@ -16,8 +16,8 @@
 // shows changes nothing, so a field the user does not edit is saved back as it was read.
 //
 // Paths as written (AP-06, owner decision D8): the document keeps file paths as the file has them
-// (relative to the project's folder, "~", absolute); resolvedProject() is the project with them
-// made absolute, as loadProject() gives it, for running. Save keeps them; Save As to another folder
+// (relative to the project's directory, "~", absolute); resolvedProject() is the project with them
+// made absolute, as loadProject() gives it, for running. Save keeps them; Save As to another directory
 // rebases the relative ones so that they still name the same files.
 //
 // Comments: a save writes MDBridge's comments (MDATK 0.0.4.1's), except for a file a later MDATK
@@ -58,7 +58,7 @@ enum class FieldKind {
     Number,           // double
     OptionalInteger,  // std::optional<std::int64_t> (unset: Null, text "")
     OptionalNumber,   // std::optional<double>
-    OptionalText,     // std::optional<std::string> (PlanNode.adopted, folder_tag)
+    OptionalText,     // std::optional<std::string> (PlanNode.adopted, dir_tag)
     OptionalBoolean,  // std::optional<bool> (WorkflowParams.supersede_runs)
     Boolean,          // bool
     TextList,         // std::vector<std::string> (trajectories, groups, series, formats ...)
@@ -169,14 +169,14 @@ public:
 
     // The project as it will be saved (paths as written).
     const Project& project() const { return m_project; }
-    // The project with its paths made absolute against folder(), as loadProject() reads the file:
+    // The project with its paths made absolute against directory(), as loadProject() reads the file:
     // what analyses and renders use. Throws ProjectError where loadProject would (a planner file
     // that is no path).
     Project resolvedProject() const;
     // The project file ("" for a new project).
     const std::filesystem::path& path() const { return m_path; }
     bool hasPath() const { return !m_path.empty(); }
-    // The folder relative paths are relative to: the project file's (absolute), or the current
+    // The directory relative paths are relative to: the project file's (absolute), or the current
     // directory for a new project.
     std::string folder() const;
     // The file is a run's parameter log (opened to replay it): save() refuses, use saveAs().
@@ -195,8 +195,8 @@ public:
     // Saves to path() (saveProject: the step log is kept). Throws ProjectError without a path or
     // for a parameter log, std::filesystem::filesystem_error when the file cannot be written.
     void save();
-    // Saves to `path` and makes it the document's file. Relative paths are rebased from folder()
-    // to the new file's folder (rebasePaths), in the undo steps too; with the same folder nothing
+    // Saves to `path` and makes it the document's file. Relative paths are rebased from directory()
+    // to the new file's directory (rebasePaths), in the undo steps too; with the same directory nothing
     // changes. As Project.save, the step log written is the target file's own (none for a new
     // file): the old file's log stays with it.
     void saveAs(const std::filesystem::path& path);
@@ -388,13 +388,13 @@ std::vector<std::string> groupReferences(const Project& project, std::string_vie
 std::vector<std::string> rebasePaths(Project& project, std::string_view fromFolder, std::string_view toFolder);
 
 // os.path.relpath(path, start) for absolute, normalised paths of this platform's kind (posixpath;
-// on Windows generic ntpath form, nullopt across drives or shares). "." for the same folder.
+// on Windows generic ntpath form, nullopt across drives or shares). "." for the same directory.
 std::optional<std::string> relativePath(std::string_view path, std::string_view start);
 
 // ---- recovery copies (owner decision D6) -----------------------------------------------------
 
 // A recovery copy is a project file (it opens as a project) with two leading entries,
-// recovery_of (the project file, "" for a new project) and recovery_folder (the folder its relative
+// recovery_of (the project file, "" for a new project) and recovery_folder (the directory its relative
 // paths are relative to), written atomically; the project file itself is never written.
 
 // <mdbridgeConfigDir()>/recovery
@@ -420,7 +420,7 @@ struct RecoveryFile {
 std::vector<RecoveryFile> findRecoveries(const std::filesystem::path& dir = recoveryDir());
 
 // Opens a recovery copy into `document`: the project of the copy, path() its original (paths
-// rebased from the copy's folder when that differs from the original's), modified. Throws
+// rebased from the copy's directory when that differs from the original's), modified. Throws
 // ProjectError.
 void openRecovery(ProjectDocument& document, const RecoveryFile& recovery,
                   std::vector<std::string>* warnings = nullptr);

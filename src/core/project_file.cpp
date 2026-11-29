@@ -11,6 +11,7 @@
 
 #include "mdbridge/core/json.hpp"
 #include "mdbridge/core/paths.hpp"
+#include "mdbridge/core/toml_writer.hpp"
 #include "project_internal.hpp"
 
 namespace mdbridge::core {
@@ -226,6 +227,82 @@ std::string logFileName(const fs::path& project) {
         }
     }
     return {};
+}
+
+std::string savedPathLine(const fs::path& project) {
+    std::error_code ec;
+    const fs::path absolute = fs::absolute(project, ec);
+    std::string text = pathToUtf8((ec ? project : absolute).lexically_normal());
+#ifdef _WIN32
+    std::replace(text.begin(), text.end(), '\\', '/');
+#endif
+    return "# " + std::string(kSavedPathKey) + " = " + tomlQuote(text) +
+           "  # where MDBridge saved this file; moved or copied, it asks about paths outside its directory\n";
+}
+
+namespace {
+
+// a line of the record: "# saved_path = ..."
+bool isSavedPathLine(std::string_view line) {
+    const std::string start = "# " + std::string(kSavedPathKey) + " = ";
+    return line.substr(0, start.size()) == start;
+}
+
+}  // namespace
+
+std::string withSavedPath(std::string text, const fs::path& project) {
+    std::size_t at = text.rfind("saved = ", 0) == 0 ? 0 : text.find("\nsaved = ");
+    if (at == std::string::npos) {
+        return text;
+    }
+    at = text.find('\n', at + 1);
+    if (at == std::string::npos) {
+        return text;
+    }
+    ++at;
+    // a record there already (a text read back) is replaced
+    while (at < text.size() && isSavedPathLine(std::string_view(text).substr(at))) {
+        const std::size_t end = text.find('\n', at);
+        text.erase(at, end == std::string::npos ? std::string::npos : end + 1 - at);
+    }
+    text.insert(at, savedPathLine(project));
+    return text;
+}
+
+std::optional<std::string> recordedSavedPath(const fs::path& project) {
+    std::ifstream in(project, std::ios::binary);
+    if (!in) {
+        return std::nullopt;
+    }
+    std::string line;
+    bool afterSaved = false;
+    for (int n = 0; n < 60 && std::getline(in, line); ++n) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (!afterSaved) {
+            if (!line.empty() && line.front() == '[') {
+                return std::nullopt;  // the first table: no top-level `saved` before it
+            }
+            afterSaved = line.rfind("saved = ", 0) == 0;
+            continue;
+        }
+        if (line.empty() || line.front() != '#') {
+            return std::nullopt;  // the comment lines after `saved` hold no record
+        }
+        if (isSavedPathLine(line)) {
+            try {
+                const Value entry = parseToml(std::string_view(line).substr(2), display(project));
+                const Value* path = entry.find(kSavedPathKey);
+                if (path != nullptr && path->isString()) {
+                    return path->stringOr();
+                }
+            } catch (const ProjectError&) {
+            }
+            return std::nullopt;
+        }
+    }
+    return std::nullopt;
 }
 
 fs::path logPath(const fs::path& project) {

@@ -4,7 +4,7 @@
 //
 //   untag(v)            the generators' tagged JSON ({"$float": "nan"}) as plain values
 //   loadRenderInput     tests/data/render/inputs/<name>: dataset.json + <result>.npz -> core::Dataset
-//                       (loadRenderInputFolder: any such folder)
+//                       (loadRenderInputFolder: any such directory)
 //   caseProject         a case record's "project" (Project.to_dict(), paths {data}) -> core::Project
 //   buildCase           build_figure of a case: its input, project, size, dpi, watermark
 //
@@ -35,7 +35,7 @@ inline const render::FontSet& figureFonts() {
     return set;
 }
 
-// {"$float": "nan"} -> NaN, "{data}" in strings -> the test data folder
+// {"$float": "nan"} -> NaN, "{data}" in strings -> the test data directory
 inline core::Value untag(const core::Value& v) {
     if (const core::Table* t = v.get<core::Table>()) {
         if (t->size() == 1 && (*t)[0].first == "$float") {
@@ -65,7 +65,7 @@ inline core::Value untag(const core::Value& v) {
     return v;
 }
 
-// a dataset folder written by render_common.save_dataset (dataset.json + <result>.npz)
+// a dataset directory written by render_common.save_dataset (dataset.json + <result>.npz)
 inline core::Dataset loadRenderInputFolder(const std::filesystem::path& folder) {
     const core::Value doc = untag(readJson(folder / "dataset.json"));
     std::vector<std::int64_t> frames;

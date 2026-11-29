@@ -3,7 +3,7 @@
 -- docs/specs/m7-plan.md 4.4). The schemas (options, ports) are core's (owner decision D2).
 --
 -- `farfar2` writes the Rosetta FASTA / secstruct files from a typed sequence and dot-bracket, a
--- flags file and a script that runs independent seeds in parallel (xargs -P), each in its own folder
+-- flags file and a script that runs independent seeds in parallel (xargs -P), each in its own directory
 -- (runs/rNN), one silent file per run. `farfar2-models` clusters the silent files with rna_cluster
 -- (or ranks every model by score), extracts the best models with extract_pdbs and annotates them
 -- with x3dna-dssr.
@@ -15,7 +15,7 @@
 --   WG-09 (0.1.0) the models script removes the models (and their list) of an earlier run first
 --   WG-19 (0.1.0) the models script annotates every extracted model with DSSR, also models 100 on
 --   MO-01 existing FASTA / secstruct files (make_inputs off) are not read at plan time (MDATK read
---         them relative to the program's current folder); the runs read them as before
+--         them relative to the program's current directory); the runs read them as before
 --   MO-04 a plan written on Windows keeps its absolute paths ('D:/...') absolute in the flags (MDATK
 --         prefixed them with ../../)
 
@@ -23,7 +23,7 @@ local T = mdb.text
 local RNA = mdb.rna
 
 local RUN_DIR = "runs"
-local UP = "../.." -- from runs/rNN back to the step folder
+local UP = "../.." -- from runs/rNN back to the step directory
 
 -- ---- small helpers ---------------------------------------------------------------------------------
 
@@ -154,7 +154,7 @@ local function farfar_inputs(s, ctx)
     return strip(s.fasta_file), strip(s.secstruct_file)
 end
 
--- the flags shared by all runs; `up` is the path from a run folder to the step folder
+-- the flags shared by all runs; `up` is the path from a run directory to the step directory
 local function farfar_flags(s, ctx, up)
     local function rel(path)
         if path == "" or is_absolute(path) then
@@ -392,7 +392,7 @@ function farfar.generate(s, ctx)
     local flag_lines = {
         "# rna_denovo flags written by MDBridge " .. mdb.version .. " for project " .. ctx.project .. ", step " ..
             d02(ctx.step),
-        "# paths are relative to the run folders (runs/rNN)",
+        "# paths are relative to the run directories (runs/rNN)",
     }
     append(flag_lines, farfar_flags(s, ctx, UP))
     append(flag_lines, T.extra_flags(s.extra))

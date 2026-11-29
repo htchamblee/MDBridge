@@ -3,7 +3,7 @@
 //
 // Linux (and other POSIX systems): the recently used project files are in the settings file MDATK
 // uses too, $XDG_CONFIG_HOME/mdatk/settings.toml (else ~/.config/mdatk/settings.toml), so both
-// programs share the list; settings of MDBridge alone go to its own folder,
+// programs share the list; settings of MDBridge alone go to its own directory,
 // $XDG_CONFIG_HOME/mdbridge (else ~/.config/mdbridge). XDG_CONFIG_HOME is used as given, as MDATK
 // does.
 //
@@ -18,7 +18,7 @@ namespace mdbridge::core {
 
 inline constexpr std::size_t kRecentMax = 10;
 
-// The folder of MDBridge's own settings (see above; on Windows without APPDATA,
+// The directory of MDBridge's own settings (see above; on Windows without APPDATA,
 // %USERPROFILE%\AppData\Roaming\MDBridge). Not created here.
 std::filesystem::path mdbridgeConfigDir();
 

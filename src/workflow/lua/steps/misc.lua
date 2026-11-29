@@ -37,7 +37,7 @@ local input_file = {
     if path == "" then
       return { mdb.issue("error", "choose the file", { "path" }) }
     end
-    -- os.path.exists(os.path.abspath(os.path.expanduser(path))); a folder is not a file to feed a
+    -- os.path.exists(os.path.abspath(os.path.expanduser(path))); a directory is not a file to feed a
     -- step, so it counts as missing (RF-04).
     -- The path is a setting, not an input port: ctx:path_kind tells what it names without a handle
     -- to read it (LUA-17), resolved as hand-picked inputs are
@@ -56,7 +56,7 @@ local input_file = {
       kind = "pdb"
     end
     -- the file itself, absolute (MDATK's recorded output: a hand-picked file outside the plan
-    -- folder); built-in steps keep MDATK's port paths, user steps' are limited (LUA-20)
+    -- directory); built-in steps keep MDATK's port paths, user steps' are limited (LUA-20)
     return { file = mdb.port({ mdb.hand_picked_path(path) }, kind) }
   end,
   describe = function(s)

@@ -278,7 +278,7 @@ TEST(Cif, IsDictionaryFile) {
 }
 
 #if !defined(_WIN32)
-// The scenarios use POSIX file names ("*" in a folder name); parity is defined on Linux.
+// The scenarios use POSIX file names ("*" in a directory name); parity is defined on Linux.
 TEST(Cif, FindDictionary) {
     const fs::path oldCwd = fs::current_path();
     for (const Value& scenario : items(cases(), "find")) {

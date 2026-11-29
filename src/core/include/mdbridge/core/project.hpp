@@ -134,7 +134,7 @@ struct CleaningParams {
     std::int64_t offset = 1;
     // Advanced: cpptraj commands inserted before trajout
     std::string extra_commands;
-    // Folder for the cleaned files ("": <cache_dir>/cleaned)
+    // Directory for the cleaned files ("": <cache_dir>/cleaned)
     std::string output_dir;
 
     // Keys of this table the model does not know, as read (kept and saved back; see projectFromPlain)
@@ -617,7 +617,7 @@ struct PDBParams {
 
 // [output]
 struct OutputParams {
-    // Output folder (a relative path is relative to the project file)
+    // Output directory (a relative path is relative to the project file)
     std::string out_dir = "MDATK_output";
     // Cache of analyses and cleaned trajectories ("": <out_dir>/MDATK_cache)
     std::string cache_dir;
@@ -662,10 +662,10 @@ struct PlanNode {
     // Time stamp of an earlier run whose output files the plan uses for this step, which is then neither
     // written nor run again ("": none; set by 'Check previous runs' or 'mdatk workflow status --adopt')
     std::optional<std::string> adopted;
-    // Added to the step's folder name, e.g. "model12": 02_amber-build_model12 instead of 02_amber-build, so the
-    // folder says which branch or model it belongs to (ASCII letters and digits, '-' between them; file names
+    // Added to the step's directory name, e.g. "model12": 02_amber-build_model12 instead of 02_amber-build, so the
+    // directory says which branch or model it belongs to (ASCII letters and digits, '-' between them; file names
     // do not change)
-    std::optional<std::string> folder_tag;
+    std::optional<std::string> dir_tag;
 
     // Keys of this table the model does not know, as read (kept and saved back; see projectFromPlain)
     Table unknownKeys{};
@@ -698,16 +698,16 @@ struct WorkflowParams {
     std::string stamp;
     // Put the time stamp into file names
     bool use_stamp = true;
-    // Folder of the generated files ("": <output.out_dir>/<project_name>_workflow)
+    // Directory of the generated files ("": <output.out_dir>/<project_name>_workflow)
     std::string out_dir;
-    // One sub-folder per step, e.g. 03_amber-build/
-    bool step_folders = true;
+    // One subdirectory per step, e.g. 03_amber-build/
+    bool step_dirs = true;
     // Keys of MDATK 0.1.x (config.py WorkflowParams), kept for its planner (milestone 7 uses them):
     // written only when the file had them (MDATK 0.1.x writes the first four always, last_node when
     // set). Unset means what MDATK 0.1.x reads for a file without them: supersede_runs true,
     // parallel 1, cpu_cores 0, gpus -1, last_node 0.
     // Before a step's files are written again, move its completed run of the plan's stamp (outputs, the
-    // scripts and inputs that made them, logs) into <step folder>/superseded/<stamp>_<time>/
+    // scripts and inputs that made them, logs) into <step directory>/superseded/<stamp>_<time>/
     std::optional<bool> supersede_runs;
     // The most scripts MDATK runs at the same time (Run all / Run selected), within the CPU and GPU budgets
     // below; steps wait for their inputs (0: no limit; a project file without it: 1, as before 0.0.12)
@@ -720,10 +720,10 @@ struct WorkflowParams {
     // of a deleted step (0: none recorded yet; ids then follow the highest one in the plan)
     std::optional<std::int64_t> last_node;
     // MDBridge's own key (owner decision D8, DIFFERENCES US-02; written only when not empty): further
-    // folders of user step types (*.lua) for this plan, as written: relative to the
-    // project file's folder, or absolute. The project's steps/ beside the project file is read first,
-    // these next, then the settings' folders and the user's folder (workflow/lua/user_steps.hpp).
-    std::vector<std::string> user_step_folders;
+    // directories of user step types (*.lua) for this plan, as written: relative to the
+    // project file's directory, or absolute. The project's steps/ beside the project file is read first,
+    // these next, then the settings' directories and the user's directory (workflow/lua/user_steps.hpp).
+    std::vector<std::string> user_step_dirs;
     // Planner steps
     std::vector<PlanNode> nodes;
     // Planner connections
@@ -755,7 +755,7 @@ struct Project {
     DensityParams density;
     // Figure layout: grid and panels
     LayoutParams layout;
-    // Outputs: folders, video, charts, PDB frames
+    // Outputs: directories, video, charts, PDB frames
     OutputParams output;
     // Project Planner and script wizard
     WorkflowParams workflow;
@@ -775,7 +775,7 @@ struct Project {
 
 // to_dict(): fields in declaration order, unset optionals as Null; Null entries of the free-form
 // tables (options, settings, files) dropped at every depth. The keys MDATK 0.1.x added
-// (WorkflowParams.supersede_runs ... last_node, PlanNode.adopted and folder_tag) are left out
+// (WorkflowParams.supersede_runs ... last_node, PlanNode.adopted and dir_tag) are left out
 // while unset. Each table's unknown keys follow its fields, as they were read.
 Value toPlain(const Project& project);
 
@@ -849,7 +849,7 @@ void resolveNodePaths(PlanNode& node, std::string_view baseDir, std::string_view
 // "C:/proj/sub/a.pdb").
 std::string resolvePath(std::string_view path, std::string_view baseDir);
 
-// Folders, absolute and normalised against the current directory when relative (posixpath; on
+// Directories, absolute and normalised against the current directory when relative (posixpath; on
 // Windows ntpath::abspath, generic form):
 // output.out_dir or "MDATK_output"; output.cache_dir or <out_dir>/MDATK_cache;
 // workflow.out_dir or <out_dir>/<sanitizeProject(workflow.project_name)>_workflow.

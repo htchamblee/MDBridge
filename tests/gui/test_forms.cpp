@@ -79,7 +79,7 @@ core::DateTime savedStamp(const fs::path& path) {
     return mdbridge::test::localDateTime(2026, 11, 25, 12, 0, 0);  // a file without a stamp
 }
 
-// The project files MDATK wrote (folder, file), as tests/core/test_project_document.cpp lists them.
+// The project files MDATK wrote (directory, file), as tests/core/test_project_document.cpp lists them.
 std::vector<std::pair<fs::path, std::string>> fixtureProjects() {
     std::vector<std::pair<fs::path, std::string>> out;
     for (const char* name : {"default.mdatk.toml", "full.mdatk.toml", "split.mdatk.toml", "handwritten.mdatk.toml",
@@ -235,7 +235,9 @@ private slots:
 
 // Load -> save is the identity for every field: a form of every field of each fixture project,
 // each field given Enter (and the pending edits committed) without typing, saves the file back
-// byte for byte, with no undo step; each widget shows the document's own text.
+// byte for byte, with no undo step; each widget shows the document's own text. Byte for byte as the
+// document saves it without a form (an MDATK file comes back in MDBridge's words, TERM-01 / TERM-02,
+// tests/core/test_project_document.cpp), the record of where it was saved left out (US-04).
 void FormsTest::everyFieldOfEveryFixtureSavesBackByteForByte() {
     std::size_t files = 0;
     for (const auto& [folder, name] : fixtureProjects()) {
@@ -268,14 +270,19 @@ void FormsTest::everyFieldOfEveryFixtureSavesBackByteForByte() {
         QVERIFY2(!doc.canUndo(), name.c_str());
         QVERIFY2(!doc.isModified(), name.c_str());
         fs::copy_file(path, dir / "original.toml");
+        std::string expected;
         {
             const FixedClock clock(savedStamp(path));
             doc.save();
+            // the same file saved without a form
+            TempDir plainDir;
+            copyFolder(folder, plainDir.path());
+            core::ProjectDocument plain;
+            plain.open(plainDir / name);
+            plain.save();
+            expected = mdbridge::test::withoutSavedPath(unixLines(readFile(plainDir / name)));
         }
-        std::string expected = unixLines(before);
-        if (name == "split.after.mdatk.toml" || name == "sidecar.mdatk.toml") {
-            expected.pop_back();  // MDATK's log move leaves a blank line that its next save drops too
-        }
+        QVERIFY(!before.empty());
         if (name == "handwritten.mdatk.toml" || name == "datetimes.mdatk.toml") {
             // not written by MDATK: the save is MDATK's form of the same values (W0-B's test)
             core::ProjectDocument again;
@@ -283,7 +290,7 @@ void FormsTest::everyFieldOfEveryFixtureSavesBackByteForByte() {
             QCOMPARE(toQString(core::toJson(core::toPlain(again.resolvedProject()), 1)),
                      toQString(core::toJson(core::toPlain(core::loadProject(dir / "original.toml")), 1)));
         } else {
-            QCOMPARE(toQString(unixLines(readFile(path))), toQString(expected));
+            QCOMPARE(toQString(mdbridge::test::withoutSavedPath(unixLines(readFile(path)))), toQString(expected));
         }
         ++files;
     }
@@ -648,7 +655,7 @@ void FormsTest::pathFieldsBrowseWithMdatksFilters() {
     QCOMPARE(seen.start, start);
     QCOMPARE(text(doc, "inputs.topology"), toStdString(QDir::toNativeSeparators("/data/run/system.parm7")));
     QCOMPARE(undoSteps(doc), std::size_t{1});
-    // folders
+    // directories
     auto* out = form.field<PathField>("output.out_dir");
     out->browseButton()->click();
     QCOMPARE(seen.mode, PathMode::Folder);
@@ -680,7 +687,7 @@ void FormsTest::pathFieldsBrowseWithMdatksFilters() {
     setFileDialogFunction(previous);
 }
 
-// Owner decision (D8 spirit): a file or folder picked inside the project's folder is stored relative
+// Owner decision (D8 spirit): a file or directory picked inside the project's directory is stored relative
 // to it, '/'-separated, as a user would write it; outside it (or for a project without a file) the
 // picked path stays absolute. Either way the resolved project names the file picked.
 void FormsTest::pickedPathsInsideTheProjectAreRelative() {
@@ -721,7 +728,7 @@ void FormsTest::pickedPathsInsideTheProjectAreRelative() {
     setFileDialogFunction([&](QWidget*, const FileDialogRequest&) { return QStringList{inDir("e.dat")}; });
     form.field<ListEditor>("inputs.external")->browseButton()->click();
     QCOMPARE(text(doc, "inputs.external.0.path"), std::string("e.dat"));
-    // saved as written; Save as into another folder rebases them (D8)
+    // saved as written; Save as into another directory rebases them (D8)
     doc.save();
     const std::string saved = readFile(dir / "p.mdatk.toml");
     QVERIFY(saved.find("topology = \"inputs/system.parm7\"") != std::string::npos);

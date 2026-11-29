@@ -108,7 +108,7 @@ workflow::Plan makePlan(const PlanRequest& request, bool preview) {
 namespace {
 
 std::string joined(const std::string& root, const std::string& folder) {
-    // os.path.join(root, folder)
+    // os.path.join(root, directory)
     if (root.empty()) {
         return folder;
     }

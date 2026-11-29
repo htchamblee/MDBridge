@@ -13,7 +13,8 @@ each is idempotent.
                     from_dict (core::unknownKeysWarning) instead of one per key; --set warns about the
                     unknown keys it adds only (app/commands/overrides.cpp). Patches config._from_plain,
                     config._to_plain, Project.from_dict and, when the command line is importable,
-                    cli.apply_override.
+                    cli.apply_override. (TERM-01 / TERM-02 are improvements_terms.apply_mdatk(),
+                    applied after this where a generator records MDBridge's project files.)
 * apply_external()  EXT-01, MDATK 0.1.0 (io/external.py:111-121): two external series of one key keep
                     both; the later one gets "-2", "-3" ... (src/io/external.cpp).
 * apply_export()    EXP-01, MDATK 0.0.10 (io/pdb_export.py:19-40): an atom subset of commas only is an
@@ -84,6 +85,11 @@ def unknown_keys_warning(paths):
 def apply_project():
     if not _once("project"):
         return
+    import sys
+
+    terms = sys.modules.get("improvements_terms")
+    if terms is not None and terms._applied:  # its patches wrap these: it must come last
+        raise RuntimeError("improvements_core_io.apply_project() after improvements_terms.apply_mdatk()")
     from mdatk import config as C
     from mdatk import tomlio
 

@@ -280,7 +280,7 @@ std::string roundToTens(double x, int digits) {
 }
 
 #if defined(_WIN32)
-// posixpath on Windows (project paths use ntpath.hpp there): "~" is the profile folder; "~user"
+// posixpath on Windows (project paths use ntpath.hpp there): "~" is the profile directory; "~user"
 // stays as it is.
 std::optional<std::string> currentUserHome() {
     if (const wchar_t* profile = _wgetenv(L"USERPROFILE")) {

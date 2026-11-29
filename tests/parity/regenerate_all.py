@@ -250,10 +250,10 @@ class Step:
         self.name = name
         self.script = script          # relative to the root of the tree
         self.args = args              # function(ctx) -> list of arguments
-        self.outputs = outputs        # paths (files or folders) relative to the root it writes
+        self.outputs = outputs        # paths (files or directories) relative to the root it writes
         self.flags = list(flags)
         self.pytest = pytest
-        self.cwd = cwd                # function(ctx) -> folder; default: an empty folder of its own
+        self.cwd = cwd                # function(ctx) -> directory; default: an empty directory of its own
         self.mdatk_path = mdatk_path  # MDATK importable through PYTHONPATH (scripts without -I)
         self.before = before
         self.after = after

@@ -19,7 +19,7 @@ struct GuiOptions {
     double quitAfter = 0;  // quit after this many seconds (0: run until closed)
     // Check: run this action script (gui/script_runner.hpp) once the window is shown, print its
     // report and quit (0: every action succeeded); screenshots into `scriptOutput` ("" = the
-    // script's folder).
+    // script's directory).
     std::string script;
     std::string scriptOutput;
 };

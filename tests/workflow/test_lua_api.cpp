@@ -530,7 +530,7 @@ TEST(LuaApiContext, FieldsAndMethods) {
     EXPECT_EQ(get("model_seq"), Value("GGCAUGCC"));
     EXPECT_EQ(get("existing"), Value("d_duplex.pdb"));
     EXPECT_EQ(get("missing"), Value(true));
-    // LUA-17: the input lies outside the plan folder ("/plan"): ctx.existing gives its handle, existing_path not
+    // LUA-17: the input lies outside the plan directory ("/plan"): ctx.existing gives its handle, existing_path not
     EXPECT_EQ(get("existing_path"), Value(false));
     EXPECT_EQ(masked(get("header").stringOr()), "# Project demo-project, step 03 - written by MDBridge <VERSION> on 2026-10-15.");
 }

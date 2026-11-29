@@ -77,7 +77,7 @@ protected:
         EXPECT_FALSE(fs::exists(encoder.temporaryPath()));
         return warnings;
     }
-    // Nothing but `expected` in the folder (no temporary files left behind).
+    // Nothing but `expected` in the directory (no temporary files left behind).
     void expectOnly(const std::set<std::string>& expected) {
         std::set<std::string> names;
         for (const auto& entry : fs::directory_iterator(dir)) {

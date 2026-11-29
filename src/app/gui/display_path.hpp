@@ -2,7 +2,7 @@
 // Paths as the interface shows them (milestone 5 wave 3; docs/DIFFERENCES.md WN-12).
 //
 // MDBridge stores and compares paths in one generic form with '/' (the Windows path rules of
-// docs/DIFFERENCES.md "Project files"), and std::filesystem joins a name to a folder with '\' on
+// docs/DIFFERENCES.md "Project files"), and std::filesystem joins a name to a directory with '\' on
 // Windows, so a path built from the two reads "C:/Users/me/out\video.mp4". On Windows every path
 // the interface shows (window title, recent list, notices, log lines, dialogs, status bar,
 // problems) is shown with the native '\' throughout instead; storage (project files, settings,
@@ -13,9 +13,9 @@
 //   displayPathsIn(text)  a message that may quote paths (the pipeline's log lines, problems,
 //                         error texts): each absolute Windows path in it (a drive letter and a
 //                         separator, or a UNC / device prefix) gets '\' up to the next white space,
-//                         quote or ':' of the text; where a root folder (the home folder, the
-//                         temporary folder, and the folders the window names with
-//                         setDisplayRoots(): the project's and its output and cache folders) starts
+//                         quote or ':' of the text; where a root directory (the home directory, the
+//                         temporary directory, and the directories the window names with
+//                         setDisplayRoots(): the project's and its output and cache directories) starts
 //                         such a path, the root is converted as a whole, spaces in it included.
 
 #include <filesystem>
@@ -42,7 +42,7 @@ QString displayPath(const std::filesystem::path& path);
 QString displayPath(const QString& path);
 QString displayPathsIn(const QString& text);
 
-// Folders whose names may hold spaces, besides the home and temporary folders (set by the window
+// Directories whose names may hold spaces, besides the home and temporary directories (set by the window
 // when a project is opened; any thread may read them).
 void setDisplayRoots(const QStringList& roots);
 QStringList displayRoots();

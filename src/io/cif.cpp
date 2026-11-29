@@ -659,7 +659,7 @@ std::pair<std::string, std::string> splitPath(const std::string& path) {
     return {core::posixpath::dirname(path), core::posixpath::basename(path)};
 }
 
-// The names in a folder ("" is the current one), only folders with dirOnly; none on errors.
+// The names in a directory ("" is the current one), only directories with dirOnly; none on errors.
 std::vector<std::string> listDir(const std::string& dirname, bool dirOnly) {
     std::vector<std::string> names;
     std::error_code ec;

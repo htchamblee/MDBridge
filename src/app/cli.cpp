@@ -63,7 +63,7 @@ void addGuiOptions(CLI::App& command, GuiArguments& args) {
     CLI::Option* script = command.add_option("--script", args.options.script,
                                              "check: run this action script (JSON) in the window, print a report and quit");
     command.add_option("--script-output", args.options.scriptOutput,
-                       "check: with --script, the folder for its screenshots (default: the script's folder)")
+                       "check: with --script, the directory for its screenshots (default: the script's directory)")
         ->needs(script);
     script->excludes("--screenshot");
 }

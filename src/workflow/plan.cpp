@@ -141,7 +141,7 @@ std::string settingText(const Value* v) {
     return core::pythonStrip(core::pythonStr(*v));
 }
 
-// The file `rel` (plan-relative) under the plan folder `root`: never through a symbolic link or a
+// The file `rel` (plan-relative) under the plan directory `root`: never through a symbolic link or a
 // junction between the two (WP-05).
 void writeText(const std::string& root, const std::string& rel, const std::string& text, bool executable) {
     const std::filesystem::path base = core::pathFromUtf8(root);
@@ -493,7 +493,7 @@ void Plan::resolveStep(ResolvedStep& step, const std::vector<core::PlanEdge>& in
         }
     }
     StepContext ctx(m_project, node.step, m_stamp, step.type->tag, std::move(inputs), m_root,
-                    m_workflow.step_folders, step.label, node.id, m_options.groups);
+                    m_workflow.step_dirs, step.label, node.id, m_options.groups);
     ctx.today = m_today;
     ctx.mdbridge = m_options.mdbridge;
     ctx.preview = m_options.preview;
@@ -527,7 +527,7 @@ void Plan::checkStepsAndNames() {
         if (it != seen.end()) {
             const ResolvedStep& other = *find(it->second);
             step.issues.push_back(makeIssue(kError, step.label + " and " + other.label +
-                                                        " would write into the same folder with the same names: give "
+                                                        " would write into the same directory with the same names: give "
                                                         "one of them another step number"));
         }
         seen[key] = id;
@@ -720,7 +720,7 @@ std::vector<std::pair<std::string, std::vector<GeneratedFile>>> Plan::generate(c
 
 WriteReport Plan::write(const Selection& ids, bool master) {
     if (m_root.empty()) {
-        throw std::invalid_argument("no plan folder set");
+        throw std::invalid_argument("no plan directory set");
     }
     const GeneratorScope scope(m_options.limits);
     WriteReport report;
@@ -886,7 +886,7 @@ std::string Plan::summaryText() {
         lines.push_back("## " + step.label);
         lines.push_back("");
         if (step.type->generates && step.ctx) {
-            lines.push_back("Folder: `" + (step.ctx->folder.empty() ? std::string(".") : step.ctx->folder) + "`  ");
+            lines.push_back("Directory: `" + (step.ctx->folder.empty() ? std::string(".") : step.ctx->folder) + "`  ");
         }
         // D3 / D6: the steps whose scripts run MDBridge say which program
         if (usesMdbridge(step.files, m_options.mdbridge)) {
@@ -1060,7 +1060,7 @@ Plan singleStepPlan(const core::WorkflowParams& workflow, const core::PlanNode& 
     solo.stamp = workflow.stamp;
     solo.use_stamp = workflow.use_stamp;
     solo.out_dir = workflow.out_dir;
-    solo.step_folders = workflow.step_folders;
+    solo.step_dirs = workflow.step_dirs;
     solo.nodes = {node};
     options.stamp.reset();
     return Plan(std::move(solo), std::move(options));

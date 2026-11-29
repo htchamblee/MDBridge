@@ -581,7 +581,7 @@ TEST(RunnerEnvironment, RunnerProblemWithoutBash) {
 TEST(Runner, WindowsDoesNotRunScripts) {
     const std::string message =
         "The generated scripts are bash scripts for Linux; MDBridge on Windows writes them but cannot run them. "
-        "Copy the project folder to a Linux machine or cluster, or open it in WSL (Windows Subsystem for Linux), and "
+        "Copy the project directory to a Linux machine or cluster, or open it in WSL (Windows Subsystem for Linux), and "
         "run each script there with: bash <script>";
     EXPECT_EQ(wf::runnerProblem(), std::optional<std::string>(message));
     TempDir tmp;

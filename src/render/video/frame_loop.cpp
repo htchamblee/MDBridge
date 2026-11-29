@@ -256,7 +256,7 @@ fs::path renderVideo(const core::Dataset& dataset, const core::Project& project,
     std::error_code ec;
     fs::create_directories(folder, ec);
     if (ec && !fs::is_directory(folder)) {
-        throw VideoError("video: cannot create the folder " + core::pathToUtf8(folder) + ": " + ec.message());
+        throw VideoError("video: cannot create the directory " + core::pathToUtf8(folder) + ": " + ec.message());
     }
     const std::vector<std::size_t> positions = videoPositions(dataset.frameCount(), vp.frame_stride);
     const std::string pathText = core::pathToUtf8(path);

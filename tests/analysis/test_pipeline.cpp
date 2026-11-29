@@ -429,7 +429,7 @@ INSTANTIATE_TEST_SUITE_P(Sequences, PipelineSequence,
 
 // ---- MDBridge's own behaviour ------------------------------------------------------------------
 
-// The demo project of the generator's base_project(), on its own cache folder.
+// The demo project of the generator's base_project(), on its own cache directory.
 core::Project demoProject(const TempDir& work) {
     const Value& first = list(at(list(at(pipelineCases(), "sequences")).front(), "runs")).front();
     Masker mask{generic(work.path()), {}};
