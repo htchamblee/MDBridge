@@ -41,6 +41,12 @@ N3-protonated cytidine CH), PDB entry 4JRD (Safaee et al. 2013) and PDB entries 
 Arnott, Hukins & Dover (1972), used as facts. `data/sources/ATTRIBUTION.md` lists every source with
 its licence.
 
+**RNAdo's icon and wordmark.** The wordmark's letters (`data/icons/rnado-wordmark*.svg` / `.png`)
+are outlines of IBM Plex Sans SemiBold (IBM Plex Sans 3.006, IBM's release `@ibm/plex-sans@2.0.0`),
+SIL Open Font License 1.1 (`IBM-Plex-OFL-1.1.txt`), Copyright © 2017 IBM Corp. with Reserved Font
+Name "Plex". Only the outlines of the letters are used, as artwork; no font file is shipped. The
+icon is drawn from MDBridge's own ideal A-form RNA model (`packaging/art/make_rnado_art.py`).
+
 **Qt (LGPL v3).** MDBridge links Qt dynamically. The Qt libraries are separate files: in the
 AppImage under `usr/lib` (`./MDBridge-*.AppImage --appimage-extract` unpacks them), on Windows next
 to `mdbridge.exe`. You may replace them with your own build of the same Qt version. Qt's own

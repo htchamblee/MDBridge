@@ -3,7 +3,6 @@
 from .render import hex_rgb
 
 TILE = hex_rgb("#1d2738")        # deep slate: the icon tile (next to MDBridge's #1a1e27)
-TILE_LIGHT = hex_rgb("#f3f5f8")  # the light tile variant
 CORAL = hex_rgb("#ee8f78")       # strand 1 (RNAdo's red, softened)
 BLUE = hex_rgb("#7eabdc")        # strand 2 (MDBridge's blue, softened)
 CORAL_BASE = hex_rgb("#f6c7b9")  # strand 1 bases

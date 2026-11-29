@@ -70,6 +70,12 @@ Not adopted yet; it takes effect only after legal review and a formal change of 
    `data/sources/mg/README.md`). The helper scripts the generated
    workflows carry (`src/workflow/helpers/`) are MDATK's own code, written byte for byte.
 
+   RNAdo's icon and wordmark (`data/icons/rnado*`, milestone 7) are drawn by
+   `packaging/art/make_rnado_art.py` from MDBridge's own A-form model (`mdbridge build helix`); the
+   wordmark's letters are glyph outlines of IBM Plex Sans SemiBold (`@ibm/plex-sans@2.0.0`, SIL
+   OFL 1.1, which allows its glyphs in artwork; no font file shipped; notice in
+   `THIRD_PARTY_NOTICES.md`).
+
    MDAnalysis (LGPL) defines the behaviour MDBridge reproduces, but none of its code may be
    copied or translated: reimplement from observed behaviour or from behaviour-only descriptions
    written by someone else (clean room). Its data tables are not used either: residue, atom-name,

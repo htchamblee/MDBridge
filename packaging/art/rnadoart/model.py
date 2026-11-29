@@ -1,8 +1,7 @@
-"""The A-form RNA model: read MDBridge's ideal duplex (PDB), project it, trace backbones and rings."""
+"""The A-form RNA model: MDBridge's ideal duplex read from its PDB file, a camera, splines."""
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
@@ -62,27 +61,6 @@ def pairs(chains) -> List[Tuple[Residue, Residue]]:
     return [(a[i], b[len(b) - 1 - i]) for i in range(len(a))]
 
 
-# ------------------------------------------------------------------------------------- rotations
-
-def rot_x(deg: float) -> np.ndarray:
-    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
-
-
-def rot_y(deg: float) -> np.ndarray:
-    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
-
-
-def rot_z(deg: float) -> np.ndarray:
-    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
-
-
-# the model's helix axis is z; this proper rotation puts it on the camera's y (up), x stays x
-AXIS_UP = np.array([[1.0, 0, 0], [0, 0, 1.0], [0, -1.0, 0]])
-
-
 @dataclass
 class Camera:
     """World -> camera: x right, y up, z towards the viewer; optional perspective from distance d."""
@@ -129,33 +107,4 @@ def catmull_rom(points: np.ndarray, per_segment: int = 16, alpha: float = 0.5) -
             b2 = (t3 - t) / (t3 - t1) * a2 + (t - t1) / (t3 - t1) * a3
             out.append((t2 - t) / (t2 - t1) * b1 + (t - t1) / (t2 - t1) * b2)
     out.append(P[-2])
-    return np.array(out)
-
-
-def inset(poly: np.ndarray, amount: float) -> np.ndarray:
-    """A convex-ish polygon moved inwards by `amount` (edges offset, adjacent edges intersected)."""
-    P = np.asarray(poly, dtype=float)
-    n = len(P)
-    area = 0.5 * sum(P[i, 0] * P[(i + 1) % n, 1] - P[(i + 1) % n, 0] * P[i, 1] for i in range(n))
-    sign = 1.0 if area > 0 else -1.0
-    lines = []
-    for i in range(n):
-        a, b = P[i], P[(i + 1) % n]
-        d = b - a
-        nrm = np.array([-d[1], d[0]]) / np.linalg.norm(d) * sign  # inward for ccw (y up)
-        lines.append((a + nrm * amount, d))
-    out = []
-    for i in range(n):
-        (p1, d1), (p2, d2) = lines[i - 1], lines[i]
-        m = np.array([d1, -d2]).T
-        if abs(np.linalg.det(m)) < 1e-9:
-            out.append(p2)
-            continue
-        t = np.linalg.solve(m, p2 - p1)
-        q = p1 + d1 * t[0]
-        move = q - P[i]
-        lim = 2.5 * amount  # sharp or nearly flat corners: limit the miter
-        if np.linalg.norm(move) > lim:
-            q = P[i] + move / np.linalg.norm(move) * lim
-        out.append(q)
     return np.array(out)

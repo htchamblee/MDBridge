@@ -192,7 +192,7 @@ def reduce_box(img: Image.Image, factor: int) -> Image.Image:
 # ------------------------------------------------------------------------------------------- SVG
 
 def _f(v: float) -> str:
-    s = "%.2f" % v
+    s = "%.1f" % v
     s = s.rstrip("0").rstrip(".")
     return "0" if s in ("-0", "") else s
 
