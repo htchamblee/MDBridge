@@ -609,8 +609,10 @@ TEST(OutsidePaths, OpenedFromAnotherPlaceByTheRecordedPath) {
     const std::string line = core::savedPathLine(file);
     EXPECT_EQ(line.rfind("# saved_path = \"" + generic(fs::absolute(file).lexically_normal()) + "\"  # ", 0), 0u) << line;
     EXPECT_NE(text.find("\nsaved = "), std::string::npos);
-    EXPECT_NE(text.find(line), std::string::npos) << text;
-    EXPECT_EQ(text.find(line), text.find('\n', text.find("\nsaved = ") + 1) + 1) << text;  // right after `saved`
+    // the line without its line end: a project file has the platform's (CR LF on Windows)
+    const std::string bare = line.substr(0, line.find_last_not_of("\r\n") + 1);
+    EXPECT_NE(text.find(bare), std::string::npos) << text;
+    EXPECT_EQ(text.find(bare), text.find('\n', text.find("\nsaved = ") + 1) + 1) << text;  // right after `saved`
     EXPECT_EQ(core::recordedSavedPath(file), generic(fs::absolute(file).lexically_normal()));
     EXPECT_FALSE(wf::openedFromAnotherPlace(file));
     EXPECT_EQ(core::loadProject(file).notes, p.notes);  // a comment: the project reads as before
