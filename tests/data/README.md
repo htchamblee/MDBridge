@@ -1338,11 +1338,12 @@ The generator runs its two passes in child processes (`--worker`), builds the fi
 
 The workflow commands (`workflow tools / check / write / run / generate / template / restraints`) have
 cases in `cli/cli_cases.json` (`cli_parity.py` `workflow_cases()`), recorded with
-`improvements_workflow.apply_cli()` (also WG-02's `run` and D14's stale check with `--force`) and pending
-until W2-E lands the commands: plans in project files written by the case, the demo files and
+`improvements_workflow.apply_cli()` (also WG-02's `run` and D14's stale check with `--force`, WC-01's
+hint, WC-03's locked edit), compared since W2-E landed the commands (tests/cli/test_commands.cpp
+`Commands.MatchMdatk`): plans in project files written by the case, the demo files and
 `workflow/fixtures/d_duplex.pdb` as inputs, stand-ins of VMD on PATH for `run` and `--run` (one prints its
-arguments, one fails), and their texts masked as above (`{wstamp}` for the stamp of a plan written without
-one, from the clock). `project-file/workflow/` gains `golden_nondefault.mdatk.toml` (every step type with
+arguments, one fails), `MDBRIDGE_SHELL_ENV=0` (the scripts get the environment given, WR-03), and their
+texts masked as above (`{wstamp}` for the stamp of a plan written without one, from the clock). `project-file/workflow/` gains `golden_nondefault.mdatk.toml` (every step type with
 every option changed, scratch records, the naming keys) and `golden_written_stamp.mdatk.toml` (the stamp a
 first write fixes), written by MDATK itself (`make_workflow_goldens.py`, without the improvements but with D9's schema
 default: they test the project file). `gui/workflow/` holds MDATK's `tests/test_workflow_gui.py` scenarios as action scripts

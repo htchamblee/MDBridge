@@ -4209,7 +4209,7 @@ with the output so far, Ctrl-C (core::Cancelled from the output callback) the sa
 `Runner.RunsLogsAndStops` and `Runner.KeyboardInterruptStopsTheScriptAndKeepsOutput` (the
 counterparts of test_projectfile.py's two runner tests), fake scripts that fail to start, hang, ignore
 SIGTERM, break the output callback and print mixed line ends (`Runner.*`); the `workflow run` cases of
-cli_cases.json once W2-E's command exists.
+cli_cases.json (W2-E's command, "Workflow: the commands").
 
 - **WG-02 (run): a step with errors is reported, its readers are not started** (MDATK 0.1.0
   `cli._run_plan_scripts`, ported). MDATK 0.0.4.1's `plan_jobs` silently leaves a step with errors
@@ -4228,7 +4228,8 @@ cli_cases.json once W2-E's command exists.
   leaves out every selected step with a step with errors upstream (`Plan::brokenSources`), with the
   same line, and `workflow run` exits 1 then too (tests/parity/improvements_workflow.py records the
   same rule for the command; no committed case changes). *Tested:*
-  `RunSelection.StepsWithErrorsAndTheirReaders` (the selection `m` alone).
+  `RunSelection.StepsWithErrorsAndTheirReaders` (the selection `m` alone); the command
+  (`run --step 3`, `write --force --run`): `WorkflowCommands.ReadersOfAStepWithErrorsOutsideTheSelectionAreNotStarted`.
 - **WG-13: scripts written with other settings are not run** (owner decision D14). MDATK runs
   whatever is on disk (runner.py:88-128), so after a settings change without *Write* the old script
   runs under the new step's title and citations. Before a run every selected step's files are
@@ -4279,7 +4280,8 @@ cli_cases.json once W2-E's command exists.
   environment without the AppImage's additions (CMD-07), which covers MDATK 0.0.11's "your own
   PYTHONPATH" (MDBridge sets none). *Tested:* `RunnerEnvironment.StartedWithoutTerminal`,
   `RunnerEnvironment.InteractiveShellOfADesktopLaunch` (a `~/.bashrc` that exports a variable, one
-  that never finishes).
+  that never finishes). `workflow run` and `write / generate --run` use `Automatic` (W2-E); the parity
+  harness, whose runs have no terminal, sets `MDBRIDGE_SHELL_ENV=0` (cli_parity.py `WF_ENV`).
 - **WR-04: a script that uses conda finds it although conda is not on PATH** (MDATK 0.0.13
   `conda_on_path`, ported). `conda init` puts conda on PATH in `~/.bashrc`, for interactive shells
   only, so a step with a *Conda environment* run from a program started from the menu failed at
@@ -4673,6 +4675,63 @@ script passes `bash -n` and every helper compiles).
   VMD cannot read). 0.0.10's translation of chain-group *selections* (`chainID A and resid 1:40`) belongs
   to its chain groups, a later feature, and is not ported. *Tested:* vmd.json (tool:vmd:chain-groups);
   `Vmd.ResidueSelectionsOfGroups`.
+
+## Workflow: the commands (src/app/commands/workflow_commands.cpp; milestone 7 W2-E)
+
+MDATK's `workflow tools / check / write / run / generate / template / restraints` (cli.py:371-417,
+574-760, 934-994) on the plan engine, the bundled Lua generators and the runner: options, output texts,
+JSON (check with non-ASCII text, the others ASCII-escaped, as MDATK's `json.dumps`), the step-log entries
+of `write` ("workflow write", "Generated the plan's files") and of each script, and exit statuses (usage
+errors 2, `error: <message>` 1). `run` (and `write --run`, `generate --run`) goes through the runner's
+`selectRun` and `runJobs`, so WG-02, WR-01 (exit 1 also for steps left out because they read from a step
+with errors outside the selection, or from a step `write --force --run` skipped), WG-13 / D14 (`run
+--force`), WG-16, WR-02 ... WR-06 apply; the scripts get the shell environment `Automatic` (WR-03, MDATK
+0.0.14; `tests/parity/cli_parity.py` sets `MDBRIDGE_SHELL_ENV=0` in the workflow cases' environment, as
+those runs have no terminal). The plans get the per-operation limits of LUA-11 with Ctrl-C as their
+Cancel, `mdbridgeProgram()` for the scripts that start MDBridge (D6, WG-18), and the restraint
+dictionaries' `mdb.pubchem` the program's PubChem transport (`dict pubchem`'s, M6 D7) within LUA-18's
+limits (only while files are generated for writing or `generate --dry-run`, never in the wizard's
+preview; `mdbridge_commands_cli` has no transport: the step's script then notes "PubChem lookups need the
+mdbridge program"). Every workflow case of `cli_parity.py` (75) gives MDATK's result with these fixes
+(`tests/parity/improvements_workflow.py` apply_cli); `tests/cli/test_commands.cpp` (`Commands.MatchMdatk`)
+runs them in-process, `tests/cli/test_workflow_commands.cpp` holds the counterpart of test_workflows.py's
+`test_cli_workflow` and the tests named below.
+
+- **WC-01: the hint of an unknown `--set` key names MDBridge's command** (owner decision, W1-A's
+  question). `workflow generate vmd --set nothing=1`: `error: vmd has no setting 'nothing' (see: mdbridge
+  workflow tools vmd)` (MDATK: `see: mdatk workflow tools vmd`, a command MDBridge does not have).
+  MDATK 0.1.2 is unchanged. *Tested:* cli_cases.json (workflow_generate_unknown_setting);
+  `PlanOverride.ApplyToolOverride`, `WorkflowCommandsMdatk.test_cli_workflow`.
+- **WC-02: Ctrl-C stops what runs, as MDATK's KeyboardInterrupt does.** The scripts run in a session
+  of their own (WR-02), so the terminal's SIGINT reaches only MDBridge; without a handler it would end
+  MDBridge and leave the script running unseen. While a workflow action runs, a SIGINT handler sets a
+  flag that cancels the generators of the plan's operations (LUA-11's Cancel: "the generator was
+  cancelled") and a running script (the runner ends its process group, logs it `cancelled` with its
+  output so far; MDATK 0.0.4.1 the same), and the action ends: `cancelled` and 130 when a script was
+  stopped, `interrupted` and 130 otherwise, MDATK's two messages. *Tested:*
+  `WorkflowCommands.CtrlCStopsTheRunningScriptAndLogsItCancelled` (a script that waits 30 s, SIGINT
+  once it has printed: ended within seconds, the step log entry `cancelled` with the output).
+- **WC-03: `workflow template` and the stamp `workflow write` saves edit the project under one lock**
+  (MDATK 0.1.2 `projectfile.edit_workflow`). MDATK 0.0.4.1's `_edit_project_workflow` read the file and
+  saved it in two steps, so another save (the analysis window, a second command) could slip in between
+  and be lost. `core::editProjectWorkflow` refuses a parameter log first (save()'s message), then reads,
+  edits and writes the file under the project's lock; relative paths stay as written, the step log and a
+  later MDATK's `mdatk_version` (PRJ-09) are kept. The lock file `.<name>.lock` now exists also when the
+  edit fails (an unknown template), as with MDATK 0.1.2. *Tested:* cli_cases.json (workflow_template_*,
+  workflow_write_new_stamp*); `WorkflowCommands.TemplateEditsTheProjectUnderItsLockAndRefusesParameterLogs`.
+- **WC-04: amber-md's topology path is quoted for the shell** (owner decision of 2026-11-29; MDATK
+  0.1.2 still writes `TOP="<path>"`). Inside double quotes the shell expands `$`, a backtick and `\` and
+  ends at `"`, so a hand-picked topology such as `/data/$run "b"/sys.parm7` named another file or broke
+  the script. A path that `shell_quote` would quote is written through it, `TOP='/data/$run "b"/sys.parm7'`
+  (`'` as `'"'"'`); ordinary and empty paths keep MDATK's `TOP="<path>"`, so every other script is
+  unchanged (provisional, an owner question: `TOP=` + shell_quote of every path would write ordinary
+  ones unquoted, `TOP=../01_amber-build/<name>.parm7`, and change every amber-md script). *Tested:*
+  amber-md.json (tool:amber-md:shell-characters-in-topology, tool:amber-md:spaced-paths), cli_cases.json
+  (workflow_generate_input_spaces); every amber-md script passes `bash -n`.
+- **WC-05: `workflow restraints` writes its DISANG file with LF line ends on every platform**, as the
+  plan writes the amber-restraints step's file (WG-14). MDATK opens it in text mode, so on Windows it
+  gets CR LF, which pmemd on Linux reads into its namelist values. On Linux nothing changes. *Tested:*
+  cli_cases.json (workflow_restraints*, Linux).
 
 ## Planned (from the improvement register; add each entry here when it lands)
 

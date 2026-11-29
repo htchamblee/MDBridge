@@ -44,7 +44,11 @@ byte under two Lua hash seeds, every written script passes `bash -n`:
   D6, MO-01 ... MO-03.
 - W2-D refinement and planning (restraint dictionaries, Phenix / Coot, note, input file, analysis):
   D3, RF-01 ... RF-06 (RF-06: the analysis step is labelled "MDBridge analysis").
-W2-E (the `workflow` commands) is next.
+- W2-E the `workflow` commands (`src/app/commands/workflow_commands.cpp`: tools, check, write, run,
+  generate, template, restraints; `run` through the runner with the shell environment `Automatic`,
+  Ctrl-C, the per-operation limits, D6's program, PubChem through the program's transport): every
+  workflow case of `cli_parity.py` passes (no longer pending); WC-01 ... WC-05 (WC-03 follows MDATK
+  0.1.2's `edit_workflow`, WC-04 the owner's `TOP=` decision).
 
 ## Decided along the way
 

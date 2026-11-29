@@ -60,7 +60,7 @@ namespace {
 // the same from Python's KeyboardInterrupt (WC-02).
 std::atomic<bool> g_interrupted{false};
 
-extern "C" void onInterrupt(int) { g_interrupted.store(true); }
+void onInterrupt(int) { g_interrupted.store(true); }
 
 class InterruptScope {
 public:
@@ -80,7 +80,7 @@ private:
     void (*m_previous)(int) = SIG_ERR;
 };
 
-// After a plan operation: Ctrl-C ends the action (CoreCommands prints "cancelled", 130).
+// After a plan operation: Ctrl-C ends the action ("interrupted", 130, as MDATK's KeyboardInterrupt).
 void throwIfInterrupted() {
     if (g_interrupted.load()) {
         throw core::Cancelled("interrupted");
@@ -729,25 +729,37 @@ int WorkflowCommands::run(Console& console) {
         return 2;
     }
     const InterruptScope interrupt;
-    if (a.tools->parsed()) {
-        return toolsRun(a, console);
+    try {
+        if (a.tools->parsed()) {
+            return toolsRun(a, console);
+        }
+        if (a.check->parsed()) {
+            return checkRun(a, console);
+        }
+        if (a.write->parsed()) {
+            return writeRun(a, console);
+        }
+        if (a.run->parsed()) {
+            return runRun(a, console);
+        }
+        if (a.generate->parsed()) {
+            return generateRun(a, console);
+        }
+        if (a.templates->parsed()) {
+            return templateRun(a, console);
+        }
+        return restraintsRun(a, console);
+    } catch (const wf::ScriptCancelled&) {
+        throw;  // a script stopped: "cancelled" (MDATK's ScriptCancelled is a Cancelled)
+    } catch (const core::Cancelled&) {
+        if (!g_interrupted.load()) {
+            throw;
+        }
+        // Ctrl-C outside a script: MDATK's KeyboardInterrupt
+        console.out.flush();
+        console.err << "interrupted\n";
+        return 130;
     }
-    if (a.check->parsed()) {
-        return checkRun(a, console);
-    }
-    if (a.write->parsed()) {
-        return writeRun(a, console);
-    }
-    if (a.run->parsed()) {
-        return runRun(a, console);
-    }
-    if (a.generate->parsed()) {
-        return generateRun(a, console);
-    }
-    if (a.templates->parsed()) {
-        return templateRun(a, console);
-    }
-    return restraintsRun(a, console);
 }
 
 }  // namespace mdbridge::app::detail

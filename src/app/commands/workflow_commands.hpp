@@ -41,9 +41,10 @@ public:
     // `workflow` (or one of its actions) was given.
     bool parsed() const;
     // Runs the action given: its exit status (0, 1; a group without its action prints its help and
-    // gives 2). Errors propagate (CoreCommands::run reports them as "error: <message>"); Ctrl-C
-    // (SIGINT, caught while the action runs) cancels the generators and the scripts and ends the
-    // action with core::Cancelled.
+    // gives 2). Errors propagate (CoreCommands::run reports them as "error: <message>"). Ctrl-C
+    // (SIGINT, caught while the action runs, WC-02) cancels the generators and a running script: a
+    // stopped script ends the action with workflow::ScriptCancelled ("cancelled", 130), Ctrl-C
+    // elsewhere prints "interrupted" and gives 130, as MDATK's KeyboardInterrupt.
     int run(Console& console);
 
     struct Arguments;

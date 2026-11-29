@@ -217,9 +217,10 @@ int cliMain(int argc, char** argv) {
     probeVideoCmd->add_option("file", probeFile, "video file (.mp4)")->required();
 
     const RenderBackend renderBackend = qtRenderBackend(argv[0]);
-    const NetworkBackend networkBackend = qtNetworkBackend();  // dict pubchem only (D7)
+    // dict pubchem and the restraint dictionaries of workflow write (D7, LUA-18)
+    const NetworkBackend networkBackend = qtNetworkBackend();
     // demo, init, info, list, clean, analyze, export-pdb, render, charts, preview, citations,
-    // density info / fit / simulate, pdb, build, dict
+    // density info / fit / simulate, pdb, build, dict, workflow
     CoreCommands mdatkCommands(app, &renderBackend, &networkBackend);
     mdatkCommands.setArguments(std::vector<std::string>(utf8 + std::min(argc, 1), utf8 + argc));
 
