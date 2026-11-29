@@ -85,6 +85,15 @@ with the analysis window a minor module ("We can do this after parity."); W3-A .
 against the extended host interface (`src/app/gui/tools/host.hpp`: jobs, withoutEdit, runScripts,
 stopScripts, useForAnalysis, openWizard).
 
+Merged (wave-3 integration, 2026-11-29): W3-A RNAdo (RN-01 ... RN-10: `mdbridge rnado`, AppImage
+launchers, `rnado-gui.exe`, the window, the bounded output log, the host, co-editing with the analysis
+window, the PDB clean-up and builder in RNAdo only), W3-B the planner (PL-01 ... PL-11), W3-C the script
+wizard (WZ-01 ... WZ-10), W3-D user step types with one registry per open project and the
+outside-paths prompt (US-01 ... US-05; security finding 9 closed). RNAdo hosts the planner and the
+wizards and loads the open project's own step types. Open: the RNAdo art (W3-F; the owner chooses a
+concept; placeholder icons until then), W3-D's two provisional choices (a project counts as opened from
+another place when it is not in the recent list; the key `[workflow] user_step_folders`), W3-E docs.
+
 ## The Lua sandbox: reviewed and hardened (merged at 4b4b934)
 
 An independent review (user steps shipped with a project run inside MDBridge, D8) found that a step
