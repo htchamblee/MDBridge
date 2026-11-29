@@ -366,7 +366,7 @@ TEST(UserStepLoading, ABadFileDoesNotStopTheOthers) {
     };
     const std::string at = utf8(dir / "proj" / "steps") + "/";
     EXPECT_EQ(errorOf(0), "(none)");
-    EXPECT_TRUE(contains(errorOf(1), at + "b-syntax.lua:1:")) << errorOf(1);
+    EXPECT_TRUE(contains(errorOf(1), utf8(dir / "proj" / "steps" / "b-syntax.lua") + ":1:")) << errorOf(1);
     EXPECT_EQ(errorOf(2), utf8(steps->files()[2].path) + ": bad or duplicate tool name 'vmd'");
     EXPECT_TRUE(contains(errorOf(3), "declares no 'api'")) << errorOf(3);
     EXPECT_TRUE(contains(errorOf(4), "needs version 99 of the Lua API")) << errorOf(4);

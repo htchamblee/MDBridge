@@ -59,6 +59,7 @@
 #include "rnado/launch.hpp"
 #include "rnado/log_panel.hpp"
 #include "gui/workflow/planner/planner_widget.hpp"
+#include "mdbridge/workflow/runner.hpp"
 #include "rnado/plan_jobs.hpp"
 #include "rnado/rnado_window.hpp"
 #include "time_scale.hpp"
@@ -82,6 +83,13 @@ void writeFile(const fs::path& path, const std::string& text) {
     std::ofstream out(path, std::ios::binary);
     out << text;
 }
+
+// Runs need bash (workflow::runnerProblem(): Windows, D12): there RNAdo writes the scripts and says where
+// to run them (runsWithoutBashSayWhere), so the tests that run scripts are skipped.
+#define SKIP_WITHOUT_BASH()                                                                        \
+    do {                                                                                           \
+        if (workflow::runnerProblem()) QSKIP("scripts run with bash (D12: written here, run on Linux or macOS)"); \
+    } while (0)
 
 // The questions and messages, answered from a table (kind -> choice id; "cancel" when none).
 class Answers : public app::Prompter {
@@ -227,6 +235,7 @@ private slots:
     void groupRenamesWorkedOut();
     void rnadoActionsAreTheWorkflowCommands();
     void startWithABrokenFile();
+    void runsWithoutBashSayWhere();
     void projectStepTypesAndOutsidePaths();
     void screenshots();
 
@@ -376,6 +385,7 @@ void RnadoTests::withoutEditLeavesNoUnsavedChange() {
 // standard error apart, start / finished lines, the step log, onState / onFinished on the
 // interface thread
 void RnadoTests::runScriptsMarksEveryLine() {
+    SKIP_WITHOUT_BASH();
     Fixture f;
     RnadoWindow& w = *f.rnado;
     app::tools::ScriptRunRequest request;
@@ -441,6 +451,7 @@ void RnadoTests::runScriptsMarksEveryLine() {
 }
 
 void RnadoTests::aFailedScriptAndTheStepsNotStarted() {
+    SKIP_WITHOUT_BASH();
     Fixture f;
     RnadoWindow& w = *f.rnado;
     app::tools::ScriptRunRequest request;
@@ -462,6 +473,7 @@ void RnadoTests::aFailedScriptAndTheStepsNotStarted() {
 }
 
 void RnadoTests::confirmationAndRefusals() {
+    SKIP_WITHOUT_BASH();
     Fixture f;
     RnadoWindow& w = *f.rnado;
     // nothing to run
@@ -501,6 +513,7 @@ void RnadoTests::confirmationAndRefusals() {
 
 // Cancel / stopScripts stop the running script (its process group); closing during a run asks first
 void RnadoTests::cancelAndClosingDuringARun() {
+    SKIP_WITHOUT_BASH();
     Fixture f;
     RnadoWindow& w = *f.rnado;
     app::tools::ScriptRunRequest request;
@@ -629,6 +642,7 @@ void RnadoTests::logPanelStaysBounded() {
 
 // MDATK 0.0.11's review: `seq 1 1000000` run from RNAdo cannot stall the window, and Cancel is handled
 void RnadoTests::aMillionLinesFromAScript() {
+    SKIP_WITHOUT_BASH();
     Fixture f;
     RnadoWindow& w = *f.rnado;
     app::tools::ScriptRunRequest request;
@@ -1070,7 +1084,7 @@ void RnadoTests::projectStepTypesAndOutsidePaths() {
     f.prompter.answers[QStringLiteral("outside-paths")] = QStringLiteral("accept");
     QVERIFY(w.openPath(project));
     QVERIFY2(f.prompter.asked.contains(QStringLiteral("outside-paths:accept")), qPrintable(f.prompter.asked.join(", ")));
-    QVERIFY(f.prompter.questions.back().detail.contains(QString::fromStdString(elsewhere + "/out")));
+    QVERIFY(f.prompter.questions.back().detail.contains(shown(core::pathFromUtf8(elsewhere + "/out"))));
     QVERIFY(w.stepTypes().findType("example-rmsd") != nullptr);
     QVERIFY(w.host().stepTypes().findType("example-rmsd") != nullptr);
     auto* planner = qobject_cast<app::workflow_gui::PlannerWidget*>(w.plannerWidget());
@@ -1092,6 +1106,25 @@ void RnadoTests::projectStepTypesAndOutsidePaths() {
     QVERIFY(w.stepTypes().findType("example-rmsd") == nullptr);
 }
 
+// Without bash (Windows, D12) a run is not started: RNAdo says the scripts were written and where
+// they are, and runs nothing (runnerProblem's text).
+void RnadoTests::runsWithoutBashSayWhere() {
+    const std::optional<std::string> problem = workflow::runnerProblem();
+    if (!problem) QSKIP("bash runs the scripts here");
+    Fixture f;
+    RnadoWindow& w = *f.rnado;
+    app::tools::ScriptRunRequest request;
+    request.jobs = {f.job(1, "Amber · system build", "a.sh", "echo building\n")};
+    f.prompter.answers[QStringLiteral("run")] = QStringLiteral("run");
+    QVERIFY(!w.host().runScripts(request, nullptr));
+    QVERIFY(!w.scriptsRunning());
+    QVERIFY2(f.prompter.lastMessage().startsWith(QStringLiteral("info: Scripts written, not run | ") +
+                                                QString::fromStdString(*problem)),
+             qPrintable(f.prompter.lastMessage()));
+    QVERIFY(f.prompter.lastMessage().contains(qs(f.dir / "a.sh")));
+    QVERIFY(!f.prompter.asked.contains(QStringLiteral("run:run")));
+}
+
 void RnadoTests::screenshots() {
     Fixture f;
     RnadoWindow& w = *f.rnado;
@@ -1099,9 +1132,11 @@ void RnadoTests::screenshots() {
     request.jobs = {f.job(1, "Amber · system build", "a.sh", "echo building\necho 'WARNING: a note' >&2\n"),
                     f.job(2, "Amber · MD", "b.sh", "echo 'ERROR: no pmemd' >&2\nexit 1\n")};
     f.prompter.answers[QStringLiteral("run")] = QStringLiteral("run");
-    QSignalSpy finished(&w, &RnadoWindow::scriptsFinished);
-    QVERIFY(w.host().runScripts(request, nullptr));
-    QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 60000);
+    if (!workflow::runnerProblem()) {  // a run's lines in the log (Windows: written, not run, D12)
+        QSignalSpy finished(&w, &RnadoWindow::scriptsFinished);
+        QVERIFY(w.host().runScripts(request, nullptr));
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 60000);
+    }
     w.logPanel()->flush();
     QTest::qWait(100);
     const fs::path dir = MDBRIDGE_GUI_SCREENSHOT_DIR;

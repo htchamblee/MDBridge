@@ -309,6 +309,12 @@ std::string undrive(const std::string& text) {
     static const std::regex drive(R"([A-Za-z]:[\\/]x[\\/])");
     return std::regex_replace(text, drive, "/x/");
 }
+
+// Every "D:/" of an absolute path the plan wrote from a recorded case's POSIX path, as "/"
+std::string undriveAll(const std::string& text) {
+    static const std::regex drive("(^|[\\s'\"=(])[A-Za-z]:/");  // no raw string: moc misreads its quote
+    return std::regex_replace(text, drive, "$1/");
+}
 #endif
 
 struct CaseReplay {
@@ -795,7 +801,13 @@ void WizardTests::everyStepTypeBuildsPreviewsAndWrites() {
             if (rel.find('/') == std::string::npos) continue;  // the master script and the summary
             const fs::path file = root / core::pathFromUtf8(rel);
             QVERIFY2(fs::exists(file), qPrintable(where + " " + qs(rel)));
-            const std::string got = replaceAll(workflow::maskVersionAndDates(readFile(file)), core::pathToUtf8(root), "<ROOT>");
+            std::string got = replaceAll(workflow::maskVersionAndDates(readFile(file)), core::pathToUtf8(root), "<ROOT>");
+#ifdef _WIN32
+            // the plan writes absolute paths with '/' and the drive first (WP-03): the folder in that form,
+            // and the cases' hand-picked POSIX paths ("/golden/...") as "D:/golden/..."
+            got = replaceAll(got, root.generic_string(), "<ROOT>");
+            got = undriveAll(got);
+#endif
             const std::string diff = guitest::compareText(got, caseText(entry.find("text")->stringOr()));
             QVERIFY2(diff.empty(), qPrintable(where + " " + qs(rel) + ": " + qs(diff)));
             ++compared;

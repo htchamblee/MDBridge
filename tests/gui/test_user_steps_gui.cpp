@@ -23,6 +23,7 @@
 #include <QTreeWidget>
 
 #include "gui/dialogs/prompts.hpp"
+#include "gui/display_path.hpp"
 #include "gui/forms/field_widgets.hpp"
 #include "gui/workflow/user_steps/outside_paths_prompt.hpp"
 #include "gui/workflow/user_steps/user_steps_page.hpp"
@@ -166,8 +167,9 @@ private slots:
         app::forms::setFileDialogFunction(previous);
         QCOMPARE(prompter.asked.size(), std::size_t{3});
         QCOMPARE(prompter.asked[0].kind, QStringLiteral("outside-paths"));
-        QVERIFY(prompter.asked[0].detail.contains(QString::fromStdString(elsewhere + "/plan")));
-        QVERIFY(prompter.asked[0].detail.contains(QString::fromStdString(elsewhere + "/top.parm7")));
+        // the warning shows the paths with the platform's separators (WN-12)
+        QVERIFY(prompter.asked[0].detail.contains(app::gui::displayPath(core::pathFromUtf8(elsewhere + "/plan"))));
+        QVERIFY(prompter.asked[0].detail.contains(app::gui::displayPath(core::pathFromUtf8(elsewhere + "/top.parm7"))));
         QVERIFY(prompter.asked[0].text.contains(QStringLiteral("2 path(s)")));
         QCOMPARE(prompter.asked[2].path, QString::fromStdString(elsewhere + "/top.parm7"));
         QCOMPARE(prompter.asked[2].choices.size(), std::size_t{2});
