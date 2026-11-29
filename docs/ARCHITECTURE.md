@@ -11,7 +11,13 @@ PDB hygiene, annotation, restraint dictionaries and SMILES, the Watson-Crick hel
 the other pairings and triplexes of the helix builder (fitted, from 4JRD and RNA triple helices),
 the density fit, the `numerics` library, the commands `pdb`, `build`, `dict` and `density fit` /
 `simulate`, the density fit in the window and the PDB clean-up and structure builder windows.
-Milestone 7 (`workflow`) is planned (`docs/specs/m7-plan.md`). The C++ successor of MDATK is named
+Milestone 7 (`workflow`) is complete except the items `docs/specs/m7-status.md` lists as open
+(WG-17's warning about Windows paths in scripts for Linux, the RNAdo art of W3-F, the terminology
+sweep TERM-01 / TERM-02 with the owner's rule for a project opened from another place): every step
+type of MDATK 0.0.4.1 as a bundled Lua generator matching MDATK's recorded cases byte for byte, the
+plan engine, the runner and the `workflow` commands, user step types, and RNAdo, the second program
+with the Project Planner, the script wizard, the PDB clean-up and the structure builder
+(`docs/specs/m7-plan.md`). The C++ successor of MDATK is named
 **MDBridge** and lives in its own repository (`htchamblee/MDBridge`). MDATK v0.0.4.1 is the parity
 reference; MDATK itself is still developed (0.1.2 at the time of writing), and MDBridge follows later
 MDATK's designs where they fix 0.0.4.x issues (`CLAUDE.md`).
@@ -52,7 +58,10 @@ a source build does not pollute the system.
   ducc0, `third_party/ducc0`), so results follow SciPy's (milestone 6, owner decisions D3, D4)
 - Video: FFmpeg libraries, own LGPL-only build (no x264); AV1 (SVT-AV1) in MP4 by default, FFmpeg's
   `mpeg4` as the fallback (milestone 4, owner decision D1)
-- Scripting: embedded Lua for script/wizard generators
+- Scripting: Lua 5.4.9, vendored unmodified (`third_party/lua`) and compiled as C++, for the step
+  generators of the planner and the script wizard, in a sandbox (no `io`, `os`, `package`,
+  `debug`; time and memory budgets) that also runs the step types users and projects add
+  (milestone 7, owner decisions D1 and D8)
 - Interim only: an embedded, private Python interpreter inside the bundle for pieces not yet
   ported (never visible to the user, never installed on the system), with permissively
   licensed packages only. Not needed so far: milestones 1-6 ported everything they cover, and no
@@ -76,8 +85,24 @@ Each module is a library with a C++ API; only `app` depends on Qt widgets.
 | `chem` | PDB hygiene (L-RNA detection, naming schemes, chains, renumbering), base pairs, dot-bracket, annotation, helix builder, mutations, dictionary renaming, the rigid-body density fit | core, io, numerics |
 | `analysis` | RMSD, contacts, H-bonds, Mg/O-Mg-O, stacking, energy, trace/proximity; parallel over frames; result cache | core, io, chem |
 | `render` | Vulkan scene (trace, cartoon, licorice, surfaces, density shadow), panels and charts, video encoding; usable headless for batch videos | core, io, analysis, chem, numerics |
-| `workflow` | planner model, step types and checks; generators written in Lua and loaded from `.lua` files (users can add steps). Its Lua host (`src/workflow/lua`, target `mdbridge_lua_host`: the sandboxed state, limits, `Value` <-> Lua, the determinism lint) runs on the vendored Lua 5.4 (`third_party/lua`) | core, chem |
-| `app` | Qt GUI and the CLI: two thin front ends over the same libraries. The PDB clean-up and structure builder windows (`gui/tools`) know only a small host interface (`tools/host.hpp`: the project, its step log, messages, Save), which the analysis window implements; milestone 7 hosts them in RNAdo (owner decision D1 of milestone 6) | all |
+| `workflow` | `src/workflow` (target `mdbridge_workflow`, no Qt): the plan engine (`plan.hpp`: resolution, writing, master script, summary, templates, graph edits, stamps; `context.hpp`: the step context and port values), the runner (`runner.hpp`), `rna.hpp`, `restraints.hpp`, the tables of `data/sources` (`tables.inc`), the six helper texts (`helpers/`), the paths outside the project directory (`outside_paths.hpp`). `src/workflow/lua`: the Lua host (`mdbridge_lua_host`: the sandboxed state, limits, `Value` <-> Lua, the determinism lint `mdbridge_lua_lint`) on the vendored Lua (`mdbridge_lua`, `third_party/lua`), the API of the generators (`mdbridge_lua_api`: `api.hpp`, `step.hpp`'s `LuaStep`), the 16 bundled step types (`steps/*.lua`, compiled in) and the user step types (`user_steps.hpp`: `ProjectSteps`, one registry of step types per open project) | core (the Lua API also chem) |
+| `app` | Qt GUI and the CLI: thin front ends over the same libraries. `gui`: the analysis window; `rnado`: RNAdo, the workflow planner (a second program, `mdbridge rnado`, `rnado-gui.exe` on Windows: window, output log panel, co-editing, its host); `gui/tools`: the host interface (`tools/host.hpp`) and the PDB clean-up and structure builder windows; `gui/workflow/planner` (the Project Planner widget), `gui/workflow/wizard` (the script wizard), `gui/workflow/user_steps` (the *User step types* page, the prompt about paths outside the project directory); `commands`: the command line, with the `workflow` commands | all |
+
+The workflow GUI parts know their window only through `tools::Host` (MDATK 0.1.2's `gui/host.py`):
+the project document (every plan edit is an edit of it, so undo and the modified marker cover it), the
+step log, messages and questions (a `Prompter` that tests answer), Save, background jobs with Cancel,
+script runs (`runScripts` / `stopScripts` through `workflow::runJobs`), *Use for analysis*, the wizard,
+and the open project's step types (`Host::stepTypes()`). RNAdo implements it (`rnado/rnado_host.hpp`)
+and puts the planner in its central area, the wizards and the tool windows above it; tests host the
+same widgets with stand-ins (owner decision D7; wave-3 decision 4: the analysis window only starts
+RNAdo, from its *RNAdo* menu). When a project opens, RNAdo loads its user steps
+(`workflow::lua::loadProjectSteps`: the project's `steps/`, the directories it lists, the settings'
+directories, the user directory) into a registry of its own that starts from the program's built-in
+generators; plans of that project resolve against it, and closing the project drops it. Both programs
+can have one project file open: RNAdo saves only `[workflow]`, re-reading the file under its lock
+first and taking the analysis settings another program saved (`core::editProjectWorkflow`); the
+analysis window saves the plan it finds in the file, and each program notices the other's saves
+(`docs/DIFFERENCES.md` RN-05). The `workflow` commands use the same engine, runner and registry.
 
 Analyses run in one pass over the frames, frame-parallel (`runAnalyses`, `analysis.hpp`): one
 thread reads the trajectory in order, worker threads run each analysis' per-frame step, and
@@ -98,7 +123,10 @@ publishable. MDBridge writes and (on request) runs their scripts.
 ## Compatibility
 
 - MDATK's `.mdatk.toml` project files open in MDBridge, and the CLI commands keep their names
-  and options. Files of a later MDATK (0.1.x) open too: keys MDBridge does not know, in any table,
+  and options. One key is renamed (owner decision of 2026-11-29, `docs/specs/m7-plan.md` section 7
+  item 10): MDBridge reads `[workflow] step_folders` (and a later MDATK's node key `folder_tag`) as
+  aliases of `step_dirs` (`dir_tag`) and writes the new names; until MDATK makes the same change,
+  MDATK 0.0.4.1 ignores `step_dirs` in a project MDBridge saved (DIFFERENCES TERM-02). Files of a later MDATK (0.1.x) open too: keys MDBridge does not know, in any table,
   are kept and saved back unchanged, with one warning (owner decision D9 of milestone 5;
   `docs/DIFFERENCES.md` PRJ-09).
 - The analysis cache is not compatible (recomputed).

@@ -146,6 +146,12 @@ if the host lacks any member the AppImage carries, the whole bundled set is used
 supplied on stderr and lists every library loaded (`libraries`). The smoke test checks this on every host it runs on
 (`--expect-fallback LIBS|none` asserts which copies must be used there).
 
+The AppImage also starts RNAdo, the workflow planner (milestone 7): `./MDBridge-*.AppImage rnado
+[PROJECT]`, or a symbolic link to it named `rnado` (AppRun starts RNAdo for links named `rnado*`);
+its desktop entry has an *RNAdo (workflow planner)* action, and `rnado.desktop` and RNAdo's icons are
+in the AppDir. The smoke test's `--rnado` checks RNAdo's window on a project, `rnado tools` against
+`workflow tools` and the link.
+
 ## Windows
 
 From a PowerShell prompt in the repository:
@@ -156,7 +162,8 @@ packaging\windows\build_windows.ps1 -QtDir C:\Qt\6.11.3\msvc2022_64
 
 It configures with the Visual Studio 2022 generator, builds, runs the tests, installs into
 `build\windows\install` (Qt's DLLs via windeployqt and the MSVC runtime next to the programs, so the
-installer needs no administrator rights) and writes `dist\MDBridge-<version>-windows-x64.zip` and,
+installer needs no administrator rights; the programs are `mdbridge.exe`, the command line, and
+`mdbridge-gui.exe` and RNAdo's `rnado-gui.exe`, which get Start-menu entries) and writes `dist\MDBridge-<version>-windows-x64.zip` and,
 with [Inno Setup 6](https://jrsoftware.org/isinfo.php), the installer `...-setup.exe`. Tests run
 from the build folder need Qt's `bin` on `PATH` (the script sets it).
 

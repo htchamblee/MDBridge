@@ -8,7 +8,7 @@ manage a language runtime: a Linux AppImage and a Windows installer.
 The plan (modules, libraries, migration order, definition of done) is in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Status: milestone 6 done (`chem`); next: milestone 7 (`workflow`)
+## Status: milestone 7 (`workflow`, RNAdo) done but for the items in docs/specs/m7-status.md ("Open")
 
 **Milestone 1, the skeleton**, proved the delivery path before any science moved:
 
@@ -204,10 +204,38 @@ structure builder, restraint dictionaries and the density fit, checked against M
   [docs/DIFFERENCES.md](docs/DIFFERENCES.md) ("Chemistry"); the plan in
   [docs/specs/m6-plan.md](docs/specs/m6-plan.md).
 
-Next, milestone 7 (`workflow`, docs/ARCHITECTURE.md "Migration order";
-[docs/specs/m7-plan.md](docs/specs/m7-plan.md)): the script generators of every step type in Lua,
-the Project Planner, the script wizard and the runner (RNAdo). The planner's and the wizard's menu
-entries are there, disabled, until then.
+**Milestone 7, `workflow` and RNAdo**, writes the scripts MDATK v0.0.4.1's Project Planner writes,
+checked against MDATK itself in CI:
+
+- **Step types**: all 16 of MDATK 0.0.4.1 (Amber build, restraints and MD; GROMACS; VMD; FARFAR2 and
+  its models; SimRNA; RNAMake; the structure builder; restraint dictionaries; Phenix and Coot
+  real-space refinement; note, input file, analysis) as Lua generators compiled into the program,
+  run in a sandbox (Lua 5.4.9, vendored). Every recorded MDATK case gives the same files byte for
+  byte (the program's name and version and the date aside), and every written script passes `bash
+  -n`.
+- **Plans and runs**: the plan engine (step order, connections, hand-picked files, checks, file
+  names, the master script and the summary, templates, time stamps), the runner (one script after
+  the other, each in the project's step log, Cancel ending every program a script started) and the
+  commands `workflow tools / check / write / run / generate / template / restraints`.
+- **RNAdo**, the workflow planner, a program of its own (`mdbridge rnado [PROJECT] [--open
+  wizard|pdb|builder]`; in the AppImage `rnado` or a link named `rnado`; on Windows `rnado-gui.exe`
+  and a Start-menu entry): the Project Planner's canvas, the script wizard, the PDB clean-up and the
+  structure builder, and an output log of the scripts it runs. RNAdo and the analysis window can have
+  the same project open: RNAdo saves only the plan, and each takes the other's changes. The analysis
+  window starts RNAdo from its *RNAdo* menu.
+- **User step types**: `.lua` files in a project's `steps/` directory, in directories the project or
+  the settings list, or in the user's own directory add step types of their own, loaded when the
+  project opens and sandboxed (no files outside the plan, time and memory budgets):
+  [docs/user-steps.md](docs/user-steps.md).
+- **Deliberate differences** (the WG items of [docs/specs/m7-plan.md](docs/specs/m7-plan.md)
+  section 5: quoted paths, steps reading from a step with errors left out, stale scripts not run,
+  failed modelling runs reported, ...; the sandbox's LUA items; RNAdo's RN, PL, WZ items) are listed
+  by id with their tests in [docs/DIFFERENCES.md](docs/DIFFERENCES.md) ("Workflow", "Interface");
+  the status in [docs/specs/m7-status.md](docs/specs/m7-status.md).
+
+Next, milestone 8 (docs/ARCHITECTURE.md "Migration order"), which decides whether the helper
+scripts the generated workflows carry as Python text become `mdbridge` commands
+(`docs/specs/m7-plan.md` 4.6); after parity, the features of the latest MDATK.
 
 ## Using it
 
@@ -227,11 +255,14 @@ chmod +x MDBridge-0.1.0-x86_64.AppImage
 ./MDBridge-0.1.0-x86_64.AppImage pdb clean model.pdb --scheme amber --renumber -o clean.pdb
 ./MDBridge-0.1.0-x86_64.AppImage build helix --seq GGCAUGCC --chirality L -o l_helix.pdb
 ./MDBridge-0.1.0-x86_64.AppImage density fit -p run.mdatk.toml --map map.mrc --resolution 6 --save
+./MDBridge-0.1.0-x86_64.AppImage rnado project.mdatk.toml     # RNAdo, the workflow planner
+./MDBridge-0.1.0-x86_64.AppImage workflow template amber -p project.mdatk.toml
+./MDBridge-0.1.0-x86_64.AppImage workflow write -p project.mdatk.toml   # the plan's scripts
 ./MDBridge-0.1.0-x86_64.AppImage --help
 ```
 
-On Windows the installer adds MDBridge to the Start menu (`mdbridge-gui.exe`); `mdbridge.exe` is
-the command line. Builds of every push are attached to its CI run; tagged versions (`v*`) are
+On Windows the installer adds MDBridge (`mdbridge-gui.exe`) and RNAdo (`rnado-gui.exe`) to the
+Start menu; `mdbridge.exe` is the command line. Builds of every push are attached to its CI run; tagged versions (`v*`) are
 published as GitHub releases.
 
 ## Building
@@ -256,10 +287,11 @@ ctest --test-dir build
 | `src/chem` | PDB hygiene, base pairs and dot-bracket notation, annotation, the structure builder, mutations, restraint dictionaries, the density fit (no Qt) |
 | `src/analysis` | the analyses, their registry, the frame-parallel runner, the cache and the `analyze` pipeline (no Qt) |
 | `src/render` | figures, charts, panels, the molecule's 3D geometry, the software and Vulkan renderers, video encoding and the 3D view (`core`, `molecule`, `video`: no Qt; the rest Qt GUI, no widgets) |
-| `src/app` | the Qt interface (with the PDB clean-up and structure builder windows, `gui/tools`) and the command line, two thin front ends over the libraries |
+| `src/workflow` | the workflow layer: the plan engine, the runner, the Lua host and API, the bundled step types (`lua/steps/*.lua`) and user step types (no Qt) |
+| `src/app` | the Qt interface (the analysis window, `gui`; RNAdo, `rnado`; the planner, wizard and tool windows, `gui/workflow`, `gui/tools`) and the command line, thin front ends over the libraries |
 | `tests` | unit tests (GoogleTest), fixtures and MDATK's reference reading of them, parity scripts |
 | `packaging` | AppImage and Windows installer builds, the LGPL FFmpeg build, smoke test, licence texts, icon |
-| `third_party` | vendored source: SciPy's FFT (ducc0), unmodified and checked by SHA-256 |
+| `third_party` | vendored source: SciPy's FFT (ducc0) and Lua 5.4.9, unmodified and checked by SHA-256 |
 | `data` | the bundled fonts, the icon and desktop entry, and the public-source extracts the generated tables are made from (`data/sources`) |
 | `tools` | developer tools (shader compilation, Qt and lavapipe download, the extracts of `data/sources` and the tables generated from them, ducc0 vendoring) |
 

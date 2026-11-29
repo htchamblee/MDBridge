@@ -1,11 +1,14 @@
-# Milestone 7: status (2026-11-29)
+# Milestone 7: status (2026-11-29, W3-E)
 
 Milestone 7 (the `workflow` module: MDATK's Project Planner, step generators, runner and `workflow`
-commands) is in progress: waves 0, 1 and 2 are done (CI green at 8419721, run 46237783770), wave 3 is being built.
+commands, and RNAdo) is complete except the items under "Open" below: waves 0, 1 and 2 are done (CI
+green at 8419721, run 46237783770), wave 3 is merged (CI green at 561f539) and its documentation
+(W3-E) reviewed against the code.
 
 Plan: `docs/specs/m7-plan.md`; owner decisions D1-D14 decided 2026-11-28 (section 7): D1-D7 and
 D9-D14 as recommended, D8 changed by the owner (user `.lua` steps are also read from the project's
-own `steps/` folder and from folders listed in the project, not only from the user's config folder).
+own `steps/` directory and from directories listed in the project, not only from the user's config
+directory).
 
 ## Wave 0: done (CI green at 45b4290)
 
@@ -85,14 +88,62 @@ with the analysis window a minor module ("We can do this after parity."); W3-A .
 against the extended host interface (`src/app/gui/tools/host.hpp`: jobs, withoutEdit, runScripts,
 stopScripts, useForAnalysis, openWizard).
 
-Merged (wave-3 integration, 2026-11-29): W3-A RNAdo (RN-01 ... RN-10: `mdbridge rnado`, AppImage
+Merged (wave-3 integration, 2026-11-29; CI green at 561f539): W3-A RNAdo (RN-01 ... RN-10: `mdbridge rnado`, AppImage
 launchers, `rnado-gui.exe`, the window, the bounded output log, the host, co-editing with the analysis
 window, the PDB clean-up and builder in RNAdo only), W3-B the planner (PL-01 ... PL-11), W3-C the script
 wizard (WZ-01 ... WZ-10), W3-D user step types with one registry per open project and the
 outside-paths prompt (US-01 ... US-05; security finding 9 closed). RNAdo hosts the planner and the
-wizards and loads the open project's own step types. Open: the RNAdo art (W3-F; the owner chooses a
-concept; placeholder icons until then), W3-D's two provisional choices (a project counts as opened from
-another place when it is not in the recent list; the key `[workflow] user_step_folders`), W3-E docs.
+wizards and loads the open project's own step types (RN-10). The owner's later answers of 2026-11-29
+(plan section 7, items 6-10) settled the rest: logo concept B (the vortex); a project counts as opened
+from another place when the absolute path of its project file changes (replacing W3-D's provisional
+"not in the recent list"); "directory" instead of "folder" in every text, the keys `[workflow]
+user_step_dirs` and `[user_steps] dirs` (W3-D's provisional `user_step_folders` / `folders`), and
+`step_dirs` / `dir_tag` written with MDATK's `step_folders` / `folder_tag` read as aliases.
+W3-E (documentation, 2026-11-29): every milestone-7 entry of `docs/DIFFERENCES.md` checked against the
+code and its tests (the id index now lists WG, WP, LUA, RNA, WR, AM, MO, RF, GV, WC, US and TERM),
+WG-12 and WG-17 recorded, `docs/ARCHITECTURE.md`, `README.md`, `docs/BUILDING.md`, `LICENSING.md`,
+`THIRD_PARTY_NOTICES.md`, `data/sources/ATTRIBUTION.md` and `docs/user-steps.md` brought up to date, and
+"directory" used throughout `docs/`.
+
+## Module map
+
+- `src/workflow` (`mdbridge_workflow`, no Qt): `plan.hpp` (resolve, write, master, summary, templates,
+  graph edits, stamps), `context.hpp` (step context, port values), `runner.hpp` (`selectRun`,
+  `runJobs`), `rna.hpp`, `restraints.hpp`, `tables.inc` (from `data/sources`), `helpers/` (the six
+  helper texts, D4), `outside_paths.hpp` (US-04).
+- `src/workflow/lua`: the vendored Lua (`mdbridge_lua`, `third_party/lua`), the host
+  (`mdbridge_lua_host`: sandbox, budgets, `Value` conversion), the API (`mdbridge_lua_api`: `api.hpp`,
+  `step.hpp`), the lint (`mdbridge_lua_lint`), the 16 bundled step types (`steps/*.lua`), the user
+  step types (`user_steps.hpp`: `ProjectSteps`, `loadProjectSteps`).
+- `src/app/commands/workflow_commands.cpp`: `workflow tools / check / write / run / generate /
+  template / restraints` (also as `mdbridge rnado ACTION`).
+- `src/app/rnado`: RNAdo (`rnado_window`, `rnado_host`, `log_panel`, `co_editing`, `launch`,
+  `plan_jobs`, `rnado_app`).
+- `src/app/gui/tools`: the host interface `host.hpp` and the PDB clean-up and structure builder
+  windows; `src/app/gui/workflow/planner` (`PlannerWidget`), `wizard` (`WizardWindow`),
+  `user_steps` (the *User step types* page, the outside-paths prompt).
+
+How they fit: the planner, the wizard and the tool windows know only `tools::Host`; RNAdo implements
+it, and `Host::stepTypes()` is the open project's registry (one `ProjectSteps` per open project,
+dropped when it closes); RNAdo saves only the plan (`core::editProjectWorkflow`, under the file's lock)
+and the analysis window merges what it saved (co-editing, RN-05). `docs/ARCHITECTURE.md` ("Modules")
+has the same in prose.
+
+## Open (milestone 7)
+
+- **WG-17**: the warning about a Windows path in a script for Linux / WSL is not implemented (no code,
+  no test; DIFFERENCES WG-17).
+- **W3-F, the RNAdo art**: concept B chosen; the logo, icon and wordmark are being finalised (the
+  committed icons are placeholders until then), with their licence lines (the IBM Plex Sans outlines:
+  a placeholder line in `LICENSING.md` and `THIRD_PARTY_NOTICES.md`).
+- **The terminology sweep** (TERM-01, TERM-02; DIFFERENCES has placeholders): "directory" in the
+  program's texts, the keys `user_step_dirs`, `[user_steps] dirs`, `step_dirs`, `dir_tag` with their
+  aliases, and the owner's rule for a project opened from another place (US-04). The documentation
+  already describes the result.
+- **WZ-06** (a later MDATK's settings kept by the wizard) has no test of its own.
+- Not planned for milestone 7 but named by the plan: the optional CI job that runs the `amber`
+  template with AmberTools from conda-forge (plan risk 3) does not exist; the scripts are compared as
+  text, `bash -n` checked and run with stand-in programs.
 
 ## The Lua sandbox: reviewed and hardened (merged at 4b4b934)
 
@@ -102,5 +153,6 @@ in C library calls, allocate beyond the memory cap in C++, and more. Fixed: LUA-
 memory budgets over C and C++ work, a wall-clock limit and a per-plan limit with cancel, read-only
 views and pcall, PubChem only when the step's setting asks, control characters escaped, determinism)
 and WP-04 / WP-05 (generated file names stay in the step folder; plan writes refuse symbolic links).
-Each attack has a test. Left for W3-D: one step-type registry per project (no cross-project name
-takeover); open owner questions below.
+Each attack has a test. Left for W3-D then, done since: one step-type registry per project (no
+cross-project name takeover; US-01). The limits were confirmed by the owner on 2026-11-29 (LUA-21's
+note in DIFFERENCES).

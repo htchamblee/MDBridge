@@ -9,34 +9,43 @@ cpptraj); MDBridge's tests load it and write a plan with it.
 
 ## Where MDBridge looks
 
-Every `*.lua` file directly in these folders is read when a project opens (no subfolders, in the
-order of the file names), in this order of precedence:
+Every `*.lua` file directly in these directories is read when a project opens (not in their
+subdirectories; in byte order of the file names), in this order of precedence:
 
-1. the project's own `steps/` folder, beside the project file;
-2. the folders the project lists, relative to the project file:
+1. the project's own `steps/` directory, beside the project file;
+2. the directories the project lists, relative to the project file (or absolute, or starting with
+   `~`):
    ```toml
    [workflow]
-   user_step_folders = ["../shared-steps", "/opt/lab/steps"]
+   user_step_dirs = ["../shared-steps", "/opt/lab/steps"]
    ```
-3. the folders your settings list, in `settings.toml` of MDBridge's settings folder
+3. the directories your settings list, in `settings.toml` of MDBridge's settings directory
    (`~/.config/mdbridge` on Linux, or `$XDG_CONFIG_HOME/mdbridge`; `%APPDATA%\MDBridge` on Windows),
-   relative to that folder:
+   relative to that directory (or absolute, or starting with `~`):
    ```toml
    [user_steps]
-   folders = ["~/lab/steps"]
+   dirs = ["~/lab/steps"]
    ```
-4. your user folder, `steps/` in MDBridge's settings folder (`~/.config/mdbridge/steps`).
+4. your user directory, `steps/` in MDBridge's settings directory (`~/.config/mdbridge/steps`).
 
-So a project and its steps travel together: copy the project folder with its `steps/` and the steps
-come along. A step type defined in more than one of these places is taken from the first one, and a
-warning names every file that defines it. A file with an error (a syntax error, a missing
-declaration, the name of a built-in step type) is left out with its error; the other files load as
-usual. *User step types* in the settings lists every folder, every file found there, the step types
-each gave and its errors; the `workflow` commands print the same problems as `error:` / `warning:`
-lines.
+A project without a file (not saved yet) has only 3 and 4. A directory named twice keeps its first
+place. So a project and its steps travel together: copy the project directory with its `steps/` and
+the steps come along. A step type defined in more than one of these places is taken from the first
+one, and a warning names every file that defines it. A file with an error (it cannot be read or is
+larger than 4 MiB, a syntax error, a missing declaration, the name of a built-in step type) is left
+out with its error; the other files load as usual (a step type named twice in one file: that step
+only). A file that declares no step type is a warning, and so is a listed directory that does not
+exist; the project's `steps/` and the user directory may be missing.
+
+RNAdo's menu *User step types…* lists every directory with where it comes from, every file found
+there, the step types each gave and its errors and warnings (all of them and the file's SHA-256 in
+the tooltip), with *Reload*. The `workflow` commands print the same problems as `error:` /
+`warning:` lines on stderr: `workflow tools` loads your own step types (3 and 4), `check`, `write`,
+`run` and `generate` also those of the project given with `-p`.
 
 Each open project has its own step types: two projects that both have a step type `my-step` each see
-their own, and closing a project drops its step types.
+their own, and closing a project (or opening another) drops its step types. *Save as* into another
+directory loads the steps of the new place (its `steps/`).
 
 ## What a file contains
 
@@ -72,7 +81,8 @@ return {
   `ctx.name(tag, ext)` / `ctx.own(tag, ext)` (file names in the step's folder), `ctx.has(port)`,
   `ctx.inp(port)` / `ctx.inps(port)` (input paths as seen from the step's folder), `ctx.data(port)`,
   `ctx.rel(path)`, `ctx.existing(port)` (a handle to an input file for `mdb.read_text` and
-  `mdb.chem`), `ctx.path_kind(key)` (`"file"`, `"folder"` or `"missing"` for a setting of kind file).
+  `mdb.chem`), `ctx.existing_path(path)` (a handle to a regular file inside the plan directory, else
+  nil), `ctx.path_kind(key)` (`"file"`, `"folder"` or `"missing"` for a setting of kind file).
 - `mdb.text` writes numbers and quotes text the way the built-in steps do (`mdb.text.format("d", n)`,
   `shell_quote`, `script_header` ...); see `src/workflow/lua/include/mdbridge/workflow/lua/api.hpp`
   for the whole API.
@@ -87,14 +97,19 @@ project from someone else cannot harm your files by being opened:
   the environment;
 - the files it writes stay in its step folder, and the paths it passes on are inside the plan folder
   or its own inputs;
-- it reads only its own inputs (`ctx.existing`) and files inside the plan folder;
+- it reads only its own inputs (`ctx.existing`) and files inside the plan folder
+  (`ctx.existing_path`);
 - each call has a time and memory budget (`the generator ran out of time` / `memory`);
 - it cannot take a built-in step's name.
 
-When a project opened from another place (copied, downloaded, cloned) names files outside its
-folder (a hand-picked input, a file setting, the plan folder), MDBridge names each such path and lets
-you use it as written or choose another location before the plan's steps see it; the `workflow`
-commands print a warning line for each.
+A project counts as opened from another place when the absolute path of its project file changes:
+it was copied, moved, downloaded, cloned or opened on another machine. When such a project names files
+outside its directory (a hand-picked input, a file setting, a file a built-in step passes on, the plan
+directory itself), RNAdo asks before any user step sees them: one question names every such path
+with the places that use it (*Use them as written* or *Choose for each…*), then for each path *Use as
+written* or *Choose another location…* (a new location is one undo step, stored relative when it is
+inside the project directory). The `workflow` commands print `warning: <path> is outside the project
+directory ...` for each such path whenever the project has user steps.
 
 The step log of `workflow write` records each user step the plan uses with its file and the file's
 SHA-256, so a run can be reproduced elsewhere.
