@@ -296,6 +296,7 @@ core::Value plannerSnapshot(const PlannerWidget& p) {
     for (const core::PlanEdge& e : wf.edges) edges.emplace_back(core::Array{e.source, e.output, e.target, e.input});
     if (const workflow::Plan* plan = p.plan()) {
         for (const auto& [id, issue] : plan->allIssues()) {
+            if (issue.message.find(workflow::kWindowsPathWarning) != std::string::npos) continue;  // WG-17's Windows-only warning: MDATK's cases were recorded on Linux
             const workflow::ResolvedStep* step = id.empty() ? nullptr : plan->step(id);
             issues.emplace_back(core::Array{step ? step->label : std::string("plan"), issue.level, issue.message});
         }

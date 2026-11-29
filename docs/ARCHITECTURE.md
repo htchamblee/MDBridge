@@ -11,9 +11,7 @@ PDB hygiene, annotation, restraint dictionaries and SMILES, the Watson-Crick hel
 the other pairings and triplexes of the helix builder (fitted, from 4JRD and RNA triple helices),
 the density fit, the `numerics` library, the commands `pdb`, `build`, `dict` and `density fit` /
 `simulate`, the density fit in the window and the PDB clean-up and structure builder windows.
-Milestone 7 (`workflow`) is complete except the items `docs/specs/m7-status.md` lists as open
-(WG-17's warning about Windows paths in scripts for Linux, the RNAdo art of W3-F, the terminology
-sweep TERM-01 / TERM-02 with the owner's rule for a project opened from another place): every step
+Milestone 7 (`workflow`) is complete (`docs/specs/m7-status.md` lists the small items left open): every step
 type of MDATK 0.0.4.1 as a bundled Lua generator matching MDATK's recorded cases byte for byte, the
 plan engine, the runner and the `workflow` commands, user step types, and RNAdo, the second program
 with the Project Planner, the script wizard, the PDB clean-up and the structure builder

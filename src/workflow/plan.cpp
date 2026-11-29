@@ -486,6 +486,17 @@ void Plan::resolveStep(ResolvedStep& step, const std::vector<core::PlanEdge>& in
                     break;
                 }
             }
+            // WG-17: on Windows a hand-picked file is a drive or share path, which the script (bash on Linux
+            // or WSL) cannot open; on Linux and macOS no hand-picked path is one
+            for (const std::string& p : picked.paths) {
+                if (detail::isWindowsPath(p)) {
+                    step.issues.push_back(makeIssue(kWarning,
+                                                    port.label + ": " + std::string(kWindowsPathWarning) + ": " + p +
+                                                        "; copy the file next to the plan or give its Linux path",
+                                                    {key}));
+                    break;
+                }
+            }
             inputs.emplace_back(port.name, std::move(picked));
         } else if (!port.optional) {
             step.issues.push_back(

@@ -619,6 +619,7 @@ std::string octalMode(const fs::path& p) {
 Value issuesPlain(const wf::Plan& plan, const Rooting& r) {
     Array out;
     for (const auto& [nid, i] : plan.allIssues()) {
+        if (i.message.find(wf::kWindowsPathWarning) != std::string::npos) continue;  // WG-17's Windows-only warning: MDATK's cases were recorded on Linux
         out.emplace_back(Array{Value(nid), Value(i.level), Value(r.unroot(i.message)), strings(i.keys)});
     }
     return Value(std::move(out));
@@ -883,6 +884,7 @@ void runGraphCase(const Value& c) {
                 }
                 Array issues;
                 for (const auto& [nid, i] : p.allIssues()) {
+                    if (i.message.find(wf::kWindowsPathWarning) != std::string::npos) continue;  // WG-17's Windows-only warning: MDATK's cases were recorded on Linux
                     issues.emplace_back(Array{Value(i.level), Value(i.message)});
                 }
                 got = Value(Table{{"order", strings(p.order())}, {"labels", strings(labels)}, {"issues", Value(std::move(issues))}});

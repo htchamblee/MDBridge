@@ -453,6 +453,44 @@ TEST(PlanResolve, AmberPlanChainsFileNames) {  // test_amber_plan_chains_file_na
     EXPECT_FALSE(plan.at("n1").ctx->preview);
 }
 
+// WG-17: a hand-picked file named by a Windows path (a drive or a share) cannot be opened by the
+// step's script, which runs with bash on Linux or WSL: a warning names it, once per input. On Linux and
+// macOS a hand-picked path is never one (a relative "C:/x" is a file in the current directory there).
+TEST(PlanResolve, AWindowsPathInAScriptForLinuxIsAWarning) {
+    auto registry = stubRegistry();
+    core::WorkflowParams w;
+    w.stamp = kStamp;
+#ifdef _WIN32
+    const std::vector<std::string> windowsPaths{"C:/data/sys.parm7", "\\\\server\\share\\sys.parm7", "//server/share/sys.parm7"};
+#else
+    const std::vector<std::string> windowsPaths;  // the plan reads every one of them as a relative path here
+#endif
+    int k = 0;
+    for (const std::string& path : windowsPaths) {
+        const std::string id = "r" + std::to_string(k++);
+        w.nodes.push_back(planNode(id, "amber-restraints", k, Table{{"topology", path + ";" + path}}));
+    }
+    w.nodes.push_back(planNode("posix", "amber-restraints", 9, Table{{"topology", "/data/sys.parm7"}}));
+    w.nodes.push_back(planNode("rel", "amber-restraints", 10, Table{{"topology", "C:/data/sys.parm7"}}));
+    const wf::Plan plan(w, options(*registry));
+    for (int n = 0; n < k; ++n) {
+        const wf::ResolvedStep& step = plan.at("r" + std::to_string(n));
+        int count = 0;
+        for (const std::string& m : messages(step, wf::kWarning)) {
+            if (m.find(wf::kWindowsPathWarning) == std::string::npos) continue;
+            ++count;
+            EXPECT_EQ(m.rfind("Topology", 0), 0u) << m;  // the port's label first
+            EXPECT_TRUE(m.find("; copy the file next to the plan or give its Linux path") != std::string::npos) << m;
+        }
+        EXPECT_EQ(count, 1) << windowsPaths[static_cast<std::size_t>(n)];  // once per input
+    }
+    EXPECT_FALSE(anyContains(messages(plan.at("posix"), wf::kWarning), std::string(wf::kWindowsPathWarning)));
+#ifndef _WIN32
+    // relative on Linux: a file "C:/data/sys.parm7" below the current directory
+    EXPECT_FALSE(anyContains(messages(plan.at("rel"), wf::kWarning), std::string(wf::kWindowsPathWarning)));
+#endif
+}
+
 TEST(PlanResolve, HandPickedFiles) {
     TempDir tmp;
     mdbridge::test::writeFile(tmp / "a.pdb", "x");
@@ -472,8 +510,13 @@ TEST(PlanResolve, HandPickedFiles) {
     EXPECT_EQ(s->kind, "pdb");
     EXPECT_EQ(s->source, "");
     EXPECT_EQ(s->sourceLabel, "chosen file");
-    EXPECT_EQ(messages(plan.at("b"), wf::kWarning),
-              (std::vector<std::string>{"Starting structure (PDB): file not found (yet): " + b}));
+    std::vector<std::string> warnings{"Starting structure (PDB): file not found (yet): " + b};
+#ifdef _WIN32
+    // WG-17: the temporary directory is a drive path on Windows
+    warnings.push_back("Starting structure (PDB): " + std::string(wf::kWindowsPathWarning) + ": " + a +
+                       "; copy the file next to the plan or give its Linux path");
+#endif
+    EXPECT_EQ(messages(plan.at("b"), wf::kWarning), warnings);
     // a kind the port does not take becomes the port's kind
     EXPECT_EQ(plan.at("r").ctx->value("topology")->kind, "parm7");
     // a connection wins over a chosen file; blank text is a value without paths

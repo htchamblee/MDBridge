@@ -131,15 +131,10 @@ has the same in prose.
 
 ## Open (milestone 7)
 
-- **WG-17**: the warning about a Windows path in a script for Linux / WSL is not implemented (no code,
-  no test; DIFFERENCES WG-17).
-- **W3-F, the RNAdo art**: concept B chosen; the logo, icon and wordmark are being finalised (the
-  committed icons are placeholders until then), with their licence lines (the IBM Plex Sans outlines:
-  a placeholder line in `LICENSING.md` and `THIRD_PARTY_NOTICES.md`).
-- **The terminology sweep** (TERM-01, TERM-02; DIFFERENCES has placeholders): "directory" in the
-  program's texts, the keys `user_step_dirs`, `[user_steps] dirs`, `step_dirs`, `dir_tag` with their
-  aliases, and the owner's rule for a project opened from another place (US-04). The documentation
-  already describes the result.
+Done since the docs pass: WG-17 (the warning about a Windows path in a script for Linux / WSL), the
+RNAdo art (W3-F, concept B: `data/icons/rnado*` from `packaging/art/make_rnado_art.py`), the terminology
+sweep (TERM-01, TERM-02, US-02's keys, US-04's rule for a project opened from another place).
+
 - **WZ-06** (a later MDATK's settings kept by the wizard) has no test of its own.
 - Not planned for milestone 7 but named by the plan: the optional CI job that runs the `amber`
   template with AmberTools from conda-forge (plan risk 3) does not exist; the scripts are compared as

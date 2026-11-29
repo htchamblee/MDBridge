@@ -250,6 +250,7 @@ Value snapshotOf(FakeHost& host, const WizardWindow& w, const Value& spec, const
     rec.emplace_back("files_in", Value(n->files));
     core::Array issues;
     for (const core::Issue& i : w.issues()) {
+        if (i.message.find(workflow::kWindowsPathWarning) != std::string::npos) continue;  // WG-17's Windows-only warning: MDATK's cases were recorded on Linux
         issues.push_back(Value(core::Array{Value(i.level), Value(guitest::placeholders(i.message, caseDir, {}))}));
     }
     rec.emplace_back("issues", Value(issues));

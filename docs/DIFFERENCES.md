@@ -4382,13 +4382,18 @@ master + summary + stamp, plan saved in the project) with C++ stub generators.
   symbolic link`). The plan directory itself may be a link. *Tested:* test_plan_security.cpp
   (PlanWriteLinks.*: a linked step directory, a linked script, a planted temporary file, a project
   save), test_plan.cpp (PlanWrite.AtomicFilesWithoutLeftovers).
-- **WG-17: a Windows path in a script for Linux (open, not implemented yet).** On Windows MDATK writes
-  hand-picked paths as `C:\data\x.pdb` into bash scripts that run on Linux / WSL (plan.py:268-278; not
-  handled in MDATK 0.1.2). The plan (section 5) calls for a warning naming the path ("a Windows path in
-  a script for Linux / WSL; copy the file next to the plan or give its Linux path"). Not yet in the
-  code: MDBridge writes such paths in generic form (`C:/data/x.pdb`, WP-03) and warns about none, and
-  no test covers it (`tests/parity/improvements_workflow.py`: "needs a Windows host to show"). Open
-  for milestone 7 (docs/specs/m7-status.md).
+- **WG-17: a Windows path in a script for Linux is a warning** (plan section 5; MDATK 0.0.4.1 ...
+  0.1.2 write such a path into the script silently, plan.py:268-278). On Windows a hand-picked file is a
+  drive path (`C:/data/x.pdb`, the plan's generic form, WP-03) or a share (`\\host\share\…`,
+  `//host/share/…`), which the step's script, run with bash on Linux or WSL, cannot open. The step
+  gets a warning per input, naming the first such path: `Topology (parm7): a Windows path in a script
+  for Linux / WSL: C:/data/sys.parm7; copy the file next to the plan or give its Linux path`
+  (`workflow::kWindowsPathWarning`, `detail::isWindowsPath`). The scripts are written as before. On
+  Linux and macOS no hand-picked path is one (a relative `C:/x` or `\\x` is a file below the current
+  directory there, and POSIX reads a leading `//` as `/`). The tests that compare with MDATK's cases,
+  recorded on Linux, leave the warning out of the comparison on Windows. *Tested:*
+  `PlanResolve.AWindowsPathInAScriptForLinuxIsAWarning` (drive and share forms, once per input; on Linux
+  none), `PlanResolve.HandPickedFiles` (on Windows the temporary directory is a drive path).
 
 ## Workflow: the runner (src/workflow/runner.cpp, src/core/process.cpp; milestone 7 W1-C)
 
@@ -5254,8 +5259,8 @@ settings changed, inputs, issues, files, *Write* / *Run* sensitivity, status, st
 sensitivity and visibility, the preview's text), the files written and the project saved compared with
 MDATK's. The project files' `saved` and step-log `time` values are left out of the comparison: the
 generator's clock advances one second per reading, and MDBridge reads it at other times (a plan per
-preview). On Windows the cases' hand-picked `/x/...` inputs are drive-relative (WG-17, still open,
-would warn about them), so the snapshots after them and the files are compared on Linux only. `plannerStepWizard` compares
+preview). On Windows the cases' hand-picked `/x/...` inputs are drive-relative (and WG-17 warns about them
+on Windows; the warning is left out of the comparison), so the snapshots after them and the files are compared on Linux only. `plannerStepWizard` compares
 the wizard of step `n3` of `planner_template_connect_write` (the planner's actions made through the plan
 engine). `everyStepTypeBuildsPreviewsAndWrites` builds every step type's form and writes, for each, the
 first error-free single-step case of `tests/data/workflow/cases`, byte-equal to the plan engine's

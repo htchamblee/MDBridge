@@ -148,8 +148,8 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
 
 Not patched here: WG-14 (Windows file locks), WG-16 (ending programs a script left running) and
 D12 (Windows does not run scripts) are behaviour of the writer and the runner, tested in C++; WG-15
-(New stamp) is new_stamp_after() below, used by make_workflow_cases.py; WG-17 (Windows paths) needs a
-Windows host to show.
+(New stamp) is new_stamp_after() below, used by make_workflow_cases.py; WG-17 (a warning for a
+Windows path in a script for Linux) appears only on Windows and is tested in C++.
 """
 
 from __future__ import annotations

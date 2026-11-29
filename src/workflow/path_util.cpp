@@ -95,6 +95,23 @@ std::string handPickedPath(std::string_view path) {
 #endif
 }
 
+bool isWindowsPath(std::string_view path) {
+    const auto separator = [](char c) { return c == '/' || c == '\\'; };
+    if (path.size() >= 3 && ((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z')) &&
+        path[1] == ':' && separator(path[2])) {
+        return true;
+    }
+    if (path.size() >= 3 && path[0] == '\\' && path[1] == '\\' && !separator(path[2])) {
+        return true;  // \\host\share
+    }
+#ifdef _WIN32
+    // //host/share, the plan's generic form of a share (POSIX keeps a leading "//": an ordinary path there)
+    return path.size() >= 3 && path[0] == '/' && path[1] == '/' && !separator(path[2]);
+#else
+    return false;
+#endif
+}
+
 bool pathExists(std::string_view path) {
     std::error_code ec;
     return std::filesystem::exists(core::pathFromUtf8(path), ec);

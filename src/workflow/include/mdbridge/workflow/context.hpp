@@ -40,6 +40,11 @@ inline constexpr std::string_view kError = "error";
 inline constexpr std::string_view kWarning = "warning";
 inline constexpr std::string_view kInfo = "info";
 
+// The start of WG-17's warning (a hand-picked file named by a Windows path, which the plan's scripts for
+// Linux / WSL cannot open): "<port label>: a Windows path in a script for Linux / WSL: <path>; copy the
+// file next to the plan or give its Linux path".
+inline constexpr std::string_view kWindowsPathWarning = "a Windows path in a script for Linux / WSL";
+
 Issue makeIssue(std::string_view level, std::string message, std::vector<std::string> keys = {});
 
 // schema.errors(): the issues of level "error", in order.

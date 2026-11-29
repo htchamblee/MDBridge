@@ -28,4 +28,9 @@ std::string handPickedPath(std::string_view path);
 // os.path.exists.
 bool pathExists(std::string_view path);
 
+// A path only Windows reads: a drive ("C:/...", "C:\\...") or a share ("\\\\host\\..."; on Windows also
+// "//host/...", the generic form; POSIX reads a leading "//" as "/"). The plan's scripts run on Linux or
+// WSL, where such a path names no file (WG-17).
+bool isWindowsPath(std::string_view path);
+
 }  // namespace mdbridge::workflow::detail
