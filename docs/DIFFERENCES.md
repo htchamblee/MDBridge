@@ -2065,6 +2065,7 @@ which MDATK version's design it follows, and how it is tested.
 | PG-01 ... PG-06 | Structure view and Outputs pages | 01 rotation sliders, 02 chart format boxes, 03 chart styles, 04 density buttons (D2), 05 texts for the side bar, 06 a focused field destroyed |
 | GP-01 ... GP-05 | Input, Residue groups and Analyses pages | 01 renames cascade, 02 removed groups in use, 03 Groups from chains (D15), 04 Pick colour and the swatch, 05 texts naming MDAnalysis or Barnaba |
 | TW-01 ... TW-08 | the PDB clean-up and structure builder windows (milestone 6) | 01 hosted tools in the Workflow menu (D1), 02 *Check* of a file that is not UTF-8, 03 a cancelled fit, 04 closing during a build, 05 annotation engines without Barnaba, 06 a missing reference PDB named, 07 the other pairings built (W2-A), the kinds RNA does not form greyed out (CH-18), 08 paths and files as the platform and the command line have them |
+| PL-01 ... PL-10 | the Project Planner (milestone 7 W3-B) | 01 a hosted widget, undoable plan edits, a click does not reorder, 02 *Delete connection* only the connection (0.0.15), 03 *Arrange* by height (0.0.15), 04 *Open folder* failures said (0.1.2), 05 bars wrap, texts elided (0.0.15), 06 the canvas by keyboard and screen reader (WN-13), 07 PubChem writes on the job thread with Cancel (LUA-18), 08 *Run…* through `selectRun` (WG-02, WG-13), 09 dragged positions as floats, 10 the canvas fills its area, *Change…* stores picked paths (D8) |
 | JB-01 ... JB-04 | jobs and the log | 01 closing asks and waits, 02 the log never floods, 03 Copy / Save / dark styles, 04 failures |
 | WA-01 ... WA-09 | the window's actions | 01 job buttons while a job runs, 02 what blocks a job (D7), 03 Open video, 04 Inspect system, 05 cleaned files shown, 06 the desktop through Qt, 07 the still fits the screen, 08 Centre on model, 09 run citations |
 | WF-01 ... WF-03 | the density fit in the window (milestone 6 W3-A) | 01 one undo step, nothing on Cancel, 02 a map changed during the fit, 03 the reference frame reloaded only for new cleaned files |
@@ -4741,6 +4742,96 @@ runs them in-process, `tests/cli/test_workflow_commands.cpp` holds the counterpa
   plan writes the amber-restraints step's file (WG-14). MDATK opens it in text mode, so on Windows it
   gets CR LF, which pmemd on Linux reads into its namelist values. On Linux nothing changes. *Tested:*
   cli_cases.json (workflow_restraints*, Linux).
+
+## Interface: the Project Planner (src/app/gui/workflow/planner; milestone 7 W3-B)
+
+MDATK v0.0.4.1's Project Planner window (`mdatk/gui/planner.py:67-1056`) as `PlannerWidget`, the
+widget RNAdo shows in its central area: the same canvas (boxes 236 units wide with their ports, the
+connections as curves, the dot grid, a status dot per box, the box text of the step's generator, a
+red ring on a required input nothing feeds; drag, rubber-band connect, Delete, Ctrl+wheel zoom 0.4 ...
+2.0, double click for the wizard, the context menu), toolbar, naming bar, details pane and status line,
+with MDATK's labels, tooltips, messages ("Some steps have errors", "Nothing written yet", "No
+topology", "Cannot connect: <reason>", "Wrote N files to <folder> (K steps skipped)", "Project
+Planner: ..." and "Master script: ..." in the log), the step-log entry of a write ("workflow write",
+"Generated the plan's files") and its default geometry. The plan work is the workflow library's
+(`workflow::Plan`, `connect`, `addNode`, `removeNode`, `applyTemplate`, `newStampAfter`,
+`analysisInputs`, `selectRun`), so the files are those of `mdbridge workflow write` with the
+workflow items (WG-xx, WP-xx) included. The three planner scenarios recorded from MDATK's GTK planner
+(`tests/data/gui/workflow/planner_*`, MDATK's test_workflow_gui.py with `improvements_gui.apply_planner`
+and `improvements_workflow.py`) are replayed through the widget with a host that is not RNAdo:
+the plan files, the saved project, the log, the questions and every planner snapshot (nodes, edges,
+issues, naming bar, status line) agree (`PlannerTests::recordedCases`; the wizard's own snapshot and
+fields are W3-C's, set through the document there). Deliberate differences:
+
+- **PL-01: a hosted widget whose plan edits are undoable** (MDATK 0.0.11 / 0.1.2: `PlannerPanel` behind
+  `gui/host.py`). The planner knows its window only through `tools::Host` (project document, step-log
+  file, log, messages, Save, questions, jobs, runs, Use for analysis, the wizard). MDATK 0.0.4.1 changed
+  the plan object in place, without undo; here every change of the plan (add, template, delete, connect,
+  move, arrange, duplicate, New stamp, the naming bar, the details' title / step / note, Change…, the
+  stamp a first write fixes) is one edit of the project document, so Undo / Redo and the modified marker
+  cover it; typing in a field is one step per burst (`setMerged`), and a field being typed in is not
+  reset by the refresh (0.1.2's rule for the title). A click on a box selects it and draws it on top
+  without changing the project (MDATK moved the step to the end of the plan's list on every click, an
+  unsaved change without a step); a box dragged to a new place goes to the end of the list, as in MDATK
+  (the order of independent steps can depend on it). The analysis step's menu item says *Use for
+  MDBridge analysis* (RF-06). *Tested:* `PlannerTests::everyEditIsUndoable`, `recordedCases`.
+- **PL-02: *Delete connection* deletes only the connection** (MDATK 0.0.15, 0.1.2 `delete_edge`). In
+  0.0.4.1 the right-click on a connection left a box selected before selected, and *Delete connection*
+  deleted that box with all its connections. *Tested:* `PlannerTests::deleteConnectionKeepsTheSelectedBox`.
+- **PL-03: *Arrange* gives a box taller than a row the room it needs** (MDATK 0.0.15: each column's rows
+  `max(200, ceil((h + 40) / 10) * 10)` units). 0.0.4.1's rows are 200 units apart whatever the boxes'
+  heights; that fits all of its own step types (at most 126 units tall), so their layout is unchanged,
+  but a step type with more ports (a user step, D8; settings that add ports) overlapped the box below.
+  0.0.15's moving of notes is left for later (plan section 2). *Tested:*
+  `PlannerTests::arrangeKeepsBoxesApart` (a step with eight outputs; MDATK's own boxes 200 units apart).
+- **PL-04: *Open folder* says when no file manager opens the folder** (MDATK 0.1.2: "Could not open the
+  folder"); 0.0.4.1 ignored the failure. *Tested:* `PlannerTests::openFolderSaysWhatHappened` (the
+  file-manager seam of `plan_support.hpp`).
+- **PL-05: the bars wrap, long texts are elided or wrapped** (MDATK 0.0.15's `flow_row`). The toolbar and
+  the naming bar move their groups onto a further line when the window is narrower than the row instead
+  of making it wider; the plan folder is elided at its start, the status line in its middle (the whole
+  text in the tooltip), the details' file list and checks wrap anywhere (long paths) as MDATK's
+  character-wrapped labels. Box texts are elided to their room as MDATK's `_text`, at every interface
+  scale. *Tested:* `PlannerTests::boxesAndBarsFit` (every title, box text and port label inside its box,
+  no two labels on top of each other, every button whole, the details inside their pane; also at 150
+  and 200 %: ctest `gui.planner.scale150` / `scale200`), screenshots (`planner-*.png` artifacts).
+- **PL-06: keyboard and screen-reader use of the canvas** (WN-13; MDATK's canvas has only Delete). With
+  the canvas focused: the arrow keys select the nearest box in that direction (Home / End: first / last
+  in plan order), Shift+arrows move the selected box one grid step (Ctrl+Shift: five; a burst of keys at
+  most 500 ms apart is one undo step), Page Down / Page Up select the next / previous connection, Enter
+  opens the box in the wizard, Delete or Backspace deletes the selection, + and - zoom, Esc clears the
+  selection or cancels a drag, the Menu key or Shift+F10 opens the context menu, whose *Connect an
+  output* / *Connect an input* submenus offer the connections the plan would accept (the port kinds fit,
+  no loop) and *Select a connection* the box's connections. The canvas is named "Plan canvas", its
+  description names the keys and follows the selection ("Selected step: 03 · Amber · MD stages
+  (info)"); every control is named and reached with Tab, toolbar, naming bar, canvas, details. *Tested:*
+  `PlannerTests::keyboardUseOfTheCanvas`, `everyControlIsNamedAndReachable`.
+- **PL-07: a plan that looks compounds up on PubChem is written on the host's job thread** (LUA-18; the
+  wave-3 plan, W3-A row). When a step to be written has its generator's `pubchem_setting` on, the plan is
+  resolved and written in a background job (the window answers, the progress bar shows it), and the
+  job's Cancel stops the generators (LUA-11): the lookup in progress ends at its timeout, the step's files
+  are not written and the step-log entry says `cancelled`; a Cancel that comes after the files were
+  written changes nothing. Every other write stays in the window's thread, as MDATK's. *Tested:*
+  `PlannerTests::pubchemWritesRunOnTheJobThread` (a server that never answers, a 1 s timeout).
+- **PL-08: *Run…* starts what `workflow::selectRun` leaves** (WG-02, WG-13, as `mdbridge workflow
+  run`). MDATK 0.0.4.1 handed `plan_jobs` of every step written to the window's runner, including steps
+  that read from a step with errors. Now the steps the write skipped are named in the log ("<step> was
+  not written and is not run: <reason>"), so are the steps that read from a step with errors ("... not
+  started (it reads from a step with errors)", WR-01), the rest go to `host.runScripts` (its
+  confirmation, the background run and the step log are the host's, W3-A), the "run separately" scripts
+  listed and not started; files on disk that differ from the settings (D14) stop the run. The status
+  line says how the run ended. *Tested:* `PlannerTests::runStartsTheScriptsOfStepsWithoutErrors`.
+- **PL-09: a dragged box keeps a position with a decimal point.** MDATK stored Python's `round()`
+  after a drag, an int, so the project file got `x = 700` for a moved box and `x = 40.0` for the
+  others; MDBridge's plan model holds positions as numbers with a decimal point and writes `x = 700.0`
+  (MDATK reads both). The recorded case expects it (`improvements_gui.apply_planner`; MDATK's file under
+  `mdatk/`). *Tested:* `recordedCases(planner_template_connect_write)`.
+- **PL-10: the canvas fills the visible area and the plan folder is stored like other picked paths.**
+  MDATK's drawing area always filled its scrolled window; Qt's scroll area shows the widget at its own
+  size, so the canvas grows to the visible area. A folder chosen with *Change…* is stored as the file
+  fields store a picked path (D8: relative to the project's folder when inside it), where MDATK wrote it
+  absolute; `workflow.out_dir` is resolved against the project's folder as before. *Tested:* the
+  screenshots; `forms::pickedPathText`'s tests (FW items).
 
 ## Planned (from the improvement register; add each entry here when it lands)
 

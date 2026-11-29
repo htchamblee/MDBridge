@@ -1347,7 +1347,9 @@ texts masked as above (`{wstamp}` for the stamp of a plan written without one, f
 every option changed, scratch records, the naming keys) and `golden_written_stamp.mdatk.toml` (the stamp a
 first write fixes), written by MDATK itself (`make_workflow_goldens.py`, without the improvements but with D9's schema
 default: they test the project file). `gui/workflow/` holds MDATK's `tests/test_workflow_gui.py` scenarios as action scripts
-(`make_gui_cases.py`, section "gui"; actions `wf.*`, need `workflow`).
+(`make_gui_cases.py`, section "gui"; actions `wf.*`, need `workflow`; the improved pass applies `improvements_gui.apply_planner` too: PL-09). They are replayed through
+MDBridge's planner by `tests/gui/test_planner.cpp` (`mdbridge_gui_planner_tests`, a host that is not RNAdo;
+the project files compared with their `saved` / `time` lines masked and arrays joined, see that file).
 
 ## lua-api: the Lua API of the generators (milestone 7, W1-B)
 

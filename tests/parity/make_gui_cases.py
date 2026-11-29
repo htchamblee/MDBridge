@@ -1499,6 +1499,8 @@ def worker(kind, mdatk, data, cases_file, out_file):
         PL.PlannerWindow._ask = ask
         PL.PlannerWindow._message = message
         WZ.WizardWindow._error = error
+        if improved:  # PL-09
+            IG.apply_planner(PL)
         if improved:  # WG-15
             def new_stamp(self):
                 current = self.plan.stamp if self.plan is not None else self.workflow.stamp

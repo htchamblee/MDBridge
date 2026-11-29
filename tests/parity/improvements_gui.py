@@ -52,6 +52,13 @@ is improvements_chem.py's):
          or directory: 'x.pdb'"), as the command line does; MDATK read the name as PDB text ("no
          ATOM/HETATM records found ...")
 
+The Project Planner (milestone 7 W3-B, apply_planner; src/app/gui/workflow/planner, docs/DIFFERENCES.md
+PL-xx; the plan engine's own items are improvements_workflow.py's):
+
+  PL-09  a box dragged on the canvas keeps its position as a number with a decimal point (x = 700.0):
+         MDBridge's plan model holds positions as floats; MDATK stored the int of Python's round()
+         after a drag (x = 700) and the float everywhere else (x = 40.0)
+
 Not observable in the recorded files and messages, tested by the Qt tests of their packages:
 AP-14 (close during a job), AP-15 (table edits commit on focus loss), AP-16 (About text with the
 run-time citations: `mdbridge citations`, cli_parity.py), AP-19's offered choices, AP-20 (drawing
@@ -729,6 +736,23 @@ def slot_edited(win, k):
 
 
 START_PROBLEM = "These are the default settings instead (unsaved)."  # AP-12 (MDATK 0.1.0)
+
+
+def apply_planner(planner):
+    """MDBridge's Project Planner improvements (PL-09 above) on MDATK's gui/planner.py module."""
+    canvas = planner.PlannerCanvas
+    motion = canvas._on_motion
+
+    def _on_motion(self, widget, ev):
+        out = motion(self, widget, ev)
+        d = self.drag
+        if d is not None and d.get("mode") == "move":
+            n = self.win.node(d["node"])
+            if n is not None:  # PL-09
+                n.x, n.y = float(n.x), float(n.y)
+        return out
+
+    canvas._on_motion = _on_motion
 
 
 def apply_tools(pdbdialog, builderdialog):

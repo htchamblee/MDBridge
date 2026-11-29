@@ -787,9 +787,9 @@ step = 3
 # Box title ("": the step type's label)
 title = "Production MD"
 # Position of the box on the planner canvas
-x = 700
+x = 700.0
 # Position of the box on the planner canvas
-y = 90
+y = 90.0
 # Hand-picked input files for ports that no connection feeds ({port = path})
 files = {}
 
