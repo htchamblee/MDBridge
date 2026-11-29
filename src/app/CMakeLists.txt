@@ -147,7 +147,8 @@ configure_file(windows/mdbridge.rc.in "${CMAKE_CURRENT_BINARY_DIR}/rnado.rc" @ON
 
 # RNAdo's icons and wordmark (W3-F) besides MDBridge's: every program can run RNAdo
 set(MDBRIDGE_RNADO_ICON_SIZES 16 24 32 48 64 128 256 512)
-set(MDBRIDGE_ICON_RESOURCES "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.png" "${PROJECT_SOURCE_DIR}/data/icons/rnado-wordmark.png")
+set(MDBRIDGE_ICON_RESOURCES "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.png" "${PROJECT_SOURCE_DIR}/data/icons/rnado-wordmark.png"
+    "${PROJECT_SOURCE_DIR}/data/icons/rnado-wordmark-dark.png")
 foreach(size ${MDBRIDGE_RNADO_ICON_SIZES})
     list(APPEND MDBRIDGE_ICON_RESOURCES "${PROJECT_SOURCE_DIR}/data/icons/rnado-${size}.png")
 endforeach()

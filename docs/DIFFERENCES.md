@@ -2998,8 +2998,10 @@ no planner, wizard or tool window of its own any more: its *RNAdo* menu starts R
   `rnado.desktop` and the icons are in the AppDir; on Windows `rnado-gui.exe` (no console; its own
   icon and AppUserModelID `MDBridge.RNAdo`), a Start-menu entry *RNAdo*, an optional desktop
   shortcut and start in the installer. Deviations from 0.0.11: the version and "MDBridge's workflow
-  planner" in its texts (D11); the icon and wordmark are W3-F's redrawn art (wave-3 decisions 2 and 6;
-  placeholder icons until it lands).
+  planner" in its texts (D11); the icon and wordmark are W3-F's redrawn art (wave-3 decisions 2 and 6:
+  concept B, one turn of MDBridge's own A-form model seen down its axis; `packaging/art/make_rnado_art.py`
+  writes `data/icons/rnado*`, `--check` compares them; the About box shows the light-text wordmark on a
+  dark palette).
   *Tested:* `RnadoTests::layoutMenuAndShortcuts`, `saveWritesOnlyThePlan`, `newCloseAndSaveAs`,
   `cancelAndClosingDuringARun`, `Process.AppRunRecordsTheQtPlatformAndStartsRnado`, the smoke test's
   `--rnado` (`rnado PROJECT --screenshot`, `rnado tools` equal to `workflow tools`, a link named
@@ -5027,10 +5029,23 @@ version has user step files. Tests:
   MDATK prints). A project counts as opened from another place when the absolute path of its project
   file changes (owner decision of 2026-11-29, docs/specs/m7-plan.md section 7 item 7: "A project should
   count as opened from another place when the absolute path to the project file itself changes."):
-  copied, moved, downloaded, cloned or opened on another machine. This replaces W3-D's provisional
-  rule (a project file not in the recent list), and is implemented with the terminology sweep
-  (TERM-01). *Tested:* `OutsidePaths.*`, `UserStepsGuiTest::promptAcceptsOrChoosesAnotherLocation`,
-  `UserStepCommands.CheckLoadsTheProjectsStepsAndWarnsAboutOutsidePaths`.
+  copied, moved, downloaded, cloned or opened on another machine. Every save records the file's
+  absolute path ('/' separators) in a comment line after `saved`: `# saved_path = "…"  # where
+  MDBridge saved this file; …`; a comment, so that MDATK 0.0.4.1 and 0.1.x read the file without a new
+  warning (an unknown key would warn), and MDATK drops the line when it saves. Paths compare in normal
+  form, on Windows without case; a recorded path that is a link to the same file counts as the same
+  place. A file without the record (MDATK's, or an older MDBridge's) counts as opened from another
+  place, the safe default: the question comes at each open until the next save records the path. A
+  shared project can carry a forged record that matches the receiver's path and so skips the question;
+  the rule cannot prevent that, and the sandbox (LUA-17: a user step reads only inside the plan
+  directory) stays the boundary. Comparisons with MDATK's files leave the line out, as they mask
+  `saved`. *Tested:* `OutsidePaths.OpenedFromAnotherPlaceByTheRecordedPath` (same path: no question;
+  a copy or moved file: asked; a file without the record: asked, then recorded; `editProjectWorkflow`
+  records too; a broken or misplaced record counts as none),
+  `OutsidePaths.InsideTheFolderAndOpenedFromAnotherPlace`, `RnadoTests::projectStepTypesAndOutsidePaths`,
+  `UserStepsGuiTest::promptAcceptsOrChoosesAnotherLocation`,
+  `UserStepCommands.CheckLoadsTheProjectsStepsAndWarnsAboutOutsidePaths`,
+  `ProjectDocument.EveryMdatkProjectRoundTripsByteForByte`.
 - **US-05 The step log names the user steps a write used** (plan 4.5): the `workflow write` entry's
   output has one line per user step type of the plan, `user step 'x' (version 1.0): <file>, SHA-256
   <hex>`, so a run can be reproduced on another machine. Plans of built-in steps alone log what they
@@ -5251,12 +5266,33 @@ recorded texts (RNAMake, which has no such case, with its start and end base pai
 docs/specs/m7-plan.md section 7, "Later answers", items 8 and 10: every text a person reads says
 directory and subdirectory, not folder; names MDATK's file formats store keep loading.
 
-- **TERM-01** (placeholder: the terminology sweep supplies this entry's text; the coordinator merges
-  it): "directory" / "subdirectory" in the program's texts, messages and documentation.
-- **TERM-02** (placeholder: the terminology sweep supplies this entry's text; the coordinator merges
-  it): the project file's `[workflow] step_dirs` and the node key `dir_tag`, with MDATK's `step_folders`
-  and `folder_tag` read as aliases (MDATK 0.0.4.1 ignores `step_dirs` in a project MDBridge saved until
-  MDATK makes the same change).
+- **TERM-01 Directory, not folder** (owner decision 8). Every text MDBridge shows or writes says
+  "directory" / "directories" / "subdirectory" where MDATK 0.0.4.1 says "folder" / "folders" /
+  "sub-folder": interface labels and tooltips (*Open directory*, *Open output directory*, *Step
+  directories*), messages and log lines (*Could not open the directory*), command-line help and output,
+  the comments of project files, the step log and generated scripts, plan summaries. The Lua API's
+  `ctx:path_kind` gives "directory". Comments MDBridge keeps from a later MDATK's project file (PRJ-09)
+  are said the same way; a comment whose words change is re-wrapped as one paragraph. Names that MDATK's
+  formats store stay: the step log's `folder` key, the `{folder}` placeholder, JSON keys, file names,
+  the Lua field `ctx.folder`, the recovery files' `recovery_folder`. The rule is `core::directoryTerms`
+  (src/core/text.cpp) and its parity twin `tests/parity/improvements_terms.py` `directory_terms`; it
+  changes prose only: not a name joined to `_ . / \ $ -`, not after `{`, not before `.` and a name
+  character, not quoted, not before `=`. Articles need no change. *Tested:*
+  `PythonText.DirectoryTermsMatchTheParityRule` (`tests/data/python/directory_terms_cases.json`); the
+  expected data of the workflow, command-line, GUI, project-file, model and step-type cases,
+  regenerated from MDATK with the rule applied; `ProjectDocument.LaterMdatkCommentsAreKept`.
+- **TERM-02 `step_dirs` and `dir_tag`** (owner decision 10). MDBridge writes `[workflow] step_dirs` and a
+  step's `dir_tag` in place of MDATK's `step_folders` and MDATK 0.1.x's `folder_tag`, and reads both
+  names; a table with both uses the new one and warns (`project.workflow: both 'step_dirs' and
+  'step_folders' given; 'step_dirs' is used`); errors name the new key; `--set` takes either name.
+  Temporary incompatibility until MDATK reads the new names (the owner will make the same change in
+  MDATK): MDATK 0.0.4.1 opening a project MDBridge saved warns `ignoring unknown key 'step_dirs'` and
+  uses its default `step_folders = true`, so `step_dirs = false` is lost; MDATK 0.1.x likewise loses
+  `dir_tag`, so that step's directory name changes. Once MDATK writes the new names, the parity side's
+  TERM-02 renames (`improvements_terms.py`, `make_model_cases.py` `plain_name`, `improvements_gui.py`
+  `old_signature`, the test helpers `withRenamedKeys` / `asMdbridgeWritesIt`) go; the alias reading
+  stays for old files. *Tested:* `ProjectCompat.RenamedKeysReadBothNamesAndWriteTheNewOnes`,
+  `Commands.test_apply_override`, `ProjectCompat.MdatkLatestProjectsSurviveASave`, `ProjectModel.*`.
 
 ## Planned (from the improvement register; add each entry here when it lands)
 

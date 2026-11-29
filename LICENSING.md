@@ -37,7 +37,7 @@ Not adopted yet; it takes effect only after legal review and a formal change of 
    | IBM Plex Serif, Plex Math, Plex Mono (IBM's releases `@ibm/plex-serif@2.0.0`, `@ibm/plex-math@1.1.0`, `@ibm/plex-mono@2.5.0`) | SIL Open Font License 1.1 (permissive; modified fonts must not use the reserved name "Plex"; may be bundled and embedded) | OK (unmodified, compiled in; licence in `packaging/licenses/IBM-Plex-OFL-1.1.txt`; replaced the DejaVu fonts of milestone 4) | milestone 5 (interface and figures) |
    | ducc0 FFT 0.40.0, as SciPy 1.18.1 vendors it (`third_party/ducc0`, pinned by SHA-256 and checked at configure time; `tools/vendor_ducc0.py`) | BSD-3-Clause (offered as BSD-3-Clause or GPL-2.0-or-later; MDBridge takes BSD-3-Clause) | OK (compiled in, unmodified; licence in `packaging/licenses/ducc0-LICENSE.txt`; owner decision D3 of milestone 6) | milestone 6 (density fit) |
    | Lua 5.4.9 (PUC-Rio's release, `third_party/lua`, pinned by SHA-256 and checked at configure time; `tools/vendor_lua.py`) | MIT | OK (compiled in as C++, unmodified; only the core and the base, string, table, math and utf8 libraries; licence in `packaging/licenses/lua-LICENSE.txt`; owner decision D1 of milestone 7; `src/workflow/lua/patterns.cpp` ports the pattern matcher of its `lstrlib.c` under the same licence, DIFFERENCES LUA-03) | milestone 7 (workflow generators) |
-   | *Placeholder (W3-F, the RNAdo art): the IBM Plex Sans outlines in the RNAdo wordmark and logo; the logo package adds its row here.* | | | |
+   | IBM Plex Sans SemiBold, the outlines of five letters (`@ibm/plex-sans@2.0.0`) | SIL Open Font License 1.1 | OK (outlines used as artwork in the RNAdo wordmark; no font file shipped; see the paragraph on RNAdo's icon and wordmark below) | milestone 7 (W3-F) |
    | Python, NumPy, SciPy | PSF / BSD-3 | not bundled: no Python interpreter is embedded (the interim plan of `docs/ARCHITECTURE.md` was not needed); what MDBridge uses of NumPy and SciPy is ported (rows below) or vendored (ducc0, above). Scripts MDBridge writes that run Python use the user's own `python3` (`docs/specs/m7-plan.md` 4.6) | - |
    | MDAnalysis | LGPL | not bundled: its behaviour is reimplemented without its code (clean room, below); the parity jobs run it only to record expected data | - |
    | Barnaba | GPL v3 | never bundled; replaced by MDBridge's own base-pair annotation | - |
@@ -75,6 +75,12 @@ Not adopted yet; it takes effect only after legal review and a formal change of 
    by WG-21 with MDATK 0.1.0's own text); so are the 16 bundled step generators
    (`src/workflow/lua/steps/*.lua`), ported from MDATK's Python. User step types (`.lua` files of a
    user or a project) are the user's; MDBridge runs them, it does not distribute them.
+
+   RNAdo's icon and wordmark (`data/icons/rnado*`, milestone 7) are drawn by
+   `packaging/art/make_rnado_art.py` from MDBridge's own A-form model (`mdbridge build helix`); the
+   wordmark's letters are glyph outlines of IBM Plex Sans SemiBold (`@ibm/plex-sans@2.0.0`, SIL
+   OFL 1.1, which allows its glyphs in artwork; no font file shipped; notice in
+   `THIRD_PARTY_NOTICES.md`).
 
    MDAnalysis (LGPL) defines the behaviour MDBridge reproduces, but none of its code may be
    copied or translated: reimplement from observed behaviour or from behaviour-only descriptions

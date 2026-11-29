@@ -508,7 +508,10 @@ void RnadoWindow::showAbout() {
         project = m_document.project();
     }
     const QString text = qs(citationText(projectCitations(project)));
-    const QString heading =
+    // the wordmark with dark letters, or with light ones on a dark palette (W3-F's two lockups)
+    const QPalette colours = palette();
+    const bool dark = colours.color(QPalette::Window).lightness() < colours.color(QPalette::WindowText).lightness();
+    QString heading =
         tr("<p align=\"center\"><img src=\":/mdbridge/icons/rnado-wordmark.png\" width=\"520\"></p>"
            "<p align=\"center\"><big><b>%1</b></big> %2 · %3</p>"
            "<p>Plans the steps from sequence to MD ensemble (Rosetta FARFAR2, SimRNA, RNAMake, Amber, GROMACS, VMD, "
@@ -516,6 +519,7 @@ void RnadoWindow::showAbout() {
            "of MDBridge; everything runs on this computer. Copyright © 2026 the MDBridge author. All rights "
            "reserved.</p>")
             .arg(QString::fromLatin1(kTitle), QString::fromLatin1(kVersion), tr(kTagline).toHtmlEscaped());
+    if (dark) heading.replace(QStringLiteral("rnado-wordmark.png"), QStringLiteral("rnado-wordmark-dark.png"));
     auto* dialog = new TextDialog(this, tr("About RNAdo"), heading, text, false);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->open();
