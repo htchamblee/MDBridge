@@ -51,6 +51,7 @@
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/progress.hpp"
 #include "mdbridge/render/text_qt.hpp"
+#include "mdbridge/workflow/lua/user_steps.hpp"
 #include "mdbridge/workflow/plan.hpp"
 
 namespace mdbridge::app::wizard {
@@ -171,7 +172,7 @@ WizardWindow::WizardWindow(tools::Host& host, const std::string& nodeId, QWidget
                            const workflow::Generators* generators)
     : QWidget(parent != nullptr ? parent : host.window(), Qt::Window),
       m_host(host),
-      m_generators(generators != nullptr ? generators : &defaultGenerators()),
+      m_generators(generators),
       m_standalone(nodeId.empty()),
       m_nodeId(nodeId),
       m_context(std::make_unique<forms::FormContext>(host.document())) {
@@ -234,15 +235,17 @@ core::ProjectDocument& WizardWindow::document() const { return m_host.document()
 // registry (built-ins and its user steps), stepTypes() returns it, and findType / typesByCategory
 // read the schemas from it instead of core's built-in list.
 
-const workflow::Generators& WizardWindow::stepTypes() const { return *m_generators; }
+const workflow::Generators& WizardWindow::stepTypes() const {
+    return m_generators != nullptr ? *m_generators : m_host.stepTypes();
+}
 
 const core::StepType* WizardWindow::findType(std::string_view name) const {
-    return stepTypes().find(name) != nullptr ? core::findStepType(name) : nullptr;
+    return stepTypes().find(name) != nullptr ? stepTypes().findType(name) : nullptr;
 }
 
 std::vector<std::pair<std::string, std::vector<const core::StepType*>>> WizardWindow::typesByCategory() const {
     std::vector<std::pair<std::string, std::vector<const core::StepType*>>> out;
-    for (auto& [category, types] : core::stepTypesByCategory()) {
+    for (auto& [category, types] : stepTypes().types().byCategory()) {
         std::vector<const core::StepType*> known;
         for (const core::StepType* t : types) {
             if (stepTypes().find(t->name) != nullptr) known.push_back(t);
@@ -490,9 +493,9 @@ void WizardWindow::selectTool(const std::string& name) {
     // choosing a tool is no edit of the plan (0.0.11), though its settings are created or moved
     // last in the scratch area, to reopen on it
     m_host.withoutEdit([this, &copy] {
-        document().edit("Script wizard: " + copy.label, [&copy](core::Project& p) {
+        document().edit("Script wizard: " + copy.label, [this, &copy](core::Project& p) {
             std::vector<core::PlanNode>& scratch = p.workflow.scratch;
-            wf::scratchNode(p.workflow, copy.name);  // W3-D: scratchNode(..., &stepTypes())
+            wf::scratchNode(p.workflow, copy.name, &stepTypes());
             const auto it = std::find_if(scratch.begin(), scratch.end(),
                                          [&](const core::PlanNode& n) { return n.tool == copy.name; });
             core::PlanNode moved = std::move(*it);
@@ -916,6 +919,7 @@ void WizardWindow::applyTyped(core::Project& project) const {
 PlanRequest WizardWindow::request(bool withTyped) const {
     PlanRequest r;
     r.project = document().resolvedProject();
+    wf::lua::resolveUserStepPaths(r.project.workflow, m_host.projectPath(), stepTypes());  // W3-D
     r.nodeId = m_nodeId;
     r.standalone = m_standalone;
     r.generators = &stepTypes();

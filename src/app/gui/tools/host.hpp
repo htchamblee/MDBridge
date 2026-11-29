@@ -36,6 +36,11 @@ class JobRunner;
 
 namespace tools {
 
+// The program's built-in step types' generators (the bundled Lua steps, mdb.pubchem through the
+// program's Qt transport): one registry for the process, made on first use. A project's own
+// registry (W3-D: workflow::lua::ProjectSteps) starts from it.
+const workflow::Generators& programGenerators();
+
 // What runScripts runs (0.1.2 run_scripts: jobs, separate, with_separate).
 struct ScriptRunRequest {
     // The main scripts, in the order they run (workflow::selectRun's jobs).
@@ -110,6 +115,11 @@ public:
     // asking, and says where to take them).
     virtual void useForAnalysis(const std::string& topology, const std::vector<std::string>& trajectories,
                                 bool clean = true) = 0;
+
+    // The step types of the open project (W3-D, one registry per open project: the built-ins and the
+    // project's user steps): what the planner's Add step lists, what plans resolve with
+    // (PlanOptions::generators), where schemas are looked up. Default: programGenerators().
+    virtual const workflow::Generators& stepTypes();
 
     // The script wizard on the plan's step `nodeId` (*Edit in wizard…*), or stand-alone with its
     // scratch settings when `nodeId` is empty; one wizard per step, shown again when it is open.

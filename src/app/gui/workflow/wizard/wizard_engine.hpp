@@ -57,7 +57,8 @@ const workflow::Generators& defaultGenerators();
 
 // Whether generating the files of `tool` with `settings` may look compounds up on PubChem (LUA-18):
 // its generator is a Lua step whose pubchem setting is on. Such a step is written on the host's job
-// thread, never inside the window's event loop.
+// thread, never inside the window's event loop; so is a user step (W3-D), whose generator may take
+// up to the write's time limit.
 bool mayLookUp(const workflow::Generators& generators, std::string_view tool, const core::Table& settings);
 
 // What a plan of the wizard is made from.

@@ -1,5 +1,7 @@
 #include "gui/workflow/wizard/wizard_engine.hpp"
 
+#include "gui/tools/host.hpp"
+
 #include <algorithm>
 #include <exception>
 #include <stdexcept>
@@ -65,24 +67,13 @@ core::Table normaliseKeeping(const core::StepType& type, const core::Table& sett
     return out;
 }
 
-const workflow::Generators& defaultGenerators() {
-    static const wf::Generators registry = [] {
-        wf::Generators loaded;
-        wf::lua::LoadOptions options;
-        const NetworkBackend network = qtNetworkBackend();
-        if (network.get) {
-            options.services.pubchem = [get = network.get](const std::string& id, double timeoutSeconds) {
-                return fetchPubchemSmiles(id, timeoutSeconds, get);
-            };
-        }
-        wf::lua::registerBuiltInSteps(loaded, options);
-        return loaded;
-    }();
-    return registry;
-}
+const workflow::Generators& defaultGenerators() { return tools::programGenerators(); }
 
 bool mayLookUp(const workflow::Generators& generators, std::string_view tool, const core::Table& settings) {
     const auto* step = dynamic_cast<const wf::lua::LuaStep*>(generators.find(tool));
+    if (step != nullptr && step->origin() == wf::lua::StepOrigin::User) {
+        return true;  // a user step is written on the job thread too (WZ-05), whatever it does
+    }
     if (step == nullptr || step->pubchemSetting().empty()) {
         return false;
     }

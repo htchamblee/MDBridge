@@ -2065,8 +2065,8 @@ which MDATK version's design it follows, and how it is tested.
 | PG-01 ... PG-06 | Structure view and Outputs pages | 01 rotation sliders, 02 chart format boxes, 03 chart styles, 04 density buttons (D2), 05 texts for the side bar, 06 a focused field destroyed |
 | GP-01 ... GP-05 | Input, Residue groups and Analyses pages | 01 renames cascade, 02 removed groups in use, 03 Groups from chains (D15), 04 Pick colour and the swatch, 05 texts naming MDAnalysis or Barnaba |
 | TW-01 ... TW-08 | the PDB clean-up and structure builder windows (milestone 6) | 01 hosted tools, in RNAdo only since milestone 7 (D1, wave-3 decision 4), 02 *Check* of a file that is not UTF-8, 03 a cancelled fit, 04 closing during a build, 05 annotation engines without Barnaba, 06 a missing reference PDB named, 07 the other pairings built (W2-A), the kinds RNA does not form greyed out (CH-18), 08 paths and files as the platform and the command line have them |
-| RN-01 ... RN-09 | RNAdo, the workflow planner (milestone 7 W3-A) | 01 a program of its own (D7, wave-3 decisions 1, 3, 4), 02 the host and its runs, 03 the output log panel, bounded, 04 standard error and step marks from the runner, 05 both programs on one file, 06 starting RNAdo from the analysis window, 07 *Use the plan's files*, 08 the scripts get the user's own QT_QPA_PLATFORM, 09 plans that look compounds up resolved on the job thread |
-| PL-01 ... PL-10 | the Project Planner (milestone 7 W3-B) | 01 a hosted widget, undoable plan edits, a click does not reorder, 02 *Delete connection* only the connection (0.0.15), 03 *Arrange* by height (0.0.15), 04 *Open folder* failures said (0.1.2), 05 bars wrap, texts elided (0.0.15), 06 the canvas by keyboard and screen reader (WN-13), 07 PubChem writes on the job thread with Cancel (LUA-18), 08 *Run…* through `selectRun` (WG-02, WG-13), 09 dragged positions as floats, 10 the canvas fills its area, *Change…* stores picked paths (D8) |
+| RN-01 ... RN-10 | RNAdo, the workflow planner (milestone 7 W3-A) | 01 a program of its own (D7, wave-3 decisions 1, 3, 4), 02 the host and its runs, 03 the output log panel, bounded, 04 standard error and step marks from the runner, 05 both programs on one file, 06 starting RNAdo from the analysis window, 07 *Use the plan's files*, 08 the scripts get the user's own QT_QPA_PLATFORM, 09 plans that look compounds up resolved on the job thread, 10 the planner, the wizards and the project's own step types wired in |
+| PL-01 ... PL-11 | the Project Planner (milestone 7 W3-B) | 01 a hosted widget, undoable plan edits, a click does not reorder, 02 *Delete connection* only the connection (0.0.15), 03 *Arrange* by height (0.0.15), 04 *Open folder* failures said (0.1.2), 05 bars wrap, texts elided (0.0.15), 06 the canvas by keyboard and screen reader (WN-13), 07 PubChem writes on the job thread with Cancel (LUA-18), 08 *Run…* through `selectRun` (WG-02, WG-13), 09 dragged positions as floats, 10 the canvas fills its area, *Change…* stores picked paths (D8), 11 10 s for a plan resolved after an edit, user steps written on the job thread |
 | WZ-01 ... WZ-10 | the script wizard (milestone 7 W3-C) | 01 hosted by RNAdo, every change an edit (D7), 02 numbers keep every digit (0.1.2), 03 text an option cannot take flagged, 04 the live preview off the interface thread, 05 PubChem steps written as a job (LUA-18), 06 a later MDATK's settings kept (PRJ-09), 07 the wizard follows the plan (0.1.2), 08 *New* never gives the current stamp (WG-15), 09 *Open folder* failures said (0.1.2), 10 layout at every scale |
 | JB-01 ... JB-04 | jobs and the log | 01 closing asks and waits, 02 the log never floods, 03 Copy / Save / dark styles, 04 failures |
 | WA-01 ... WA-09 | the window's actions | 01 job buttons while a job runs, 02 what blocks a job (D7), 03 Open video, 04 Inspect system, 05 cleaned files shown, 06 the desktop through Qt, 07 the still fits the screen, 08 Centre on model, 09 run citations |
@@ -3085,6 +3085,18 @@ structure builder are there already (TW-01).
   groups, the program's generators with PubChem through the program's transport, D6's program) with
   `limits.cancel` the job's Cancel, and `runPlanJob` runs such a plan on the job thread. *Tested:*
   `RnadoTests::planJobsRunOnTheJobThread`.
+- **RN-10: the planner, the script wizards and the open project's own step types (wave-3
+  integration).** The planner (W3-B) fills RNAdo's central area, its status line in the status bar;
+  `Host::openWizard` opens W3-C's wizards (one per step; they close when another project, or none,
+  becomes RNAdo's, and with the window). `Host::stepTypes()` is the open project's registry (US-01):
+  when a project opens, its plan first resolves with the built-in step types alone, then its user steps
+  are loaded (`loadProjectSteps`, their problems in the output log), the paths outside its folder of a
+  project opened from another place are asked about (US-04: before any plan resolves with those steps),
+  and the planner resolves again; New / Close project and another project drop them; *Save as* into
+  another folder reloads them (its `steps/`); *User step types…* (menu) shows US-03's page with
+  *Reload*. Closing RNAdo closes the tool windows and wizards but keeps their host, which the planner
+  holds until the window goes. *Tested:* `RnadoTests::projectStepTypesAndOutsidePaths`,
+  `layoutMenuAndShortcuts`, `cancelAndClosingDuringARun`.
 
 ## Interface: the canvas and the Layout & panels page (src/app/gui/preview_widget.cpp, gui/pages/layout_page.cpp; milestone 5 W2-A)
 
@@ -5058,6 +5070,14 @@ fields are W3-C's, set through the document there). Deliberate differences:
   fields store a picked path (D8: relative to the project's folder when inside it), where MDATK wrote it
   absolute; `workflow.out_dir` is resolved against the project's folder as before. *Tested:* the
   screenshots; `forms::pickedPathText`'s tests (FW items).
+- **PL-11: a plan resolved after an edit has 10 s; user steps are written on the job thread (wave-3
+  integration).** The planner resolves the plan on the interface thread after each edit, as MDATK
+  does; with user steps (D8) a generator could take up to a write's limit (300 s, LUA-11) and freeze the
+  window. The resolution after an edit gets 10 s (`kInteractiveSeconds`; the built-in steps take
+  milliseconds; a step over it reports the limit), and *Write* / *Run…* of a selection with a user
+  step run on the host's job thread with Cancel, as PubChem writes do (PL-07). User steps' path
+  settings are resolved against the project's folder before planning (`withUserStepPaths`, US-02).
+  *Tested:* the planner tests; `UserStepSandbox.*` (the limits).
 
 ## Interface: the script wizard (src/app/gui/workflow/wizard; milestone 7 W3-C)
 
@@ -5117,6 +5137,8 @@ as `forms::FieldWidget`s of its own on M5's `NumberBox` and `FlowLayout`). Delib
   host (`Host::jobs`: its progress text and Cancel, passed to the generators' limits), the others at once
   as MDATK. *Tested:* `pubchemStepWritesOnTheJobThread` (a PubChem stand-in asked once, off the
   interface thread, and never by the preview).
+  A user step (D8) is written as a job too (wave-3 integration), whatever its settings: its generator
+  may take up to a write's limit.
 - **WZ-06: settings of a later MDATK are kept (PRJ-09).** v0.0.4.1 normalised a step's settings when the
   wizard opened it and dropped the keys its step type does not know; MDBridge keeps them after the
   others, also through *Defaults*.

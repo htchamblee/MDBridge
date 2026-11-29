@@ -30,6 +30,8 @@ public:
     // Opens the window (a new one, or the open one shown and raised) and returns it.
     PdbToolsWindow* openPdbTools();
     BuilderWindow* openBuilder();
+    // Closes the open windows (a running build is cancelled and waited for); the host stays.
+    void closeAll();
     // The open windows (null once closed).
     PdbToolsWindow* pdbTools() const;
     BuilderWindow* builder() const;

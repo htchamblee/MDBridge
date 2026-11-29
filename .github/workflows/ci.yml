@@ -195,7 +195,7 @@ jobs:
           # the build machine has every desktop library: no fallback copy may be used
           xvfb-run -a -s "-screen 0 1600x1000x24" python3.12 packaging/smoke_test.py dist/MDBridge-*-x86_64.AppImage \
             --gui --expect-renderer vulkan --version "${{ steps.version.outputs.version }}" \
-            --text-report text-report/text-report.json --screenshot-dir gui-screenshots --expect-fallback none
+            --text-report text-report/text-report.json --screenshot-dir gui-screenshots --expect-fallback none --rnado
 
       # the 3D view (Vulkan on lavapipe, software) and the figure preview, for review
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -545,9 +545,17 @@ jobs:
           $started = @(Get-Process mdbridge-gui -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $shortcut.TargetPath })
           if ($started.Count -le $before) { throw "the Start-menu entry did not start MDBridge (or it ended within 15 s)" }
           $started | Stop-Process -Force
+          # RNAdo's Start-menu entry (milestone 7 W3-A): rnado-gui.exe without arguments
+          $rnadoLnk = Join-Path ([Environment]::GetFolderPath("Programs")) "MDBridge\RNAdo.lnk"
+          if (-not (Test-Path $rnadoLnk)) { throw "the installer made no Start-menu entry $rnadoLnk" }
+          $rnado = (New-Object -ComObject WScript.Shell).CreateShortcut($rnadoLnk)
+          "RNAdo's Start-menu entry: $($rnado.TargetPath) [$($rnado.Arguments)]"
+          if ($rnado.TargetPath -ne "$target\bin\rnado-gui.exe" -or $rnado.Arguments) {
+            throw "RNAdo's Start-menu entry starts '$($rnado.TargetPath) $($rnado.Arguments)'"
+          }
           # its target with a project argument (as "Open with" passes a file), and the smoke test
           python packaging\smoke_test.py "$target\bin\mdbridge.exe" --gui --gui-exe $shortcut.TargetPath `
-            --screenshot-dir gui-screenshots
+            --rnado --rnado-exe $rnado.TargetPath --screenshot-dir gui-screenshots
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # the interface's 3D view and preview, and the command line's preview, for review

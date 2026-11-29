@@ -13,6 +13,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -57,6 +58,7 @@
 #include "rnado/co_editing.hpp"
 #include "rnado/launch.hpp"
 #include "rnado/log_panel.hpp"
+#include "gui/workflow/planner/planner_widget.hpp"
 #include "rnado/plan_jobs.hpp"
 #include "rnado/rnado_window.hpp"
 #include "time_scale.hpp"
@@ -225,6 +227,7 @@ private slots:
     void groupRenamesWorkedOut();
     void rnadoActionsAreTheWorkflowCommands();
     void startWithABrokenFile();
+    void projectStepTypesAndOutsidePaths();
     void screenshots();
 
 private:
@@ -243,14 +246,14 @@ void RnadoTests::layoutMenuAndShortcuts() {
     Fixture f;
     RnadoWindow& w = *f.rnado;
     for (const char* name : {"header.open", "header.save", "header.wizard", "header.pdb_tools", "header.builder",
-                             "header.menu", "output", "progress", "status.cancel", "status.line", "planner.placeholder"}) {
+                             "header.menu", "output", "progress", "status.cancel", "status.line", "planner"}) {
         QVERIFY2(w.findChild<QWidget*>(QString::fromLatin1(name)), name);
     }
     QStringList menu;
     for (QAction* a : w.mainMenu()->actions()) menu << (a->isSeparator() ? QStringLiteral("-") : a->text());
     QCOMPARE(menu, (QStringList{"New project", "Open project…", "Save", "Save as…", "Close project", "-", "Script wizard…",
-                                "PDB clean-up…", "Structure builder…", "-", "Show the output log", "Project log…", "-",
-                                "About RNAdo"}));
+                                "PDB clean-up…", "Structure builder…", "User step types…", "-", "Show the output log",
+                                "Project log…", "-", "About RNAdo"}));
     const std::vector<std::pair<const char*, QKeySequence>> keys{
         {"new", QKeySequence(Qt::CTRL | Qt::Key_N)},
         {"open", QKeySequence(Qt::CTRL | Qt::Key_O)},
@@ -274,16 +277,12 @@ void RnadoTests::layoutMenuAndShortcuts() {
     QCOMPARE(w.windowTitle(), shown(f.project) + QStringLiteral("[*] - RNAdo"));
     QVERIFY(f.lines().front().startsWith(QStringLiteral("RNAdo ")));
     QCOMPARE(f.lines().back(), QStringLiteral("Opened project ") + shown(f.project));
-    // the planner's slot: W3-B's widget replaces the placeholder
-    auto* planner = new QLabel(QStringLiteral("planner"));
-    w.setPlannerWidget(planner);
-    QCOMPARE(w.plannerWidget(), planner);
+    // the planner's slot holds W3-B's planner, its status line in the status bar
+    QCOMPARE(w.plannerWidget()->objectName(), QStringLiteral("planner"));
     QVERIFY(!w.findChild<QWidget*>(QStringLiteral("planner.placeholder")));
     w.setStatusLine(QStringLiteral("3 steps, 2 connections"));
     QCOMPARE(w.statusLine()->text(), QStringLiteral("3 steps, 2 connections"));
-    // the wizard until W3-C's is wired in, and with an opener
-    w.openWizard();
-    QVERIFY(f.prompter.lastMessage().startsWith(QStringLiteral("info: The script wizard is not part of this build yet")));
+    // the script wizard (W3-C) opens through the host, here replaced by a recording opener
     std::string opened = "-";
     w.setWizardOpener([&opened](const std::string& node) { opened = node; });
     w.host().openWizard("n3");
@@ -1047,6 +1046,52 @@ void RnadoTests::startWithABrokenFile() {
 
 // RNAdo's window and its output log after a run, for review (artifacts; also at 150 % and 200 %:
 // ctest gui.rnado.scale150 / scale200)
+// W3-D wired into RNAdo: a project's own step types (its steps/ folder) are loaded when it opens and
+// listed by the planner, and dropped when another project opens (US-01); a project opened from another
+// place (not in the recent list) with a path outside its folder is asked about first (US-04).
+void RnadoTests::projectStepTypesAndOutsidePaths() {
+    Fixture f;
+    RnadoWindow& w = *f.rnado;
+    QVERIFY(w.stepTypes().findType("example-rmsd") == nullptr);
+    QTemporaryDir otherTmp, elsewhereTmp;
+    const fs::path other = core::pathFromUtf8(otherTmp.path().toStdString());
+    const std::string elsewhere = core::pathFromUtf8(elsewhereTmp.path().toStdString()).generic_string();
+    fs::create_directories(other / "steps");
+    fs::copy_file(fs::path(MDBRIDGE_SOURCE_DIR) / "docs" / "user-steps" / "example-rmsd.lua",
+                  other / "steps" / "example-rmsd.lua");
+    std::ifstream in(kData / "projects/default.mdatk.toml", std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const std::string from = "out_dir = \"MDATK_output\"";
+    QVERIFY(text.find(from) != std::string::npos);
+    text.replace(text.find(from), from.size(), "out_dir = \"" + elsewhere + "/out\"");
+    const fs::path project = other / "q.mdatk.toml";
+    writeFile(project, text);
+
+    f.prompter.answers[QStringLiteral("outside-paths")] = QStringLiteral("accept");
+    QVERIFY(w.openPath(project));
+    QVERIFY2(f.prompter.asked.contains(QStringLiteral("outside-paths:accept")), qPrintable(f.prompter.asked.join(", ")));
+    QVERIFY(f.prompter.questions.back().detail.contains(QString::fromStdString(elsewhere + "/out")));
+    QVERIFY(w.stepTypes().findType("example-rmsd") != nullptr);
+    QVERIFY(w.host().stepTypes().findType("example-rmsd") != nullptr);
+    auto* planner = qobject_cast<app::workflow_gui::PlannerWidget*>(w.plannerWidget());
+    QVERIFY(planner);
+    bool listed = false;
+    for (const auto& [category, types] : planner->typesByCategory()) {
+        for (const core::StepType* t : types) listed = listed || t->name == "example-rmsd";
+    }
+    QVERIFY(listed);
+
+    // opened again (now a recent project): no question; another project drops the step type
+    f.prompter.asked.clear();
+    QVERIFY(w.openPath(f.project));
+    QVERIFY(w.stepTypes().findType("example-rmsd") == nullptr);
+    QVERIFY(w.openPath(project));
+    QVERIFY(!f.prompter.asked.contains(QStringLiteral("outside-paths:accept")));
+    QVERIFY(w.stepTypes().findType("example-rmsd") != nullptr);
+    w.newProject();
+    QVERIFY(w.stepTypes().findType("example-rmsd") == nullptr);
+}
+
 void RnadoTests::screenshots() {
     Fixture f;
     RnadoWindow& w = *f.rnado;

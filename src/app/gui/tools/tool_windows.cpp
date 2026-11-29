@@ -11,7 +11,9 @@ namespace mdbridge::app::tools {
 
 ToolWindows::ToolWindows(std::unique_ptr<Host> host) : m_host(std::move(host)) {}
 
-ToolWindows::~ToolWindows() {
+ToolWindows::~ToolWindows() { closeAll(); }
+
+void ToolWindows::closeAll() {
     delete m_pdbTools.data();
     delete m_builder.data();  // a running build is cancelled and waited for (its JobRunner)
 }

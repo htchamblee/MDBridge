@@ -199,7 +199,7 @@ void writeFiles(wf::Plan& plan, const wf::Selection& ids, bool run, const std::f
 // ---- construction -----------------------------------------------------------------------------
 
 PlannerWidget::PlannerWidget(tools::Host& host, QWidget* parent, const wf::Generators* generators)
-    : QWidget(parent), m_host(host), m_generators(generators != nullptr ? generators : &bundledGenerators()) {
+    : QWidget(parent), m_host(host), m_generators(generators) {
     setObjectName(QStringLiteral("planner"));
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
@@ -261,18 +261,23 @@ QWidget* PlannerWidget::control(const QString& key) const {
 
 // ---- the step types (one seam: W3-D's per-project registry, host.stepTypes() at integration) ----
 
-const wf::Generators& PlannerWidget::stepTypes() const { return *m_generators; }
+// the generators given to the constructor, else the host's: the open project's registry (W3-D)
+const wf::Generators& PlannerWidget::stepTypes() const {
+    return m_generators != nullptr ? *m_generators : m_host.stepTypes();
+}
+
+void PlannerWidget::stepTypesChanged() { refresh(); }
 
 const core::StepType* PlannerWidget::findType(std::string_view tool) const {
-    return core::findStepType(tool);  // W3-D: stepTypes().findType(tool)
+    return stepTypes().findType(tool);
 }
 
 std::vector<std::pair<std::string, std::vector<const core::StepType*>>> PlannerWidget::typesByCategory() const {
-    return core::stepTypesByCategory();  // W3-D: stepTypes().types().byCategory()
+    return stepTypes().types().byCategory();
 }
 
 std::string PlannerWidget::title(const core::PlanNode& node) const {
-    return wf::stepTitle(node);  // W3-D: + &stepTypes()
+    return wf::stepTitle(node, &stepTypes());
 }
 
 void PlannerWidget::fillAddMenu(QMenu* add) {
@@ -567,9 +572,12 @@ void PlannerWidget::refresh() {
     m_contents.clear();
     QString problem;
     try {
-        const core::Project project = m_host.document().resolvedProject();
+        const core::Project project =
+            withUserStepPaths(m_host.document().resolvedProject(), m_host.projectPath(), stepTypes());
         m_planFolder = core::workflowDir(project);
-        m_plan = std::make_unique<wf::Plan>(project.workflow, planOptions(project, stepTypes()));
+        wf::PlanOptions options = planOptions(project, stepTypes());
+        options.limits.seconds = kInteractiveSeconds;  // PL-11: on the interface thread
+        m_plan = std::make_unique<wf::Plan>(project.workflow, options);
     } catch (const std::exception& e) {
         m_plan.reset();
         problem = QStringLiteral("The plan cannot be resolved: ") + QString::fromStdString(e.what());
@@ -999,7 +1007,7 @@ std::string PlannerWidget::addStep(const std::string& tool, std::optional<double
     std::string error;
     editWorkflow(QStringLiteral("Add step"),
                  [&](core::WorkflowParams& w) {
-                     id = wf::addNode(w, tool, *x, *y, std::nullopt, {}, settings).id;  // W3-D: + &stepTypes()
+                     id = wf::addNode(w, tool, *x, *y, std::nullopt, {}, settings, &stepTypes()).id;
                  },
                  &error);
     if (!error.empty()) {
@@ -1092,9 +1100,9 @@ void PlannerWidget::duplicate(const std::string& nodeId) {
     }
     std::string id;
     editWorkflow(QStringLiteral("Duplicate step"), [&](core::WorkflowParams& w) {
-        const std::int64_t step = type->generates ? wf::nextStep(w) : 0;  // W3-D: + &stepTypes()
+        const std::int64_t step = type->generates ? wf::nextStep(w, &stepTypes()) : 0;
         id = wf::addNode(w, original.tool, original.x + 30, original.y + 30, step, original.title,
-                         original.settings).id;  // W3-D: + &stepTypes()
+                         original.settings, &stepTypes()).id;
         for (core::PlanNode& n : w.nodes) {
             if (n.id == id) {
                 n.files = original.files;
@@ -1166,7 +1174,8 @@ void PlannerWidget::moveNode(const std::string& nodeId, double x, double y, bool
     m_keepStatus = false;
 }
 
-void PlannerWidget::keyboardMove(const std::string& nodeId, double x, double y) {
+void PlannerWidget::keyboardMove(const std::string& node, double x, double y) {
+    const std::string nodeId = node;  // a copy: `node` may live in the plan the edits below replace
     const int index = nodeIndex(nodeId);
     if (index < 0) {
         return;
@@ -1274,7 +1283,7 @@ void PlannerWidget::write(const wf::Selection& ids, bool run) {
     std::unique_ptr<wf::Plan> plan;
     core::Project project;
     try {
-        project = m_host.document().resolvedProject();
+        project = withUserStepPaths(m_host.document().resolvedProject(), m_host.projectPath(), stepTypes());
         plan = std::make_unique<wf::Plan>(project.workflow, planOptions(project, stepTypes()));
     } catch (const std::exception& e) {
         m_host.error(QStringLiteral("Could not write the plan"), QString::fromStdString(e.what()));

@@ -45,6 +45,10 @@ class QProgressBar;
 class QSplitter;
 class QToolButton;
 
+namespace mdbridge::workflow::lua {
+class ProjectSteps;
+}
+
 namespace mdbridge::app {
 
 class Prompter;
@@ -55,6 +59,10 @@ class JobRunner;
 
 namespace tools {
 class ToolWindows;
+}
+
+namespace wizard {
+class WizardWindows;
 }
 
 namespace rnado {
@@ -124,6 +132,14 @@ public:
     bool scriptsRunning() const { return m_running; }
     void stopScripts();
     void useForAnalysis(const std::string& topology, const std::vector<std::string>& trajectories, bool clean);
+    // The open project's step types (W3-D): the built-ins and the user steps of its folders, the
+    // user's settings and config folder (workflow::lua::loadProjectSteps); the built-ins alone while
+    // a project is being opened.
+    const workflow::Generators& stepTypes() const;
+    const workflow::lua::ProjectSteps* projectSteps() const { return m_steps.get(); }
+    // *User step types…*: the folders and files the project's user steps come from, with their errors,
+    // and *Reload* (W3-D's UserStepsDialog).
+    void showUserSteps();
 
     // ---- what the coordinator wires in (W3-B, W3-C) ----
 
@@ -178,6 +194,12 @@ private:
     // The one place RNAdo's project becomes an empty unsaved plan (New project, Close project).
     void clearProject();
     void adopt(const std::filesystem::path& path, std::optional<coedit::DiskState> state);
+    // Loads the user steps of the open project again (W3-D), the planner resolving with them; with
+    // `checkPaths`, first asks about paths outside the project folder of a project opened from
+    // another place (`recent`: the recent projects before it was opened; user_steps::checkPathsAtOpen).
+    void reloadSteps(bool checkPaths, const std::vector<std::filesystem::path>& recent = {});
+    // The project's wizards are closed (another project, or none, becomes RNAdo's).
+    void closeWizards();
     void watch();
     bool confirmDiscard();  // unsaved plan edits: Save / Don't save / Cancel (true: go on)
     std::filesystem::path askSavePath();
@@ -194,6 +216,8 @@ private:
 
     core::ProjectDocument m_document;
     std::unique_ptr<tools::ToolWindows> m_tools;
+    std::unique_ptr<workflow::lua::ProjectSteps> m_steps;  // the open project's step types (W3-D)
+    std::unique_ptr<wizard::WizardWindows> m_wizards;       // the script wizards (W3-C)
     Prompter* m_prompter = nullptr;
     std::map<QString, QAction*> m_actions;
     QMenu* m_menu = nullptr;

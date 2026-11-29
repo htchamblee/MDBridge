@@ -1,5 +1,8 @@
 #include "gui/workflow/planner/plan_support.hpp"
 
+#include "gui/tools/host.hpp"
+#include "mdbridge/workflow/lua/user_steps.hpp"
+
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -15,20 +18,12 @@ namespace mdbridge::app::workflow_gui {
 
 namespace wf = mdbridge::workflow;
 
-const wf::Generators& bundledGenerators() {
-    static std::once_flag once;
-    static std::unique_ptr<wf::Generators> registry;
-    std::call_once(once, [] {
-        auto loaded = std::make_unique<wf::Generators>();
-        wf::lua::LoadOptions options;
-        const HttpGet get = qtNetworkBackend().get;
-        options.services.pubchem = [get](const std::string& id, double timeoutSeconds) {
-            return fetchPubchemSmiles(id, timeoutSeconds, get);
-        };
-        wf::lua::registerBuiltInSteps(*loaded, options);
-        registry = std::move(loaded);
-    });
-    return *registry;
+const wf::Generators& bundledGenerators() { return tools::programGenerators(); }
+
+core::Project withUserStepPaths(core::Project project, const std::filesystem::path& projectFile,
+                                const wf::Generators& generators) {
+    wf::lua::resolveUserStepPaths(project.workflow, projectFile, generators);
+    return project;
 }
 
 wf::PlanOptions planOptions(const core::Project& project, const wf::Generators& generators,
@@ -49,6 +44,9 @@ bool mayUsePubchem(const wf::Plan& plan, const wf::Selection& ids) {
             continue;
         }
         const auto* lua = dynamic_cast<const wf::lua::LuaStep*>(step->generator);
+        if (lua != nullptr && lua->origin() == wf::lua::StepOrigin::User) {
+            return true;  // a user step: written on the job thread too (PL-11), whatever it does
+        }
         if (lua == nullptr || lua->pubchemSetting().empty()) {
             continue;
         }

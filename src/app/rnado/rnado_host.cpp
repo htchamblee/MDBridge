@@ -42,4 +42,6 @@ void RnadoHost::useForAnalysis(const std::string& topology, const std::vector<st
 
 void RnadoHost::openWizard(const std::string& nodeId) { m_window.openWizard(nodeId); }
 
+const workflow::Generators& RnadoHost::stepTypes() { return m_window.stepTypes(); }
+
 }  // namespace mdbridge::app::rnado

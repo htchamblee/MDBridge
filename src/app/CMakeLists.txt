@@ -70,6 +70,7 @@ add_library(mdbridge_app STATIC
     gui/script_runner.hpp
     gui/tools/builder_window.cpp
     gui/tools/builder_window.hpp
+    gui/tools/host.cpp
     gui/tools/host.hpp
     gui/tools/pdb_tools_window.cpp
     gui/tools/pdb_tools_window.hpp

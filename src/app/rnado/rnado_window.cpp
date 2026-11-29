@@ -39,6 +39,10 @@
 #include "gui/forms/field_widgets.hpp"
 #include "gui/jobs/job_runner.hpp"
 #include "gui/tools/tool_windows.hpp"
+#include "gui/workflow/planner/planner_widget.hpp"
+#include "gui/workflow/user_steps/outside_paths_prompt.hpp"
+#include "gui/workflow/user_steps/user_steps_page.hpp"
+#include "gui/workflow/wizard/wizard_window.hpp"
 #include "mdbridge/core/log.hpp"
 #include "mdbridge/core/naming.hpp"
 #include "mdbridge/core/paths.hpp"
@@ -47,7 +51,10 @@
 #include "mdbridge/core/settings.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/version.hpp"
+#include "mdbridge/workflow/lua/user_steps.hpp"
 #include "mdbridge/workflow/runner.hpp"
+#include "pubchem.hpp"
+#include "pubchem_qt.hpp"
 #include "rnado/launch.hpp"
 #include "rnado/log_panel.hpp"
 #include "rnado/rnado_host.hpp"
@@ -176,12 +183,26 @@ RnadoWindow::RnadoWindow(QWidget* parent) : QMainWindow(parent), m_prompter(&def
         updateTitle();
         if (change.kind == core::DocumentChange::Kind::Replaced || change.affects("workflow")) updateSteps();
     });
+    // the plan canvas (W3-B) and the script wizards (W3-C) on this window's host (wave-3 integration)
+    auto* planner = new workflow_gui::PlannerWidget(host());
+    connect(planner, &workflow_gui::PlannerWidget::statusChanged, this,
+            [this](const QString& text, bool) { setStatusLine(text); });
+    setPlannerWidget(planner);
+    m_wizards = std::make_unique<wizard::WizardWindows>(host());
+    setWizardOpener([this](const std::string& nodeId) {
+        if (m_wizards) m_wizards->open(nodeId);
+    });
     adopt({}, std::nullopt);
+    reloadSteps(false);  // the user's own step types (no project yet)
     appendLog(tr("%1 %2 (%3) ready. Everything runs on this computer.")
                   .arg(QString::fromLatin1(kTitle), QString::fromLatin1(kVersion), tr(kTagline)));
 }
 
 RnadoWindow::~RnadoWindow() {
+    // the wizards and the planner use the host and the document (members): they go before them
+    m_wizards.reset();
+    delete m_planner;
+    m_planner = nullptr;
     m_tools.reset();  // the tool windows close first (a running build is cancelled and waited for)
     if (m_jobs->running()) m_jobs->stop(m_jobs->stopWait());  // a run's scripts are stopped
 }
@@ -231,6 +252,9 @@ void RnadoWindow::createActions() {
     connect(makeAction(QStringLiteral("builder"), tr("Structure builder…"), {},
                        tr("Ideal A-form helices (D / L), base mutations and rigid-body fits into a density map")),
             &QAction::triggered, this, &RnadoWindow::openBuilder);
+    connect(makeAction(QStringLiteral("user_steps"), tr("User step types…"), {},
+                       tr("Your own .lua step types: where they are read from, and their errors")),
+            &QAction::triggered, this, &RnadoWindow::showUserSteps);
     connect(makeAction(QStringLiteral("show_log"), tr("Show the output log"), {},
                        tr("Unfold the output log with its live lines (Ctrl+L folds it)")),
             &QAction::triggered, this, &RnadoWindow::showLog);
@@ -286,8 +310,8 @@ void RnadoWindow::createHeader() {
     m_menu = new QMenu(menuButton);
     m_menu->setObjectName(QStringLiteral("menu.main"));
     m_menu->setToolTipsVisible(true);
-    for (const char* name : {"new", "open", "save", "save_as", "close_project", "", "wizard", "pdb_tools", "builder", "",
-                             "show_log", "project_log", "", "about"}) {
+    for (const char* name : {"new", "open", "save", "save_as", "close_project", "", "wizard", "pdb_tools", "builder",
+                             "user_steps", "", "show_log", "project_log", "", "about"}) {
         if (*name == '\0') m_menu->addSeparator();
         else m_menu->addAction(action(QString::fromLatin1(name)));
     }
@@ -572,18 +596,75 @@ bool RnadoWindow::confirmDiscard() {
 
 void RnadoWindow::loadProject(const fs::path& path, std::vector<std::string>* warnings, bool remember) {
     std::optional<coedit::DiskState> state = coedit::DiskState::read(path).first;  // throws: nothing changed
-    m_document.open(path, warnings);
+    const std::vector<fs::path> recent = core::recentProjects();  // US-04: before this file joins the list
+    const bool another = !m_document.hasPath() || m_document.path() != path;
+    if (another) closeWizards();
+    // until the project's own step types are loaded, its plan resolves with the built-ins alone: no
+    // step type of the project open before runs on this one's files (US-01)
+    m_steps.reset();
+    try {
+        m_document.open(path, warnings);
+    } catch (...) {
+        reloadSteps(false);  // the project still open keeps its step types
+        throw;
+    }
     if (m_document.isParamsLog()) {
         state.reset();  // replaying a run: Save must not overwrite the log
     } else if (remember) {
         core::addRecent(path);
     }
     adopt(projectFile(), std::move(state));
+    reloadSteps(another, recent);
 }
 
 void RnadoWindow::clearProject() {
+    closeWizards();
+    m_steps.reset();
     m_document.newProject();
     adopt({}, std::nullopt);
+    reloadSteps(false);
+}
+
+void RnadoWindow::closeWizards() { m_wizards = std::make_unique<wizard::WizardWindows>(host()); }
+
+const workflow::Generators& RnadoWindow::stepTypes() const {
+    return m_steps ? m_steps->generators() : tools::programGenerators();
+}
+
+void RnadoWindow::reloadSteps(bool checkPaths, const std::vector<fs::path>& recent) {
+    m_steps.reset();
+    workflow::lua::LoadOptions options;  // the user steps' mdb.pubchem as the built-ins' (LUA-18)
+    const NetworkBackend network = qtNetworkBackend();
+    if (network.get) {
+        options.services.pubchem = [get = network.get](const std::string& id, double timeoutSeconds) {
+            return fetchPubchemSmiles(id, timeoutSeconds, get);
+        };
+    }
+    const fs::path file = m_document.hasPath() ? m_document.path() : fs::path();
+    try {
+        m_steps = workflow::lua::loadProjectSteps(tools::programGenerators(), file, m_document.project().workflow, options);
+    } catch (const std::exception& e) {
+        appendLog(tr("ERROR: The user step types could not be loaded: %1").arg(QString::fromStdString(e.what())));
+    }
+    if (m_steps) {
+        for (const std::string& line : m_steps->messages()) appendLog(QString::fromStdString(line));
+        // US-04: before any plan resolves with these steps, the paths outside the project folder of a
+        // project opened from another place
+        if (checkPaths && !file.empty() && !m_document.isParamsLog()) {
+            user_steps::checkPathsAtOpen(this, prompter(), m_document, m_steps->generators(), recent);
+        }
+    }
+    if (auto* planner = qobject_cast<workflow_gui::PlannerWidget*>(m_planner)) planner->stepTypesChanged();
+}
+
+void RnadoWindow::showUserSteps() {
+    user_steps::UserStepsDialog dialog(this);
+    dialog.page()->setSteps(m_steps.get());
+    dialog.page()->setReload([this, &dialog] {
+        reloadSteps(false);
+        dialog.page()->setSteps(m_steps.get());
+    });
+    dialog.exec();
 }
 
 bool RnadoWindow::startWith(const fs::path& path) {
@@ -701,7 +782,9 @@ bool RnadoWindow::saveProject(bool saveAs) {
             return false;
         }
         core::addRecent(path);
+        const bool moved = file.empty() || file.parent_path() != path.parent_path();
         adopt(path, std::move(state));
+        if (moved) reloadSteps(false);  // the project's steps/ folder is the new one's (W3-D)
         appendLog(tr("Saved project %1").arg(display(path)));
         return true;
     }
@@ -1101,8 +1184,9 @@ void RnadoWindow::closeEvent(QCloseEvent* event) {
         event->ignore();
         return;
     }
-    m_tools.reset();  // the tool windows close with RNAdo
-    m_tools = std::make_unique<tools::ToolWindows>(std::make_unique<RnadoHost>(*this));
+    // the tool windows and the wizards close with RNAdo; their host stays, as the planner holds it
+    closeWizards();
+    m_tools->closeAll();
     event->accept();
 }
 

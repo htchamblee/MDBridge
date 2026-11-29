@@ -31,6 +31,7 @@ public:
     void useForAnalysis(const std::string& topology, const std::vector<std::string>& trajectories,
                         bool clean = true) override;
     void openWizard(const std::string& nodeId = {}) override;
+    const workflow::Generators& stepTypes() override;
 
 private:
     RnadoWindow& m_window;

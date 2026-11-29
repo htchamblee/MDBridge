@@ -733,7 +733,8 @@ void PlannerCanvas::moveSelectedBy(double dx, double dy) {
     if (n == nullptr) {
         return;
     }
-    m_planner.keyboardMove(n->id, std::max(0.0, n->x + dx), std::max(0.0, n->y + dy));
+    const std::string id = n->id;  // `n` points into the plan the move edits
+    m_planner.keyboardMove(id, std::max(0.0, n->x + dx), std::max(0.0, n->y + dy));
     m_keyMoveEnd.start();
     ensureNodeVisible(m_selected);
 }

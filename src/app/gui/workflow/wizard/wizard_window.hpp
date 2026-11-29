@@ -192,7 +192,7 @@ private:
 
     core::ProjectDocument& document() const;
     // The step types (generators and schemas) the wizard works with: the one seam for the open
-    // project's registry (W3-D; today the generators given, else the bundled ones).
+    // project's registry (W3-D): the generators given to the constructor, else host.stepTypes().
     const workflow::Generators& stepTypes() const;
     const core::StepType* findType(std::string_view name) const;
     std::vector<std::pair<std::string, std::vector<const core::StepType*>>> typesByCategory() const;

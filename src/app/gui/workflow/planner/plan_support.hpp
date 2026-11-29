@@ -7,11 +7,11 @@
 // thread, never in the window's event loop: LUA-18), and the seam that opens a folder in the file
 // manager (QDesktopServices; tests replace it).
 //
-// Provisional (W3-B, for the coordinator): tools::Host has no step-type registry yet. Until W3-D's
-// per-project registry reaches the host, the planner uses the bundled Lua generators
-// (bundledGenerators()) unless its constructor is given another registry.
+// The step types come from the host (tools::Host::stepTypes(): the open project's registry with its
+// user steps, W3-D) unless the planner's constructor is given another registry.
 
 #include <atomic>
+#include <filesystem>
 #include <functional>
 #include <string>
 
@@ -23,10 +23,19 @@
 
 namespace mdbridge::app::workflow_gui {
 
-// The bundled Lua generators (workflow::lua::registerBuiltInSteps), loaded on first use on the
-// calling thread, their mdb.pubchem through the program's Qt Network transport (which refuses
-// inside a running event loop: LUA-18). Throws what registerBuiltInSteps throws.
+// The program's built-in generators (tools::programGenerators()).
 const workflow::Generators& bundledGenerators();
+
+// The time a plan resolved on the interface thread after an edit may take (PL-11): the built-in
+// steps take milliseconds, a user step that loops is stopped after this instead of freezing the
+// window for the 300 s of a write (GeneratorLimits::seconds); its step then reports the limit.
+inline constexpr double kInteractiveSeconds = 10.0;
+
+// `project` (resolved: its paths absolute, as ProjectDocument::resolvedProject gives it) with the path
+// settings of the user steps of `generators` resolved against the folder of `projectFile` as well
+// (workflow::lua::resolveUserStepPaths, W3-D; core resolves only the built-in step types' paths).
+core::Project withUserStepPaths(core::Project project, const std::filesystem::path& projectFile,
+                                const workflow::Generators& generators);
 
 // The options of a plan of `project` (a resolved project: its paths absolute): the plan folder
 // core::workflowDir, the groups, `generators`, workflow::mdbridgeProgram(), `cancel` as the limits'
@@ -34,9 +43,10 @@ const workflow::Generators& bundledGenerators();
 workflow::PlanOptions planOptions(const core::Project& project, const workflow::Generators& generators,
                                   const std::atomic<bool>* cancel = nullptr);
 
-// Whether writing the steps of `ids` (all steps by default) may look compounds up on PubChem: a
+// Whether writing the steps of `ids` (all steps by default) belongs on the host's job thread: a
 // selected step without errors whose generator is a Lua step with a `pubchem_setting` that is on
-// in the step's settings (LUA-18).
+// in the step's settings (it may look compounds up on PubChem, LUA-18), or a user step (PL-11: its
+// generator may take up to the write's time limit).
 bool mayUsePubchem(const workflow::Plan& plan, const workflow::Selection& ids = std::nullopt);
 
 // Opens `folder` in the file manager; false when it could not (no file manager). Default:

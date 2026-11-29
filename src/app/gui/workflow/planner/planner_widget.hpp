@@ -69,8 +69,8 @@ class PlannerWidget : public QWidget {
     Q_OBJECT
 
 public:
-    // `generators`: the step types' generators (nullptr: bundledGenerators(); RNAdo passes the
-    // project's registry once it has one, W3-D). The host must outlive the widget.
+    // `generators`: the step types' generators (nullptr: the host's, host.stepTypes(): the open
+    // project's registry, W3-D). The host must outlive the widget.
     explicit PlannerWidget(tools::Host& host, QWidget* parent = nullptr, const workflow::Generators* generators = nullptr);
     ~PlannerWidget() override;
     PlannerWidget(const PlannerWidget&) = delete;
@@ -105,6 +105,8 @@ public:
     // comes from here (the one seam for W3-D's per-project registry: host.stepTypes() at integration;
     // until then the constructor's registry, by default the bundled generators).
     const workflow::Generators& stepTypes() const;
+    // The host's step types changed (another project's user steps, W3-D): the plan is resolved again.
+    void stepTypesChanged();
     const core::StepType* findType(std::string_view tool) const;
     std::vector<std::pair<std::string, std::vector<const core::StepType*>>> typesByCategory() const;
     // workflow::stepTitle with these step types.
