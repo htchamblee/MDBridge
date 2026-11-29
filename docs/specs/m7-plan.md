@@ -566,6 +566,11 @@ Later answers (owner, 2026-11-29):
    as MDATK writes them, so MDATK's projects keep loading (CLAUDE.md: conventions users rely on);
    every text a person reads says directory.
 9. W3-E (docs) starts: "Go ahead with W3-E."
+10. Item 8 extended to the file format: "In the MDATK file format, can we make 'step_folders' an alias
+    for 'step_dirs', so that MDATK file load correctly, but new files are written as 'step_dirs'? I'll
+    run the same change through MDATK later, so it will only be temporary." MDBridge reads both names
+    and writes `step_dirs`; the later-MDATK node key `folder_tag` is treated alike (`dir_tag`). Until
+    MDATK makes the same change, MDATK 0.0.4.1 ignores `step_dirs` in an MDBridge-saved project.
 
 | Package | Needs | Content | Acceptance |
 |---|---|---|---|
