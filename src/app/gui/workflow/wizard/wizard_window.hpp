@@ -37,6 +37,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -190,6 +191,11 @@ private:
     };
 
     core::ProjectDocument& document() const;
+    // The step types (generators and schemas) the wizard works with: the one seam for the open
+    // project's registry (W3-D; today the generators given, else the bundled ones).
+    const workflow::Generators& stepTypes() const;
+    const core::StepType* findType(std::string_view name) const;
+    std::vector<std::pair<std::string, std::vector<const core::StepType*>>> typesByCategory() const;
     const core::PlanNode* node() const;
     std::optional<NodeLocation> location() const;
     void buildChrome();

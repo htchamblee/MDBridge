@@ -192,7 +192,7 @@ WizardWindow::WizardWindow(tools::Host& host, const std::string& nodeId, QWidget
         return;
     }
     const core::PlanNode* n = node();
-    const core::StepType* type = n != nullptr ? core::findStepType(n->tool) : nullptr;
+    const core::StepType* type = n != nullptr ? findType(n->tool) : nullptr;
     if (type == nullptr) {
         m_status->setText(n == nullptr ? QStringLiteral("There is no step %1 in the plan.").arg(toQString(nodeId))
                                        : QStringLiteral("Unknown step type '%1'.").arg(toQString(n->tool)));
@@ -227,6 +227,30 @@ WizardWindow::~WizardWindow() {
 }
 
 core::ProjectDocument& WizardWindow::document() const { return m_host.document(); }
+
+// ---- the step types (the seam for per-project step types, W3-D) ---------------------------
+// Every step type the wizard lists, looks up, plans and writes with comes from stepTypes(): the
+// generators the window was given, else the bundled ones. When the host gives the open project's
+// registry (built-ins and its user steps), stepTypes() returns it, and findType / typesByCategory
+// read the schemas from it instead of core's built-in list.
+
+const workflow::Generators& WizardWindow::stepTypes() const { return *m_generators; }
+
+const core::StepType* WizardWindow::findType(std::string_view name) const {
+    return stepTypes().find(name) != nullptr ? core::findStepType(name) : nullptr;
+}
+
+std::vector<std::pair<std::string, std::vector<const core::StepType*>>> WizardWindow::typesByCategory() const {
+    std::vector<std::pair<std::string, std::vector<const core::StepType*>>> out;
+    for (auto& [category, types] : core::stepTypesByCategory()) {
+        std::vector<const core::StepType*> known;
+        for (const core::StepType* t : types) {
+            if (stepTypes().find(t->name) != nullptr) known.push_back(t);
+        }
+        out.emplace_back(category, std::move(known));
+    }
+    return out;
+}
 
 std::optional<NodeLocation> WizardWindow::location() const {
     return locateNode(document().project().workflow, m_nodeId, m_standalone);
@@ -295,7 +319,7 @@ QWidget* WizardWindow::buildToolList() {
     m_tools->setItemsExpandable(false);
     m_tools->setIndentation(16);  // MDATK: the tools 16 px in, the categories 8 px
     m_tools->setSelectionMode(QAbstractItemView::SingleSelection);
-    for (const auto& [category, types] : core::stepTypesByCategory()) {
+    for (const auto& [category, types] : typesByCategory()) {
         std::vector<const core::StepType*> writing;
         for (const core::StepType* t : types) {
             if (t->generates) writing.push_back(t);
@@ -453,10 +477,10 @@ QWidget* WizardWindow::buildActions() {
 
 void WizardWindow::selectTool(const std::string& name) {
     std::string tool = name;
-    const core::StepType* type = core::findStepType(tool);
+    const core::StepType* type = findType(tool);
     if (type == nullptr || !type->generates) {
         tool = "amber-md";
-        type = core::findStepType(tool);
+        type = findType(tool);
     }
     if (type == nullptr) {
         return;
@@ -468,7 +492,7 @@ void WizardWindow::selectTool(const std::string& name) {
     m_host.withoutEdit([this, &copy] {
         document().edit("Script wizard: " + copy.label, [&copy](core::Project& p) {
             std::vector<core::PlanNode>& scratch = p.workflow.scratch;
-            wf::scratchNode(p.workflow, copy.name);
+            wf::scratchNode(p.workflow, copy.name);  // W3-D: scratchNode(..., &stepTypes())
             const auto it = std::find_if(scratch.begin(), scratch.end(),
                                          [&](const core::PlanNode& n) { return n.tool == copy.name; });
             core::PlanNode moved = std::move(*it);
@@ -487,7 +511,7 @@ void WizardWindow::loadNode() {
     if (n == nullptr) {
         return;
     }
-    const core::StepType* type = core::findStepType(n->tool);
+    const core::StepType* type = findType(n->tool);
     if (type == nullptr) {
         return;
     }
@@ -687,7 +711,7 @@ std::map<std::string, std::string> WizardWindow::connectedSources() const {
         std::string source = e.source;
         for (const core::PlanNode& n : w.nodes) {
             if (n.id == e.source) {
-                const core::StepType* t = core::findStepType(n.tool);
+                const core::StepType* t = findType(n.tool);
                 source = !n.title.empty() ? n.title : t != nullptr ? t->label : n.tool;
             }
         }
@@ -894,7 +918,7 @@ PlanRequest WizardWindow::request(bool withTyped) const {
     r.project = document().resolvedProject();
     r.nodeId = m_nodeId;
     r.standalone = m_standalone;
-    r.generators = m_generators;
+    r.generators = &stepTypes();
     r.mdbridge = wf::mdbridgeProgram();
     if (withTyped) {
         applyTyped(r.project);
@@ -1214,7 +1238,7 @@ void WizardWindow::writeFiles(bool run) {
     }
     const fs::path project = m_host.projectPath();
     const core::PlanNode* n = findNode(r.project.workflow, m_nodeId, m_standalone);
-    if (n == nullptr || !mayLookUp(*m_generators, n->tool, n->settings)) {
+    if (n == nullptr || !mayLookUp(stepTypes(), n->tool, n->settings)) {
         finishWrite(write(r, project, run), run);
         return;
     }
