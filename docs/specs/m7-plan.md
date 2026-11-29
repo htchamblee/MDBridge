@@ -552,6 +552,21 @@ co-editing; parallel runs, budgets and `stop_step` later), with the owner's answ
 5. W3-A, W3-B, W3-C and W3-D run in parallel against the extended host interface
    (`src/app/gui/tools/host.hpp`, written first): "Do them in parallel."
 
+Later answers (owner, 2026-11-29):
+6. The logo is concept B (the vortex: one turn of the A-form helix seen down its axis): "Let's go with
+   logo B."
+7. When a project counts as opened from another place (US-04; W3-D had proposed "not in the recent
+   list"): "A project should count as opened from another place when the absolute path to the project
+   file itself changes. That's the simplest, least intrusive way, I think."
+8. Terminology: "Change user_step_folders to user_step_dirs. In fact, use the terms 'directory' and
+   'subdirectory' instead of 'folder' everywhere. The term 'folder' in reference to a directory is an
+   old Xerox/Apple/Microsoft neologism from the time when they were renaming everything to lock people
+   into their software/paradigm. I don't like it and I want to go back to using the previous UNIX
+   standard terms." Names that MDATK's file formats store (e.g. its `[workflow] step_folders` key) stay
+   as MDATK writes them, so MDATK's projects keep loading (CLAUDE.md: conventions users rely on);
+   every text a person reads says directory.
+9. W3-E (docs) starts: "Go ahead with W3-E."
+
 | Package | Needs | Content | Acceptance |
 |---|---|---|---|
 | **W3-F RNAdo art** | - | the RNAdo logo, icon (16 ... 512 px, `.ico`, SVG) and wordmark redrawn as decision 2 says: a reproducible generator (`packaging/`) drawing a real A-form RNA model built by MDBridge's own builder, with real base rings; concepts first for the owner's choice | committed images equal what the generator writes; legible at 16 px |
