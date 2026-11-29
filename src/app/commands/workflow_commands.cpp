@@ -39,6 +39,8 @@
 #include "mdbridge/core/value.hpp"
 #include "mdbridge/workflow/context.hpp"
 #include "mdbridge/workflow/lua/step.hpp"
+#include "mdbridge/workflow/lua/user_steps.hpp"
+#include "mdbridge/workflow/outside_paths.hpp"
 #include "mdbridge/workflow/plan.hpp"
 #include "mdbridge/workflow/restraints.hpp"
 #include "mdbridge/workflow/rna.hpp"
@@ -185,6 +187,10 @@ struct Naming {
 struct WorkflowCommands::Arguments {
     const NetworkBackend* network = nullptr;
     std::unique_ptr<wf::Generators> generators;  // the bundled Lua generators, loaded on first use
+    // The step types of the command's project: the bundled ones and its user steps (D8, US-01),
+    // loaded on first use by projectSteps()
+    std::unique_ptr<wf::lua::ProjectSteps> steps;
+    Console* console = nullptr;  // where the user steps' problems are reported
 
     CLI::App* workflow = nullptr;
     CLI::App* tools = nullptr;
@@ -212,32 +218,59 @@ struct WorkflowCommands::Arguments {
     bool wobble = false;
     std::vector<double> r{2.3, 2.7, 3.2, 3.7}, rk{10.0, 10.0};
 
-    // The program's step types: the bundled generators, their mdb.pubchem through the program's
-    // PubChem transport (dict pubchem's, M6 D7; LUA-18 limits it to written files of a step whose
-    // setting asks for it).
+    // The generators' services: mdb.pubchem through the program's PubChem transport (dict
+    // pubchem's, M6 D7; LUA-18 limits it to written files of a step whose setting asks for it).
+    wf::lua::LoadOptions loadOptions() const {
+        wf::lua::LoadOptions options;
+        if (network != nullptr && network->get) {
+            const HttpGet get = network->get;
+            options.services.pubchem = [get](const std::string& id, double timeoutSeconds) {
+                return fetchPubchemSmiles(id, timeoutSeconds, get);
+            };
+        }
+        return options;
+    }
+
+    // The program's built-in step types: the bundled generators.
     const wf::Generators& registry() {
         if (!generators) {
             auto loaded = std::make_unique<wf::Generators>();
-            wf::lua::LoadOptions options;
-            if (network != nullptr && network->get) {
-                const HttpGet get = network->get;
-                options.services.pubchem = [get](const std::string& id, double timeoutSeconds) {
-                    return fetchPubchemSmiles(id, timeoutSeconds, get);
-                };
-            }
-            wf::lua::registerBuiltInSteps(*loaded, options);
+            wf::lua::registerBuiltInSteps(*loaded, loadOptions());
             generators = std::move(loaded);
         }
         return *generators;
     }
 
-    // What every plan of these commands gets: the plan folder, the groups, the generators, how the
-    // scripts start MDBridge (D6) and the per-operation limits with Ctrl-C as their Cancel (LUA-11).
+    // The step types of `project` (read from `file`; empty for none): the built-in ones and the
+    // user steps of the folders of D8, loaded once. Their problems go to stderr, one "error: ..." /
+    // "warning: ..." line each; with user steps loaded, so does a warning for every absolute path
+    // outside the project folder that the plan's steps can read (owner decision of 2026-11-29, US-04).
+    const wf::Generators& projectSteps(const fs::path& file, const core::Project& project) {
+        if (!steps) {
+            steps = wf::lua::loadProjectSteps(registry(), file, project.workflow, loadOptions());
+            if (console != nullptr) {
+                for (const std::string& line : steps->messages()) {
+                    console->err << line << '\n';
+                }
+                if (!steps->steps().empty()) {
+                    for (const wf::OutsidePath& path : wf::outsidePaths(project, file, steps->generators())) {
+                        console->err << wf::outsidePathWarning(path, file) << '\n';
+                    }
+                }
+                console->err.flush();
+            }
+        }
+        return steps->generators();
+    }
+
+    // What every plan of these commands gets: the plan folder, the groups, the generators (the
+    // project's: projectSteps() first), how the scripts start MDBridge (D6) and the per-operation
+    // limits with Ctrl-C as their Cancel (LUA-11).
     wf::PlanOptions planOptions(const core::Project& project) {
         wf::PlanOptions options;
         options.root = core::workflowDir(project);
         options.groups = project.groups;
-        options.generators = &registry();
+        options.generators = steps ? &steps->generators() : &registry();
         options.mdbridge = wf::mdbridgeProgram();
         options.limits.cancel = &g_interrupted;
         return options;
@@ -258,6 +291,17 @@ void addNaming(CLI::App& command, Naming& n) {
 }
 
 // _workflow_project(args)
+core::Project workflowProject(const Naming& n);
+
+// _workflow_project(args), with the project's step types loaded (Arguments::projectSteps)
+core::Project workflowProject(Arguments& a, const Naming& n) {
+    core::Project project = workflowProject(n);
+    const fs::path file = n.params.empty() ? fs::path() : core::pathFromUtf8(n.params);
+    const wf::Generators& registry = a.projectSteps(file, project);
+    wf::lua::resolveUserStepPaths(project.workflow, file, registry);  // as core resolves the built-ins'
+    return project;
+}
+
 core::Project workflowProject(const Naming& n) {
     if (!n.params.empty()) {  // Project.load's open(): Python's FileNotFoundError text
         std::error_code ec;
@@ -366,8 +410,9 @@ int runPlanScripts(wf::Plan& plan, const wf::Selection& ids, const fs::path& pro
 // ---- the actions ---------------------------------------------------------------------------------
 
 int toolsRun(Arguments& a, Console& console) {
+    const wf::Generators& registry = a.projectSteps({}, core::Project{});  // the user's own steps join
     if (a.tool.empty()) {
-        for (const auto& [category, types] : core::stepTypesByCategory()) {
+        for (const auto& [category, types] : registry.types().byCategory()) {
             console.out << category << '\n';
             for (const core::StepType* t : types) {
                 console.out << "  " << padded(t->name, 18) << ' ' << t->label << " - " << t->description << '\n';
@@ -375,14 +420,14 @@ int toolsRun(Arguments& a, Console& console) {
         }
         return 0;
     }
-    const core::StepType* type = core::findStepType(a.tool);
+    const core::StepType* type = registry.findType(a.tool);
     if (type == nullptr) {
         throw std::out_of_range("unknown step type " + repr(a.tool));
     }
     console.out << type->label << " (" << type->name << ")\n" << type->description << "\n\n";
     const core::Table defaults = type->normalise({}, nullptr, [](const std::string&) {});
     std::vector<core::Port> inputs = type->inputs, outputs = type->outputs;
-    if (const wf::Generator* generator = a.registry().find(type->name)) {  // input_ports(defaults) ...
+    if (const wf::Generator* generator = registry.find(type->name)) {  // input_ports(defaults) ...
         wf::GeneratorLimits limits;
         limits.cancel = &g_interrupted;
         const wf::GeneratorScope scope(limits);
@@ -428,7 +473,7 @@ int toolsRun(Arguments& a, Console& console) {
 }
 
 int checkRun(Arguments& a, Console& console) {
-    const core::Project project = workflowProject(a.checkNaming);
+    const core::Project project = workflowProject(a, a.checkNaming);
     const wf::Plan plan(project.workflow, a.planOptions(project));
     throwIfInterrupted();
     const int errors = printIssues(plan, false, console);
@@ -446,7 +491,7 @@ int checkRun(Arguments& a, Console& console) {
 
 int writeRun(Arguments& a, Console& console) {
     const Naming& n = a.writeNaming;
-    const core::Project project = workflowProject(n);
+    const core::Project project = workflowProject(a, n);
     wf::Plan plan(project.workflow, a.planOptions(project));
     throwIfInterrupted();
     wf::Selection ids;
@@ -463,6 +508,10 @@ int writeRun(Arguments& a, Console& console) {
     core::logged(projectFile(n), "workflow write", "Generated the plan's files", {}, [&](core::LogEntry& entry) {
         report = plan.write(ids);
         throwIfInterrupted();
+        // plan 4.5: the user steps' files and SHA-256, so a run can be reproduced elsewhere
+        for (const std::string& line : wf::lua::userStepsUsed(plan)) {
+            entry.output += line + "\n";
+        }
         entry.folder = report.root;
         entry.files = report.written;
         entry.summary = std::to_string(report.written.size()) + " file(s) written, " +
@@ -502,7 +551,7 @@ int writeRun(Arguments& a, Console& console) {
 
 int runRun(Arguments& a, Console& console) {
     const Naming& n = a.runNaming;
-    const core::Project project = workflowProject(n);
+    const core::Project project = workflowProject(a, n);
     wf::Plan plan(project.workflow, a.planOptions(project));
     throwIfInterrupted();
     wf::Selection ids;
@@ -514,9 +563,10 @@ int runRun(Arguments& a, Console& console) {
 
 int generateRun(Arguments& a, Console& console) {
     const Naming& n = a.generateNaming;
-    core::Project project = workflowProject(n);
-    const core::StepType& type = core::stepType(a.generateTool);  // get_tool
-    core::PlanNode& node = wf::scratchNode(project.workflow, type.name);
+    core::Project project = workflowProject(a, n);
+    const wf::Generators& registry = *a.planOptions(project).generators;
+    const core::StepType& type = registry.type(a.generateTool);  // get_tool
+    core::PlanNode& node = wf::scratchNode(project.workflow, type.name, &registry);
     core::Table settings = type.normalise(node.settings, nullptr, [](const std::string& w) { core::logWarning(w); });
     for (const std::string& assignment : a.set) {
         wf::applyToolOverride(type, settings, assignment);
@@ -729,6 +779,7 @@ int WorkflowCommands::run(Console& console) {
         return 2;
     }
     const InterruptScope interrupt;
+    a.console = &console;
     try {
         if (a.tools->parsed()) {
             return toolsRun(a, console);

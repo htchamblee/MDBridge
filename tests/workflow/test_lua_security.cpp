@@ -160,8 +160,16 @@ TEST(SandboxNames, AUserStepCannotWriteOutsideThePlanFolder) {
 }
 
 // A C++ generator is checked by the plan as well (defence in depth for the built-in steps).
+std::shared_ptr<const core::StepType> escapingType() {
+    core::StepType type;
+    type.name = "sec-escaping";
+    type.tag = "esc";
+    type.generates = true;
+    return std::make_shared<const core::StepType>(std::move(type));
+}
+
 struct EscapingGenerator : workflow::Generator {
-    EscapingGenerator() : Generator("sec-escaping") {}
+    EscapingGenerator() : Generator(escapingType()) {}
     std::vector<workflow::GeneratedFile> generate(const Table&, const workflow::StepContext&) const override {
         return {workflow::GeneratedFile{"../../escaped.sh", "x", "run", ""}};
     }
@@ -169,13 +177,6 @@ struct EscapingGenerator : workflow::Generator {
 
 TEST(SandboxNames, ThePlanChecksTheNamesOfEveryGenerator) {
     TempDir dir("cpp_names");
-    core::StepType type;
-    type.name = "sec-escaping";
-    type.tag = "esc";
-    type.generates = true;
-    if (core::findStepType("sec-escaping") == nullptr) {
-        core::registerStepType(type);
-    }
     workflow::Generators registry;
     registry.add(std::make_shared<EscapingGenerator>());
     core::WorkflowParams params;

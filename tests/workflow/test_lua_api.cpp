@@ -920,12 +920,14 @@ TEST(LuaStep, AUserStepDeclaresItsSchemaAndRuns) {
     EXPECT_EQ(type.sections[0].options[3].requirements.at(0).second, Value("b"));
     EXPECT_TRUE(type.sections[1].repeat);
 
-    registerUserStep(steps[0]);
-    ASSERT_NE(mdbridge::core::findStepType("w1b-user-step"), nullptr);
-    ASSERT_EQ(workflow::generators().find("w1b-user-step"), steps[0].get());
+    workflow::Generators registry;  // a project's (US-01)
+    registerUserStep(steps[0], registry);
+    EXPECT_EQ(mdbridge::core::findStepType("w1b-user-step"), nullptr);  // never the program's
+    ASSERT_EQ(registry.findType("w1b-user-step"), step.declaredType());
+    ASSERT_EQ(registry.find("w1b-user-step"), steps[0].get());
     EXPECT_FALSE(isBuiltInStepType("w1b-user-step"));
     std::vector<mdbridge::core::Issue> issues;
-    const Table settings = mdbridge::core::stepType("w1b-user-step").normalise(Table{{"n", Value(7)}}, &issues);
+    const Table settings = registry.type("w1b-user-step").normalise(Table{{"n", Value(7)}}, &issues);
     EXPECT_TRUE(issues.empty());
 
     workflow::StepContext ctx = demoContext();
@@ -963,7 +965,7 @@ TEST(LuaStep, AUserStepDeclaresItsSchemaAndRuns) {
     // the same name again, or a built-in's, is refused (registry.register)
     const auto again = loadStepFile("/other/user.lua", kUserStep);
     try {
-        registerUserStep(again[0]);
+        registerUserStep(again[0], registry);
         ADD_FAILURE() << "a duplicate step was registered";
     } catch (const StepFileError& e) {
         EXPECT_STREQ(e.what(), "/other/user.lua: bad or duplicate tool name 'w1b-user-step'");
@@ -973,7 +975,7 @@ TEST(LuaStep, AUserStepDeclaresItsSchemaAndRuns) {
     const auto shadow = loadStepFile("/home/u/steps/amber.lua", builtIn);
     EXPECT_TRUE(isBuiltInStepType("amber-md"));
     try {
-        registerUserStep(shadow[0]);
+        registerUserStep(shadow[0], registry);
         ADD_FAILURE() << "a user step took a built-in name";
     } catch (const StepFileError& e) {
         EXPECT_STREQ(e.what(), "/home/u/steps/amber.lua: bad or duplicate tool name 'amber-md'");

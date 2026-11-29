@@ -377,22 +377,6 @@ std::vector<std::string> fileSettingKeys(const core::StepType& type) {
     return keys;
 }
 
-std::set<std::string>& builtInNames() {
-    static std::set<std::string> names = [] {
-        std::set<std::string> out;
-        for (const core::StepType& type : core::stepTypes()) {
-            out.insert(type.name);
-        }
-        return out;
-    }();
-    return names;
-}
-
-std::mutex& registrationMutex() {
-    static std::mutex mutex;
-    return mutex;
-}
-
 }  // namespace
 
 // --- LuaStep ------------------------------------------------------------------------------------------
@@ -409,10 +393,10 @@ struct LuaStep::File {
 
 LuaStep::LuaStep(std::shared_ptr<File> file, Ref table, std::string name, std::optional<core::StepType> declared,
                  core::Value references, std::string pubchemSetting)
-    : Generator(std::move(name)),
+    : Generator(std::move(name),
+                declared ? std::make_shared<const core::StepType>(std::move(*declared)) : nullptr),
       m_file(std::move(file)),
       m_table(std::move(table)),
-      m_declared(std::move(declared)),
       m_references(std::move(references)),
       m_pubchemSetting(std::move(pubchemSetting)) {}
 
@@ -456,7 +440,7 @@ std::optional<core::Value> LuaStep::call(std::string_view function, const core::
     options.builtIn = origin() == StepOrigin::BuiltIn;  // LUA-21
     if (ctx != nullptr) {
         options.settings = &settings;
-        const core::StepType* type = m_declared ? &*m_declared : core::findStepType(name());
+        const core::StepType* type = ownType() ? ownType().get() : core::findStepType(name());
         if (type != nullptr) {
             options.fileSettings = fileSettingKeys(*type);
         }
@@ -508,7 +492,7 @@ std::optional<core::Value> LuaStep::call(std::string_view function, const core::
 std::vector<core::Port> LuaStep::inputPorts(const core::Table& settings) const {
     const std::optional<Value> result = call("input_ports", settings, nullptr);
     if (!result) {
-        return m_declared ? m_declared->inputs : Generator::inputPorts(settings);
+        return Generator::inputPorts(settings);
     }
     try {
         return readPorts(file(), "input_ports of step " + repr(name()), *result);
@@ -520,7 +504,7 @@ std::vector<core::Port> LuaStep::inputPorts(const core::Table& settings) const {
 std::vector<core::Port> LuaStep::outputPorts(const core::Table& settings) const {
     const std::optional<Value> result = call("output_ports", settings, nullptr);
     if (!result) {
-        return m_declared ? m_declared->outputs : Generator::outputPorts(settings);
+        return Generator::outputPorts(settings);
     }
     try {
         return readPorts(file(), "output_ports of step " + repr(name()), *result);
@@ -638,9 +622,6 @@ std::vector<GeneratedFile> LuaStep::generate(const core::Table& settings, const 
 std::string LuaStep::describe(const core::Table& settings) const {
     const std::optional<Value> result = call("describe", settings, nullptr);
     if (!result) {
-        if (m_declared) {
-            return m_declared->description.substr(0, m_declared->description.find('.'));
-        }
         return Generator::describe(settings);
     }
     if (!result->isString()) {
@@ -818,8 +799,7 @@ std::vector<std::shared_ptr<LuaStep>> loadStepFile(const std::string& file, std:
 }
 
 bool isBuiltInStepType(std::string_view name) {
-    const std::lock_guard<std::mutex> lock(registrationMutex());
-    return builtInNames().count(std::string(name)) != 0;
+    return core::findStepType(name) != nullptr;  // core knows the built-ins alone (US-01)
 }
 
 void registerUserStep(const std::shared_ptr<LuaStep>& step, Generators& registry) {
@@ -829,14 +809,15 @@ void registerUserStep(const std::shared_ptr<LuaStep>& step, Generators& registry
     if (!step->declaredType()) {
         throw StepFileError(step->file() + ": step " + repr(step->name()) + " is a built-in step, not a user step");
     }
-    const std::lock_guard<std::mutex> lock(registrationMutex());
-    builtInNames();  // the built-in names, before any user step joins core's list
-    if (core::findStepType(step->name()) != nullptr || registry.find(step->name()) != nullptr) {
+    if (isBuiltInStepType(step->name()) || registry.find(step->name()) != nullptr) {
         // registry.register: "bad or duplicate tool name 'x'"
         throw StepFileError(step->file() + ": bad or duplicate tool name " + repr(step->name()));
     }
-    core::registerStepType(*step->declaredType());
-    registry.add(step);
+    try {
+        registry.add(step);  // the schema joins this registry alone (US-01)
+    } catch (const std::invalid_argument& e) {
+        throw StepFileError(step->file() + ": " + e.what());
+    }
 }
 
 std::span<const BundledFile> bundledFiles() {

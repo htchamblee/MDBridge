@@ -212,8 +212,8 @@ std::string mdbridgeProgram() {
 #endif
 }
 
-std::string stepTitle(const core::PlanNode& node) {
-    const core::StepType* type = core::findStepType(node.tool);
+std::string stepTitle(const core::PlanNode& node, const Generators* generators) {
+    const core::StepType* type = generators != nullptr ? generators->findType(node.tool) : core::findStepType(node.tool);
     std::string title = !node.title.empty() ? node.title : (type != nullptr ? type->label : node.tool);
     if (type != nullptr && !type->generates) {
         return title;
@@ -296,13 +296,16 @@ void Plan::resolve() {
         }
         ResolvedStep step;
         step.node = n;
-        step.label = stepTitle(n);
-        step.type = core::findStepType(n.tool);
+        step.label = stepTitle(n, m_generators);
+        step.type = m_generators->findType(n.tool);
         if (step.type == nullptr) {
             step.issues.push_back(makeIssue(kError, "unknown step type " + repr(n.tool)));
         } else {
             bool missing = false;
             step.generator = generatorFor(*m_generators, m_fallbacks, step.type->name, missing);
+            if (!missing) {  // US-01: the plan keeps what it points into
+                m_held.push_back(m_generators->findShared(step.type->name));
+            }
             step.settings = step.type->normalise(n.settings, &step.issues, [](const std::string&) {});
             if (missing) {
                 // PROVISIONAL (W1-A): a step type whose generator is not loaded (built-in ones until
@@ -1035,13 +1038,13 @@ std::vector<std::string> Plan::readersOf(const std::vector<std::string>& ids) co
 
 // ---- the stand-alone wizard and the analysis link ----------------------------------------------
 
-core::PlanNode& scratchNode(core::WorkflowParams& workflow, std::string_view tool) {
+core::PlanNode& scratchNode(core::WorkflowParams& workflow, std::string_view tool, const Generators* generators) {
     for (core::PlanNode& node : workflow.scratch) {
         if (node.tool == tool) {
             return node;
         }
     }
-    const core::StepType& type = core::stepType(tool);
+    const core::StepType& type = generators != nullptr ? generators->type(tool) : core::stepType(tool);
     core::PlanNode node;
     node.id = "wizard-" + std::string(tool);
     node.tool = std::string(tool);
@@ -1249,11 +1252,11 @@ std::vector<core::PlanNode> applyTemplate(core::WorkflowParams& workflow, std::s
     }
     std::vector<std::pair<std::string, core::PlanNode>> made;
     for (const TemplateStep& s : it->steps) {
-        if (core::findStepType(s.tool) == nullptr) {
+        if (core::findStepType(s.tool) == nullptr) {  // the templates use built-in step types only
             continue;
         }
         made.emplace_back(s.key, addNode(workflow, s.tool, x + s.column * kTemplateColumnDx, y + s.row * kTemplateRowDy,
-                                         std::nullopt, {}, s.settings));
+                                         std::nullopt, {}, s.settings, registry));
     }
     auto madeNode = [&](const std::string& key) -> const core::PlanNode* {
         for (const auto& [k, n] : made) {
@@ -1296,11 +1299,11 @@ std::string newNodeId(const core::WorkflowParams& workflow) {
     return "n" + std::to_string(k);
 }
 
-std::int64_t nextStep(const core::WorkflowParams& workflow) {
+std::int64_t nextStep(const core::WorkflowParams& workflow, const Generators* generators) {
     std::int64_t best = 0;
     bool any = false;
     for (const core::PlanNode& n : workflow.nodes) {
-        const core::StepType* type = core::findStepType(n.tool);
+        const core::StepType* type = generators != nullptr ? generators->findType(n.tool) : core::findStepType(n.tool);
         if (type != nullptr && type->generates) {
             best = any ? std::max(best, n.step) : n.step;
             any = true;
@@ -1310,15 +1313,16 @@ std::int64_t nextStep(const core::WorkflowParams& workflow) {
 }
 
 core::PlanNode addNode(core::WorkflowParams& workflow, std::string_view tool, double x, double y,
-                       std::optional<std::int64_t> step, std::string title, const Table& settings) {
-    const core::StepType* type = core::findStepType(tool);
+                       std::optional<std::int64_t> step, std::string title, const Table& settings,
+                       const Generators* generators) {
+    const core::StepType* type = generators != nullptr ? generators->findType(tool) : core::findStepType(tool);
     if (type == nullptr) {
         throw std::out_of_range("unknown step type " + repr(std::string(tool)));
     }
     core::PlanNode node;
     node.id = newNodeId(workflow);
     node.tool = std::string(tool);
-    node.step = step ? *step : (type->generates ? nextStep(workflow) : 0);
+    node.step = step ? *step : (type->generates ? nextStep(workflow, generators) : 0);
     node.title = std::move(title);
     node.x = x;
     node.y = y;
@@ -1379,7 +1383,7 @@ core::PlanEdge connect(core::WorkflowParams& workflow, std::string_view source, 
     }
     const Generators& gens = registry != nullptr ? *registry : generators();
     auto ports = [&](const core::PlanNode& node, bool inputs) {
-        const core::StepType* type = core::findStepType(node.tool);
+        const core::StepType* type = gens.findType(node.tool);
         if (type == nullptr) {
             throw std::out_of_range(node.tool);
         }

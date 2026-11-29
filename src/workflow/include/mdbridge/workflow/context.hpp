@@ -212,15 +212,23 @@ public:
 // Implementations must be usable from several threads at once when the plan is (const calls only).
 class Generator {
 public:
+    // A generator of the built-in step type `stepType` (its schema is core's).
     explicit Generator(std::string stepType);
+    // A generator that brings its own schema (a user step, a test's step type): `schema` must be set.
+    explicit Generator(std::shared_ptr<const core::StepType> schema);
+    // Either of the above: `schema` null for a built-in step type, else its name must be `stepType`.
+    Generator(std::string stepType, std::shared_ptr<const core::StepType> schema);
     virtual ~Generator();
     Generator(const Generator&) = delete;
     Generator& operator=(const Generator&) = delete;
 
     // The step type's name (core::StepType::name) this generator implements.
     const std::string& name() const { return m_name; }
-    // The step type's schema: core::stepType(name()); throws std::out_of_range when core has none.
+    // The step type's schema: its own, else core::stepType(name()) (throws std::out_of_range when
+    // core has none). The reference stays valid as long as the generator lives.
     const core::StepType& type() const;
+    // The schema the generator brings (nullptr for a built-in step type).
+    const std::shared_ptr<const core::StepType>& ownType() const { return m_ownType; }
 
     // Tool.input_ports / output_ports: the step type's ports for these settings. Default: the
     // schema's ports.
@@ -241,26 +249,44 @@ public:
 
 private:
     std::string m_name;
+    std::shared_ptr<const core::StepType> m_ownType;
 };
 
-// Generators by step type name. The plan, the graph edits and the commands look generators up
-// here; tests build their own registry of stubs.
+// Generators by step type name, and the step types they make known: one registry per open project
+// (the built-in generators, shared by every registry, and the project's user steps; DIFFERENCES
+// US-01). The plan, the graph edits and the commands look generators and step types up here; tests
+// build their own registry of stubs. A registry is not synchronised: build it, then share it const.
+// Copying a registry shares its generators. Every pointer it hands out stays valid while the
+// registry, a copy of it, or a Plan resolved with it lives (plans hold the generators they use).
 class Generators {
 public:
-    // Adds `generator`, replacing one of the same name (the step type need not be in core yet:
-    // register the schema with core::registerStepType too).
+    // Adds `generator`. One without a schema of its own replaces a generator of the same name (the
+    // step type is core's built-in). One with its own schema (Generator::ownType) adds that step type
+    // to this registry alone, and throws std::invalid_argument as core::StepTypeSet::add for the name
+    // of a built-in or of a step type added before ("bad or duplicate tool name 'x'") or duplicate
+    // option keys.
     void add(std::shared_ptr<const Generator> generator);
     // The generator of step type `name`, or nullptr.
     const Generator* find(std::string_view name) const;
+    std::shared_ptr<const Generator> findShared(std::string_view name) const;
     // The names, in the order they were first added.
     std::vector<std::string> names() const;
 
+    // The step types this registry knows: core's built-ins and those its generators bring.
+    const core::StepTypeSet& types() const { return m_types; }
+    // types().find(name): the step type `name`, or nullptr.
+    const core::StepType* findType(std::string_view name) const { return m_types.find(name); }
+    // types().at(name): throws std::out_of_range("unknown step type 'x' (known: ...)").
+    const core::StepType& type(std::string_view name) const { return m_types.at(name); }
+
 private:
     std::vector<std::shared_ptr<const Generator>> m_generators;
+    core::StepTypeSet m_types;
 };
 
-// The program's registry (the built-in Lua generators and the user's steps register here at
-// start-up, before any plan is resolved; not synchronised).
+// The program's default registry, used where no registry is given (empty unless a program fills
+// it at start-up, before any plan is resolved; not synchronised). User steps belong in a project's
+// own registry (workflow::lua::ProjectSteps), never here.
 Generators& generators();
 
 }  // namespace mdbridge::workflow

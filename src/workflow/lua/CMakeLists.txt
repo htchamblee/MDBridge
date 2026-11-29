@@ -88,7 +88,9 @@ add_library(mdbridge_lua_api STATIC
     api.cpp
     include/mdbridge/workflow/lua/api.hpp
     include/mdbridge/workflow/lua/step.hpp
-    step.cpp)
+    include/mdbridge/workflow/lua/user_steps.hpp
+    step.cpp
+    user_steps.cpp)
 add_library(mdbridge::lua_api ALIAS mdbridge_lua_api)
 target_include_directories(mdbridge_lua_api PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
     PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")

@@ -32,13 +32,16 @@ namespace mdbridge::workflow {
 using Selection = std::optional<std::vector<std::string>>;
 
 // step_title: "<NN> · <title or the step type's label>" (the bare title for step types that write
-// no files, the tool name itself for an unknown step type).
-std::string stepTitle(const core::PlanNode& node);
+// no files, the tool name itself for an unknown step type). The step type is looked up in
+// `generators` (a project's registry, so its user steps have their labels), else among the built-ins.
+std::string stepTitle(const core::PlanNode& node, const Generators* generators = nullptr);
 
 // One step of a resolved plan (plan.ResolvedStep).
 struct ResolvedStep {
     core::PlanNode node;
-    const core::StepType* type = nullptr;  // nullptr: an unknown step type
+    // nullptr: an unknown step type. Both stay valid while the Plan lives (it holds the generators it
+    // uses, and a user step's schema belongs to its generator: US-01).
+    const core::StepType* type = nullptr;
     const Generator* generator = nullptr;  // set whenever `type` is
     core::Table settings;                  // normalised (StepType::normalise)
     // The step type's ports for these settings (Generator::inputPorts / outputPorts).
@@ -96,7 +99,9 @@ struct PlanOptions {
     std::vector<core::ResidueGroup> groups;
     // The stamp to use instead of the workflow's (Plan(..., stamp=...)).
     std::optional<std::string> stamp;
-    // Where the generators come from (default: workflow::generators()).
+    // Where the generators and the step types come from: the open project's registry (its
+    // ProjectSteps, with its user steps; default: workflow::generators(), the built-in step types
+    // without generators). Read while the plan resolves; the plan keeps the generators it uses.
     const Generators* generators = nullptr;
     // StepContext::mdbridge and the summary's line about it (D3, D6): "mdbridge" from PATH, or the
     // AppImage's own path (mdbridgeProgram() gives the running program's).
@@ -191,6 +196,7 @@ private:
     PlanOptions m_options;
     const Generators* m_generators = nullptr;
     std::vector<std::unique_ptr<Generator>> m_fallbacks;  // schema-only generators (no generator loaded)
+    std::vector<std::shared_ptr<const Generator>> m_held;  // the registry's generators the steps use (US-01)
     std::string m_root;
     std::string m_stamp;
     std::string m_project;
@@ -205,8 +211,10 @@ private:
 
 // scratch_node: the stand-alone wizard's settings record of step type `tool` in workflow.scratch,
 // created on first use (id "wizard-<tool>", step 1, the normalised defaults). The reference is valid
-// until the next change of workflow.scratch. Throws std::out_of_range for an unknown step type.
-core::PlanNode& scratchNode(core::WorkflowParams& workflow, std::string_view tool);
+// until the next change of workflow.scratch. Throws std::out_of_range for an unknown step type (of
+// `generators`, a project's registry; default: the built-ins).
+core::PlanNode& scratchNode(core::WorkflowParams& workflow, std::string_view tool,
+                            const Generators* generators = nullptr);
 
 // single_step_plan: a plan of `node` alone with the workflow's naming (inputs are hand-picked).
 Plan singleStepPlan(const core::WorkflowParams& workflow, const core::PlanNode& node, PlanOptions options = {});
@@ -266,14 +274,16 @@ std::vector<core::PlanNode> applyTemplate(core::WorkflowParams& workflow, std::s
 std::string newNodeId(const core::WorkflowParams& workflow);
 
 // next_step: one more than the highest step number of the steps that write files (1 for none).
-std::int64_t nextStep(const core::WorkflowParams& workflow);
+// Step types are looked up in `generators` (default: the built-ins).
+std::int64_t nextStep(const core::WorkflowParams& workflow, const Generators* generators = nullptr);
 
 // add_node: a new node with the step type's normalised settings, the next step number (0 for step
 // types that write no files) unless `step` is given. Returns a copy of the node added. Throws
-// std::out_of_range("unknown step type 'x'").
+// std::out_of_range("unknown step type 'x'"). Step types are looked up in `generators` (a project's
+// registry, for its user steps; default: the built-ins).
 core::PlanNode addNode(core::WorkflowParams& workflow, std::string_view tool, double x = 40.0, double y = 40.0,
                        std::optional<std::int64_t> step = std::nullopt, std::string title = {},
-                       const core::Table& settings = {});
+                       const core::Table& settings = {}, const Generators* generators = nullptr);
 
 // remove_node: the node and every connection to or from it.
 void removeNode(core::WorkflowParams& workflow, std::string_view nodeId);

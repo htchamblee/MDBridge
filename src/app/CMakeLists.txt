@@ -92,6 +92,14 @@ target_link_libraries(mdbridge_app
     PRIVATE Qt6::Network mdbridge::analysis mdbridge::chem mdbridge::commands mdbridge::io mdbridge::numerics mdbridge::render_panels mdbridge::render_panels_vulkan
             mdbridge::video CLI11::CLI11)
 mdbridge_target_warnings(mdbridge_app)
+# User step types (milestone 7 W3-D): their settings page and the prompt about paths outside the
+# project folder (owner decision of 2026-11-29)
+target_sources(mdbridge_app PRIVATE
+    gui/workflow/user_steps/outside_paths_prompt.cpp
+    gui/workflow/user_steps/outside_paths_prompt.hpp
+    gui/workflow/user_steps/user_steps_page.cpp
+    gui/workflow/user_steps/user_steps_page.hpp)
+target_link_libraries(mdbridge_app PRIVATE mdbridge::lua_api)
 
 set(MDBRIDGE_ICON_ICO "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.ico")
 configure_file(windows/mdbridge.rc.in "${CMAKE_CURRENT_BINARY_DIR}/mdbridge.rc" @ONLY)

@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <limits>
-#include <mutex>
+#include <memory>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -23,11 +23,11 @@ namespace {
 
 #include "step_types.inc"
 
+// The built-ins: set up once, never changed afterwards (US-01)
 struct Registry {
-    std::mutex mutex;
-    std::vector<StepType> types = builtinStepTypes();
-    std::vector<std::string> categories = builtinCategories();
-    std::vector<FileKindInfo> kinds = builtinFileKinds();
+    const std::vector<StepType> types = builtinStepTypes();
+    const std::vector<std::string> categories = builtinCategories();
+    const std::vector<FileKindInfo> kinds = builtinFileKinds();
 };
 
 Registry& registry() {
@@ -548,26 +548,36 @@ const StepType* findStepType(std::string_view name) {
     return nullptr;
 }
 
-const StepType& stepType(std::string_view name) {
-    if (const StepType* t = findStepType(name)) {
-        return *t;
-    }
+namespace {
+
+[[noreturn]] void throwUnknown(std::string_view name, const std::vector<const StepType*>& types) {
     std::set<std::string> names;
-    for (const StepType& t : stepTypes()) {
-        names.insert(t.name);
+    for (const StepType* t : types) {
+        names.insert(t->name);
     }
     throw std::out_of_range("unknown step type " + repr(name) + " (known: " +
                             joined(std::vector<std::string>(names.begin(), names.end())) + ")");
 }
 
-void registerStepType(StepType type) {
-    Registry& r = registry();
-    const std::lock_guard<std::mutex> lock(r.mutex);
-    bool taken = type.name.empty();
-    for (const StepType& t : r.types) {
-        taken = taken || t.name == type.name;
+std::vector<const StepType*> builtinPointers() {
+    std::vector<const StepType*> out;
+    for (const StepType& t : stepTypes()) {
+        out.push_back(&t);
     }
-    if (taken) {
+    return out;
+}
+
+}  // namespace
+
+const StepType& stepType(std::string_view name) {
+    if (const StepType* t = findStepType(name)) {
+        return *t;
+    }
+    throwUnknown(name, builtinPointers());
+}
+
+void checkNewStepType(const StepType& type, const std::function<bool(std::string_view)>& taken) {
+    if (type.name.empty() || findStepType(type.name) != nullptr || (taken && taken(type.name))) {
         throw std::invalid_argument("bad or duplicate tool name " + repr(type.name));
     }
     std::vector<std::string> keys;
@@ -596,33 +606,96 @@ void registerStepType(StepType type) {
         }
         throw std::invalid_argument(type.name + ": duplicate option keys " + pythonRepr(list));
     }
-    r.types.push_back(std::move(type));
+}
+
+// ---- StepTypeSet -----------------------------------------------------------------------------
+
+std::shared_ptr<const StepType> StepTypeSet::add(StepType type) {
+    auto shared = std::make_shared<const StepType>(std::move(type));
+    add(shared);
+    return shared;
+}
+
+void StepTypeSet::add(std::shared_ptr<const StepType> type) {
+    if (!type) {
+        throw std::invalid_argument("no step type given");
+    }
+    checkNewStepType(*type, [this](std::string_view name) {
+        for (const auto& t : m_added) {
+            if (t->name == name) {
+                return true;
+            }
+        }
+        return false;
+    });
+    m_added.push_back(std::move(type));
+}
+
+const StepType* StepTypeSet::find(std::string_view name) const {
+    if (const StepType* t = findStepType(name)) {
+        return t;
+    }
+    for (const auto& t : m_added) {
+        if (t->name == name) {
+            return t.get();
+        }
+    }
+    return nullptr;
+}
+
+const StepType& StepTypeSet::at(std::string_view name) const {
+    if (const StepType* t = find(name)) {
+        return *t;
+    }
+    throwUnknown(name, all());
+}
+
+std::vector<const StepType*> StepTypeSet::all() const {
+    std::vector<const StepType*> out = builtinPointers();
+    for (const auto& t : m_added) {
+        out.push_back(t.get());
+    }
+    return out;
+}
+
+std::vector<std::pair<std::string, std::vector<const StepType*>>> StepTypeSet::byCategory() const {
+    return stepTypesByCategory(all());
+}
+
+std::optional<std::string> StepTypeSet::settingComment(std::string_view tool, std::string_view key) const {
+    const StepType* type = find(tool);
+    return type != nullptr ? core::settingComment(*type, key) : std::nullopt;
 }
 
 const std::vector<std::string>& stepCategories() { return registry().categories; }
 
 std::vector<std::pair<std::string, std::vector<const StepType*>>> stepTypesByCategory() {
+    return stepTypesByCategory(builtinPointers());
+}
+
+std::vector<std::pair<std::string, std::vector<const StepType*>>> stepTypesByCategory(
+    const std::vector<const StepType*>& types) {
     std::vector<std::pair<std::string, std::vector<const StepType*>>> out;
     const std::vector<std::string>& categories = stepCategories();
     for (const std::string& category : categories) {
-        std::vector<const StepType*> types;
-        for (const StepType& t : stepTypes()) {
-            if (t.category == category) {
-                types.push_back(&t);
+        std::vector<const StepType*> members;
+        for (const StepType* t : types) {
+            if (t->category == category) {
+                members.push_back(t);
             }
         }
-        if (!types.empty()) {
-            out.emplace_back(category, std::move(types));
+        if (!members.empty()) {
+            out.emplace_back(category, std::move(members));
         }
     }
     std::vector<const StepType*> rest;
-    for (const StepType& t : stepTypes()) {
+    for (const StepType* t : types) {
         bool listed = false;
         for (const std::string& category : categories) {
-            listed = listed || t.category == category;
+            listed = listed || t->category == category;
         }
         if (!listed) {
-            rest.push_back(&t);
+            rest.push_back(t);
         }
     }
     if (!rest.empty()) {
@@ -633,10 +706,11 @@ std::vector<std::pair<std::string, std::vector<const StepType*>>> stepTypesByCat
 
 std::optional<std::string> settingComment(std::string_view tool, std::string_view key) {
     const StepType* type = findStepType(tool);
-    if (!type) {
-        return std::nullopt;
-    }
-    for (const Section& s : type->sections) {
+    return type != nullptr ? settingComment(*type, key) : std::nullopt;
+}
+
+std::optional<std::string> settingComment(const StepType& type, std::string_view key) {
+    for (const Section& s : type.sections) {
         if (s.key == key && s.repeat) {
             return optionText({}, s.tooltip, {});  // a Section has no label or choices
         }

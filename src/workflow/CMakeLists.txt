@@ -32,12 +32,14 @@ add_library(mdbridge_workflow STATIC
     context.cpp
     helpers.cpp
     include/mdbridge/workflow/context.hpp
+    include/mdbridge/workflow/outside_paths.hpp
     include/mdbridge/workflow/plan.hpp
     include/mdbridge/workflow/restraints.hpp
     include/mdbridge/workflow/rna.hpp
     include/mdbridge/workflow/runner.hpp
     include/mdbridge/workflow/tables.hpp
     include/mdbridge/workflow/text.hpp
+    outside_paths.cpp
     path_util.cpp
     path_util.hpp
     plan.cpp

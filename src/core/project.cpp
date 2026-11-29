@@ -45,6 +45,10 @@ template <class T>
 struct IsOptional : std::false_type {};
 template <class T>
 struct IsOptional<std::optional<T>> : std::true_type {};
+template <class T>
+struct IsList : std::false_type {};
+template <class T>
+struct IsList<std::vector<T>> : std::true_type {};
 
 // Calls f(member) for the field named `key`; false when there is none.
 template <class S, class F>
@@ -108,6 +112,10 @@ struct Writer {
         forEachField(s, [&](std::string_view name, const auto& member, [[maybe_unused]] bool onlyWhenSet) {
             if constexpr (IsOptional<std::remove_cvref_t<decltype(member)>>::value) {
                 if (onlyWhenSet && !member) {
+                    return;
+                }
+            } else if constexpr (IsList<std::remove_cvref_t<decltype(member)>>::value) {
+                if (onlyWhenSet && member.empty()) {
                     return;
                 }
             }

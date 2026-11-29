@@ -719,6 +719,11 @@ struct WorkflowParams {
     // The highest step id number given out so far (n1, n2, ...): a new step gets the next one, never the id
     // of a deleted step (0: none recorded yet; ids then follow the highest one in the plan)
     std::optional<std::int64_t> last_node;
+    // MDBridge's own key (owner decision D8, DIFFERENCES US-02; written only when not empty): further
+    // folders of user step types (*.lua) for this plan, as written: relative to the
+    // project file's folder, or absolute. The project's steps/ beside the project file is read first,
+    // these next, then the settings' folders and the user's folder (workflow/lua/user_steps.hpp).
+    std::vector<std::string> user_step_folders;
     // Planner steps
     std::vector<PlanNode> nodes;
     // Planner connections

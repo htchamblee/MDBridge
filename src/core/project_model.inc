@@ -25,6 +25,12 @@ constexpr Field<S, std::optional<M>> fieldWhenSet(std::string_view name, std::op
     return {name, member, true};
 }
 
+// a list written only when it is not empty (MDBridge's own keys, which MDATK does not have)
+template <class S, class M>
+constexpr Field<S, std::vector<M>> fieldWhenNotEmpty(std::string_view name, std::vector<M> S::*member) {
+    return {name, member, true};
+}
+
 constexpr auto fieldsOf(const ResidueGroup*) {
     using S = ResidueGroup;
     return std::make_tuple(field("name", &S::name), field("residues", &S::residues),
@@ -250,6 +256,7 @@ constexpr auto fieldsOf(const WorkflowParams*) {
                            fieldWhenSet("supersede_runs", &S::supersede_runs),
                            fieldWhenSet("parallel", &S::parallel), fieldWhenSet("cpu_cores", &S::cpu_cores),
                            fieldWhenSet("gpus", &S::gpus), fieldWhenSet("last_node", &S::last_node),
+                           fieldWhenNotEmpty("user_step_folders", &S::user_step_folders),
                            field("nodes", &S::nodes),
                            field("edges", &S::edges), field("scratch", &S::scratch));
 }
@@ -554,6 +561,10 @@ inline constexpr std::pair<std::string_view, std::string_view> kModelComments[] 
     {"workflow.last_node",
      "The highest step id number given out so far (n1, n2, ...): a new step gets the next one, never the id "
      "of a deleted step (0: none recorded yet; ids then follow the highest one in the plan)"},
+    // MDBridge's own key (D8, DIFFERENCES US-02)
+    {"workflow.user_step_folders",
+     "MDBridge: further folders of user step types (*.lua) for this plan, relative to this file (its "
+     "steps/ folder is read first, the settings' folders and the user's folder after these)"},
     {"workflow.nodes", "Planner steps"},
     {"workflow.nodes.id", "Unique id of the step"},
     {"workflow.nodes.tool", "Step type: the script generator (see 'mdatk workflow tools')"},

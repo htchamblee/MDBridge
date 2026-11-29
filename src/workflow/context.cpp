@@ -275,9 +275,23 @@ std::string StepContext::sourceLabel(std::string_view port) const {
 
 Generator::Generator(std::string stepType) : m_name(std::move(stepType)) {}
 
+Generator::Generator(std::shared_ptr<const core::StepType> schema)
+    : m_name(schema ? schema->name : std::string()), m_ownType(std::move(schema)) {
+    if (!m_ownType) {
+        throw std::invalid_argument("a generator with its own schema needs one");
+    }
+}
+
+Generator::Generator(std::string stepType, std::shared_ptr<const core::StepType> schema)
+    : m_name(std::move(stepType)), m_ownType(std::move(schema)) {
+    if (m_ownType && m_ownType->name != m_name) {
+        throw std::invalid_argument("the schema of step type '" + m_name + "' is named '" + m_ownType->name + "'");
+    }
+}
+
 Generator::~Generator() = default;
 
-const core::StepType& Generator::type() const { return core::stepType(m_name); }
+const core::StepType& Generator::type() const { return m_ownType ? *m_ownType : core::stepType(m_name); }
 
 std::vector<core::Port> Generator::inputPorts(const core::Table&) const { return type().inputs; }
 
@@ -302,6 +316,15 @@ void Generators::add(std::shared_ptr<const Generator> generator) {
     if (!generator) {
         throw std::invalid_argument("no generator given");
     }
+    if (generator->ownType()) {
+        if (find(generator->name()) != nullptr) {  // also a stub of that name: registry.register
+            throw std::invalid_argument("bad or duplicate tool name " +
+                                        core::pythonRepr(core::Value(generator->name())));
+        }
+        m_types.add(generator->ownType());
+        m_generators.push_back(std::move(generator));
+        return;
+    }
     for (auto& existing : m_generators) {
         if (existing->name() == generator->name()) {
             existing = std::move(generator);
@@ -315,6 +338,15 @@ const Generator* Generators::find(std::string_view stepType) const {
     for (const auto& g : m_generators) {
         if (g->name() == stepType) {
             return g.get();
+        }
+    }
+    return nullptr;
+}
+
+std::shared_ptr<const Generator> Generators::findShared(std::string_view stepType) const {
+    for (const auto& g : m_generators) {
+        if (g->name() == stepType) {
+            return g;
         }
     }
     return nullptr;

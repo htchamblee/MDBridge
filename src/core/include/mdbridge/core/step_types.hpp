@@ -6,9 +6,11 @@
 // with the option text of its step type, and settings that hold file paths are resolved against
 // the project's folder. They therefore live in core, generated from MDATK v0.0.4.1
 // (tools/gen_step_types.py -> step_types.inc); the workflow module adds checks and script
-// generators for the same step types and may register further ones.
+// generators for the same step types, and each open project's user steps join a StepTypeSet of its
+// own (workflow::Generators).
 
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -118,30 +120,67 @@ struct StepType {
                     const std::function<void(const std::string&)>& warn = {}) const;
 };
 
-// All step types, in registration order (MDATK's TOOLS).
+// The built-in step types, in MDATK's registration order (its TOOLS). They are set up on first use
+// (thread-safe) and never change, so pointers and references to them stay valid for the life of the
+// program. Step types loaded at run time (user steps) are never added here: each open project has
+// its own set (StepTypeSet below; security review finding 9, DIFFERENCES US-01).
 const std::vector<StepType>& stepTypes();
 
-// The step type `name`, or nullptr.
+// The built-in step type `name`, or nullptr.
 const StepType* findStepType(std::string_view name);
 
-// get_tool(name): throws std::out_of_range("unknown step type 'x' (known: a, b, ...)").
+// get_tool(name) over the built-ins: throws std::out_of_range("unknown step type 'x' (known: a, b,
+// ...)").
 const StepType& stepType(std::string_view name);
 
-// Adds a step type (registry.register). Throws std::invalid_argument for an empty or taken name
-// ("bad or duplicate tool name 'x'") and for option keys used twice ("x: duplicate option keys
-// ['a', 'b']"). The built-in step types are set up on first use (thread-safe); registering more
-// invalidates references to step types obtained before, so do it at start-up.
-void registerStepType(StepType type);
+// registry.register's checks of a step type joining `taken` names (a set's own; the built-ins are
+// always taken): throws std::invalid_argument for an empty or taken name ("bad or duplicate tool name
+// 'x'") and for option keys used twice ("x: duplicate option keys ['a', 'b']").
+void checkNewStepType(const StepType& type, const std::function<bool(std::string_view)>& taken = {});
+
+// The step types one project sees: the built-in ones and the ones added to this set alone (the
+// project's user steps). Each added step type is held by a shared_ptr, so its address stays valid
+// while the set, a copy of it or anyone holding the pointer lives; adding more never moves the others
+// (MDATK's registry was one global list; MDBridge 0.x before US-01 appended to a std::vector that
+// pointers pointed into, so registering when a project opened left them dangling). Sets are not
+// synchronised: build one, then share it const.
+class StepTypeSet {
+public:
+    // registry.register: throws as checkNewStepType for the name of a built-in or of a step type
+    // added before.
+    std::shared_ptr<const StepType> add(StepType type);
+    void add(std::shared_ptr<const StepType> type);
+    // A built-in step type `name` or one added here; nullptr.
+    const StepType* find(std::string_view name) const;
+    // get_tool: throws std::out_of_range("unknown step type 'x' (known: a, b, ...)"), the names of
+    // the built-ins and of the added ones, sorted.
+    const StepType& at(std::string_view name) const;
+    // The added step types, in the order they were added.
+    const std::vector<std::shared_ptr<const StepType>>& added() const { return m_added; }
+    // The built-ins, then the added ones.
+    std::vector<const StepType*> all() const;
+    // tools_by_category over all(): CATEGORIES in order, step types of other categories last under
+    // "Other".
+    std::vector<std::pair<std::string, std::vector<const StepType*>>> byCategory() const;
+    // settingComment (below) for a step type of this set.
+    std::optional<std::string> settingComment(std::string_view tool, std::string_view key) const;
+
+private:
+    std::vector<std::shared_ptr<const StepType>> m_added;
+};
 
 // CATEGORIES of registry.py, and the step types grouped by them (tools_by_category; step types of
 // other categories last, under "Other").
 const std::vector<std::string>& stepCategories();
 std::vector<std::pair<std::string, std::vector<const StepType*>>> stepTypesByCategory();
+std::vector<std::pair<std::string, std::vector<const StepType*>>> stepTypesByCategory(
+    const std::vector<const StepType*>& types);
 
 // The comment MDATK writes above setting `key` of a step of type `tool` (projectfile._tool_option
 // and _option_text): the option's "label: tooltip[ Choices: a, b.]", or a repeated section's
-// tooltip. std::nullopt for an unknown step type or setting.
+// tooltip. std::nullopt for an unknown step type or setting. The first form knows the built-ins only.
 std::optional<std::string> settingComment(std::string_view tool, std::string_view key);
+std::optional<std::string> settingComment(const StepType& type, std::string_view key);
 
 // FILE_KINDS of schema.py, in order.
 struct FileKindInfo {

@@ -4742,6 +4742,86 @@ runs them in-process, `tests/cli/test_workflow_commands.cpp` holds the counterpa
   gets CR LF, which pmemd on Linux reads into its namelist values. On Linux nothing changes. *Tested:*
   cli_cases.json (workflow_restraints*, Linux).
 
+## Workflow: user step types (src/workflow/lua/user_steps.cpp, src/workflow/outside_paths.cpp, src/core/step_types.cpp; milestone 7 W3-D)
+
+User step types are `.lua` files a user or a project adds (owner decision D8; plan 4.5; authors'
+guide `docs/user-steps.md`, example `docs/user-steps/example-rmsd.lua`). MDATK 0.0.4.1 up to 0.1.2
+has nothing to compare: its step types are Python classes registered once in a global `TOOLS` dict
+(0.1.2's `user-script` step, a script typed into one step, is another feature, left for later by
+D10). The registry's behaviour and messages stay MDATK's (`bad or duplicate tool name 'x'`, `x:
+duplicate option keys [...]`, `unknown step type 'x' (known: ...)`, `tools_by_category` with other
+categories under *Other*); what follows is MDBridge's own design. Tests:
+`tests/workflow/test_user_steps.cpp`, `tests/cli/test_user_step_commands.cpp` (mdbridge_user_steps_tests),
+`tests/gui/test_user_steps_gui.cpp` (gui.user_steps), `tests/core/test_step_types.cpp`.
+
+- **US-01 One registry of step types per open project** (security review of 2026-11-28, finding 9).
+  `core::registerStepType` appended to the `std::vector` that `findStepType`, `Generator::type()` and
+  `ResolvedStep::type` pointed into, so registering a project's steps when it opened left those
+  pointers dangling, and nothing unregistered, so one project's step types stayed for the session and
+  took the name of a later project's own step. Now core's list holds the built-ins alone, set up once
+  and never changed (`registerStepType` is gone); a `core::StepTypeSet` holds further step types by
+  `shared_ptr`, so their addresses stay while anyone holds them; a `workflow::Generators` registry
+  carries the step types its generators bring (`Generator(shared_ptr<const StepType>)`,
+  `Generators::findType / type / types().byCategory()`), and each open project gets its own,
+  `workflow::lua::ProjectSteps`: a copy of the program's built-in generators (shared, not reloaded)
+  plus its user steps. A project's step type resolves against the built-ins, the user's folders and
+  its own folders only; closing the project (destroying its ProjectSteps) drops its steps once no plan
+  holds them, and a `Plan` holds the generators its steps use, so a plan outlives its project safely.
+  The graph edits take the registry (`addNode`, `nextStep`, `scratchNode`, `stepTitle`: an optional
+  last argument; without it the built-ins). *Tested:* `UserStepRegistry.*` (two projects with a step
+  `us-same` each run their own; closing while a plan is open, then the step freed with the plan; 64 more
+  step types joining without moving the first; run under AddressSanitizer), `StepTypeRegister.*`.
+- **US-02 Where user steps come from (D8).** Every `*.lua` directly in: the project's `steps/`; the
+  folders the project lists in `[workflow] user_step_folders` (relative to the project file; written
+  only when not empty). The plan's text named this key `step_folders`, but that key already exists in
+  MDATK 0.0.4.1 and 0.1.x as the bool *One sub-folder per step*, so MDBridge uses a key of its own
+  (PROVISIONAL, owner question W3-D-2); then the folders listed in `<config>/settings.toml`
+  `[user_steps] folders` (`<config>` = `~/.config/mdbridge`, `%APPDATA%\MDBridge`: WN-14's folder of
+  MDBridge's own settings; relative to it); then the user folder `<config>/steps`. Files load in byte
+  order of their names; a folder named twice keeps its first place. A step type defined in more than
+  one place is taken from the first and a warning naming every file goes to each of them (plan risk
+  5). Errors are per file: a file that cannot be read or is larger than 4 MiB, a syntax or runtime
+  error, a declaration that does not fit, a file running past its budget, a built-in's name or a name
+  used twice in the file (that step only; the file's other steps load) are reported with the file and
+  line and the other files load. A file that declares no step (a module: user steps cannot read
+  modules, `mdb.require` reads MDBridge's own) is a warning; a listed folder that does not exist is a
+  warning; the project's `steps/` and the user folder may be missing. The path settings of user steps
+  are resolved against the project file's folder as core resolves the built-ins' when it loads a
+  project (`resolveUserStepPaths`). *Tested:* `UserStepLoading.*`, `UserStepExample.ItsPathSettings...`.
+- **US-03 The settings page *User step types*** (`app/gui/workflow/user_steps/user_steps_page.hpp`,
+  also as `UserStepsDialog`): the folders in their order with where each comes from and how many
+  files it has, each file with the step types it gave and its first error or warning (all of them and
+  the file's SHA-256 in the tooltip), the folders' problems above, and *Reload*. The `workflow`
+  commands print the same problems as `error:` / `warning:` lines on stderr; `workflow tools` lists
+  the user's step types, `check`, `write`, `run` and `generate` also the `-p` project's. *Tested:*
+  `UserStepsGuiTest::pageListsFoldersFilesAndProblems` (screenshot `user-steps-page.png`),
+  `UserStepCommands.*`.
+- **US-04 Paths outside the project folder** (owner decision of 2026-11-29). A project shared with its
+  steps can name files anywhere: a hand-picked input, a setting of kind file, a built-in step passing
+  such a file on, the plan folder itself (to which LUA-17 confines a user step's reads). Before user
+  steps get handles to them, `workflow::outsidePaths` names each absolute path (relative ones resolved
+  first, so `../x` counts) outside the project file's folder with every place it is used, the plan
+  resolved with the built-in generators only so no user step runs; for a project opened from another
+  place the window asks (`user_steps::checkPathsAtOpen`: one question naming every path, *Use them as
+  written* or *Choose for each…*, then per path *Use as written* or *Choose another location…*; a new
+  location is applied as one undo step, relative when inside the project folder), and the `workflow`
+  commands print `warning: <path> is outside the project folder <folder> and the plan's steps can
+  read it: <where> (...)` for each when user steps are loaded (projects without user steps print what
+  MDATK prints). "Opened from another place" is PROVISIONAL (owner question W3-D-1): the project file
+  is not in the recent list read before it joins it, the only record MDBridge keeps of where projects
+  were opened. *Tested:* `OutsidePaths.*`, `UserStepsGuiTest::promptAcceptsOrChoosesAnotherLocation`,
+  `UserStepCommands.CheckLoadsTheProjectsStepsAndWarnsAboutOutsidePaths`.
+- **US-05 The step log names the user steps a write used** (plan 4.5): the `workflow write` entry's
+  output has one line per user step type of the plan, `user step 'x' (version 1.0): <file>, SHA-256
+  <hex>`, so a run can be reproduced on another machine. Plans of built-in steps alone log what they
+  logged. *Tested:* `UserStepExample.AppearsInAddStepWritesFilesAndIsLogged`,
+  `UserStepCommands.WriteRecordsTheUserStepsInTheStepLog`.
+- The example step (`docs/user-steps/example-rmsd.lua`, an RMSD analysis with cpptraj) is loaded from a
+  project's `steps/`, listed under *Analysis* in the planner's step types, and written through the plan
+  engine by the tests; it passes the determinism lint (ctest `lua_lint_user_step_example`). A user step
+  cannot read files outside the plan folder (LUA-17) or run past its budget (LUA-10): both checked
+  for a step that came with a project (`UserStepSandbox.*`).
+
 ## Planned (from the improvement register; add each entry here when it lands)
 
 None: every FIX and ASK item of the improvement register (docs/IMPROVEMENTS.md) has landed

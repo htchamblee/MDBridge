@@ -8,8 +8,10 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -330,13 +332,13 @@ const std::size_t kBuiltinCount = 16;
 
 }  // namespace
 
-// ---- the registry (before any test registers further step types) -----------------------------
+// ---- the registry ------------------------------------------------------------------------------
 
 TEST(StepTypeRegistry, MatchesMdatkDump) {
     const Value dump = cases("step_types.json");
     const Array& tools = items(dump, "tools");
     ASSERT_EQ(tools.size(), kBuiltinCount);
-    ASSERT_GE(stepTypes().size(), kBuiltinCount);
+    ASSERT_EQ(stepTypes().size(), kBuiltinCount);  // only ever the built-ins (US-01)
     for (std::size_t i = 0; i < tools.size(); ++i) {
         const StepType expected = stepTypeFrom(tools[i]);
         EXPECT_EQ(stepTypes()[i].name, expected.name);
@@ -358,7 +360,7 @@ TEST(StepTypeRegistry, MatchesMdatkDump) {
 }
 
 TEST(StepTypeRegistry, GetToolAndCategories) {
-    ASSERT_EQ(stepTypes().size(), kBuiltinCount) << "run before the tests that register step types";
+    ASSERT_EQ(stepTypes().size(), kBuiltinCount);
     const Value data = cases("registry_cases.json");
     for (const Value& c : items(data, "get_tool")) {
         const std::string name = str(c, "name");
@@ -581,17 +583,21 @@ TEST(StepTypeNormalise, WarningsGoToTheLogWithoutCallback) {
 
 TEST(StepTypeComments, MatchesMdatkSettingsDoc) {
     const Value data = cases("setting_comments.json");
+    StepTypeSet set;  // the synthetic step types join a set of their own (US-01)
     for (const Value& t : items(data, "synthetic")) {
-        if (!findStepType(str(t, "name"))) {
-            registerStepType(stepTypeFrom(t));
-        }
+        set.add(stepTypeFrom(t));
     }
     std::size_t count = 0;
     for (const Value& c : items(data, "cases")) {
         const std::string tool = str(c, "tool");
         const std::string key = str(c, "key");
-        EXPECT_EQ(settingComment(tool, key), optionalString(*c.find("comment")))
+        EXPECT_EQ(set.settingComment(tool, key), optionalString(*c.find("comment")))
             << tool << " / " << key;
+        if (findStepType(tool) != nullptr) {  // the built-ins' through the global form too
+            EXPECT_EQ(settingComment(tool, key), set.settingComment(tool, key)) << tool << " / " << key;
+        } else {
+            EXPECT_EQ(settingComment(tool, key), std::nullopt) << tool;
+        }
         ++count;
     }
     EXPECT_GT(count, 400u);
@@ -626,31 +632,73 @@ TEST(StepTypeComments, OptionTextEdgeCases) {
         expected.emplace_back(key, str(c, "text"));
     }
     type.sections.insert(type.sections.begin(), std::move(plain));
-    if (!findStepType(type.name)) {
-        registerStepType(std::move(type));
-    }
     for (const auto& [key, text] : expected) {
-        EXPECT_EQ(settingComment("parity-option-text", key), text) << key;
+        EXPECT_EQ(settingComment(type, key), text) << key;
     }
 }
 
-// ---- register (last: adds step types) --------------------------------------------------------
+// ---- register: a set of step types per project (US-01) ----------------------------------------
 
 TEST(StepTypeRegister, ChecksLikeMdatk) {
     const Value data = cases("registry_cases.json");
+    StepTypeSet set;
     for (const Value& c : items(data, "register")) {
         StepType type = stepTypeFrom(*c.find("type"));
         const std::string name = type.name;
         if (const auto error = optionalString(*c.find("error"))) {
-            EXPECT_EQ(message([&] { registerStepType(type); }), *error);
-            EXPECT_THROW(registerStepType(type), std::invalid_argument);
-        } else if (!findStepType(name)) {
-            registerStepType(std::move(type));
-            ASSERT_NE(findStepType(name), nullptr);
-            EXPECT_EQ(stepTypes().back().name, name);
+            EXPECT_EQ(message([&] { set.add(type); }), *error);
+            EXPECT_THROW(set.add(type), std::invalid_argument);
+            EXPECT_THROW(checkNewStepType(type, [&set](std::string_view n) { return set.find(n) != nullptr; }),
+                         std::invalid_argument);
+        } else {
+            const std::shared_ptr<const StepType> added = set.add(std::move(type));
+            ASSERT_EQ(set.find(name), added.get());
+            EXPECT_EQ(set.added().back()->name, name);
+            EXPECT_EQ(findStepType(name), nullptr);  // never the program's
+            EXPECT_EQ(&set.at(name), added.get());
         }
     }
-    const auto groups = stepTypesByCategory();
+    const auto groups = set.byCategory();
     EXPECT_EQ(groups.back().first, "Other");
     EXPECT_EQ(groups.back().second.front()->category, "Parity");
+    EXPECT_NE(stepTypesByCategory().back().first, "Other");
+    EXPECT_EQ(stepTypes().size(), kBuiltinCount);
+}
+
+TEST(StepTypeRegister, SetsAreSeparateAndAddressesStay) {
+    StepType a;
+    a.name = "us01-user";
+    a.label = "First project's";
+    a.category = "Analysis";
+    StepType b = a;
+    b.label = "Second project's";
+    auto first = std::make_unique<StepTypeSet>();
+    StepTypeSet second;
+    const StepType* fromFirst = first->add(a).get();
+    const StepType* fromSecond = second.add(b).get();
+    EXPECT_EQ(first->find("us01-user")->label, "First project's");
+    EXPECT_EQ(second.find("us01-user")->label, "Second project's");
+    EXPECT_EQ(findStepType("us01-user"), nullptr);
+    // adding many more never moves those already added (the review's finding 9)
+    for (int i = 0; i < 200; ++i) {
+        StepType more = a;
+        more.name = "us01-more-" + std::to_string(i);
+        first->add(std::move(more));
+    }
+    EXPECT_EQ(first->find("us01-user"), fromFirst);
+    EXPECT_EQ(fromFirst->label, "First project's");
+    // the built-ins stay where they are, whatever sets do
+    const StepType* vmd = findStepType("vmd");
+    EXPECT_EQ(first->find("vmd"), vmd);
+    // a holder of the pointer keeps the step type after its set is gone
+    const std::shared_ptr<const StepType> kept = first->added().front();
+    first.reset();
+    EXPECT_EQ(kept->label, "First project's");
+    EXPECT_EQ(second.find("us01-user"), fromSecond);
+    // a built-in's name is taken in every set
+    StepType taken = a;
+    taken.name = "vmd";
+    EXPECT_EQ(message([&] { second.add(taken); }), "bad or duplicate tool name 'vmd'");
+    EXPECT_EQ(message([&] { second.at("nope"); }).substr(0, 27), "unknown step type 'nope' (k");
+    EXPECT_NE(message([&] { second.at("nope"); }).find("us01-user"), std::string::npos);
 }

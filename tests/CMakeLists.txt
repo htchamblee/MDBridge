@@ -148,6 +148,20 @@ target_compile_definitions(mdbridge_lua_api_tests PRIVATE MDBRIDGE_TEST_DATA="${
 mdbridge_target_warnings(mdbridge_lua_api_tests)
 gtest_discover_tests(mdbridge_lua_api_tests DISCOVERY_MODE PRE_TEST)
 
+# workflow: user step types (milestone 7 W3-D; owner decision D8; DIFFERENCES US-01 ... US-05): one
+# registry per project (security review finding 9), loading with D8's precedence and errors per file,
+# the example step of docs/user-steps.md through the plan engine, the paths outside the project folder;
+# the `workflow` commands with a project's user steps; the example passes the determinism lint
+add_executable(mdbridge_user_steps_tests workflow/test_user_steps.cpp cli/test_user_step_commands.cpp)
+target_include_directories(mdbridge_user_steps_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
+target_link_libraries(mdbridge_user_steps_tests PRIVATE mdbridge::lua_api mdbridge::workflow mdbridge::commands
+                      GTest::gtest_main)
+target_compile_definitions(mdbridge_user_steps_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
+                           MDBRIDGE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+mdbridge_target_warnings(mdbridge_user_steps_tests)
+gtest_discover_tests(mdbridge_user_steps_tests DISCOVERY_MODE PRE_TEST)
+add_test(NAME lua_lint_user_step_example COMMAND mdbridge_lua_lint "${PROJECT_SOURCE_DIR}/docs/user-steps")
+
 # workflow: the modelling step types in Lua (milestone 7 W2-C: farfar2, farfar2-models, simrna, rnamake,
 # structure-builder): MDATK's tests of them (test_workflows.py, test_builder.py's planner steps), every
 # generated script through bash -n, the scripts run with stand-in programs (WG-07, WG-09, WG-19, WG-20,
@@ -593,6 +607,23 @@ if(MDBRIDGE_BUILD_APP)
     mdbridge_target_warnings(mdbridge_gui_script_tests)
     add_test(NAME gui.script COMMAND mdbridge_gui_script_tests)
     set_tests_properties(gui.script PROPERTIES LABELS gui ENVIRONMENT "${MDBRIDGE_QT_TEST_ENVIRONMENT}" TIMEOUT 600)
+
+    # user step types in the interface (milestone 7 W3-D; DIFFERENCES US-03, US-04): the settings page
+    # and the prompt about paths outside the project folder; a screenshot (artifact). Qt Test, offscreen.
+    add_executable(mdbridge_gui_user_steps_tests gui/test_user_steps_gui.cpp)
+    set_target_properties(mdbridge_gui_user_steps_tests PROPERTIES AUTOMOC ON)
+    target_link_libraries(mdbridge_gui_user_steps_tests PRIVATE mdbridge_app mdbridge::lua_api Qt6::Test)
+    target_compile_definitions(mdbridge_gui_user_steps_tests PRIVATE
+                               MDBRIDGE_GUI_SCREENSHOT_DIR="${CMAKE_BINARY_DIR}/gui-screenshots")
+    mdbridge_target_warnings(mdbridge_gui_user_steps_tests)
+    add_test(NAME gui.user_steps COMMAND mdbridge_gui_user_steps_tests)
+    set_tests_properties(gui.user_steps PROPERTIES LABELS gui ENVIRONMENT "${MDBRIDGE_QT_TEST_ENVIRONMENT}")
+    if(WIN32 AND MDBRIDGE_VIDEO_RUNTIME_FILES)
+        add_custom_command(TARGET mdbridge_gui_user_steps_tests POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MDBRIDGE_VIDEO_RUNTIME_FILES}
+                    $<TARGET_FILE_DIR:mdbridge_gui_user_steps_tests>
+            VERBATIM)
+    endif()
 
     # every GUI test program links mdbridge_app, which links the video encoder: the FFmpeg DLLs next to it
     if(WIN32 AND MDBRIDGE_VIDEO_RUNTIME_FILES)

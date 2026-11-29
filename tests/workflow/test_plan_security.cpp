@@ -26,10 +26,19 @@ using core::Table;
 using mdbridge::test::readFile;
 using mdbridge::test::TempDir;
 
-// A step type that writes the files its test asks for.
+// A step type (with a schema of its own, US-01) that writes the files its test asks for.
+std::shared_ptr<const core::StepType> writerType(const std::string& name) {
+    core::StepType t;
+    t.name = name;
+    t.tag = "w";
+    t.generates = true;
+    return std::make_shared<const core::StepType>(std::move(t));
+}
+
 class Writer : public wf::Generator {
 public:
-    Writer(std::string type, std::vector<std::string> names) : Generator(std::move(type)), m_names(std::move(names)) {}
+    Writer(const std::string& type, std::vector<std::string> names)
+        : Generator(writerType(type)), m_names(std::move(names)) {}
     std::vector<wf::GeneratedFile> generate(const Table&, const wf::StepContext&) const override {
         std::vector<wf::GeneratedFile> out;
         for (const std::string& name : m_names) {
@@ -48,13 +57,6 @@ struct Setup {
 };
 
 std::unique_ptr<Setup> plan(const std::string& type, std::vector<std::string> names, bool stepFolders = true) {
-    if (core::findStepType(type) == nullptr) {
-        core::StepType t;
-        t.name = type;
-        t.tag = "w";
-        t.generates = true;
-        core::registerStepType(t);
-    }
     auto setup = std::make_unique<Setup>();
     setup->registry.add(std::make_shared<Writer>(type, std::move(names)));
     setup->workflow.project_name = "p";

@@ -102,8 +102,9 @@ public:
     std::int64_t api() const;
     const std::string& version() const;
     StepOrigin origin() const;
-    // The schema a user step declares (built-in steps: nullopt, theirs is core's).
-    const std::optional<core::StepType>& declaredType() const { return m_declared; }
+    // The schema a user step declares (built-in steps: nullptr, theirs is core's); it lives as long
+    // as the step (Generator::ownType).
+    const core::StepType* declaredType() const { return ownType().get(); }
     // The citations a user step declares (`references`; Null when none), as given.
     const core::Value& references() const { return m_references; }
     // The step table's `pubchem_setting`: the setting of kind bool that lets its calls use
@@ -127,7 +128,6 @@ private:
 
     std::shared_ptr<File> m_file;
     Ref m_table;
-    std::optional<core::StepType> m_declared;
     core::Value m_references;
     std::string m_pubchemSetting;
 };
@@ -142,10 +142,11 @@ std::vector<std::shared_ptr<LuaStep>> loadStepFile(const std::string& file, std:
 // Whether `name` is a step type MDBridge itself has (the built-ins of core's step_types.inc).
 bool isBuiltInStepType(std::string_view name);
 
-// Registers a user step: its schema with core::registerStepType and its behaviour in `registry`.
-// Throws StepFileError("<file>: bad or duplicate tool name 'x'") for the name of a built-in step or
-// of a step registered before, and core's errors for the schema (duplicate option keys).
-void registerUserStep(const std::shared_ptr<LuaStep>& step, Generators& registry = generators());
+// Registers a user step in `registry` (a project's own, ProjectSteps in user_steps.hpp): its
+// behaviour and its schema, which only that registry knows (US-01). Throws StepFileError("<file>:
+// bad or duplicate tool name 'x'") for the name of a built-in step or of a step registered there
+// before, and StepFileError("<file>: x: duplicate option keys [...]") for the schema.
+void registerUserStep(const std::shared_ptr<LuaStep>& step, Generators& registry);
 
 // The bundled generator files (src/workflow/lua/steps/*.lua compiled in): their names
 // ("steps/amber.lua") and texts.
