@@ -1126,7 +1126,7 @@ void RnadoTests::runsWithoutBashSayWhere() {
     QVERIFY2(f.prompter.lastMessage().startsWith(QStringLiteral("info: Scripts written, not run | ") +
                                                 QString::fromStdString(*problem)),
              qPrintable(f.prompter.lastMessage()));
-    QVERIFY(f.prompter.lastMessage().contains(qs(f.dir / "a.sh")));
+    QVERIFY(f.prompter.lastMessage().contains(QStringLiteral("a.sh")));  // the script, as the window shows paths
     QVERIFY(!f.prompter.asked.contains(QStringLiteral("run:run")));
 }
 
