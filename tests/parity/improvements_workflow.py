@@ -40,8 +40,9 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
          error of the later step: "output 'best': <path> is also written by <label>; give one of them
          another file name" (pairs with the same step number and tag keep MDATK's own error)
   WC-04  (owner decision of 2026-11-29; MDATK 0.1.2 still writes TOP="<path>") amber-md's scripts set the
-         topology with shell_quote when its path needs quoting: TOP='/a $b/x.parm7' (MDATK: TOP="/a $b/x.parm7",
-         which the shell expands); ordinary (and empty) paths keep TOP="<path>"
+         topology with shell_quote when its path has a character double quotes do not protect ('$', '"', '`',
+         '\\'): TOP='/a $b/x.parm7' (MDATK: TOP="/a $b/x.parm7", which the shell expands); every other path keeps
+         TOP="<path>"
   WG-04  (MDATK 0.1.0) a stage in segments with a temperature ramp ramps in its first segment only:
          segments 2-N read <stage>-cont.in, the stage without the ramp (temp0, no TEMP0 schedule)
   WG-05  (MDATK 0.1.0) a stage named like another stage's segment run (<stage>-001 ...) or its
@@ -963,9 +964,9 @@ def _patch_amber_md():
             lines = script_header(title, ctx, s, script, [f"Amber {s['amber_version']}; engine {engine}."])
             if engine == "pmemd.cuda" and s["gpu"].strip():
                 lines += [f"export CUDA_VISIBLE_DEVICES={s['gpu'].strip()}", ""]
-            # WC-04 (owner decision of 2026-11-29): a topology path that needs quoting goes through
-            # shell_quote (TOP='...': '$', '"' and '`' keep their text); ordinary paths keep TOP="..."
-            top_word = f'"{top}"' if not top or shell_quote(top) == top else shell_quote(top)
+            # WC-04 (owner decision of 2026-11-29): a topology path with a character double quotes do not
+            # protect goes through shell_quote (TOP='...'); every other path keeps TOP="..."
+            top_word = shell_quote(top) if re.search(r'[$"`\\]', top) else f'"{top}"'
             lines += [f'PMEMD="{pmemd}"', f"TOP={top_word}", ""]
             if s["resume"]:
                 lines += ["# a stage counts as finished when its output has the final timing lines",

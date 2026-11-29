@@ -6,9 +6,9 @@
 --          path with white space is an error (the mdin namelist cannot hold it)
 --   WG-04  (MDATK 0.1.0) a stage in segments ramps its temperature in the first segment only
 --   WG-05  (MDATK 0.1.0) a stage named like another stage's segment run or continuation input is an error
---   WC-04  (owner decision of 2026-11-29) TOP= through shell_quote when the topology's path needs
---          quoting (a '$', '"', a backtick or a space): TOP='...'; ordinary (and empty) paths keep
---          MDATK's TOP="..."
+--   WC-04  (owner decision of 2026-11-29) TOP= through shell_quote when the topology's path has a
+--          character double quotes do not protect ('$', '"', a backtick, '\\'): TOP='...'; every other
+--          path (spaces, quotes ' included) keeps MDATK's TOP="..."
 
 local common = mdb.require("amber_common")
 local text = mdb.text
@@ -533,8 +533,8 @@ local function generate(s, ctx)
     local disang = ctx.inp("restraints")
     local solute = solute_mask(ctx)
     local top, crd = ctx.inp("topology"), ctx.inp("coordinates")
-    -- WC-04: a path the shell would read otherwise inside double quotes ($, ", `) in single quotes
-    local top_word = (top == "" or text.shell_quote(top) == top) and ('"' .. top .. '"') or text.shell_quote(top)
+    -- WC-04: a path the shell would read otherwise inside double quotes ($, ", `, \) in single quotes
+    local top_word = top:find('[$"`\\]') and text.shell_quote(top) or ('"' .. top .. '"')
     local coordinates = ctx.value("coordinates")
     if coordinates ~= nil and coordinates.source == "" then  -- WG-01: a hand-picked path as a shell word
         crd = text.shell_quote(crd)

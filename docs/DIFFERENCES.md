@@ -4722,12 +4722,12 @@ runs them in-process, `tests/cli/test_workflow_commands.cpp` holds the counterpa
 - **WC-04: amber-md's topology path is quoted for the shell** (owner decision of 2026-11-29; MDATK
   0.1.2 still writes `TOP="<path>"`). Inside double quotes the shell expands `$`, a backtick and `\` and
   ends at `"`, so a hand-picked topology such as `/data/$run "b"/sys.parm7` named another file or broke
-  the script. A path that `shell_quote` would quote is written through it, `TOP='/data/$run "b"/sys.parm7'`
-  (`'` as `'"'"'`); ordinary and empty paths keep MDATK's `TOP="<path>"`, so every other script is
-  unchanged (provisional, an owner question: `TOP=` + shell_quote of every path would write ordinary
-  ones unquoted, `TOP=../01_amber-build/<name>.parm7`, and change every amber-md script). *Tested:*
-  amber-md.json (tool:amber-md:shell-characters-in-topology, tool:amber-md:spaced-paths), cli_cases.json
-  (workflow_generate_input_spaces); every amber-md script passes `bash -n`.
+  the script. A path with one of these characters is written through `shell_quote`,
+  `TOP='/data/$run "b"/sys.parm7'` (`'` as `'"'"'`); every other path (spaces and `'` included, which
+  double quotes protect) keeps MDATK's `TOP="<path>"` byte for byte, so only the scripts MDATK got
+  wrong change. *Tested:* amber-md.json (tool:amber-md:shell-characters-in-topology changes;
+  tool:amber-md:spaced-paths and tool:amber-md:quote-in-path keep MDATK's text), cli_cases.json
+  (workflow_generate_input_spaces, unchanged); every amber-md script passes `bash -n`.
 - **WC-05: `workflow restraints` writes its DISANG file with LF line ends on every platform**, as the
   plan writes the amber-restraints step's file (WG-14). MDATK opens it in text mode, so on Windows it
   gets CR LF, which pmemd on Linux reads into its namelist values. On Linux nothing changes. *Tested:*
