@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <initializer_list>
 #include <map>
 #include <memory>
 #include <string>
@@ -36,6 +37,23 @@
 namespace {
 
 namespace fs = std::filesystem;
+
+// A POSIX absolute path as the plan writes it on this platform (WP-03: absolute, with '/'; on Windows
+// the current drive comes first), for expectations that name hand-picked files
+std::string onDrive(std::string_view posix) {
+    return fs::absolute(fs::path(std::string(posix))).generic_string();
+}
+
+// `text` with each of `paths` (POSIX absolute) as onDrive gives it
+std::string withAbsolute(std::string text, std::initializer_list<std::string_view> paths) {
+    for (std::string_view p : paths) {
+        const std::string to = onDrive(p);
+        for (std::size_t at = text.find(p); at != std::string::npos; at = text.find(p, at + to.size())) {
+            text.replace(at, p.size(), to);
+        }
+    }
+    return text;
+}
 namespace wf = mdbridge::workflow;
 namespace core = mdbridge::core;
 using core::Array;
@@ -340,7 +358,8 @@ TEST(Farfar2, FilesAndFlags) {
           "-rna:denovo:bps_moves false", "-autofilter false", "-filter_chain_closure_distance 15.0",
           "-s /data/helices.pdb", "-input_res A:1-6 B:7-12", "-edensity:mapfile /data/map.mrc", "-edensity:mapreso 4.3",
           "-set_weights elec_dens_fast 20.0 coordinate_constraint 1 linear_chainbreak 10.0", "-run:constant_seed"}) {
-        EXPECT_NE(std::find(flags.begin(), flags.end(), flag), flags.end()) << flag;
+        EXPECT_NE(std::find(flags.begin(), flags.end(), withAbsolute(flag, {"/data/helices.pdb", "/data/map.mrc"})), flags.end())
+            << flag;
     }
     const std::string& sh = f.at("apt1_01_farfar2_20261015-1432.sh");
     EXPECT_TRUE(contains(sh, "-out:file:silent ../../apt1_01_farfar2-r${N}_20261015-1432.out -run:jran $((3000 + I))"));
@@ -639,7 +658,7 @@ TEST(Rnamake, Commands) {
         const std::string sh = files(plan, id).at("apt1_01_rnamake_20261015-1432.sh");
         for (const char* flag : {"design_rna_scaffold", "--pdb /data/scaffold.pdb", "--start_bp A222-A251", "--designs 10",
                                  "--search_type mc", "--thermo_fluc --thermo_fluc_steps 1000000", "--dump_pdbs"}) {
-            EXPECT_TRUE(contains(sh, flag)) << flag;
+            EXPECT_TRUE(contains(sh, withAbsolute(flag, {"/data/scaffold.pdb"}))) << flag;
         }
     }
     {
@@ -650,7 +669,7 @@ TEST(Rnamake, Commands) {
         const std::string id = add(w, "rnamake", legacy, Table{{"structure", "/data/s.pdb"}});
         wf::Plan plan(w, planOptions(tmp.path()));
         const std::string sh = files(plan, id).at("apt1_01_rnamake_20261015-1432.sh");
-        EXPECT_TRUE(contains(sh, "design_rna \\\n  -pdb /data/s.pdb"));
+        EXPECT_TRUE(contains(sh, withAbsolute("design_rna \\\n  -pdb /data/s.pdb", {"/data/s.pdb"})));
         EXPECT_TRUE(contains(sh, "-mc") && contains(sh, "-only_ideal") && contains(sh, "-pdbs"));
         bool ignores = false;
         for (const wf::Issue& i : plan.at(id).issues) {

@@ -230,12 +230,12 @@
         "no environment setup: pmemd and cpptraj must be on PATH when the script runs"
        ],
        [
-        "MDATK analysis",
+        "MDBridge analysis",
         "info",
         "topology comes from 03 · Amber · MD stages; the file exists once that step has run"
        ],
        [
-        "MDATK analysis",
+        "MDBridge analysis",
         "info",
         "trajectory comes from 03 · Amber · MD stages; the file exists once that step has run"
        ]
@@ -350,12 +350,12 @@
         "no environment setup: pmemd and cpptraj must be on PATH when the script runs"
        ],
        [
-        "MDATK analysis",
+        "MDBridge analysis",
         "info",
         "topology comes from 03 · Amber · MD stages; the file exists once that step has run"
        ],
        [
-        "MDATK analysis",
+        "MDBridge analysis",
         "info",
         "trajectory comes from 03 · Amber · MD stages; the file exists once that step has run"
        ]
@@ -470,12 +470,12 @@
         "no environment setup: pmemd and cpptraj must be on PATH when the script runs"
        ],
        [
-        "MDATK analysis",
+        "MDBridge analysis",
         "info",
         "topology comes from 03 · Amber · MD stages; the file exists once that step has run"
        ],
        [
-        "MDATK analysis",
+        "MDBridge analysis",
         "info",
         "trajectory comes from 03 · Amber · MD stages; the file exists once that step has run"
        ]
@@ -590,12 +590,12 @@
         "no environment setup: pmemd and cpptraj must be on PATH when the script runs"
        ],
        [
-        "MDATK analysis",
+        "MDBridge analysis",
         "info",
         "topology comes from 03 · Amber · MD stages; the file exists once that step has run"
        ],
        [
-        "MDATK analysis",
+        "MDBridge analysis",
         "info",
         "trajectory comes from 03 · Amber · MD stages; the file exists once that step has run"
        ]

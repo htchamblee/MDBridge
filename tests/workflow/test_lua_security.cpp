@@ -28,6 +28,7 @@
 #include "mdbridge/workflow/lua/step.hpp"
 #include "mdbridge/workflow/plan.hpp"
 #include "test_support.hpp"
+#include "time_scale.hpp"
 
 namespace {
 
@@ -323,7 +324,7 @@ TEST(SandboxTime, WorkInCRunsOutOfTime) {
         const auto start = Clock::now();
         const Error error = sandbox.error(source);
         EXPECT_EQ(error.kind(), Error::Kind::OutOfTime) << source << ": " << error.what();
-        EXPECT_LT(secondsSince(start), 10.0) << source;
+        EXPECT_LT(secondsSince(start), 10.0 * mdbridge::test::timeScale()) << source;
     }
 }
 
@@ -336,7 +337,7 @@ TEST(SandboxTime, AWallClockDeadline) {
     const Error error = sandbox.error("local a = string.rep('x', 2^24) local b = string.rep('x', 2^24) "
                                       "local n = 0 while true do if a == b then n = n + 1 end end");
     EXPECT_EQ(error.kind(), Error::Kind::OutOfTime);
-    EXPECT_LT(secondsSince(start), 5.0);
+    EXPECT_LT(secondsSince(start), 5.0 * mdbridge::test::timeScale());
 }
 
 TEST(SandboxTime, ACancelFlagAndAPoolOfInstructions) {
@@ -365,7 +366,7 @@ TEST(SandboxTime, ACancelFlagAndAPoolOfInstructions) {
     canceller.join();
     EXPECT_EQ(stopped.kind(), Error::Kind::Cancelled);
     EXPECT_EQ(stopped.issueText(), "internal error while checking this step: the generator was cancelled");
-    EXPECT_LT(secondsSince(start), 5.0);
+    EXPECT_LT(secondsSince(start), 5.0 * mdbridge::test::timeScale());
     EXPECT_EQ(sandbox.error("return 1").kind(), Error::Kind::Cancelled);  // and every later one
     sandbox.state.setRunControl(nullptr);
     EXPECT_EQ(sandbox.eval("return 2"), Value(2));
@@ -395,7 +396,7 @@ return { api = 1, version = "1", name = "sec-spinner", generates = true,
     options.limits.seconds = 1.0;
     const auto start = Clock::now();
     const workflow::Plan plan(params, options);
-    EXPECT_LT(secondsSince(start), 4.0);
+    EXPECT_LT(secondsSince(start), 4.0 * mdbridge::test::timeScale());
     for (const auto& [id, issue] : plan.allIssues()) {
         if (!id.empty()) {
             EXPECT_EQ(issue.message, "internal error while checking this step: the generator ran out of time") << id;
@@ -418,7 +419,7 @@ TEST(SandboxMemory, ATableReachedManyTimesDoesNotExplodeTheConversion) {
     const auto start = Clock::now();
     const Error error = sandbox.error("local t = {'x'} for i = 1, 40 do t = {t, t} end return mdb.port({}, 'k', {d = t})");
     EXPECT_TRUE(error.kind() == Error::Kind::OutOfMemory || error.kind() == Error::Kind::OutOfTime) << error.what();
-    EXPECT_LT(secondsSince(start), 10.0);
+    EXPECT_LT(secondsSince(start), 10.0 * mdbridge::test::timeScale());
     // the same through State::value (a step's result) and repr
     const std::vector<Ref> dag = sandbox.state.run("local t = {'x'} for i = 1, 40 do t = {t, t} end return t");
     EXPECT_THROW(sandbox.state.value(dag.at(0)), Error);

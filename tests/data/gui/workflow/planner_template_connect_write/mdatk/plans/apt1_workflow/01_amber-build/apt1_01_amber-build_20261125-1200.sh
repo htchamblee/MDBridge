@@ -26,6 +26,8 @@
 #     D. J. Comput.-Aided Mol. Des. 2017, 31, 147-161. doi:10.1007/s10822-016-9977-1
 #   - Kührová P., Mlýnský V., Zgarbová M., Krepl M., Bussi G., Best R. B., Otyepka M., Šponer J.,
 #     Banáš P. J. Chem. Theory Comput. 2019, 15, 3288-3305. doi:10.1021/acs.jctc.8b00955
+#   - Mlýnský V., Kührová P., Bussi G., Otyepka M., Šponer J., Banáš P. J. Chem. Theory Comput.
+#     2026, 22, 9154-9166. doi:10.1021/acs.jctc.6c00924
 #   - Mlýnský V., Kührová P., Stadlbauer P., Krepl M., Otyepka M., Banáš P., Šponer J. J. Chem.
 #     Theory Comput. 2023, 19, 8423-8433. doi:10.1021/acs.jctc.3c00990
 

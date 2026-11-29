@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <initializer_list>
 #include <map>
 #include <memory>
 #include <optional>
@@ -34,6 +35,23 @@
 namespace {
 
 namespace fs = std::filesystem;
+
+// A POSIX absolute path as the plan writes it on this platform (WP-03: absolute, with '/'; on Windows
+// the current drive comes first), for expectations that name hand-picked files
+std::string onDrive(std::string_view posix) {
+    return fs::absolute(fs::path(std::string(posix))).generic_string();
+}
+
+// `text` with each of `paths` (POSIX absolute) as onDrive gives it
+std::string withAbsolute(std::string text, std::initializer_list<std::string_view> paths) {
+    for (std::string_view p : paths) {
+        const std::string to = onDrive(p);
+        for (std::size_t at = text.find(p); at != std::string::npos; at = text.find(p, at + to.size())) {
+            text.replace(at, p.size(), to);
+        }
+    }
+    return text;
+}
 namespace wf = mdbridge::workflow;
 namespace core = mdbridge::core;
 namespace process = mdbridge::core::process;
@@ -256,7 +274,7 @@ TEST(Gromacs, MdpScriptsAndChecks) {  // test_gromacs_mdp_scripts_and_checks
         EXPECT_TRUE(contains(npt, "continuation            = yes"));
         EXPECT_TRUE(contains(out["apt1_01_nvt_20261015-1432.mdp"], "gen-vel                 = yes"));
         const std::string& sh = out["apt1_01_gromacs_20261015-1432.sh"];
-        EXPECT_TRUE(contains(sh, "python3 apt1_01_convert_20261015-1432.py /x.parm7 /x.rst7"));
+        EXPECT_TRUE(contains(sh, withAbsolute("python3 apt1_01_convert_20261015-1432.py /x.parm7 /x.rst7", {"/x.parm7", "/x.rst7"})));
         EXPECT_TRUE(contains(sh, "-c apt1_01_em_20261015-1432.gro -r apt1_01_em_20261015-1432.gro"));
         EXPECT_TRUE(contains(sh, "-t apt1_01_nvt_20261015-1432.cpt"));
         EXPECT_FALSE(contains(sh, "-update gpu"));
@@ -291,9 +309,10 @@ TEST(Gromacs, HandPickedPathsWithSpacesAreQuoted) {
     Resolved r = step("gromacs", Table{{"convert", Value("none")}}, files);
     EXPECT_TRUE(messages(r.plan->at("x"), "error").empty()) << joined(messages(r.plan->at("x")));
     const std::string sh = generated(*r.plan)["apt1_01_gromacs_20261015-1432.sh"];
-    EXPECT_TRUE(contains(sh, "$GMX grompp -f apt1_01_em_20261015-1432.mdp -c '/my data/sys.gro' -p '/my data/sys.top' "))
+    EXPECT_TRUE(contains(sh, withAbsolute("$GMX grompp -f apt1_01_em_20261015-1432.mdp -c '/my data/sys.gro' -p '/my data/sys.top' ",
+                                        {"/my data/sys.gro", "/my data/sys.top"})))
         << sh;
-    EXPECT_TRUE(contains(sh, " -p '/my data/sys.top' -o apt1_01_nvt_20261015-1432.tpr")) << sh;
+    EXPECT_TRUE(contains(sh, withAbsolute(" -p '/my data/sys.top' -o apt1_01_nvt_20261015-1432.tpr", {"/my data/sys.top"}))) << sh;
     for (const char* convert : {"parmed", "acpype"}) {
         Resolved amber = step("gromacs", Table{{"convert", Value(convert)}},
                               Table{{"topology", Value("/my data/sys.parm7")}, {"coordinates", Value("/my data/it's.rst7")}});
@@ -435,8 +454,8 @@ TEST(Vmd, ScriptUsesGroups) {  // test_vmd_script_uses_groups
                       core::pathToUtf8(tmp.path()), projectGroups(), 6);
     auto out = generated(*r.plan);
     const std::string& tcl = out["apt1_06_vmd_20261015-1432.tcl"];
-    EXPECT_TRUE(contains(tcl, "mol new {/d/dry.parm7} type parm7 waitfor all"));
-    EXPECT_TRUE(contains(tcl, "mol addfile {/d/b.nc} type netcdf first 0 last -1 step 1 waitfor all"));
+    EXPECT_TRUE(contains(tcl, withAbsolute("mol new {/d/dry.parm7} type parm7 waitfor all", {"/d/dry.parm7"})));
+    EXPECT_TRUE(contains(tcl, withAbsolute("mol addfile {/d/b.nc} type netcdf first 0 last -1 step 1 waitfor all", {"/d/b.nc"})));
     EXPECT_TRUE(contains(tcl, "color change rgb 23 0.165 0.471 0.839 ;# Aptamer"));
     EXPECT_TRUE(contains(tcl, "mol selection {resid 13 to 24}"));
     EXPECT_TRUE(contains(tcl, "render TachyonInternal"));

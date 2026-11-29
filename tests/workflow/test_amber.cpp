@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdlib>
 #include <filesystem>
+#include <initializer_list>
 #include <fstream>
 #include <map>
 #include <memory>
@@ -36,6 +37,23 @@
 namespace {
 
 namespace fs = std::filesystem;
+
+// A POSIX absolute path as the plan writes it on this platform (WP-03: absolute, with '/'; on Windows
+// the current drive comes first), for expectations that name hand-picked files
+std::string onDrive(std::string_view posix) {
+    return fs::absolute(fs::path(std::string(posix))).generic_string();
+}
+
+// `text` with each of `paths` (POSIX absolute) as onDrive gives it
+std::string withAbsolute(std::string text, std::initializer_list<std::string_view> paths) {
+    for (std::string_view p : paths) {
+        const std::string to = onDrive(p);
+        for (std::size_t at = text.find(p); at != std::string::npos; at = text.find(p, at + to.size())) {
+            text.replace(at, p.size(), to);
+        }
+    }
+    return text;
+}
 namespace wf = mdbridge::workflow;
 namespace lua = mdbridge::workflow::lua;
 namespace rs = mdbridge::workflow::restraints;
@@ -200,7 +218,7 @@ TEST(AmberSecstruct, FilesConnectedAndChosen) {
     TempDir tmp;
     const fs::path bad = tmp.path() / "bad.secstruct";
     std::ofstream(bad) << "((xx))\nGGCC\n";
-    r = api.call(kSecondaryStructure, Table{}, restraintsContext({{"secstruct", chosen(bad.string(), "secstruct")}}));
+    r = api.call(kSecondaryStructure, Table{}, restraintsContext({{"secstruct", chosen(bad.generic_string(), "secstruct")}}));
     EXPECT_EQ(issueTexts(r), std::vector<std::string>{
                                  "error: cannot read bad.secstruct: dot-bracket contains unexpected characters: x [input:secstruct]"});
 }
@@ -434,15 +452,17 @@ TEST(AmberMdatkTests, StageFilesReproduceTheReferenceProtocol) {
                                {"restraints", Value("/d/helix.dist")}});
     const auto files = generated(plan);
     EXPECT_EQ(content(files, "apt1_01_heat_20261015-1432.in"),
-              "Heat 0 -> 300 K, RNA restrained\n&cntrl\n  imin=0, irest=0, ntx=1,\n  nstlim=25000, dt=0.002,\n"
-              "  ntc=2, ntf=2, tol=1.0e-6,\n  ntb=1, ntp=0, cut=10.0,\n  ntt=3, gamma_ln=1.0, tempi=0.0, temp0=300.0,\n"
-              "  ntr=0,\n  nmropt=1,\n  ntpr=500, ntwx=500, ntwr=5000,\n  ioutfm=1,\n/\n&wt type='END' /\n"
-              "DISANG=/d/helix.dist\n");
+              withAbsolute("Heat 0 -> 300 K, RNA restrained\n&cntrl\n  imin=0, irest=0, ntx=1,\n  nstlim=25000, dt=0.002,\n"
+                           "  ntc=2, ntf=2, tol=1.0e-6,\n  ntb=1, ntp=0, cut=10.0,\n  ntt=3, gamma_ln=1.0, tempi=0.0, temp0=300.0,\n"
+                           "  ntr=0,\n  nmropt=1,\n  ntpr=500, ntwx=500, ntwr=5000,\n  ioutfm=1,\n/\n&wt type='END' /\n"
+                           "DISANG=/d/helix.dist\n",
+                           {"/d/helix.dist"}));
     EXPECT_EQ(content(files, "apt1_01_eq-free_20261015-1432.in"),
-              "Unrestrained NPT eq\n&cntrl\n  imin=0, irest=1, ntx=5,\n  nstlim=50000, dt=0.002,\n  ntc=2, ntf=2,\n"
-              "  ntb=2, ntp=1, pres0=1.0, taup=1.0, cut=10.0,\n  ntt=3, gamma_ln=1.0, temp0=300.0,\n  ntr=0,\n"
-              "  nmropt=1,\n  ntpr=500, ntwx=500, ntwr=5000,\n  ioutfm=1,\n/\n&wt type='END' /\nDISANG=/d/helix.dist\n"
-              "LISTOUT=POUT\n");
+              withAbsolute("Unrestrained NPT eq\n&cntrl\n  imin=0, irest=1, ntx=5,\n  nstlim=50000, dt=0.002,\n  ntc=2, ntf=2,\n"
+                           "  ntb=2, ntp=1, pres0=1.0, taup=1.0, cut=10.0,\n  ntt=3, gamma_ln=1.0, temp0=300.0,\n  ntr=0,\n"
+                           "  nmropt=1,\n  ntpr=500, ntwx=500, ntwr=5000,\n  ioutfm=1,\n/\n&wt type='END' /\nDISANG=/d/helix.dist\n"
+                           "LISTOUT=POUT\n",
+                           {"/d/helix.dist"}));
     EXPECT_EQ(content(files, "apt1_01_min1_20261015-1432.in"),
               "Minimize water/ions, RNA restrained\n&cntrl\n  imin=1, maxcyc=2000, ncyc=500,\n  ntmin=1,\n"
               "  ntb=1, ntp=0, cut=10.0,\n  ntc=1, ntf=1,\n  ntr=1, restraint_wt=10.0,\n  restraintmask=':1-73',\n"
