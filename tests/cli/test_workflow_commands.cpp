@@ -261,8 +261,6 @@ TEST(WorkflowCommands, RestraintDictionariesLookCompoundsUpThroughTheProgram) {
 
 // ---- WR-01, WC-03 ------------------------------------------------------------------------------------
 
-const char* const kFakeVmd = "#!/bin/sh\necho \"stand-in vmd $*\"\n";
-
 std::string brokenPlan(const fs::path& work) {
     const std::string top = "topology = \"" + generic(work / "demo_dry.parm7") + "\"";
     const std::string trj = "trajectory = \"" + generic(work / "demo_dry.nc") + "\"";
@@ -289,7 +287,7 @@ TEST(WorkflowCommands, ReadersOfAStepWithErrorsOutsideTheSelectionAreNotStarted)
     // write --run: the skipped step is not selected, the steps reading from it are reported and the
     // command ends with 1 although the independent step ran
     fs::create_directories(tmp.path() / "bin");
-    test::writeFile(tmp.path() / "bin" / "vmd", kFakeVmd);
+    test::writeFile(tmp.path() / "bin" / "vmd", "#!/bin/sh\necho \"stand-in vmd $*\"\n");
     fs::permissions(tmp.path() / "bin" / "vmd", fs::perms::owner_all, fs::perm_options::add);
     const ScopedVariable path("PATH", generic(tmp.path() / "bin") + ":/usr/bin:/bin");
     const ScopedVariable shell("MDBRIDGE_SHELL_ENV", "0");
@@ -385,7 +383,7 @@ TEST(WorkflowCommands, WindowsWritesTheScriptsButDoesNotRunThem) {
     const std::string top = "topology = \"" + generic(tmp.path() / "t.parm7") + "\"";
     const std::string trj = "trajectory = \"" + generic(tmp.path() / "t.nc") + "\"";
     test::writeFile(tmp.path() / "v.mdatk.toml", planProject({{"v", "vmd", 1, {}, {top, trj}}}));
-    const CommandRun write = runIn(tmp.path(), {"workflow", "write", "-p", "v.mdatk.toml", "--run"});
+    const CommandRun write = runIn(tmp.path(), {"workflow", "write", "-p", "v.mdatk.toml", "--run", "-q"});
     EXPECT_EQ(write.exit, 1);
     ASSERT_TRUE(workflow::runnerProblem().has_value());
     EXPECT_EQ(write.err, "error: " + *workflow::runnerProblem() + "\n");
