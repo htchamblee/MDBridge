@@ -4015,13 +4015,12 @@ code before these entries each of them wrote, read, hung, crashed or leaked as d
 - **LUA-17 `ctx.existing_path` gives handles to files inside the plan folder only.** It took any
   path (`/etc/passwd`, `../id_rsa`, symbolic links), and `mdb.read_text` read what it named. It now
   gives a handle only for a regular file under the plan folder that is not reached through a
-  symbolic link (or junction) or `..` out of it, for every generator (the built-in amber-build reads
-  its CP frcmod, extra libraries and `loadOff` files there, as the cases have them); otherwise nil.
+  symbolic link (or junction) or `..` out of it, for a user step (built-in steps: LUA-21); otherwise
+  nil.
   The step's own inputs come through `ctx.existing(port)` as before. A new `ctx.path_kind(key)`
   says `"file"`, `"folder"` or `"missing"` for one of the step's settings of kind file (or its path
   settings), resolved as hand-picked files are, without a handle (the existing-file step's
-  check), and nil for any other key. A file a setting names outside the plan folder is therefore no
-  longer read (MDATK reads it; owner question in the security fix's report). *Tested:*
+  check), and nil for any other key. *Tested:*
   test_lua_security.cpp (SandboxFiles.ExistingPathOnlyInsideThePlanFolder,
   PathKindReportsFileSettingsWithoutAHandle), test_lua_api.cpp (LuaApiContext.FieldsAndMethods).
 - **LUA-18 `mdb.pubchem` as the plan specifies it.** It checked only `ctx.preview`: any step could
@@ -4050,6 +4049,15 @@ code before these entries each of them wrote, read, hung, crashed or leaked as d
   ...`). Built-in steps keep MDATK's port paths (an existing-file step or amber-md passes a
   hand-picked absolute file on). *Tested:* test_lua_security.cpp
   (SandboxFiles.AUserStepsPortsStayInThePlanFolder).
+- **LUA-21 Built-in steps read the files their settings name wherever they are** (owner decision of
+  2026-11-29, as recommended). The built-in steps are MDBridge's own code; they only parse such a
+  file for their checks (amber-build: an own CP frcmod, extra libraries, `loadOff` files) and send
+  nothing anywhere, so they read it as MDATK does, also outside the project. LUA-17's confinement to
+  the plan folder holds for user steps. *Tested:* test_lua_security.cpp
+  (SandboxFiles.BuiltInStepsReadTheirSettingsFilesAnywhere).
+- The limits of LUA-10, LUA-11, LUA-12 and LUA-18 (20 s per call; 300 s and 4e9 instructions per plan
+  operation; 1 instruction per 16 allocated bytes; PubChem 8 lookups per call and 32 per plan; format
+  widths and precisions up to 100 000) were confirmed by the owner on 2026-11-29.
 
 ## Workflow: RNA sequences and secondary structures (src/workflow/rna.cpp; milestone 7 W1-B)
 
@@ -4401,7 +4409,7 @@ sequence WG-10 (implemented in `secstruct.lua`).
   (Crossref-verified; `RESOURCE_KEYS` of `tests/parity/improvements_citations.py`, applied by
   `tools/gen_citation_data.py`), so the "Please cite" block of every NBfix19 build and the project's
   citations name it. *Tested:* citation_cases.json, the amber-build cases' scripts.
-- **AM-03: an own CP frcmod warns that NBfix19 reaches the ribose O4'.** With *CP parameters: Own
+- **AM-03: an own CP frcmod warns that NBfix19 reaches the ribose O4'.** (kept as recommended: owner decision of 2026-11-29) With *CP parameters: Own
   frcmod file* the NBfix19 masks stay `@%O2` / `@%OS` (MDATK), and in Amber's RNA.lib OS types the
   ribose O4' as well as the bridging O3' / O5' (the CP library retypes only O3' / O5' to OR:
   `cp-lib.py`'s RETYPE table). So `changeLJPair @%HO @%OS 3.03 0.01` also changes every HO-O4' pair,

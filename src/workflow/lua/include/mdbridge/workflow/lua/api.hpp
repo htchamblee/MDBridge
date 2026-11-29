@@ -90,6 +90,10 @@ struct CallOptions {
     std::vector<std::string> fileSettings;
     // mdb.pubchem may look compounds up (the step's pubchem setting is on).
     bool pubchem = false;
+    // A built-in step (trusted code): ctx.existing_path is not confined to the plan folder, so the
+    // files its settings name are read wherever they are, as MDATK reads them (owner decision of
+    // 2026-11-29, LUA-21); a user step's is (LUA-17).
+    bool builtIn = false;
     // Lookups left for the plan operation (GeneratorLimits::pubchemLookups); nullptr: no limit
     // beyond kPubchemPerCall.
     std::atomic<int>* pubchemLeft = nullptr;

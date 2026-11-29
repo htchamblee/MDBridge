@@ -1962,7 +1962,9 @@ int ctxExistingPath(lua_State* L) {
     const std::string full = ctx.abspath(path);
     const std::filesystem::path file = core::pathFromUtf8(full);
     std::error_code error;
-    if (std::filesystem::is_regular_file(file, error) && insideFolder(file, ctx.root)) {
+    // LUA-17: a user step reads only files under the plan folder; LUA-21: a built-in step reads the
+    // files its settings name wherever they are (trusted code that only parses them)
+    if (std::filesystem::is_regular_file(file, error) && (apiData(L).options.builtIn || insideFolder(file, ctx.root))) {
         pushFileHandle(L, full);
     } else {
         lua_pushnil(L);

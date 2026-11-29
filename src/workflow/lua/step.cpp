@@ -453,6 +453,7 @@ std::optional<core::Value> LuaStep::call(std::string_view function, const core::
         run.instructionsLeft = &scope->instructionsLeft;
     }
     CallOptions options;
+    options.builtIn = origin() == StepOrigin::BuiltIn;  // LUA-21
     if (ctx != nullptr) {
         options.settings = &settings;
         const core::StepType* type = m_declared ? &*m_declared : core::findStepType(name());

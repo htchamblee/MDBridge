@@ -250,6 +250,27 @@ TEST(SandboxFiles, PathKindReportsFileSettingsWithoutAHandle) {
                                   Value(true)}));
 }
 
+// LUA-21 (owner decision of 2026-11-29): a built-in step reads the files its settings name wherever
+// they are, as MDATK does (an own CP frcmod or library outside the project); a user step does not
+TEST(SandboxFiles, BuiltInStepsReadTheirSettingsFilesAnywhere) {
+    TempDir dir("builtin");
+    writeFile(dir.path / "lib" / "frcmod.cp", "CP correction");
+    writeFile(dir.path / "plan" / "inputs" / "model.pdb", "ATOM");
+    const workflow::StepContext ctx("p", 1, "", "t", {}, (dir.path / "plan").generic_string());
+    const std::string outside = (dir.path / "lib" / "frcmod.cp").generic_string();
+    const std::string code = R"lua(
+        return function(s, ctx)
+            local h = ctx:existing_path(s.cp_frcmod)
+            return h ~= nil and mdb.read_text(h) or false
+        end)lua";
+    const Table settings{{"cp_frcmod", Value(outside)}};
+    CallOptions builtIn;
+    builtIn.builtIn = true;
+    Sandbox sandbox;
+    EXPECT_EQ(sandbox.call(code, ctx, builtIn, Value(settings)), Value("CP correction"));
+    EXPECT_EQ(sandbox.call(code, ctx, CallOptions{}, Value(settings)), Value(false));  // a user step: LUA-17
+}
+
 constexpr const char* kPorter = R"lua(
 return { api = 1, version = "1", name = "sec-porter", generates = true,
   inputs = {{name = "inp", kinds = {"pdb"}, optional = true}},
