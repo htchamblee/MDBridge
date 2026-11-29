@@ -10,7 +10,8 @@
  ],
  "mdatk_test": "",
  "needs": [
-  "answers"
+  "answers",
+  "lossless"
  ],
  "canvas": {
   "width": 960,
@@ -41,5 +42,9 @@
  "outcome": {
   "settings": "gui/roundtrip/open_params_log/settings.after.toml"
  },
- "mdatk": {}
+ "mdatk": {
+  "expected": {
+   "replay.mdatk.toml": "gui/roundtrip/open_params_log/mdatk/replay.mdatk.toml"
+  }
+ }
 }

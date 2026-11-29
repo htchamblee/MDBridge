@@ -103,7 +103,7 @@ stop = 5000
 offset = 1
 # Advanced: cpptraj commands inserted before trajout
 extra_commands = ""
-# Folder for the cleaned files ("": <cache_dir>/cleaned)
+# Directory for the cleaned files ("": <cache_dir>/cleaned)
 output_dir = ""
 
 # Analyses
@@ -511,9 +511,9 @@ source = "dotbracket"
 # Secondary structure: dot-bracket of the shown residues ('&' or a space between chains).
 dotbracket = "((((....))))&((((....))))"
 
-# Outputs: folders, video, charts, PDB frames
+# Outputs: directories, video, charts, PDB frames
 [output]
-# Output folder (a relative path is relative to the project file)
+# Output directory (a relative path is relative to the project file)
 out_dir = "results"
 # Cache of analyses and cleaned trajectories ("": <out_dir>/MDATK_cache)
 cache_dir = ""
@@ -615,10 +615,10 @@ project_name = "apt1"
 stamp = "20261015-1432"
 # Put the time stamp into file names
 use_stamp = true
-# Folder of the generated files ("": <output.out_dir>/<project_name>_workflow)
+# Directory of the generated files ("": <output.out_dir>/<project_name>_workflow)
 out_dir = ""
-# One sub-folder per step, e.g. 03_amber-build/
-step_folders = true
+# One subdirectory per step, e.g. 03_amber-build/
+step_dirs = true
 
 # Planner steps
 [[workflow.nodes]]
@@ -659,7 +659,7 @@ rna_ff = "ol3cp"
 # @%OS). Choices: lib, frcmod.
 cp_source = "lib"
 # CP frcmod file: Parameter file with the CP phosphate correction: a name in leap's search path /
-# the step folder, or an absolute path.
+# the step directory, or an absolute path.
 cp_frcmod = "frcmod.99bsc0-chiol3-CaseP"
 # Extra parameter files: One frcmod file per line, loaded with loadamberparams after the force field
 # (e.g. frcmod.LRNA).
@@ -724,7 +724,7 @@ hmr = false
 parmed_extra = ""
 # Name L-nucleotides for leap: Before tleap, residues whose sugar chirality (C1'/C3'/C4') is L get
 # L-RNA names (Dudek & Trylska: LA LC LG LU, terminals LA5/LA3 ...), the other RNA residues Amber
-# names. Runs the PDB tools that MDATK copies into the step folder (replaces to_lrna.sh); a
+# names. Runs the PDB tools that MDATK copies into the step directory (replaces to_lrna.sh); a
 # structure without L residues is only checked.
 lrna = true
 # Force L for: Residues that are L whatever their geometry says (overrides the detection), e.g.
@@ -1082,7 +1082,7 @@ time = 2026-10-15T14:32:07
 duration_s = 1.23
 # Command line that was run (for generated scripts).
 command = "bash apt1_02_tleap.sh"
-# Working folder of the command.
+# Working directory of the command.
 folder = "/home/user/projects/apt1_workflow/02_amber-build"
 # Files written by the step.
 files = ["apt1_02_tleap_20261015-1432.parm7", "apt1_02_tleap_20261015-1432.rst7"]

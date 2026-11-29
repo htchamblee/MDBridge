@@ -310,7 +310,7 @@
       "stamp": "",
       "use_stamp": true,
       "out_dir": "wf/./x/..",
-      "step_folders": true,
+      "step_dirs": true,
       "nodes": [
         {
           "id": "n1",

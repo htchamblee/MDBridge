@@ -1,0 +1,301 @@
+{
+ "how": "improvements_terms.directory_terms(text) (TERM-01): [text, result]",
+ "cases": [
+  [
+   "",
+   ""
+  ],
+  [
+   "no such word",
+   "no such word"
+  ],
+  [
+   "Open folder",
+   "Open directory"
+  ],
+  [
+   "Open output folder",
+   "Open output directory"
+  ],
+  [
+   "Folder",
+   "Directory"
+  ],
+  [
+   "folders",
+   "directories"
+  ],
+  [
+   "Folders",
+   "Directories"
+  ],
+  [
+   "FOLDER",
+   "DIRECTORY"
+  ],
+  [
+   "FOLDERS",
+   "DIRECTORIES"
+  ],
+  [
+   "a folder, two folders.",
+   "a directory, two directories."
+  ],
+  [
+   "the step folder.",
+   "the step directory."
+  ],
+  [
+   "One sub-folder per step, e.g. 03_amber-build/",
+   "One subdirectory per step, e.g. 03_amber-build/"
+  ],
+  [
+   "Sub-folder",
+   "Subdirectory"
+  ],
+  [
+   "subfolders",
+   "subdirectories"
+  ],
+  [
+   "Subfolder",
+   "Subdirectory"
+  ],
+  [
+   "SUB-FOLDER",
+   "SUBDIRECTORY"
+  ],
+  [
+   "a subfolder's name",
+   "a subdirectory's name"
+  ],
+  [
+   "Folder: `03_vmd`",
+   "Directory: `03_vmd`"
+  ],
+  [
+   "folder: done",
+   "directory: done"
+  ],
+  [
+   "(folder)",
+   "(directory)"
+  ],
+  [
+   "<step folder>/superseded/",
+   "<step directory>/superseded/"
+  ],
+  [
+   "'folder'",
+   "'folder'"
+  ],
+  [
+   "\"folder\"",
+   "\"folder\""
+  ],
+  [
+   "`folder`",
+   "`folder`"
+  ],
+  [
+   "'folder",
+   "'directory"
+  ],
+  [
+   "folder'",
+   "directory'"
+  ],
+  [
+   "the 'folder' option",
+   "the 'folder' option"
+  ],
+  [
+   "{\"folder\":\"03_build\"}",
+   "{\"folder\":\"03_build\"}"
+  ],
+  [
+   "step_folders = true",
+   "step_folders = true"
+  ],
+  [
+   "folder_tag",
+   "folder_tag"
+  ],
+  [
+   "user_step_folders",
+   "user_step_folders"
+  ],
+  [
+   "ctx.folder",
+   "ctx.folder"
+  ],
+  [
+   "m_document.folder()",
+   "m_document.folder()"
+  ],
+  [
+   "{folder}",
+   "{folder}"
+  ],
+  [
+   "{folder} and folder",
+   "{folder} and directory"
+  ],
+  [
+   "${RNAMAKE:?set RNAMAKE to the RNAMake folder}",
+   "${RNAMAKE:?set RNAMAKE to the RNAMake directory}"
+  ],
+  [
+   "runs/folder/x",
+   "runs/folder/x"
+  ],
+  [
+   "folder/x",
+   "folder/x"
+  ],
+  [
+   "x/folder",
+   "x/folder"
+  ],
+  [
+   "C:\\folder\\x",
+   "C:\\folder\\x"
+  ],
+  [
+   "$folder",
+   "$folder"
+  ],
+  [
+   "folder$",
+   "folder$"
+  ],
+  [
+   "folder.cif",
+   "folder.cif"
+  ],
+  [
+   "folders.txt",
+   "folders.txt"
+  ],
+  [
+   "folder.",
+   "directory."
+  ],
+  [
+   "folder..",
+   "directory.."
+  ],
+  [
+   "folder-name",
+   "folder-name"
+  ],
+  [
+   "no-step-folders",
+   "no-step-folders"
+  ],
+  [
+   "a-folder",
+   "a-folder"
+  ],
+  [
+   "folder = \"x\"",
+   "folder = \"x\""
+  ],
+  [
+   "  folder = 1",
+   "  folder = 1"
+  ],
+  [
+   "folder=1",
+   "folder=1"
+  ],
+  [
+   "folder == x",
+   "directory == x"
+  ],
+  [
+   "{ folder = ctx.folder }",
+   "{ folder = ctx.folder }"
+  ],
+  [
+   "# Working folder of the command.\nfolder = \"{work}\"",
+   "# Working directory of the command.\nfolder = \"{work}\""
+  ],
+  [
+   "folderish",
+   "folderish"
+  ],
+  [
+   "afolder",
+   "afolder"
+  ],
+  [
+   "Folderol",
+   "Folderol"
+  ],
+  [
+   "folders2",
+   "folders2"
+  ],
+  [
+   "folders_",
+   "folders_"
+  ],
+  [
+   "folderS",
+   "directories"
+  ],
+  [
+   "xsubfolder",
+   "xsubfolder"
+  ],
+  [
+   "sub folder",
+   "sub directory"
+  ],
+  [
+   "ünfolder",
+   "ünfolder"
+  ],
+  [
+   "é folder",
+   "é directory"
+  ],
+  [
+   "folder\tx",
+   "directory\tx"
+  ],
+  [
+   "FILE_OR_FOLDER",
+   "FILE_OR_FOLDER"
+  ],
+  [
+   "Folders: a folder, a sub-folder.",
+   "Directories: a directory, a subdirectory."
+  ],
+  [
+   "the RNAMAKE folder",
+   "the RNAMAKE directory"
+  ],
+  [
+   "folder folder",
+   "directory directory"
+  ],
+  [
+   "folderfolder",
+   "folderfolder"
+  ],
+  [
+   "sub-sub-folder",
+   "sub-sub-folder"
+  ],
+  [
+   "Sub-Folder",
+   "Subdirectory"
+  ],
+  [
+   "SUBfolder",
+   "Subdirectory"
+  ]
+ ]
+}

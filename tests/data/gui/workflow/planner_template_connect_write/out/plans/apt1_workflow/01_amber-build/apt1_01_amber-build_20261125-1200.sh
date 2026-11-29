@@ -37,7 +37,7 @@ cd "$(dirname "$0")"
 # MDBridge: the mdbridge program on PATH, unless MDBRIDGE names another
 MDBRIDGE="${MDBRIDGE:-mdbridge}"
 
-# AmberTools data folder (from tleap on PATH when AMBERHOME is not set)
+# AmberTools data directory (from tleap on PATH when AMBERHOME is not set)
 AMBERHOME="${AMBERHOME:-$(dirname "$(dirname "$(readlink -f "$(command -v tleap)")")")}"
 [ -f "$AMBERHOME/dat/leap/lib/RNA.lib" ] || { echo "ERROR: AmberTools data not found under $AMBERHOME; set AMBERHOME" >&2; exit 1; }
 

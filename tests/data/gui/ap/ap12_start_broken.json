@@ -10,6 +10,7 @@
  "mdatk_test": "",
  "needs": [
   "answers",
+  "lossless",
   "start"
  ],
  "canvas": {
@@ -45,6 +46,9 @@
   "settings": "gui/ap/ap12_start_broken/settings.after.toml"
  },
  "mdatk": {
+  "expected": {
+   "fresh.mdatk.toml": "gui/ap/ap12_start_broken/mdatk/fresh.mdatk.toml"
+  },
   "log": [
    "Saved project {case_dir}/fresh.mdatk.toml"
   ]
