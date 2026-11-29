@@ -152,8 +152,8 @@ void writeText(const std::string& root, const std::string& rel, const std::strin
     }
 }
 
-// The key of a plan-relative path for "also written by": ASCII case folded, as Windows and macOS
-// compare names (WP-04)
+// The key of a plan-relative path for "also written by": ASCII case folded, as Windows
+// compares names (WP-04)
 std::string pathKey(const std::string& rel) {
     std::string key = rel;
     for (char& c : key) {
@@ -487,7 +487,7 @@ void Plan::resolveStep(ResolvedStep& step, const std::vector<core::PlanEdge>& in
                 }
             }
             // WG-17: on Windows a hand-picked file is a drive or share path, which the script (bash on Linux
-            // or WSL) cannot open; on Linux and macOS no hand-picked path is one
+            // or WSL) cannot open; on Linux no hand-picked path is one
             for (const std::string& p : picked.paths) {
                 if (detail::isWindowsPath(p)) {
                     step.issues.push_back(makeIssue(kWarning,

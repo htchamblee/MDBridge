@@ -88,7 +88,7 @@ void writeFile(const fs::path& path, const std::string& text) {
 // to run them (runsWithoutBashSayWhere), so the tests that run scripts are skipped.
 #define SKIP_WITHOUT_BASH()                                                                        \
     do {                                                                                           \
-        if (workflow::runnerProblem()) QSKIP("scripts run with bash (D12: written here, run on Linux or macOS)"); \
+        if (workflow::runnerProblem()) QSKIP("scripts run with bash (D12: written here, run on Linux)"); \
     } while (0)
 
 // The questions and messages, answered from a table (kind -> choice id; "cancel" when none).

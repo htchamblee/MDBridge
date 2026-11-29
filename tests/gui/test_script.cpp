@@ -130,7 +130,7 @@ void ScriptTests::malformedScriptRefused() {
 }
 
 // The report's "problem" (and stderr) shows a path as the interface does: gui::displayPath, '\'
-// throughout on Windows (WN-12), unchanged on Linux and macOS.
+// throughout on Windows (WN-12), unchanged on Linux.
 void ScriptTests::problemShowsPathsAsTheInterface() {
     QTemporaryDir dir;
     const fs::path folder = core::pathFromUtf8(dir.path().toStdString());

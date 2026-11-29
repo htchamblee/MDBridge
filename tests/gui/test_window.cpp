@@ -72,7 +72,7 @@ QString qs(const fs::path& p) { return QString::fromStdString(core::pathToUtf8(p
 // A path as the window shows it in its title, recent list, change notice, log, dialogs and status
 // bar: the document's absolute path, normalised, with the platform's separators throughout
 // (gui::displayPath, WN-12: '\\' on Windows, where the fixture's directory is Qt's '/' path joined by
-// std::filesystem's '\\'). The same as qs(p) on Linux and macOS.
+// std::filesystem's '\\'). The same as qs(p) on Linux.
 QString shown(const fs::path& p) { return app::gui::displayPath(p.lexically_normal()); }
 std::string shownText(const fs::path& p) { return shown(p).toStdString(); }
 
@@ -837,7 +837,7 @@ void WindowTests::pagesFitTheSideBar() {
 }
 
 // WN-12: paths in interface text with the platform's separators. The Windows rules, checked on every
-// platform; on Linux and macOS the window's helpers return their input.
+// platform; on Linux the window's helpers return their input.
 void WindowTests::pathsShownNatively() {
     using app::gui::PathStyle;
     const auto win = [](const QString& text, const QStringList& roots = {}) {

@@ -454,8 +454,8 @@ TEST(PlanResolve, AmberPlanChainsFileNames) {  // test_amber_plan_chains_file_na
 }
 
 // WG-17: a hand-picked file named by a Windows path (a drive or a share) cannot be opened by the
-// step's script, which runs with bash on Linux or WSL: a warning names it, once per input. On Linux and
-// macOS a hand-picked path is never one (a relative "C:/x" is a file in the current directory there).
+// step's script, which runs with bash on Linux or WSL: a warning names it, once per input. On Linux a
+// hand-picked path is never one (a relative "C:/x" is a file in the current directory there).
 TEST(PlanResolve, AWindowsPathInAScriptForLinuxIsAWarning) {
     auto registry = stubRegistry();
     core::WorkflowParams w;

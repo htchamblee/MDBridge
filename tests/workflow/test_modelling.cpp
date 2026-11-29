@@ -180,7 +180,7 @@ std::vector<std::string> errors(const wf::Plan& plan) {
     return out;
 }
 
-// The generated scripts are bash for Linux (and macOS); on Windows they are only written (D12).
+// The generated scripts are bash for Linux; on Windows they are only written (D12).
 bool haveBash() {
 #ifdef _WIN32
     return false;

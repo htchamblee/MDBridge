@@ -7,7 +7,7 @@
 // file as Python 3.13's ntpath except where docs/DIFFERENCES.md ("Windows paths") lists otherwise
 // (separators and normalisation, a drive-relative path on another drive, Python 3.12's "\x",
 // cleaning.cpptraj_path with '/', abspath of the output directories). Pure string functions: the same results on every host (the project code uses them on
-// Windows only; Linux and macOS keep posixpath, as MDATK).
+// Windows only; Linux keeps posixpath, as MDATK).
 //
 // The rules:
 // - '/' and '\' both separate.

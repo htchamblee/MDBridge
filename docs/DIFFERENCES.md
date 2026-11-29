@@ -566,7 +566,7 @@ test_selections.cpp; cli_cases.json (`info_groups`); framework_cases.json (cache
   unchanged); results are normalised and written with `/` (`C:\data\..\a.pdb` → `C:/a.pdb`); device
   paths (`\\?\`, `\\.\`) are kept as written; comparison is case-sensitive (MDATK never calls
   `normcase`; the same-drive test of `C:x` ignores the letter's case, as `ntpath.join` does). On
-  Linux and macOS paths follow posixpath exactly, as MDATK does. Deliberate differences from MDATK's
+  Linux paths follow posixpath exactly, as MDATK does. Deliberate differences from MDATK's
   Windows build (checked with Python 3.12's and 3.13's `ntpath`), each for one reason: a stored path
   means one file, whatever the process's per-drive current directories, the Python version bundled or
   how the path was typed.
@@ -687,8 +687,8 @@ test_selections.cpp; cli_cases.json (`info_groups`); framework_cases.json (cache
   is denied.` (seen in CI: GuiTests ap13_unsaved_changes, run 45790979168). MDBridge tries the
   rename again for up to 2 s (10 ms, doubling to 100 ms) while Windows reports the file busy
   (access denied, sharing or lock violation); after that, or on any other error, the save fails
-  with the system's message as before, and `<name>.tmp` is removed (MDATK leaves it). On Linux and
-  macOS a rename does not wait for readers: one try, as before. *Tested:* test_project_io.cpp
+  with the system's message as before, and `<name>.tmp` is removed (MDATK leaves it). On Linux a
+  rename does not wait for readers: one try, as before. *Tested:* test_project_io.cpp
   (ProjectSave.AFailedReplaceLeavesNoTemporaryFile on every platform; on Windows
   WaitsForAProgramReadingTheFile, a handle sharing read, write and delete closed after 300 ms, and
   GivesUpOnAFileHeldOpen, a handle without delete sharing held past the 2 s).
@@ -2362,7 +2362,7 @@ lines) and the suggested file names (`<project_name or MDATK>.mdatk.toml`,
   cache directories as a whole, so spaces in them are kept inside the path). Storage is unchanged:
   project files, settings, parameter logs, the cache, the file watcher, the URLs handed to the
   desktop and the stderr line of a failed start (MDATK's) keep their forms; the command line prints
-  what it printed. On Linux and macOS the helpers return their input. MDATK has no such rule (its
+  what it printed. On Linux the helpers return their input. MDATK has no such rule (its
   Windows build shows Python's mixed forms). *Tested:* `WindowTests::pathsShownNatively` (the Windows
   rules on every platform: mixed joins, paths before `:`, quoted paths, UNC and device paths, roots
   with spaces, text without paths unchanged; the log view's transform; the window's title, log and
@@ -4353,9 +4353,9 @@ master + summary + stamp, plan saved in the project) with C++ stub generators.
 - **WP-03: on Windows plan paths are written with '/'.** Paths of hand-picked files are made
   absolute with MDBridge's Windows rules (`ntpath.hpp`: generic form) and plan paths (written files,
   the master, the summary, the runner's scripts) are joined in that form, as MDBridge stores every
-  path on Windows ("Windows paths"); MDATK's Windows build joins with `\` (0.1.2 too). On Linux and
-  macOS nothing changes. *Tested:* test_plan.cpp runs on Windows CI with the paths in generic form; the
-  cases (POSIX paths) run on Linux and macOS.
+  path on Windows ("Windows paths"); MDATK's Windows build joins with `\` (0.1.2 too). On Linux nothing
+  changes. *Tested:* test_plan.cpp runs on Windows CI with the paths in generic form; the
+  cases (POSIX paths) run on Linux.
 - **WP-04: generated files stay in their step directory** (MDBridge's own, from the security review of
   2026-11-28; no MDATK version checks the names). MDATK joins a generated file's name to the
   step directory as it comes (plan.py:471), so a name such as `/home/v/.bashrc` (an absolute second
@@ -4389,7 +4389,7 @@ master + summary + stamp, plan saved in the project) with C++ stub generators.
   gets a warning per input, naming the first such path: `Topology (parm7): a Windows path in a script
   for Linux / WSL: C:/data/sys.parm7; copy the file next to the plan or give its Linux path`
   (`workflow::kWindowsPathWarning`, `detail::isWindowsPath`). The scripts are written as before. On
-  Linux and macOS no hand-picked path is one (a relative `C:/x` or `\\x` is a file below the current
+  Linux no hand-picked path is one (a relative `C:/x` or `\\x` is a file below the current
   directory there, and POSIX reads a leading `//` as `/`). The tests that compare with MDATK's cases,
   recorded on Linux, leave the warning out of the comparison on Windows. *Tested:*
   `PlanResolve.AWindowsPathInAScriptForLinuxIsAWarning` (drive and share forms, once per input; on Linux

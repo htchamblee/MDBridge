@@ -826,7 +826,7 @@ std::optional<std::string_view> modelComment(std::string_view path);
 // "/"), output.out_dir, output.cache_dir, density.map_path, workflow.out_dir, then the files and
 // path settings of every planner node and scratch node (resolveNodePaths). "~" is expanded;
 // absolute paths are left as they are; relative ones become normpath(join(baseDir, path)).
-// POSIX path rules (posixpath), as MDATK on Linux and macOS. On Windows MDBridge's Windows rules
+// POSIX path rules (posixpath), as MDATK on Linux. On Windows MDBridge's Windows rules
 // (ntpath.hpp; MDATK's Windows build uses Python's ntpath unnormalised, docs/DIFFERENCES.md "Windows
 // paths"): '/' and '\' both separate; drive
 // ("C:\x", "C:/x"), UNC ("\\srv\share\x") and root-relative ("\x", on the base's drive) paths

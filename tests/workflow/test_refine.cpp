@@ -7,7 +7,7 @@
 // RF-01 (MDBridge's SMILES table), RF-02 ('mdbridge pdb clean' / 'mdbridge pdb annotate'). The cases
 // of tests/data/workflow run byte for byte in test_plan_cases.cpp.
 //
-// Linux and macOS only, as the cases: MDATK's tests use POSIX paths (/data/m.pdb is no absolute path
+// Linux only, as the cases: MDATK's tests use POSIX paths (/data/m.pdb is no absolute path
 // on Windows, where plans written are checked on Linux: docs/specs/m7-plan.md risk 9). The tests that
 // need bash or python3 (syntax checks, the Coot script with a stand-in Coot, the stand-in acedrg) are
 // skipped when the program is not found.
@@ -47,7 +47,7 @@
 namespace {
 
 #ifdef _WIN32
-TEST(RefineMdatk, PosixPathsOnly) { GTEST_SKIP() << "MDATK's refinement tests use POSIX paths (Linux and macOS)"; }
+TEST(RefineMdatk, PosixPathsOnly) { GTEST_SKIP() << "MDATK's refinement tests use POSIX paths (Linux)"; }
 #else
 
 namespace fs = std::filesystem;

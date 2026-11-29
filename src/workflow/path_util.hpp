@@ -2,7 +2,7 @@
 // The os.path functions the plan engine uses (MDATK's plan.py and base.py), on UTF-8 strings.
 // Plan-relative paths are POSIX paths on every platform (posixpath, as MDATK writes them); whether a
 // path is absolute, and the absolute form of a hand-picked file, follow the platform (os.path: posix
-// on Linux and macOS, MDBridge's ntpath rules on Windows).
+// on Linux, MDBridge's ntpath rules on Windows).
 
 #include <string>
 #include <string_view>

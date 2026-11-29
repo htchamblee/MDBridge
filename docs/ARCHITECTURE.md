@@ -130,7 +130,7 @@ publishable. MDBridge writes and (on request) runs their scripts.
 - The analysis cache is not compatible (recomputed).
 - Generated scripts must match the Python generators' output for the same settings.
 - Paths stored in project files: relative ones resolve against the project file's directory. On
-  Linux and macOS this is exactly MDATK's Python (posixpath; CI compares). MDATK 0.0.4.1 also has a
+  Linux this is exactly MDATK's Python (posixpath; CI compares). MDATK 0.0.4.1 also has a
   Windows build (a beta: `packaging/windows`, MSYS2's Python bundled with PyInstaller), where these
   paths follow Python's `ntpath` (`expanduser`, `isabs`, `normpath(join(folder, path))`), which CI
   cannot run and which leaves absolute paths unnormalised and writes `\`. MDBridge sets its own

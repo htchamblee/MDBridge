@@ -6,7 +6,7 @@
 // Windows, so a path built from the two reads "C:/Users/me/out\video.mp4". On Windows every path
 // the interface shows (window title, recent list, notices, log lines, dialogs, status bar,
 // problems) is shown with the native '\' throughout instead; storage (project files, settings,
-// parameter logs, the cache) and the command line keep their forms. On Linux and macOS these
+// parameter logs, the cache) and the command line keep their forms. On Linux these
 // functions return their input unchanged.
 //
 //   displayPath(path)     one path known as a path

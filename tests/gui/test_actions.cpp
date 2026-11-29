@@ -86,7 +86,7 @@ QString qs(const fs::path& p) { return QString::fromStdString(core::pathToUtf8(p
 // The output directory or one of its files as the window shows it: the platform's separators
 // throughout (gui::displayPath, WN-12; WindowActions' display(), WA-06), while f.outDir() / name and
 // directory listings join with std::filesystem's '\\' on Windows. The same as core::pathToUtf8(p)
-// on Linux and macOS.
+// on Linux.
 std::string shown(const fs::path& p) { return app::gui::displayPath(p).toStdString(); }
 
 bool videoBuild() { return render::video::videoEncodingAvailable(); }

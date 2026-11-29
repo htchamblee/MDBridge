@@ -126,7 +126,7 @@ Font checkedFont(const BundledFile& f, std::string bytes);
 // The Qt platform plugin (QT_QPA_PLATFORM) for commands that draw without a window (`render`,
 // `charts`, `preview`, `fonts`): "offscreen" on Linux and other X11 / Wayland systems, so they run
 // without a display (ssh, batch jobs, containers) whatever DISPLAY / WAYLAND_DISPLAY or a desktop's
-// QT_QPA_PLATFORM say; nullopt on Windows and macOS, whose native platforms need no display server.
+// QT_QPA_PLATFORM say; nullopt on Windows, whose native platform needs no display server.
 std::optional<std::string_view> batchQtPlatform();
 // The commands that draw without a window (also `demo`, for `demo --run`).
 bool drawsWithoutWindow(std::string_view command);

@@ -57,7 +57,7 @@ QString qs(const std::string& text) { return QString::fromUtf8(text.data(), stat
 // The output directory or one of its files with '/' separators throughout, as core::outDir resolves the
 // directory (the documented Windows path rules): for the URL the desktop opens. On Windows the
 // pipeline's files (core::outDir joined by std::filesystem) and a video found by listing the directory
-// would otherwise end in "\\<name>". The same text on Linux and macOS.
+// would otherwise end in "\\<name>". The same text on Linux.
 QString generic(const fs::path& path) {
     const std::u8string text = path.generic_u8string();
     return QString::fromUtf8(reinterpret_cast<const char*>(text.data()), static_cast<qsizetype>(text.size()));

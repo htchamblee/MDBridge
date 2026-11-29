@@ -4,7 +4,7 @@
 // (AmberTools26, ambertools, amber24 ...), so environments are recognised by what they contain - an
 // executable <prefix>/bin/cpptraj - rather than by their name.
 //
-// Paths are UTF-8 and follow the platform's os.path: on Linux and macOS posixpath ("~" from $HOME,
+// Paths are UTF-8 and follow the platform's os.path: on Linux posixpath ("~" from $HOME,
 // else the passwd entry), on Windows ntpath ("~" from %USERPROFILE%, else %HOMEDRIVE%%HOMEPATH%;
 // results with '\' separators, as os.path.realpath returns them there; every existing file counts
 // as executable, as os.access(path, X_OK) does on Windows). Real paths resolve symbolic links of
