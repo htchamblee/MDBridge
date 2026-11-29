@@ -2064,7 +2064,8 @@ which MDATK version's design it follows, and how it is tested.
 | PV-01 ... PV-03 | problems as you type | 01 checked as you type, 02 badges and the problems list, 03 the widgets' own problems |
 | PG-01 ... PG-06 | Structure view and Outputs pages | 01 rotation sliders, 02 chart format boxes, 03 chart styles, 04 density buttons (D2), 05 texts for the side bar, 06 a focused field destroyed |
 | GP-01 ... GP-05 | Input, Residue groups and Analyses pages | 01 renames cascade, 02 removed groups in use, 03 Groups from chains (D15), 04 Pick colour and the swatch, 05 texts naming MDAnalysis or Barnaba |
-| TW-01 ... TW-08 | the PDB clean-up and structure builder windows (milestone 6) | 01 hosted tools in the Workflow menu (D1), 02 *Check* of a file that is not UTF-8, 03 a cancelled fit, 04 closing during a build, 05 annotation engines without Barnaba, 06 a missing reference PDB named, 07 the other pairings built (W2-A), the kinds RNA does not form greyed out (CH-18), 08 paths and files as the platform and the command line have them |
+| TW-01 ... TW-08 | the PDB clean-up and structure builder windows (milestone 6) | 01 hosted tools, in RNAdo only since milestone 7 (D1, wave-3 decision 4), 02 *Check* of a file that is not UTF-8, 03 a cancelled fit, 04 closing during a build, 05 annotation engines without Barnaba, 06 a missing reference PDB named, 07 the other pairings built (W2-A), the kinds RNA does not form greyed out (CH-18), 08 paths and files as the platform and the command line have them |
+| RN-01 ... RN-09 | RNAdo, the workflow planner (milestone 7 W3-A) | 01 a program of its own (D7, wave-3 decisions 1, 3, 4), 02 the host and its runs, 03 the output log panel, bounded, 04 standard error and step marks from the runner, 05 both programs on one file, 06 starting RNAdo from the analysis window, 07 *Use the plan's files*, 08 the scripts get the user's own QT_QPA_PLATFORM, 09 plans that look compounds up resolved on the job thread |
 | JB-01 ... JB-04 | jobs and the log | 01 closing asks and waits, 02 the log never floods, 03 Copy / Save / dark styles, 04 failures |
 | WA-01 ... WA-09 | the window's actions | 01 job buttons while a job runs, 02 what blocks a job (D7), 03 Open video, 04 Inspect system, 05 cleaned files shown, 06 the desktop through Qt, 07 the still fits the screen, 08 Centre on model, 09 run citations |
 | WF-01 ... WF-03 | the density fit in the window (milestone 6 W3-A) | 01 one undo step, nothing on Cancel, 02 a map changed during the fit, 03 the reference frame reloaded only for new cleaned files |
@@ -2276,10 +2277,12 @@ lines) and the suggested file names (`<project_name or MDATK>.mdatk.toml`,
   when the project is saved or its changes discarded, and offered at the next start (*Recover*,
   *Discard the copy*, *Not now*). Copies written in the last 150 s are not offered: they may belong to
   another MDBridge window that is still open. *Tested:* `WindowTests::recoveryCopies`.
-- **WN-05: another program changed the file (MDATK 0.1.1's co-editing notice, without its merge,
-  which is milestone 7).** A file watcher (and each activation of the window) notices a change on
-  disk; a bar offers *Reload* (asking first when there are unsaved changes) or *Keep mine*.
-  *Tested:* `externalChange`.
+- **WN-05: another program changed the file (MDATK 0.1.1's co-editing notice; its merge since
+  milestone 7, RN-05).** A file watcher (and each activation of the window) notices a change on
+  disk. A plan RNAdo saved is taken over; analysis settings another program saved are reloaded
+  without unsaved changes here, else a bar offers *Reload them* (asking first) or *Keep mine*; a
+  file whose settings did not change (a comment, a step log a run appended) says nothing; a file
+  deleted or moved keeps the old bar. *Tested:* `externalChange`, `RnadoTests::bothProgramsOnOneFile`.
 - **WN-06: Close project (MDATK 0.0.13)** returns to the default settings tied to no file (`Closed
   <name>: default settings (unsaved).`). *Tested:* `closeProject`.
 - **WN-07: citations (AP-16).** *About and citations* shows MDBridge's version, licences and the
@@ -2287,11 +2290,16 @@ lines) and the suggested file names (`<project_name or MDATK>.mdatk.toml`,
   (`citationText`), with *Copy citations*, *Export BibTeX…* and *Graphics…*; *Citations…* shows the
   same text with *Copy*, *Copy as JSON* (the `citations --json` form) and *Export BibTeX…*. The texts
   are selectable (MDATK 0.1.0). *Tested:* `WindowTests::citations`, `aboutAndGraphics`.
-- **WN-08: shells (D2).** The *Workflow* menu's Project Planner and Script wizard are present but
-  disabled with a tooltip naming their milestone (7); the PDB clean-up and the structure builder
-  work since milestone 6 (TW-01) (Cancel is enabled while a job runs; the demo runs as a job;
-  *Render*, *Open output folder* and *Open video* are the window's actions, WA-xx). *Tested:*
-  `workflowShells`, `demoProject`, `closingDuringAJob`.
+- **WN-08: the RNAdo menu (D2 until milestone 7; D7 and wave-3 decision 4 since).** MDATK 0.0.4.1's
+  *Workflow* menu (Project Planner, Script wizard, PDB clean-up, Structure builder in the analysis
+  window) became MDATK 0.0.11's *RNAdo* menu: *Open in RNAdo…* (Ctrl+P), *Script wizard / PDB
+  clean-up / Structure builder: open in RNAdo…* (Ctrl+Shift+W for the wizard), which start the RNAdo
+  program on the project file (RN-06), and *Use the plan's files as inputs* (RN-07). The analysis
+  window no longer opens the planner, the wizard or the tool windows (owner decision 4: "Move it to
+  RNAdo only"); they are in RNAdo (RN-01, TW-01). Milestones 5 and 6 had the planner and the wizard
+  as disabled shells. (Cancel is enabled while a job runs; the demo runs as a job; *Render*, *Open
+  output folder* and *Open video* are the window's actions, WA-xx.) *Tested:* `workflowShells`,
+  `layoutAndShortcuts`, `demoProject`, `closingDuringAJob`, `RnadoTests::openInRnadoStartsTheProgram`.
 - **WN-09: what the start says (AP-12).** As MDATK 0.1.0: the window logs the error (the log
   unfolded) and names it in the status bar, besides MDATK's stderr line; no dialog. Warnings of the
   file read at the start (unknown keys, D9) go to stderr as MDATK's do (its log handler is attached
@@ -2872,15 +2880,20 @@ follow the analysis window's keyboard rules (WN-13: every control named and reac
 the form's order; value widgets ignore the wheel unless focused, as MDATK 0.0.4's); the forms fit
 their 520 px column at 100, 150 and 200 % (WN-11). Deliberate differences:
 
-- **TW-01: hosted tools in the Workflow menu (owner decision D1).** The windows know only a small
-  host interface (`tools/host.hpp`: the project document, the project file that logs the steps, the
-  log, messages, Save, the questions), MDATK 0.1.1's `gui/host.py` (0.0.11), which the analysis
-  window implements (`MainWindowHost`); the menu entries open one window of each (shown again when
-  open; closing deletes it, as MDATK's destroy handler). Milestone 7 moves them into the `rnado`
-  program with its host (0.1.1 titles them "… · RNAdo" there); the planner and the wizard stay
-  disabled until then. *Why:* M6 plan D1 / risk 8: the layout is built once. *Tested:*
-  `ToolTests::menuOpensTheTools`, `hostedWithoutTheAnalysisWindow` (a host that is not the analysis
-  window, with and without a project file), the GUI cases `tests/data/gui/tools/*`
+- **TW-01: hosted tools, in RNAdo only (owner decision D1; wave-3 decision 4).** The windows know only a
+  small host interface (`tools/host.hpp`: the project document, the project file that logs the steps,
+  the log, messages, Save, the questions; milestone 7 adds the jobs, runs and the wizard), MDATK
+  0.1.2's `gui/host.py` (0.0.11). Milestone 6 opened them from the analysis window's *Workflow* menu;
+  milestone 7 moved them into RNAdo (`rnado/rnado_host.hpp`; header bar and menu, as MDATK 0.0.11),
+  and the analysis window no longer opens them (owner, 2026-11-29: "Move it to RNAdo only, I don't
+  think it's very useful in the analysis window"). One window of each (shown again when open;
+  closing deletes it, as MDATK's destroy handler); their log lines go to RNAdo's output log. The GUI
+  cases recorded from MDATK 0.0.4.1, where the analysis window hosted them, host them through a
+  test-only host over the analysis window (`tests/gui/gui_harness.cpp`), so their log lines and
+  questions stay comparable. *Why:* M6 plan D1 / risk 8: the layout is built once. *Tested:*
+  `ToolTests::menuOpensTheTools` (RNAdo's entries; none in the analysis window),
+  `hostedWithoutTheAnalysisWindow` (another host, with and without a project file), the GUI cases
+  `tests/data/gui/tools/*`
   (`pdb_tools_check_and_clean` is MDATK's `test_pdb_tools_window_checks_and_cleans` as an action
   script), `ToolTests::pdbToolsWindowChecksAndCleans` (that test's counterpart),
   `pdbCleanWritesWhatTheCommandWrites`, `builderHelixWritesWhatTheCommandWrites`,
@@ -2938,6 +2951,137 @@ their 520 px column at 100, 150 and 200 % (WN-11). Deliberate differences:
   characters"). The fit case's coordinates are compared within 0.01 Å of MDATK's (D10's fit
   agreement; `fitted` in the case). *Tested:* `ToolTests::builderHelixWritesWhatTheCommandWrites`,
   `gui/tools/builder_fit`.
+
+## Interface: RNAdo, the workflow planner (src/app/rnado; milestone 7 W3-A)
+
+MDATK 0.0.11's RNAdo (`gui/rnado.py`, `logpanel.py`, `launch.py`, `projectui.py`, `jobs.py`, `host.py`)
+with the fixes of its release review (CHANGELOG 0.0.11, "Fixes from the release review") and 0.1.2's
+code where it fixed them; not MDATK 0.1.x's later RNAdo features (parallel runs and their budgets,
+*stop step*, cluster profiles and jobs, the applications-menu item, cat-proof mode, superseded runs:
+D10, the post-parity phase). The planner's canvas (W3-B) and the script wizard (W3-C) go into RNAdo's
+central area and `openWizard` (`setPlannerWidget`, `setWizardOpener`); the PDB clean-up and the
+structure builder are there already (TW-01).
+
+- **RN-01: RNAdo, a program of its own (owner decision D7; wave-3 decisions 1, 3 and 4).** MDATK
+  0.0.4.1 has the Project Planner, the wizard and the two tools in the analysis window. RNAdo is MDATK
+  0.0.11's window: header bar (*Open* with the recent projects, *Save*, *Script wizard*, *PDB
+  clean-up*, *Structure builder*, the menu: *New project*, *Open project…*, *Save*, *Save as…*,
+  *Close project*, the tools, *Show the output log*, *Project log…*, *About RNAdo*), the planner above
+  the output log panel (RN-03), a status bar with the planner's status line, the progress bar and
+  *Cancel*; Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S, Ctrl+Shift+W (wizard), Ctrl+L (log). It opens,
+  saves and remembers the same project files as the analysis window and runs without it; closing it
+  during a run asks ("Scripts are still running" / "Closing RNAdo stops them.") and stops the
+  scripts. Started as `mdbridge rnado [PROJECT] [--open wizard|pdb|builder]` (the window: WM_CLASS
+  `rnado` / `RNAdo`, desktop file `rnado`), `mdbridge rnado ACTION …` is `mdbridge workflow ACTION …`
+  (the same code and output); the AppImage runs RNAdo for `AppImage rnado …` and for links named
+  `rnado*` (packaging/linux/AppRun), its desktop entry has an *RNAdo (workflow planner)* action, and
+  `rnado.desktop` and the icons are in the AppDir; on Windows `rnado-gui.exe` (no console; its own
+  icon and AppUserModelID `MDBridge.RNAdo`), a Start-menu entry *RNAdo*, an optional desktop
+  shortcut and start in the installer. Deviations from 0.0.11: the version and "MDBridge's workflow
+  planner" in its texts (D11); the icon and wordmark are W3-F's redrawn art (wave-3 decision 2).
+  *Tested:* `RnadoTests::layoutMenuAndShortcuts`, `saveWritesOnlyThePlan`, `newCloseAndSaveAs`,
+  `cancelAndClosingDuringARun`, `Process.AppRunRecordsTheQtPlatformAndStartsRnado`, the smoke test's
+  `--rnado` (`rnado PROJECT --screenshot`, `rnado tools` equal to `workflow tools`, a link named
+  `rnado` to the AppImage; `--rnado-exe rnado-gui.exe`).
+- **RN-02: the host and its runs (0.1.2 `host.py` and `rnado.py` `run_scripts`, one script at a
+  time).** `runScripts` refuses an empty run ("No scripts to run"), says on Windows where the scripts
+  run instead (D12, `workflow::runnerProblem()`'s text with the first 20 scripts) and refuses a second
+  run; its confirmation lists every script (`• step NN (title): script`), the scripts marked "run
+  separately" and whether the runs are logged; when the steps have separate scripts it offers to run
+  them too as a third answer (*Also run the scripts marked 'run separately' here, …*) where MDATK has
+  a check box (the questions go through the window's Prompter, which tests answer). The scripts run
+  on the job thread through `workflow::runJobs` (each in the project's step log; WG-16, WR-01 ...
+  WR-06), Cancel / `stopScripts` stop the running script's process group, `onState` and
+  `onFinished` come on the interface thread. `useForAnalysis` saves the plan first (asking) and says
+  how to take the files in the analysis window, as 0.1.2; `withoutEdit` leaves a project without
+  unsaved changes without them and adds no undo step (`ProjectDocument::withoutEdit`); `openWizard`
+  says the wizard is not in the build until W3-C's is wired in. *Tested:*
+  `RnadoTests::runScriptsMarksEveryLine`, `aFailedScriptAndTheStepsNotStarted`,
+  `confirmationAndRefusals`, `cancelAndClosingDuringARun`, `useForAnalysisSavesThePlanFirst`,
+  `withoutEditLeavesNoUnsavedChange`, `ProjectDocument.AdoptMarkSavedAndWithoutEdit`.
+- **RN-03: the output log panel (0.0.11 `logpanel.py` with its review fix, 0.1.2's).** Every line of
+  the scripts carries its step (`[03] …`); the runner's start lines and RNAdo's *finished*, *failed*,
+  *cancelled* and *not started (step NN did not succeed / the run was cancelled)* lines are status
+  lines (bold), standard error is red, lines starting with ERROR (and failed steps) bold red, WARNING
+  bold amber, messages blue, step marks grey; a failed script adds `[NN] ERROR: <reason>`. *Step*
+  filters by step (the plan's steps with their titles, and every step seen), *Last run* shows the
+  selected step's stored log from the project's step log, *Follow*, *Copy*, *Save…*, *Clear*; folded
+  with Ctrl+L and unfolded for a run. Bounded as 0.0.11's review made it: inserted in batches every
+  40 ms, a batch at most 2 000 lines (the newest) with a note per step of how many were not shown,
+  5 000 to 6 000 lines kept. MDATK's pause of a flooding thread (1 ms per 2 000 lines, for Python's
+  GIL) is not needed in C++: the reader threads only append to a queue under a mutex. *Tested:*
+  `RnadoTests::logPanelStepFilterAndLastRun`, `logPanelStaysBounded` (10^6 lines from a thread:
+  the event loop never stalls 0.2 s), `aMillionLinesFromAScript` (`seq 1 1000000` run from RNAdo:
+  never 0.25 s; MDATK 0.0.11 before its fix: 24 s).
+- **RN-04: standard error and step marks from the runner (0.0.11 `run_script(on_stderr)`,
+  `run_jobs(step_marks)`).** `workflow::RunnerOptions` has `onStderr` (a script's standard error apart
+  from its output, through a pipe of its own: `core::process::RunOptions::onError`, POSIX and Windows)
+  and `stepMarks` (`[NN] ` before every script line and the notes about its environment); the step
+  log's output holds both streams unmarked, in the order the lines came. The command line sets
+  neither: `workflow run` writes what it wrote (merged, unmarked). *Tested:*
+  `Runner.StepMarksAndStandardErrorApart`, `WithoutMarksTheOutputIsAsBefore`,
+  `AnErrorOfTheStderrCallbackStopsTheScript`; `Commands.MatchMdatk` and the runner's other tests
+  unchanged.
+- **RN-05: both programs on one project file (0.0.11 "Both programs on one project" and its review
+  fixes; 0.1.2 `projectui.py`, `rnado.py`, `app.py`).** RNAdo owns the file's plan: its Save re-reads
+  the file, takes newer analysis settings, and writes only `[workflow]` (`core::editProjectWorkflow`)
+  and records the file's state, all under the file's lock; when another program saved a different
+  plan since RNAdo read the file it asks (*Reload theirs* / *Replace with mine*), and without unsaved
+  plan edits it reloads theirs ("Nothing to save"). The analysis window's Save asks its questions
+  first ("Another program changed the analysis settings in this project file … Replace them?"),
+  then re-reads the file and saves the plan it finds there with its own residue-group renames
+  replayed on it, under one lock; without unsaved edits it takes newer analysis settings instead of
+  writing the older copy back, and *Save as* gives the copy the newest ones. Each program notices the
+  other's save (file watcher, activation), takes the other's part, reloads its own when it has no
+  unsaved changes there, otherwise asks in a bar (RNAdo: *Reload it* / *Keep mine*; the analysis
+  window: WN-05's bar, *Reload them* / *Keep mine*, after which saving replaces the settings shown
+  without asking again). RNAdo follows the analysis window's group renames in its unsaved plan, the
+  plan last read and the saved one, so a plan changed only by renames is no conflict. MDBridge
+  differences: the lock (`core::ProjectFileLock`) is re-entrant within the process as 0.0.11's
+  `locked` (the flock is taken once per process and file: a second flock on another descriptor would
+  wait forever); the analysis window works out its renames from the groups it read and the groups it
+  has (0.1.2's `group_renames`, which RNAdo uses too) instead of recording each rename, so undoing a
+  rename is followed as well; the other program's part is taken into every undo state
+  (`ProjectDocument::adopt`), so undo never brings back a plan RNAdo replaced. *Tested:*
+  `RnadoTests::bothProgramsOnOneFile` (the plan's acceptance: both windows in one test process on one
+  file keep each other's changes through saves, renames and edits at the same time; undo in the
+  analysis window keeps RNAdo's plan), `aPlanSavedMeanwhileIsAskedAbout`, `groupRenamesWorkedOut`,
+  `WindowTests::externalChange`, `ProjectIo.TheFileLockIsReentrantWithinTheProcess`,
+  `ProjectDocument.AdoptMarkSavedAndWithoutEdit`.
+- **RN-06: starting RNAdo from the analysis window (0.1.2 `launch.py`, 0.0.11's review fixes).**
+  *Open in RNAdo…* saves the project first when it has unsaved changes (asks; a project without a
+  file can also open RNAdo without it), then starts RNAdo on the file: the AppImage (`$APPIMAGE rnado
+  …`) only when MDBridge itself runs from it (its executable in `$APPDIR`), with
+  `APPIMAGE_EXTRACT_AND_RUN=1` and `NO_CLEANUP=1` when it runs extracted; otherwise the RNAdo program
+  next to this one (Windows `rnado-gui.exe`; elsewhere `mdbridge rnado`). RNAdo gets the user's
+  environment (CMD-07, RN-08), a session of its own, standard input from the null device and no
+  other descriptor. The start is watched for 3 s: an error status (or signal) then is shown ("RNAdo
+  did not start", the command, a status-bar message) instead of "Started RNAdo"; RNAdo is reaped
+  when it ends, also after the window that started it has closed. *Tested:*
+  `RnadoTests::launchCommands`, `openInRnadoStartsTheProgram` (a stand-in RNAdo: arguments, the
+  question about unsaved changes, success, an early exit status, a program that cannot start).
+- **RN-07: *Use the plan's files* (0.0.11).** The Input & cleaning page's *Use the plan's files* and
+  the RNAdo menu's *Use the plan's files as inputs* take the topology and trajectories that the
+  plan's analysis step (step type `mdatk`, "MDBridge analysis", RF-06) reads, from the plan saved in
+  the project file (looked at first); with several such steps the window asks which; cleaning is
+  switched on when the step's `clean` setting says so. One undo step. Deviation: paths inside the
+  project folder are stored relative, as the file pickers store them (FW-08); MDATK stores absolute
+  paths. *Tested:* `RnadoTests::useThePlansFiles`.
+- **RN-08: the scripts get the user's own `QT_QPA_PLATFORM`** (the counterpart of 0.0.11's "your
+  own PYTHONPATH"). The AppImage's AppRun sets `QT_QPA_PLATFORM=xcb` for its window when it is unset,
+  and every program MDBridge started inherited it, so a script that starts a Qt program (or a
+  Wayland-only one) got the AppImage's choice. AppRun now records the user's value (empty: unset) in
+  `MDBRIDGE_ORIG_QT_QPA_PLATFORM` first, and `core::process::childEnvironment` gives it back (unset
+  when it was unset) and leaves the record out, as it leaves out the AppImage's library paths
+  (CMD-07, WR-03). *Tested:* `Process.ChildEnvironmentRestoresTheUsersQtPlatform`,
+  `Process.AppRunRecordsTheQtPlatformAndStartsRnado`, `openInRnadoStartsTheProgram`.
+- **RN-09: plans that look compounds up are resolved on the job thread (LUA-18, LUA-11).** A plan
+  whose generators may call `mdb.pubchem` is resolved and written on the host's job thread, never in
+  the window's event loop, where the Qt transport refuses; `rnado::planOptions(project, reporter)`
+  (`rnado/plan_jobs.hpp`) gives the window's plans the `workflow` commands' options (plan folder,
+  groups, the program's generators with PubChem through the program's transport, D6's program) with
+  `limits.cancel` the job's Cancel, and `runPlanJob` runs such a plan on the job thread. *Tested:*
+  `RnadoTests::planJobsRunOnTheJobThread`.
 
 ## Interface: the canvas and the Layout & panels page (src/app/gui/preview_widget.cpp, gui/pages/layout_page.cpp; milestone 5 W2-A)
 

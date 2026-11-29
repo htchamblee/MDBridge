@@ -34,6 +34,9 @@ public:
     void checkCancel() const;
     void cancel() const;
     bool cancelled() const;
+    // The family's cancel flag, for code that polls a flag of its own (the workflow generators'
+    // GeneratorLimits::cancel, LUA-11); valid while this reporter lives.
+    const std::atomic<bool>* cancelFlag() const { return m_cancel.get(); }
 
 private:
     LogCallback m_log;

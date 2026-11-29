@@ -13,6 +13,7 @@
 
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -46,6 +47,23 @@ void saveProject(const std::filesystem::path& path, const Project& project, cons
 // between the read and the write (DIFFERENCES WC-03). Throws ProjectError (readProject's, and for a
 // .json path or a parameter log, saveProject's messages) and std::filesystem::filesystem_error.
 void editProjectWorkflow(const std::filesystem::path& path, const std::function<void(WorkflowParams&)>& edit);
+
+// projectfile.locked (MDATK 0.0.11): holds the project file's lock (the one saves and
+// editProjectWorkflow take) while it lives, re-entrant within the process: saves and edits of the
+// same file inside it go on (so a program re-reads, merges and writes under one lock), other
+// processes and threads wait. Linux: flock() on .<name>.lock (held once per process and file);
+// elsewhere the process-wide mutex only.
+class ProjectFileLock {
+public:
+    explicit ProjectFileLock(const std::filesystem::path& path);
+    ~ProjectFileLock();
+    ProjectFileLock(const ProjectFileLock&) = delete;
+    ProjectFileLock& operator=(const ProjectFileLock&) = delete;
+
+private:
+    struct State;
+    std::unique_ptr<State> m_state;
+};
 
 // The settings part of a project file: the 3-line header, format, format_version, mdatk_version
 // (writtenMdatkVersion), saved (clockNow()), log_file, then toPlain(project), every entry with its

@@ -806,6 +806,7 @@ CaseRunner::CaseRunner(app::MainWindow& window, fs::path caseDir, fs::path scree
 }
 
 CaseRunner::~CaseRunner() {
+    m_tools.reset();  // the tool windows close before the window goes
     app::forms::setFileDialogFunction(m_previousDialog);
     m_window.setPrompter(nullptr);
 }
@@ -1629,13 +1630,42 @@ std::string checkOutcome(const GuiCase& c, const CaseRunner& runner, const std::
 
 namespace {
 
-app::tools::ToolWindow* openTool(app::MainWindow& window, const std::string& name) {
-    if (name == "pdb_tools") return window.toolWindows().pdbTools();
-    if (name == "builder") return window.toolWindows().builder();
+// The analysis window as the tools' host, as MDATK 0.0.4.1 hosted them (the cases' log lines and
+// questions are the analysis window's); RNAdo hosts them in the program (rnado/rnado_host.hpp).
+class AnalysisWindowHost : public app::tools::Host {
+public:
+    explicit AnalysisWindowHost(app::MainWindow& window) : m_window(window) {}
+    QWidget* window() override { return &m_window; }
+    core::ProjectDocument& document() override { return m_window.document(); }
+    fs::path projectPath() const override { return m_window.projectFile(); }
+    void appendLog(const QString& text) override { m_window.appendLog(text); }
+    void error(const QString& text, const QString& detail) override { m_window.showError(text, detail); }
+    void info(const QString& text, const QString& detail) override { m_window.showInfo(text, detail); }
+    bool saveProject(bool saveAs) override { return saveAs ? m_window.saveAs() : m_window.save(); }
+    app::Prompter& prompter() override { return m_window.prompter(); }
+    app::jobs::JobRunner& jobs() override { return *m_window.jobRunner(); }
+    void withoutEdit(const std::function<void()>& change) override { change(); }
+    bool runScripts(const app::tools::ScriptRunRequest&, QWidget*,
+                    std::function<void(const workflow::ScriptJob&, workflow::JobState)>,
+                    std::function<void(app::tools::RunOutcome)>) override {
+        return false;
+    }
+    bool scriptsRunning() const override { return false; }
+    void stopScripts() override {}
+    void useForAnalysis(const std::string&, const std::vector<std::string>&, bool) override {}
+    void openWizard(const std::string&) override {}
+
+private:
+    app::MainWindow& m_window;
+};
+
+app::tools::ToolWindow* openTool(app::tools::ToolWindows& tools, const std::string& name) {
+    if (name == "pdb_tools") return tools.pdbTools();
+    if (name == "builder") return tools.builder();
     throw CaseError("unknown tool '" + name + "' (pdb_tools, builder)");
 }
 
-app::tools::ToolWindow* toolWindowOf(app::MainWindow& window, const std::string& name) {
+app::tools::ToolWindow* toolWindowOf(app::tools::ToolWindows& window, const std::string& name) {
     app::tools::ToolWindow* tool = openTool(window, name);
     if (!tool) throw CaseError("the " + name + " window is not open");
     return tool;
@@ -1658,16 +1688,21 @@ core::Value controlValue(QWidget* w) {
 
 }  // namespace
 
+app::tools::ToolWindows& CaseRunner::tools() const {
+    if (!m_tools) m_tools = std::make_unique<app::tools::ToolWindows>(std::make_unique<AnalysisWindowHost>(m_window));
+    return *m_tools;
+}
+
 void CaseRunner::toolAction(const core::Value& action, const std::string& what) {
     const std::string& name = stringEntry(action, "tool", "tool." + what);
     if (what == "open") {
-        if (name == "pdb_tools") m_window.toolWindows().openPdbTools();
-        else if (name == "builder") m_window.toolWindows().openBuilder();
+        if (name == "pdb_tools") tools().openPdbTools();
+        else if (name == "builder") tools().openBuilder();
         else throw CaseError("unknown tool '" + name + "' (pdb_tools, builder)");
         QApplication::processEvents();
         return;
     }
-    app::tools::ToolWindow* tool = toolWindowOf(m_window, name);
+    app::tools::ToolWindow* tool = toolWindowOf(tools(), name);
     if (what == "set") {
         const core::Value* value = action.find("value");
         if (!value) throw CaseError("'value' is missing");
@@ -1702,7 +1737,7 @@ void CaseRunner::toolAction(const core::Value& action, const std::string& what) 
 core::Value CaseRunner::toolSnapshot(const core::Value& spec) const {
     const core::Value* nameValue = spec.find("name");
     const std::string name = nameValue ? nameValue->stringOr() : std::string();
-    app::tools::ToolWindow* tool = openTool(m_window, name);
+    app::tools::ToolWindow* tool = openTool(tools(), name);
     core::Table out{{"name", name}, {"open", tool != nullptr}};
     if (!tool) return core::Value(std::move(out));
     if (const core::Value* report = spec.find("report"); report && report->get<bool>() && *report->get<bool>()) {

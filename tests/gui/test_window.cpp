@@ -56,6 +56,7 @@
 #include "gui/preview_widget.hpp"
 #include "gui_harness.hpp"
 #include "mdbridge/core/paths.hpp"
+#include "mdbridge/core/project_io.hpp"
 #include "mdbridge/core/project_document.hpp"
 #include "mdbridge/core/settings.hpp"
 #include "mdbridge/version.hpp"
@@ -211,8 +212,8 @@ void WindowTests::layoutAndShortcuts() {
         {"undo", QKeySequence(Qt::CTRL | Qt::Key_Z)},
         {"redo", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z)},
         {"refresh", QKeySequence(Qt::Key_F5)},
-        {"planner", QKeySequence(Qt::CTRL | Qt::Key_P)},
-        {"wizard", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W)},
+        {"rnado", QKeySequence(Qt::CTRL | Qt::Key_P)},
+        {"rnado_wizard", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W)},
         {"page.input", QKeySequence(Qt::CTRL | Qt::Key_1)},
         {"page.outputs", QKeySequence(Qt::CTRL | Qt::Key_6)},
     };
@@ -503,17 +504,21 @@ void WindowTests::aboutAndGraphics() {
 
 void WindowTests::workflowShells() {
     Fixture f;
-    // D2: present, disabled, saying when they come (milestone 7)
-    for (const char* name : {"planner", "wizard"}) {
-        QAction* a = f.window->action(QString::fromLatin1(name));
-        QVERIFY2(a && !a->isEnabled(), name);
-        QVERIFY(a->toolTip().contains(QStringLiteral("milestone 7")));
+    // milestone 7 W3-A: the Workflow menu became "RNAdo", which starts the RNAdo program
+    // (tests/gui/test_rnado.cpp); the planner, the wizard and the tools are there (owner decision 4)
+    auto* menu = f.window->findChild<QMenu*>(QStringLiteral("menu.rnado"));
+    QVERIFY(menu);
+    QStringList names;
+    for (QAction* a : menu->actions()) {
+        if (!a->isSeparator()) names << a->objectName();
     }
-    // milestone 6 W3-B (D1): the PDB clean-up and the structure builder work (tests/gui/test_tools.cpp)
-    for (const char* name : {"pdb_tools", "builder"}) {
-        QAction* a = f.window->action(QString::fromLatin1(name));
-        QVERIFY2(a && a->isEnabled(), name);
-    }
+    QCOMPARE(names, (QStringList{QStringLiteral("action.rnado"), QStringLiteral("action.rnado_wizard"),
+                                 QStringLiteral("action.rnado_pdb"), QStringLiteral("action.rnado_builder"),
+                                 QStringLiteral("action.use_plan_files")}));
+    for (QAction* a : menu->actions()) QVERIFY(a->isEnabled());
+    QCOMPARE(f.window->action(QStringLiteral("rnado"))->text(), QStringLiteral("Open in RNAdo…"));
+    for (const char* gone : {"planner", "wizard", "pdb_tools", "builder"}) QVERIFY2(!f.window->action(QString::fromLatin1(gone)), gone);
+    QVERIFY(!f.window->findChild<QWidget*>(QStringLiteral("header.workflow")));
 }
 
 void WindowTests::demoProject() {
@@ -662,15 +667,40 @@ void WindowTests::externalChange() {
     const fs::path p = f.copy("default.mdatk.toml", "p.mdatk.toml");
     QVERIFY(w.openPath(p));
     QVERIFY(!w.externalChangeShown());
-    {
+    {  // a comment appended (a text editor): no change of the settings, nothing to say
         std::ofstream out(p, std::ios::app | std::ios::binary);
         out << "\n# changed by another program\n";
     }
     w.checkDisk();
-    QVERIFY(w.externalChangeShown());
-    QCOMPARE(QString::fromStdString(f.lastLog()), shown(p) + QStringLiteral(" was changed by another program."));
-    // Save asks before it replaces the other program's version
+    QVERIFY(!w.externalChangeShown());
+    // another program saves other analysis settings: without unsaved changes here they are reloaded
+    {
+        core::Project other = core::loadProject(p);
+        other.notes = "theirs";
+        core::saveProject(p, other);
+    }
+    w.checkDisk();
+    QVERIFY(!w.externalChangeShown());
+    QCOMPARE(w.document().project().notes, std::string("theirs"));
+    QCOMPARE(QString::fromStdString(f.lastLog()),
+             QStringLiteral("Reloaded the analysis settings another program saved in ") + shown(p));
+    // with unsaved changes here the bar offers to reload them (MDATK 0.1.2's co-editing, W3-A)
     w.document().set("notes", std::string("mine"));
+    {
+        core::Project other = core::loadProject(p);
+        other.notes = "theirs again";
+        core::saveProject(p, other);
+    }
+    w.checkDisk();
+    QVERIFY(w.externalChangeShown());
+    QCOMPARE(QString::fromStdString(f.lastLog()),
+             QStringLiteral("Another program saved other analysis settings in p.mdatk.toml."));
+    // saving replaces the settings the bar offered without asking; newer ones are asked about
+    {
+        core::Project other = core::loadProject(p);
+        other.notes = "theirs, third";
+        core::saveProject(p, other);
+    }
     f.answer("external", "cancel");
     QVERIFY(!w.save());
     QCOMPARE(f.lastQuestion(), std::string("external:cancel"));
@@ -1002,7 +1032,7 @@ void WindowTests::everyControlTakesTheKeyboardFocus() {
         if (QApplication::focusWidget() == start) break;
     }
     QCOMPARE(QApplication::focusWidget(), start);
-    QStringList expected{QStringLiteral("header.open"), QStringLiteral("header.workflow"), QStringLiteral("header.menu"),
+    QStringList expected{QStringLiteral("header.open"), QStringLiteral("header.rnado"), QStringLiteral("header.menu"),
                          QStringLiteral("page:input"), QStringLiteral("pagebar.refresh"), QStringLiteral("groups"),
                          QStringLiteral("preview"), QStringLiteral("log.text"), QStringLiteral("actionbar.render"),
                          QStringLiteral("actionbar.open_video")};

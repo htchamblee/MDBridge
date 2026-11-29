@@ -8,3 +8,9 @@ Icon=mdbridge
 Terminal=false
 Categories=Science;Chemistry;Education;
 MimeType=application/toml;
+Actions=rnado;
+
+[Desktop Action rnado]
+Name=RNAdo (workflow planner)
+Exec=mdbridge rnado %f
+Icon=rnado

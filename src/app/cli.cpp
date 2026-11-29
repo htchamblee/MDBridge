@@ -5,6 +5,7 @@
 #include <iostream>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <CLI/CLI.hpp>
@@ -24,6 +25,7 @@
 #include "project_summary.hpp"
 #include "pubchem_qt.hpp"
 #include "render_backend_qt.hpp"
+#include "rnado/rnado_app.hpp"
 #include "video/encoder.hpp"
 #include "video/probe.hpp"
 
@@ -64,6 +66,25 @@ void addGuiOptions(CLI::App& command, GuiArguments& args) {
                        "check: with --script, the folder for its screenshots (default: the script's folder)")
         ->needs(script);
     script->excludes("--screenshot");
+}
+
+// `mdbridge rnado [PROJECT] [--open TOOL]` and rnado-gui.exe (milestone 7 W3-A)
+void addRnadoOptions(CLI::App& command, RnadoOptions& options) {
+    command.add_option("project", options.project, "project file to open (.mdatk.toml, or a run's MDATK_params_log.toml)");
+    command.add_option("--open", options.tool, "open a tool next to the plan: wizard, pdb (the PDB clean-up) or builder")
+        ->check(CLI::IsMember({"wizard", "pdb", "builder"}));
+    command.add_option("--screenshot", options.screenshot,
+                       "check: save the window to this PNG once it is shown, print a JSON report and quit");
+    command.add_option("--quit-after", options.quitAfter, "check: quit after this many seconds")->check(CLI::NonNegativeNumber);
+}
+
+// `mdbridge rnado ACTION ...` is `mdbridge workflow ACTION ...` (MDATK 0.0.11's `rnado ACTION`): the
+// same code, the same output
+bool isWorkflowAction(std::string_view word) {
+    for (std::string_view action : {"tools", "check", "write", "run", "generate", "template", "restraints"}) {
+        if (word == action) return true;
+    }
+    return false;
 }
 
 int startGui(GuiArguments& args, int& argc, char** argv) {
@@ -182,6 +203,10 @@ int cliMain(int argc, char** argv) {
 #endif
     CLI::App app(kDescription, "mdbridge");
     char** utf8 = app.ensure_utf8(argv);
+    static char workflowWord[] = "workflow";
+    if (argc >= 3 && std::string_view(utf8[1]) == "rnado" && isWorkflowAction(utf8[2])) {
+        utf8[1] = workflowWord;
+    }
     app.set_version_flag("--version", versionText("mdbridge"));
     app.require_subcommand(0, 1);
     app.footer("Without a command the AppImage starts the interface. Licence: all rights reserved (see LICENSE).");
@@ -189,6 +214,12 @@ int cliMain(int argc, char** argv) {
     GuiArguments guiArgs;
     CLI::App* gui = app.add_subcommand("gui", "start the interface");
     addGuiOptions(*gui, guiArgs);
+
+    RnadoOptions rnadoOptions;
+    CLI::App* rnadoCommand = app.add_subcommand(
+        "rnado", "start RNAdo, the workflow planner (`rnado ACTION ...` is `workflow ACTION ...`: tools, check, write, "
+                 "run, generate, template, restraints)");
+    addRnadoOptions(*rnadoCommand, rnadoOptions);
 
     CLI::App* project = app.add_subcommand("project", "project files (.mdatk.toml)");
     project->require_subcommand(1);
@@ -233,6 +264,9 @@ int cliMain(int argc, char** argv) {
     if (gui->parsed()) {
         return startGui(guiArgs, argc, argv);
     }
+    if (rnadoCommand->parsed()) {
+        return runRnado(rnadoOptions, argc, argv);
+    }
     if (show->parsed()) {
         return projectShow(file, showJson);
     }
@@ -265,6 +299,20 @@ int guiEntryMain(int argc, char** argv) {
         return app.exit(error);
     }
     return startGui(guiArgs, argc, argv);
+}
+
+int rnadoEntryMain(int argc, char** argv) {
+    CLI::App app("RNAdo, MDBridge's workflow planner", "rnado-gui");
+    char** utf8 = app.ensure_utf8(argv);
+    app.set_version_flag("--version", versionText("rnado-gui"));
+    RnadoOptions options;
+    addRnadoOptions(app, options);
+    try {
+        app.parse(argc, utf8);
+    } catch (const CLI::ParseError& error) {
+        return app.exit(error);
+    }
+    return runRnado(options, argc, argv);
 }
 
 }  // namespace mdbridge::app

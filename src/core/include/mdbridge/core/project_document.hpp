@@ -276,6 +276,27 @@ public:
     void cancelGroup();
     bool inGroup() const { return m_groupDepth > 0; }
 
+    // ---- two programs on one file (milestone 7 W3-A: RNAdo and the analysis window) ----
+
+    // Applies `change` to the project and to every undo and redo state (and to a group's start),
+    // with no undo step of its own and isModified() unchanged: what another program saved and this
+    // document takes over (the analysis window takes RNAdo's plan, RNAdo the analysis settings),
+    // which undo must not bring back. Listeners get an Edit (label "") with the changed fields.
+    // Returns false when nothing changed.
+    bool adopt(const std::function<void(Project&)>& change);
+    // The file now holds the current state, written another way (RNAdo writes only [workflow]
+    // with editProjectWorkflow): not modified, the file's state remembered as read here
+    // (changedOnDisk() false). A Saved event.
+    void markSaved();
+    // Remembers the file as it is now as the state last read here (changedOnDisk() false), the
+    // project unchanged: after taking over what another program saved.
+    void rememberDiskState() { rememberDisk(); }
+    // 0.1.2 Host.without_edit: runs `change`, whose edits adjust the project without the user
+    // (a script wizard fills in its step's defaults): they are no undo steps of their own (undo
+    // goes on from the step before them), and a project that had no unsaved changes has none
+    // afterwards. A group open at the start stays open.
+    void withoutEdit(const std::function<void()>& change);
+
     // ---- state ----
 
     // The project differs from the file's last opened or saved state (undoing back to it clears

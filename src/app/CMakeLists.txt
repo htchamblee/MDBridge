@@ -84,29 +84,63 @@ add_library(mdbridge_app STATIC
     pubchem_qt.cpp
     pubchem_qt.hpp
     render_backend_qt.cpp
-    render_backend_qt.hpp)
+    render_backend_qt.hpp
+    # RNAdo, the workflow planner (milestone 7 W3-A)
+    rnado/co_editing.cpp
+    rnado/co_editing.hpp
+    rnado/launch.cpp
+    rnado/launch.hpp
+    rnado/log_panel.cpp
+    rnado/log_panel.hpp
+    rnado/plan_jobs.cpp
+    rnado/plan_jobs.hpp
+    rnado/rnado_app.cpp
+    rnado/rnado_app.hpp
+    rnado/rnado_host.cpp
+    rnado/rnado_host.hpp
+    rnado/rnado_window.cpp
+    rnado/rnado_window.hpp)
 set_target_properties(mdbridge_app PROPERTIES AUTOMOC ON)
 target_include_directories(mdbridge_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(mdbridge_app
-    PUBLIC mdbridge::core mdbridge::render mdbridge::workflow Qt6::Widgets
+    PUBLIC mdbridge::core mdbridge::render mdbridge::workflow mdbridge::lua_api Qt6::Widgets
     PRIVATE Qt6::Network mdbridge::analysis mdbridge::chem mdbridge::commands mdbridge::io mdbridge::numerics mdbridge::render_panels mdbridge::render_panels_vulkan
             mdbridge::video CLI11::CLI11)
 mdbridge_target_warnings(mdbridge_app)
 
 set(MDBRIDGE_ICON_ICO "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.ico")
+set(MDBRIDGE_RC_DESCRIPTION "MDBridge")
 configure_file(windows/mdbridge.rc.in "${CMAKE_CURRENT_BINARY_DIR}/mdbridge.rc" @ONLY)
+# rnado-gui.exe (milestone 7 W3-A): RNAdo's icon (W3-F's art in data/icons) and name
+set(MDBRIDGE_ICON_ICO "${PROJECT_SOURCE_DIR}/data/icons/rnado.ico")
+set(MDBRIDGE_RC_DESCRIPTION "RNAdo, the workflow planner of MDBridge")
+configure_file(windows/mdbridge.rc.in "${CMAKE_CURRENT_BINARY_DIR}/rnado.rc" @ONLY)
 
-# mdbridge_program(<name> [GUI]): a front end; GUI = Windows program without a console window
+# RNAdo's icons and wordmark (W3-F) besides MDBridge's: every program can run RNAdo
+set(MDBRIDGE_RNADO_ICON_SIZES 16 24 32 48 64 128 256 512)
+set(MDBRIDGE_ICON_RESOURCES "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.png" "${PROJECT_SOURCE_DIR}/data/icons/rnado-wordmark.png")
+foreach(size ${MDBRIDGE_RNADO_ICON_SIZES})
+    list(APPEND MDBRIDGE_ICON_RESOURCES "${PROJECT_SOURCE_DIR}/data/icons/rnado-${size}.png")
+endforeach()
+
+# mdbridge_program(<name> [GUI] [RNADO]): a front end; GUI = Windows program without a console
+# window; RNADO = the RNAdo window (rnado-gui), with RNAdo's Windows icon
 function(mdbridge_program name)
-    cmake_parse_arguments(ARG "GUI" "" "" ${ARGN})
+    cmake_parse_arguments(ARG "GUI;RNADO" "" "" ${ARGN})
     add_executable(${name} main.cpp)
     target_link_libraries(${name} PRIVATE mdbridge_app mdbridge::render_panels_vulkan)
-    qt_add_resources(${name} icons PREFIX /mdbridge BASE "${PROJECT_SOURCE_DIR}/data"
-                     FILES "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.png")
+    qt_add_resources(${name} icons PREFIX /mdbridge BASE "${PROJECT_SOURCE_DIR}/data" FILES ${MDBRIDGE_ICON_RESOURCES})
     if(WIN32)
-        target_sources(${name} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/mdbridge.rc")
+        if(ARG_RNADO)
+            target_sources(${name} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/rnado.rc")
+        else()
+            target_sources(${name} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/mdbridge.rc")
+        endif()
     endif()
-    if(ARG_GUI)
+    if(ARG_RNADO)
+        target_compile_definitions(${name} PRIVATE MDBRIDGE_RNADO_ENTRY)
+        set_target_properties(${name} PROPERTIES WIN32_EXECUTABLE ON)
+    elseif(ARG_GUI)
         target_compile_definitions(${name} PRIVATE MDBRIDGE_GUI_ENTRY)
         set_target_properties(${name} PROPERTIES WIN32_EXECUTABLE ON)
     endif()
@@ -122,6 +156,7 @@ endfunction()
 mdbridge_program(mdbridge)
 if(WIN32)
     mdbridge_program(mdbridge-gui GUI)
+    mdbridge_program(rnado-gui GUI RNADO)
 endif()
 
 if(WIN32)
@@ -133,7 +168,13 @@ if(WIN32)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
     include(InstallRequiredSystemLibraries)
 else()
-    install(FILES "${PROJECT_SOURCE_DIR}/data/mdbridge.desktop" DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES "${PROJECT_SOURCE_DIR}/data/mdbridge.desktop" "${PROJECT_SOURCE_DIR}/data/rnado.desktop"
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.png"
             DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
+    foreach(size ${MDBRIDGE_RNADO_ICON_SIZES})  # RNAdo (milestone 7 W3-A)
+        install(FILES "${PROJECT_SOURCE_DIR}/data/icons/rnado-${size}.png"
+                DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps RENAME rnado.png)
+    endforeach()
+    install(FILES "${PROJECT_SOURCE_DIR}/data/icons/rnado.svg" DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 endif()

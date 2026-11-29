@@ -1201,6 +1201,70 @@ void ProjectDocument::cancelGroup() {
     notify(std::move(change));
 }
 
+// ---- two programs on one file (milestone 7 W3-A) ------------------------------------------------
+
+bool ProjectDocument::adopt(const std::function<void(Project&)>& change) {
+    Project next = m_project;
+    change(next);
+    const std::vector<std::string> fields = changedFields(m_project, next);
+    for (Step& step : m_undo) {
+        change(step.project);
+    }
+    for (Step& step : m_redo) {
+        change(step.project);
+    }
+    if (m_groupStart) {
+        change(m_groupStart->project);
+    }
+    if (fields.empty()) {
+        return false;
+    }
+    m_project = std::move(next);
+    DocumentChange event;
+    event.kind = DocumentChange::Kind::Edit;
+    event.fields = fields;
+    notify(std::move(event));
+    return true;
+}
+
+void ProjectDocument::markSaved() {
+    m_mergeKey.clear();
+    const bool wasModified = isModified();
+    m_savedId = m_currentId;
+    rememberDisk();
+    DocumentChange change;
+    change.kind = DocumentChange::Kind::Saved;
+    change.modifiedChanged = wasModified != isModified();
+    notify(std::move(change));
+}
+
+void ProjectDocument::withoutEdit(const std::function<void()>& change) {
+    const bool wasModified = isModified();
+    const std::size_t depth = m_undo.size();
+    const bool grouped = m_groupDepth > 0;
+    const bool groupChanged = m_groupChanged;
+    change();
+    if (m_groupDepth > 0 && !grouped) {  // a group the change left open
+        while (m_groupDepth > 0) {
+            endGroup();
+        }
+    }
+    if (m_undo.size() > depth) {
+        m_undo.resize(depth);  // its steps: undo goes on from the one before them
+    }
+    if (grouped) {
+        m_groupChanged = groupChanged;
+    }
+    m_mergeKey.clear();
+    if (!wasModified && isModified()) {
+        m_savedId = m_currentId;
+        DocumentChange event;
+        event.kind = DocumentChange::Kind::Edit;
+        event.modifiedChanged = true;
+        notify(std::move(event));
+    }
+}
+
 std::vector<Problem> ProjectDocument::problems() const {
     try {
         return projectProblems(resolvedProject());

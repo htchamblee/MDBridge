@@ -43,8 +43,14 @@ std::optional<std::string> which(std::string_view name);
 
 // The environment for programs MDBridge starts: the process's own, without what the AppImage's
 // start script added (LD_LIBRARY_PATH / PATH entries inside $APPDIR, FONTCONFIG_FILE inside it),
-// as MDATK's frozen.child_env drops its bundle's variables. Pairs NAME=value in the process's order.
+// as MDATK's frozen.child_env drops its bundle's variables, and with the user's own
+// QT_QPA_PLATFORM: the start script records it (set or not) in kOriginalQtPlatform before it sets
+// `xcb` for the window, and the record gives it back (unset when it was unset or empty) and is
+// itself left out (milestone 7 W3-A, as 0.0.11's MDATK_ORIG_PYTHONPATH). Pairs NAME=value in the
+// process's order.
 std::vector<std::pair<std::string, std::string>> childEnvironment();
+// What packaging/linux/AppRun records QT_QPA_PLATFORM in ("" when it was unset).
+inline constexpr std::string_view kOriginalQtPlatform = "MDBRIDGE_ORIG_QT_QPA_PLATFORM";
 
 struct RunOptions {
     // Working directory ("" = the current one).
@@ -53,6 +59,10 @@ struct RunOptions {
     std::optional<std::vector<std::pair<std::string, std::string>>> environment;
     // Output as it arrives (stdout and stderr merged, bytes as the program wrote them).
     std::function<void(std::string_view chunk)> onOutput;
+    // When set: standard error as it arrives, apart from standard output (which alone goes to
+    // onOutput then), read on the same thread (milestone 7 W3-A: RNAdo shows it red). An exception
+    // of it is handled as one of onOutput.
+    std::function<void(std::string_view chunk)> onError;
     // Polled at least every `pollInterval`; true ends the program (see run()).
     std::function<bool()> cancelled;
     std::chrono::milliseconds pollInterval{50};

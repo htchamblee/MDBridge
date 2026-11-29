@@ -209,7 +209,8 @@ gtest_discover_tests(mdbridge_analysis_tests DISCOVERY_MODE PRE_TEST TEST_SUFFIX
 add_executable(mdbridge_cli_tests cli/test_commands.cpp cli/test_cleaning.cpp cli/test_workflow_commands.cpp)
 target_include_directories(mdbridge_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
 target_link_libraries(mdbridge_cli_tests PRIVATE mdbridge::commands GTest::gtest_main)
-target_compile_definitions(mdbridge_cli_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+target_compile_definitions(mdbridge_cli_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
+                           MDBRIDGE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")  # packaging/linux/AppRun (W3-A)
 mdbridge_target_warnings(mdbridge_cli_tests)
 gtest_discover_tests(mdbridge_cli_tests DISCOVERY_MODE PRE_TEST)
 
@@ -574,6 +575,19 @@ if(MDBRIDGE_BUILD_APP)
                              ENVIRONMENT "${MDBRIDGE_QT_TEST_ENVIRONMENT};QT_SCALE_FACTOR=${scale_whole}.${scale_part}")
     endforeach()
 
+    # RNAdo, the workflow planner (src/app/rnado, milestone 7 W3-A): the window, the host (runs with
+    # their confirmation, the output log's step marks, Cancel, closing during a run), the output log
+    # panel (Step, Last run, bounded under 10^6 lines and `seq 1 1000000`), both programs on one
+    # project file, Use the plan's files, Open in RNAdo… with a stand-in program. Qt Test, offscreen.
+    add_executable(mdbridge_gui_rnado_tests gui/test_rnado.cpp)
+    set_target_properties(mdbridge_gui_rnado_tests PROPERTIES AUTOMOC ON)
+    target_include_directories(mdbridge_gui_rnado_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
+    target_link_libraries(mdbridge_gui_rnado_tests PRIVATE mdbridge_app mdbridge::render_panels_vulkan Qt6::Test)
+    target_compile_definitions(mdbridge_gui_rnado_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+    mdbridge_target_warnings(mdbridge_gui_rnado_tests)
+    add_test(NAME gui.rnado COMMAND mdbridge_gui_rnado_tests)
+    set_tests_properties(gui.rnado PROPERTIES LABELS gui ENVIRONMENT "${MDBRIDGE_QT_TEST_ENVIRONMENT}" TIMEOUT 900)
+
     # the interface's job runner and log view (src/app/gui/jobs; Qt Test, offscreen platform): job
     # texts, one job at a time, progress throttle, cancel paths, failures, close-while-running
     # (AP-14), a bounded batched log that keeps the event loop responsive under 10^6 lines
@@ -596,7 +610,7 @@ if(MDBRIDGE_BUILD_APP)
 
     # every GUI test program links mdbridge_app, which links the video encoder: the FFmpeg DLLs next to it
     if(WIN32 AND MDBRIDGE_VIDEO_RUNTIME_FILES)
-        foreach(gui_test mdbridge_gui_tests mdbridge_gui_forms_tests mdbridge_gui_problems_tests mdbridge_gui_pages_tests
+        foreach(gui_test mdbridge_gui_tests mdbridge_gui_forms_tests mdbridge_gui_problems_tests mdbridge_gui_pages_tests mdbridge_gui_rnado_tests
                          mdbridge_gui_window_tests mdbridge_gui_group_pages_tests mdbridge_gui_jobs_tests
                          mdbridge_gui_script_tests mdbridge_gui_tools_tests)
             add_custom_command(TARGET ${gui_test} POST_BUILD

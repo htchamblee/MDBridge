@@ -4,6 +4,9 @@
 #include <array>
 #include <cerrno>
 #include <chrono>
+#include <map>
+#include <memory>
+#include <string>
 #include <cstdio>
 #include <mutex>
 #include <system_error>
@@ -427,8 +430,28 @@ void replaceFileInside(const fs::path& root, std::string_view relative, std::str
 
 struct ProjectLock::State {
     std::unique_lock<std::recursive_mutex> thread;
-    int fd = -1;
+    std::string lockFile;  // the key of the held lock file ("" for none)
 };
+
+#ifndef _WIN32
+namespace {
+
+// The lock files this process holds (flock), with the number of ProjectLocks holding each: a lock
+// inside another one of the same file (ProjectFileLock around a save) shares its descriptor, as a
+// second flock() on another descriptor of the file would wait for the first forever. Guarded by
+// projectMutex(), which every ProjectLock holds while it lives.
+struct HeldLock {
+    int fd = -1;
+    int depth = 0;
+};
+
+std::map<std::string, HeldLock>& heldLocks() {
+    static std::map<std::string, HeldLock> held;
+    return held;
+}
+
+}  // namespace
+#endif
 
 ProjectLock::ProjectLock(const fs::path& path) : m_state(std::make_unique<State>()) {
     m_state->thread = std::unique_lock<std::recursive_mutex>(projectMutex());
@@ -438,6 +461,12 @@ ProjectLock::ProjectLock(const fs::path& path) : m_state(std::make_unique<State>
     // MDATK has no lock file on Windows (no fcntl there) and neither has MDBridge.
     const fs::path lock = pathFromUtf8(absoluteDirectory(path)) /
                           ("." + pathToUtf8(path.filename()) + ".lock");
+    const std::string key = pathToUtf8(lock);
+    if (auto it = heldLocks().find(key); it != heldLocks().end()) {
+        ++it->second.depth;  // re-entered within this process (ProjectFileLock)
+        m_state->lockFile = key;
+        return;
+    }
     const int fd = ::open(lock.c_str(), O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0666);
     if (fd < 0) {
         return;  // a read-only folder: the thread lock only, as MDATK
@@ -449,15 +478,20 @@ ProjectLock::ProjectLock(const fs::path& path) : m_state(std::make_unique<State>
         ::close(fd);
         return;
     }
-    m_state->fd = fd;
+    heldLocks()[key] = HeldLock{fd, 1};
+    m_state->lockFile = key;
 #endif
 }
 
 ProjectLock::~ProjectLock() {
 #ifndef _WIN32
-    if (m_state->fd >= 0) {
-        ::flock(m_state->fd, LOCK_UN);
-        ::close(m_state->fd);
+    if (!m_state->lockFile.empty()) {
+        const auto it = heldLocks().find(m_state->lockFile);
+        if (it != heldLocks().end() && --it->second.depth == 0) {
+            ::flock(it->second.fd, LOCK_UN);
+            ::close(it->second.fd);
+            heldLocks().erase(it);
+        }
     }
 #endif
 }
@@ -705,6 +739,15 @@ void editProjectWorkflow(const fs::path& path, const std::function<void(Workflow
     }
     detail::replaceFile(path, text);
 }
+
+struct ProjectFileLock::State {
+    detail::ProjectLock lock;
+    explicit State(const fs::path& path) : lock(path) {}
+};
+
+ProjectFileLock::ProjectFileLock(const fs::path& path) : m_state(std::make_unique<State>(path)) {}
+
+ProjectFileLock::~ProjectFileLock() = default;
 
 void writeFileAtomically(const fs::path& path, std::string_view bytes, bool executable) {
     detail::replaceFileBytes(path, bytes, executable);

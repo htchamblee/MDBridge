@@ -342,6 +342,51 @@ TEST(Runner, OutputLines) {
     EXPECT_EQ(split.finish(), std::nullopt);
 }
 
+// ---- RNAdo's output log (milestone 7 W3-A; MDATK 0.0.11 step_marks, on_stderr) ---------------------
+
+TEST(Runner, StepMarksAndStandardErrorApart) {
+    TempDir tmp;
+    const fs::path proj = project(tmp);
+    writeFile(tmp / "a.sh", "echo out1\necho err1 >&2\nsleep 0.1\necho out2\n");
+    writeFile(tmp / "b.sh", "echo second >&2\nexit 0\n");
+    std::vector<std::string> lines;
+    std::vector<std::string> errors;
+    wf::RunnerOptions options = quiet(&lines);
+    options.project = proj;
+    options.onStderr = [&errors](const std::string& line) { errors.push_back(line); };
+    options.stepMarks = true;
+    wf::runJobs({job(3, "first", tmp / "a.sh"), job(12, "second", tmp / "b.sh")}, options);
+    // the runner's own lines unmarked, every script line marked with its step; standard error apart
+    EXPECT_EQ(lines, (std::vector<std::string>{"==== step 03: first - bash a.sh", "[03] out1", "[03] out2",
+                                               "==== step 12: second - bash b.sh"}));
+    EXPECT_EQ(errors, (std::vector<std::string>{"[03] err1", "[12] second"}));
+    // the step log holds both streams, unmarked, in the order the lines came
+    const core::Array log = core::readLog(proj);
+    ASSERT_EQ(log.size(), 2u);
+    EXPECT_EQ(field(log[0], "output"), "out1\nerr1\nout2");
+    EXPECT_EQ(field(log[1], "output"), "second");
+}
+
+TEST(Runner, WithoutMarksTheOutputIsAsBefore) {  // the command line: merged, unmarked (byte-identical)
+    TempDir tmp;
+    writeFile(tmp / "a.sh", "echo out1\necho err1 >&2\nsleep 0.1\necho out2\n");
+    std::vector<std::string> lines;
+    wf::runJobs({job(3, "first", tmp / "a.sh")}, quiet(&lines));
+    EXPECT_EQ(lines, (std::vector<std::string>{"==== step 03: first - bash a.sh", "out1", "err1", "out2"}));
+}
+
+TEST(Runner, AnErrorOfTheStderrCallbackStopsTheScript) {
+    TempDir tmp;
+    Reaper reaper(tmp.path());
+    writeFile(tmp / "s.sh", "echo $$ > \"$(dirname \"$0\")/s.pid\"\necho bad >&2\nsleep 30\n");
+    wf::RunnerOptions options = quiet();
+    options.onStderr = [](const std::string&) { throw std::runtime_error("stderr pipe closed"); };
+    const auto start = std::chrono::steady_clock::now();
+    EXPECT_THROW(wf::runScript(utf8(tmp / "s.sh"), options), std::runtime_error);
+    EXPECT_LT(since(start), 5.0 * mdbridge::test::timeScale());
+    EXPECT_TRUE(ends(pidIn(tmp / "s.pid")));
+}
+
 // ---- WG-16: programs a script leaves running ----------------------------------------------------------
 
 // MDATK 0.1.0's test_cancel_ends_a_program_the_script_left_running, with the program holding the
