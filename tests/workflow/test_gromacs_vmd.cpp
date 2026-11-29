@@ -317,8 +317,8 @@ TEST(Gromacs, HandPickedPathsWithSpacesAreQuoted) {
         Resolved amber = step("gromacs", Table{{"convert", Value(convert)}},
                               Table{{"topology", Value("/my data/sys.parm7")}, {"coordinates", Value("/my data/it's.rst7")}});
         const std::string text = generated(*amber.plan)["apt1_01_gromacs_20261015-1432.sh"];
-        EXPECT_TRUE(contains(text, " '/my data/sys.parm7' ")) << text;
-        EXPECT_TRUE(contains(text, " '/my data/it'\"'\"'s.rst7' ")) << text;
+        EXPECT_TRUE(contains(text, withAbsolute(" '/my data/sys.parm7' ", {"/my data/sys.parm7"}))) << text;
+        EXPECT_TRUE(contains(text, withAbsolute(" '/my data/it'\"'\"'s.rst7' ", {"/my data/it"}))) << text;
     }
 }
 

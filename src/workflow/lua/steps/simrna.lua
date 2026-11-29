@@ -16,6 +16,8 @@
 --   WG-20 (0.1.0) without clustering, the run script writes the promised output 'trajectory' itself
 --   MO-02 restraint keywords (SLOPE, WELL, DISTANCE) are compared in ASCII upper case (MDATK's
 --         Unicode upper case also took e.g. "ſlope")
+--   MO-04 a plan written on Windows keeps its absolute paths ('D:/...') absolute in the runs (MDATK
+--         prefixed them with ../../)
 
 local T = mdb.text
 local RNA = mdb.rna
@@ -68,9 +70,14 @@ local function is_null(value)
     return value == nil or value == mdb.null
 end
 
+-- MO-04: absolute as the plan writes paths (WP-03): '/...', and on Windows 'D:/...' (MDATK: '/' only)
+local function is_absolute(path)
+    return string.sub(path, 1, 1) == "/" or string.find(path, "^%a:[/\\]") ~= nil
+end
+
 -- a step-relative path as seen from runs/rNN
 local function up(path)
-    if path == "" or string.sub(path, 1, 1) == "/" then
+    if path == "" or is_absolute(path) then
         return path
     end
     return "../../" .. path

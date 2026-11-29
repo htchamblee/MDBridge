@@ -112,9 +112,9 @@ local function sorted_keys(set)
   return out
 end
 
--- os.path.isabs (POSIX, as the plans' scripts are for Linux)
+-- os.path.isabs as the plan writes paths (WP-03): '/...', and on Windows 'D:/...' (MO-04; MDATK: '/' only)
 local function is_abs(path)
-  return string.sub(path, 1, 1) == "/"
+  return string.sub(path, 1, 1) == "/" or string.find(path, "^%a:[/\\]") ~= nil
 end
 
 -- _listing: the first `limit` items and "and N more"

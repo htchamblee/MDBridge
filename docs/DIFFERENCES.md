@@ -4538,6 +4538,15 @@ model and map as before); the rna_denovo flags file keeps them as written, as MD
   with the builder's messages, so the plan does not write a script that would fail. *Tested:*
   `StructureBuilder.PairingsAndTriplexesInThePlannerStep` (MDATK's planner part of
   test_pairing_cli_and_planner_step, the hh expectation per CH-19), the structure-builder cases.
+- **MO-04: a plan written on Windows keeps its absolute paths absolute** (MDATK 0.1.2 is unchanged).
+  The plan writes absolute paths with `/` and, on Windows, the drive first (`D:/data/map.mrc`,
+  WP-03). FARFAR2's flags and SimRNA's runs read the step's files from `runs/rNN`, so MDATK prefixes
+  every path that does not start with `/` with `../../`, which made `-s ../../D:/data/helices.pdb`
+  of a hand-picked file on Windows; refine.lua's check of hand-picked files (`is_abs`) missed them
+  the same way. A path that starts with a drive letter and `/` or `\` counts as absolute too; on
+  Linux nothing changes. *Tested:* `Farfar2.FilesAndFlags` (on Windows: `-s D:/data/helices.pdb`,
+  `-edensity:mapfile D:/data/map.mrc`), the recorded farfar2 / simrna / phenix-rsr cases (Linux,
+  unchanged).
 
 ## Workflow: the refinement and planning step types (src/workflow/lua/steps/dicts.lua, refine.lua, misc.lua; milestone 7 W2-D)
 

@@ -16,6 +16,8 @@
 --   WG-19 (0.1.0) the models script annotates every extracted model with DSSR, also models 100 on
 --   MO-01 existing FASTA / secstruct files (make_inputs off) are not read at plan time (MDATK read
 --         them relative to the program's current folder); the runs read them as before
+--   MO-04 a plan written on Windows keeps its absolute paths ('D:/...') absolute in the flags (MDATK
+--         prefixed them with ../../)
 
 local T = mdb.text
 local RNA = mdb.rna
@@ -28,6 +30,11 @@ local UP = "../.." -- from runs/rNN back to the step folder
 local strip = T.strip
 
 -- every occurrence of `old` in `text` replaced by `new` (plain text)
+-- MO-04: absolute as the plan writes paths (WP-03): '/...', and on Windows 'D:/...' (MDATK: '/' only)
+local function is_absolute(path)
+    return string.sub(path, 1, 1) == "/" or string.find(path, "^%a:[/\\]") ~= nil
+end
+
 local function replace(text, old, new)
     local out, from = {}, 1
     while true do
@@ -150,7 +157,7 @@ end
 -- the flags shared by all runs; `up` is the path from a run folder to the step folder
 local function farfar_flags(s, ctx, up)
     local function rel(path)
-        if path == "" or string.sub(path, 1, 1) == "/" then
+        if path == "" or is_absolute(path) then
             return path
         end
         if up ~= "" then

@@ -555,6 +555,20 @@ TEST(SimRna, Files) {
     EXPECT_TRUE(hasIssue(issues("simrna", longS, ctx), wf::kWarning, "restraint line not understood: ſlope"));
 }
 
+// MO-04: a hand-picked start structure stays absolute in the runs (on Windows 'D:/data/start.pdb',
+// not '../../D:/data/start.pdb'); a connected one is read from runs/rNN
+TEST(SimRna, HandPickedStartStructureStaysAbsolute) {
+    TempDir tmp;
+    core::WorkflowParams w = workflow();
+    const std::string id = add(w, "simrna", Table{{"sequence", "GGGCAC GUGCCC"}, {"dotbracket", "(((((( ))))))"}},
+                               Table{{"structure", "/data/start.pdb"}});
+    wf::Plan plan(w, planOptions(tmp.path()));
+    EXPECT_EQ(errors(plan), std::vector<std::string>{});
+    const std::string& run = files(plan, id).at("apt1_01_simrna_20261015-1432.sh");
+    EXPECT_TRUE(contains(run, " -p " + onDrive("/data/start.pdb") + " ")) << run;
+    EXPECT_FALSE(contains(run, "../../" + onDrive("/data/start.pdb"))) << run;
+}
+
 // WG-10: a secondary-structure file with the dot-bracket line only names the problem
 TEST(SimRna, SecondaryStructureFileWithoutSequence) {
     TempDir tmp;

@@ -69,6 +69,12 @@ byte under two Lua hash seeds, every written script passes `bash -n`:
   wrote the plan (MDBRIDGE in the scripts overrides it)``.
 - The `mdatk` step type's label becomes "MDBridge analysis" (owner, 2026-11-28: "the label should
   become “MDBridge analysis”"); its key stays `mdatk`, so saved projects keep loading.
+- The workflow commands' JSON keeps MDATK 0.0.4.1's escaped non-ASCII characters, not 0.1.2's
+  `ensure_ascii=False` (owner, 2026-11-29: "Keeping the 0.0.4.1 handling of non-ASCII characters is
+  fine for now."). WC-04 follows the W2-E plan's rule: `TOP=` differs from MDATK's `TOP="..."` only
+  for a topology path with `$`, `"`, a backtick or `\`.
+- MO-04 (2026-11-29, found by CI on Windows): FARFAR2, SimRNA and the refinement checks take a
+  drive-letter path (`D:/...`, as the plan writes absolute paths on Windows) as absolute.
 
 ## The Lua sandbox: reviewed and hardened (merged at 4b4b934)
 
