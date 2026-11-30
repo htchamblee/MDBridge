@@ -413,7 +413,10 @@ TEST(ProjectCitations, UnreviewedUserStepsAreLeftOut) {
     put(proj / "steps" / "rec.lua",
         userStep("cit-rec", "  check = function(s, ctx) print(\"check ran\") return {} end,\n",
                  "print(\"resources ran\") return {\"ambertools\"}"));
-    const std::string outside = core::pathToUtf8(work / "elsewhere");
+    // with '/': a Windows path's backslashes would be escapes in the TOML string below
+    std::string outside = core::pathToUtf8(work / "elsewhere");
+    std::replace(outside.begin(), outside.end(), '\\', '/');
+    const std::string outsideNative = core::pathToUtf8(core::pathFromUtf8(outside).make_preferred());
     const auto writeProject = [&](const std::string& outDir) {
         put(file, "format = \"mdatk-project\"\n\n[output]\nout_dir = \"" + outDir +
                       "\"\n\n[workflow]\nproject_name = \"p\"\n\n[[workflow.nodes]]\nid = \"r\"\ntool = \"cit-rec\"\n"
@@ -448,7 +451,8 @@ TEST(ProjectCitations, UnreviewedUserStepsAreLeftOut) {
     EXPECT_EQ(app::projectResourceIds(p, file, command), uniqueOf({Ids{"ambertools"}, pipeline}));
     EXPECT_FALSE(leftOut);
     ASSERT_EQ(messages.size(), 1u) << joined(messages);
-    EXPECT_NE(messages[0].find(outside), std::string::npos) << messages[0];
+    EXPECT_TRUE(messages[0].find(outside) != std::string::npos ||
+                messages[0].find(outsideNative) != std::string::npos) << messages[0];
     EXPECT_FALSE(printed.empty());
 
     // the paths inside the project directory: cited

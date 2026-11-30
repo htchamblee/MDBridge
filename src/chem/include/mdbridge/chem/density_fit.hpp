@@ -93,6 +93,10 @@ public:
     FitProblem(const io::DensityMap& map, std::span<const core::Vec3> xyz, std::span<const double> weights,
                double resolution, double sigmaFactor = io::kSigmaFactor, double envelope = kEnvelopeFraction,
                std::size_t maxPoints = kMaxEnvelopePoints);
+    // The problem keeps a pointer to `map` (not a copy): a temporary map would dangle.
+    FitProblem(io::DensityMap&& map, std::span<const core::Vec3> xyz, std::span<const double> weights,
+               double resolution, double sigmaFactor = io::kSigmaFactor, double envelope = kEnvelopeFraction,
+               std::size_t maxPoints = kMaxEnvelopePoints) = delete;
     FitProblem(FitProblem&& other) noexcept;
     FitProblem(const FitProblem&) = delete;
     FitProblem& operator=(const FitProblem&) = delete;

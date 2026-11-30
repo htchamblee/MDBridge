@@ -396,7 +396,8 @@ TEST_F(RenderCommands, AnchoredPlacementFitsALaterStartFrame) {
     project.inputs.start = 2;
     analysis::Pipeline later(project);
     const app::DensityFrameAtoms atoms2 = app::densityFrameAtoms(later, "ref");
-    const chem::FitProblem problem(io::readMap(work.path() / "t.mrc"), atoms2.xyz, io::atomWeights(atoms2.elements), 6.0);
+    const io::DensityMap map = io::readMap(work.path() / "t.mrc");  // the problem keeps a pointer to it
+    const chem::FitProblem problem(map, atoms2.xyz, io::atomWeights(atoms2.elements), 6.0);
     const core::RigidTransform raw = core::RigidTransform::fromList(density.transform);
     const render::molecule::AnchoredPlacement moved =
         render::molecule::anchored(density.transform, density.anchor, atoms2.reference);
