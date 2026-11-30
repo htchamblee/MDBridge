@@ -424,6 +424,10 @@ STEPS = [
     # the Lua API of the generators (milestone 7 W1-B): Python's format specs, base.py's helpers, rna.py,
     # mg_params.py's texts and the helper scripts as embed writes them
     case_step("lua_api", "make_lua_api_cases.py", "lua-api"),
+    # milestone 8 W0-C: the Amber build's PDB preparation (`pdb prep`, WG-25): MDATK's prep_pdb with
+    # improvements_prep.py on the workflow fixtures above and fixtures of its own
+    Step("prep", "tests/parity/make_prep_cases.py",
+         lambda ctx: [M(ctx), d(ctx, "workflow/fixtures"), d(ctx, "chem")], [f"{DATA}/chem/prep_cases.json"]),
     # the commands of the command line on files the steps above wrote (demo system, loader, export
     # and map files, the parameter log of projects/, the chem steps' maps and dictionaries, the workflow
     # fixtures)

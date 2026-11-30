@@ -62,7 +62,7 @@ A function's status is the worst of its parameters (missing > partial > differen
 | test_workflows.py::test_amber_md_checks | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.AmberMdChecks | |
 | test_workflows.py::test_amber_md_segments_and_engines | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.AmberMdSegmentsAndEngines | |
 | test_workflows.py::test_restraints_from_topology_and_generated_script | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.RestraintsFromTopologyAndGeneratedScript, AmberRestraintsCore.RestraintsFromTopology | helper run needs python3 (skipped on Windows) |
-| test_workflows.py::test_prep_pdb_script | partial | tests/workflow/test_workflow_text.cpp:WorkflowText.HelpersAsEmbedWritesThem | only the text of prep.py is checked (equal to MDATK's embed, D4); `prepare()` is never run: kept atom names, 3 TER + END, rG renamed, stats {atoms 5, hydrogens 1, phosphates 3, waters 1, chains 3} unchecked |
+| test_workflows.py::test_prep_pdb_script | covered | tests/chem/test_prep.cpp:PrepPdb.MdatkTestPrepPdbScript, PrepPdb.EveryCaseAsMdatkPreparesIt; tests/cli/test_pdb_prep.cpp:PdbPrepCommand.EveryCaseAsMdatkRunsIt | milestone 8 W0-C: `prepare()` runs as `chem::prepareForTleap` / `mdbridge pdb prep` on MDATK's PDB (kept atom names, 3 TER + END, rG renamed, the five stats) and on every case of tests/data/chem/prep_cases.json (make_prep_cases.py: MDATK's prepare() and main(), WG-25 patched in) |
 | test_workflows.py::test_farfar2_files_and_flags | covered | tests/workflow/test_modelling.cpp:Farfar2.FilesAndFlags | |
 | test_workflows.py::test_farfar2_models_script_runs_with_fake_rosetta | covered | tests/workflow/test_modelling.cpp:Farfar2Models.ScriptRunsWithFakeRosetta | plus WG-09 (earlier models removed) |
 | test_workflows.py::test_simrna_files | covered | tests/workflow/test_modelling.cpp:SimRna.Files | plus MO-02 |
@@ -202,7 +202,7 @@ The GUI cases are MDATK's scenarios recorded from its GTK windows by tests/parit
 ### Where the partial / missing items would go
 
 - test_amber_build_errors[45-x]: tests/workflow/test_amber.cpp AmberBuildErrors, expected text "L ranges: cannot read residue range".
-- test_prep_pdb_script: tests/workflow/test_amber.cpp (or test_gromacs_vmd.cpp's runPython pattern): run the written prep.py's `prepare()` on MDATK's PDB with python3 -I -B.
+- test_prep_pdb_script: done (milestone 8 W0-C: tests/chem/test_prep.cpp, tests/cli/test_pdb_prep.cpp; DIFFERENCES WG-25).
 - test_amber_1264_with_cp_library_and_two_pass_ranges: the same python driver on the written cp-lib.py's `pol_table`.
 - test_builder_and_cryoem_templates_write_valid_plans: a "templates" case in tests/parity/make_workflow_cases.py (builder-amber + cryoem-refine with a built L helix and a simulated map as fixtures) replayed by test_plan_cases.cpp, or a test in test_modelling.cpp.
 - test_cp_retype_helper_on_ambertools and test_workflow_integration.py (4): the optional AmberTools CI job of m7-plan risk 3 (conda-forge AmberTools).

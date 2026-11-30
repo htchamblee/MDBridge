@@ -7,8 +7,8 @@
 # rigid-body density fit (density_fit.cpp, on src/numerics) and the generated reference tables of
 # the builder and the restraint dictionaries (reference_tables.cpp: helix_tables.inc,
 # component_tables.inc from tools/gen_chem_tables.py), and the functions milestone 7's generators
-# call (generator_api.cpp). Residue names come from io's
-# parseResidueName, mmCIF from io's cif.
+# call (generator_api.cpp), and the Amber build's PDB preparation (prep.cpp, `pdb prep`). Residue
+# names come from io's parseResidueName, mmCIF from io's cif.
 add_library(mdbridge_chem STATIC
     annotate.cpp
     density_fit.cpp
@@ -19,6 +19,7 @@ add_library(mdbridge_chem STATIC
     helix_fit.cpp
     mutate.cpp
     pdbtools.cpp
+    prep.cpp
     reference_tables.cpp
     secstruct.cpp
     smiles.cpp)

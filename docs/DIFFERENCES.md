@@ -2081,6 +2081,7 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | DIC-01, DIC-02 | Chemistry: restraint dictionaries | 01 charges that are no finite number, 02 unbounded integers and full Unicode upper case; MDATK's SMILES checked against the CCD |
 | NU-01 ... NU-03 | Numerics | 01 pair search order and negative radii, 02 least_squares without LAPACK (iterates to rounding), 03 the exact subproblem with a structured Jacobian (dense from the sparsity, a faster SVD of tall matrices) |
 | WG-01 ... WG-22 | Workflow (milestone 7; docs/specs/m7-plan.md section 5): the plan engine (02, 03, 14, 15, 17), the runner (02, 13, 16), the Amber steps (01, 04 ... 06, 11, 12, 22), the modelling steps (01, 07 ... 10, 18 ... 20), the GROMACS and VMD steps (01, 09, 21) | 01 hand-picked paths quoted (0.1.0), 02 the master and `run` leave out readers of a step with errors (0.1.0, extended to the master), 03 two steps writing one output an error (0.1.2), 04 a stage in segments ramps once (0.1.0), 05 a stage named like a segment run an error (0.1.0), 06 residues counted as tleap reads them (0.1.0), 07 runs that all fail fail the step (0.1.0), 08 SimRNA's first frame without a silent exit (0.1.0), 09 earlier outputs removed first (0.1.0), 10 a secondary-structure file without a sequence (0.1.0), 11 non-finite numbers refused (D13), 12 an integer given as infinity a message, 13 scripts written with other settings not run (D14), 14 plan files written as project files (0.1.2's helper), 15 a new stamp never the current one, 16 a run ends with the last program its script started (0.1.0), 17 Windows paths in scripts for Linux (open), 18 the builder's script runs MDBridge (D6), 19 every FARFAR2 model annotated (0.1.0), 20 SimRNA without clustering writes its trajectory (0.1.0), 21 L-DNA position restraints (0.1.0), 22 TIP4P-D cites the CHARMM22 ions (MDBridge's own) |
+| WG-25 (milestone 8) | Workflow: the PDB preparation, `mdbridge pdb prep` (W0-C) | a phosphate-only residues keep their atoms (0.0.13), b Rosetta's VRT / XXX removed (0.0.12), c an empty slot named (0.0.12), d other water names, e an HG ion without an element column no hydrogen, f the first alternate location (D5), g "no atoms found" only when there were none, h an unwritable output an error |
 | D3, D6, D9 (milestone 7) | Workflow: the refinement steps (D3), the modelling steps (D6, with WG-18), the Amber steps (D9) | D3 `mdbridge dict finish` / `pdb clean` instead of copied helpers, D6 the scripts start MDBridge by its path or from PATH, D9 the Amber physics fixes of 0.0.5 ... 0.0.11 |
 | WP-01 ... WP-05 | Workflow: the plan engine | 01 a failing generator fails its own step only, 02 the summary names the MDBridge the scripts start (D3, D6), 03 Windows plan paths with '/', 04 generated files stay in their step directory, 05 plan writes never follow a symbolic link |
 | LUA-01 ... LUA-21 | Workflow: the Lua host and its sandbox | 01 time and memory budgets, 02 output without hash order, 03 patterns within the budget, 04 empty tables as the API expects, 05 MDATK's key order (`mdb.dict`), 06 a fixed hash seed, 07 `print` to the log, 08 the raw functions and read-only views, 09 `fortran_float` of NaN named, 10 work in C counted, 11 a deadline, Cancel and a limit per plan, 12 C++ memory counted, 13 no exception across the interpreter, 14 text made safe to show, 15 sorting without the locale or the clock, 16 `pcall` cannot swallow running out of memory, 17 `ctx.existing_path` inside the plan directory only, 18 `mdb.pubchem` as the plan specifies it, 19 two small bugs, 20 a user step's outputs inside the plan, 21 built-in steps read their settings' files anywhere |
@@ -5265,6 +5266,83 @@ the wizard of step `n3` of `planner_template_connect_write` (the planner's actio
 engine). `everyStepTypeBuildsPreviewsAndWrites` builds every step type's form and writes, for each, the
 first error-free single-step case of `tests/data/workflow/cases`, byte-equal to the plan engine's
 recorded texts (RNAMake, which has no such case, with its start and end base pairs typed).
+
+## Workflow: the PDB preparation, `mdbridge pdb prep` (src/chem/prep.cpp; milestone 8 W0-C)
+
+The amber-build step (option `prep`, on by default) writes MDATK's `prep.py` (`prep_pdb`) and runs
+`python3 prep.py IN OUT`. Milestone 8 makes it a command (docs/specs/m8-plan.md section 2, D2, D7):
+`mdbridge pdb prep INPUT OUTPUT [--keep-5p] [--no-gap-ter] [--keep-water] [--keep-virtual] [--keep-h]
+[--no-rename]`, whose defaults are the step's (MDATK's `main` has `drop_virtual=False`; its step passes
+the option, on by default). MDATK 0.1.2 still embeds the helper ("runs anywhere python3 exists"); MDBridge
+departs from that because it ships no Python, the default Amber build already runs `mdbridge pdb clean`
+(D3) and a frozen text would keep these fixes out (D4). The scripts switch to the command in W1-A.
+`chem::prepareForTleap` is a line-based port of `prep_pdb.prepare`, not `chem::pdbtools` (whose reader
+and writer give other bytes; m8-plan risk 4): the file is read as `prep.py` reads it (UTF-8 with an
+undecodable sequence as one U+FFFD, as CPython replaces its maximal subpart; universal newlines),
+columns are Python's characters, names are compared upper-cased with Python's full case mappings and
+residue numbers read as `int()` reads them, so the output, its stats and the messages are `prep.py`'s
+byte for byte where no point below applies. Its tables are the PDB tools' water names and core's
+independent residue tables (`data/sources`). *Tested:* `tests/data/chem/prep_cases.json`
+(`tests/parity/make_prep_cases.py`: MDATK 0.0.4.1's `prepare` and `main` with the points below patched
+in by `tests/parity/improvements_prep.py`, on the inputs of MDATK's amber-build cases, MDATK's builder
+helices with hydrogens and 5'-phosphates, MDATK's `test_prep_pdb_script` PDB, a fixture per point, edge
+cases of the reading and fixed-seed random texts; MDATK's own cases must come out as 0.0.4.1 makes them,
+the generator stops otherwise) replayed by `PrepPdb.EveryCaseAsMdatkPreparesIt` (every `prepare` case:
+text and stats) and `PdbPrepCommand.EveryCaseAsMdatkRunsIt` (every `main` case: status, stderr, the
+file written); `PrepPdb.MdatkTestPrepPdbScript` is MDATK's test.
+
+- **WG-25: the PDB preparation for tleap** (each point its own patch, fixture and test):
+  - *a, phosphate-only residues keep their atoms* (MDATK 0.0.13, `prep_pdb.nucleotide_keys`).
+    0.0.4.1 removed the P / OP1 / OP2 / OP3 / O1P / O2P / O3P atoms of every chain's first residue, so a
+    residue made of phosphate atoms alone at a chain start (a chimera's PO2 bridge in its TER segment,
+    a phosphate ion) was deleted, and the real first nucleotide then kept its 5'-phosphate (it is not
+    the first residue), which tleap's 5' units do not have, so the build failed or the strands came out
+    unconnected. Only a residue with sugar atoms (a primed or `*` atom name) loses its 5'-phosphate; a
+    phosphate-only residue stays wherever it is, and tleap names it ("now tleap stops at the PO2 until
+    a unit is listed", 0.0.13's CHANGELOG). The residue key is taken from the padded line, as
+    `prepare` takes it (0.0.13 slices the unpadded line, which differs for a line ending before
+    column 27). *Tested:* fixtures `phosphate_bridge`, `phosphate_ion`, `phosphate_residue_first`;
+    `PrepPdb.PhosphateOnlyResiduesKeepTheirAtoms`.
+  - *b, Rosetta's virtual residues removed* (MDATK 0.0.12, `drop_virtual`, the step option *Remove
+    Rosetta virtual residues (VRT/XXX)*, on by default; `--keep-virtual` turns it off). tleap has no
+    unit for VRT (the root of a density-scored fold tree, atoms ORIG / X / Y) or XXX, cannot type
+    them and fails. They are removed before the chain logic (no TER of their own) and counted: the
+    summary ends `, N atoms of Rosetta virtual residues` when N > 0. The step option itself (the
+    amber-build schema) comes with W1-A. *Tested:* `vrt_mdatk_test` (0.1.2's
+    `test_prep_pdb_drops_virtual_residues`), `vrt_chain_start`; `PrepPdb.RosettaVirtualResidues`.
+  - *c, an empty slot named* (MDATK 0.0.12). A model check that passes on fewer models than its slots
+    writes `REMARK 951 empty slot k of N: ...` files without atoms; such an input gives `ERROR: X is an
+    empty slot of a model check (empty slot 2 of 3: only 1 models passed): no model to build`.
+    *Tested:* `empty_slot`, `empty_slot_other_remark`; `PrepPdb.NoAtomsSaysWhy`.
+  - *d, other water names* (MDBridge's own; no MDATK version). `prep.py` knew HOH WAT H2O TIP TIP3 SOL
+    DOD, so SPC, OPC, T3P and the other models' waters reached tleap. Water is also every name of the
+    PDB tools' list (MDATK's `pdbtools._WATER`: T3P, T4P, T4E, SPC, OPC, TIP4, TIP5) and of the
+    independent water table (`kIndWaterResidues` from `data/sources`: TP3, SPCE, OP3, FB3, PL3 ...),
+    compared with columns 18-20 upper-cased as before. *Tested:* `waters`; `PrepPdb.OtherWaterNames`.
+  - *e, an HG ion without an element column is no hydrogen* (MDBridge's own). Without an element
+    column, an atom whose name starts with H or D was dropped as a hydrogen, a mercury ion `HG` too.
+    Where core's residue-atom table (`kIndResidueAtomElements`, from the CCD's one-atom components and
+    the Amber / CHARMM36 ion residues of `data/sources`, as the readers use it) gives the element of
+    the (residue, atom) pair, that element decides (HG in HG, HF in HF, HO in HO stay); other atoms
+    keep MDATK's rule (cysteine's HG is a hydrogen). *Tested:* `ions_without_element`;
+    `PrepPdb.MercuryIonIsNoHydrogen`.
+  - *f, the first alternate location* (MDBridge's own, owner decision D5). `prep.py` kept every
+    alternate location, so tleap got duplicate atoms; no MDATK version handles them. As
+    `chem::modelAtoms` (fit_to_map) and `mutate` do, the atoms of the first location ("", "A" or "1")
+    stay, with column 17 blanked (tleap gets one conformer), and the others are removed before the
+    chain logic and counted: `, N alternate-location atoms`. A residue present only in another
+    location is removed with it. *Tested:* `alternate_locations`, `alternate_residue`;
+    `PrepPdb.FirstAlternateLocation`.
+  - *g, "no atoms found" only when there were none* (MDBridge's own). `prep.py` said `ERROR: no atoms
+    found in X` also when the first model had atoms and all were removed. That message stays for a file
+    without ATOM / HETATM records (in the first model); otherwise: `ERROR: no atoms left in X: all N
+    atom records were removed (H hydrogens, P 5'-phosphate atoms, W water atoms[, ...])`, status 1 as
+    before. *Tested:* `all_hydrogens`, `all_waters`, `all_removed_mixed`; `PrepPdb.NoAtomsSaysWhy`.
+  - *h, an output that cannot be written* (MDBridge's own). `prep.py` opened the output outside its
+    `try`, so a missing directory or a directory as output gave a traceback; the command prints
+    `ERROR: [Errno 2] No such file or directory: 'nodir/out.pdb'` (Python's OSError text) and exits 1,
+    as for an unreadable input. *Tested:* main cases `output_missing_directory`, `output_directory`;
+    `PdbPrepCommand.UnwritableOutputIsAnError`.
 
 ## Terminology: directory, not folder (owner decisions of 2026-11-29)
 
