@@ -1,11 +1,13 @@
 #pragma once
 // What a project cites (owner decision D14, AP-16; docs/DIFFERENCES.md CMD-06): the references of
-// the resources its settings use (core::citations::projectResources, keysFor) followed by the
-// run-time references its cached results record (meta "citation_keys" of the entries of the cache
-// manifest's latest run: the energy analysis' force fields, the covalent radii of a bond guess;
-// core::citations::withRunKeys, CIT-06). Used by the `citations` command and the interface's About
-// and Export citations (BibTeX) actions. No Qt.
+// the resources its settings use, its planner steps' and the pipeline's (projectResourceIds:
+// MDATK's project_resources, CIT-07; core::citations::keysFor), followed by the run-time references
+// its cached results record (meta "citation_keys" of the entries of the cache manifest's latest run:
+// the energy analysis' force fields, the covalent radii of a bond guess; core::citations::withRunKeys,
+// CIT-06). Used by the `citations` command, the parameter log of a run and the windows' About and
+// Export citations (BibTeX) actions. No Qt.
 
+#include <filesystem>
 #include <string>
 #include <utility>
 #include <vector>
@@ -13,6 +15,7 @@
 #include "mdbridge/core/citations.hpp"
 #include "mdbridge/core/project.hpp"
 #include "mdbridge/core/value.hpp"
+#include "mdbridge/workflow/context.hpp"
 
 namespace mdbridge::app {
 
@@ -27,8 +30,44 @@ struct ProjectCitations {
     std::vector<std::string> runOnly;  // the keys the cached results add (in keys, not in settingsKeys)
 };
 
-// The project's citations. The cache is read from core::cacheDir(project) (project paths resolved).
-ProjectCitations projectCitations(const core::Project& project);
+// ---- the planner steps' resources (CIT-07) -------------------------------------------------------
+
+// The program's built-in step types for citing a plan: the bundled generators, loaded on first use
+// without network services (so mdb.pubchem has no transport), shared and safe to use from several
+// threads.
+const workflow::Generators& citationStepTypes();
+
+// MDATK's plan_resources(Plan(project.workflow, project.workflow_dir, project.groups)) as its
+// project_resources builds it: the plan of `project` (paths resolved) resolved with the step types
+// `stepTypes` (a project's registry, with its user steps), then the resources of every step in plan
+// order whose step type generates files (ResolvedStep::generates; steps with errors too, steps in a
+// loop of connections not: Plan::order), one list per step (Plan::stepResources). Empty when the plan
+// has no steps, and when it cannot be resolved or a generator fails ("failure -> pipeline only", as
+// MDATK catches ValueError, KeyError and OSError; here any error). Never looks anything up on the
+// network: the plan is resolved, never written, and in preview (StepContext::preview), where
+// mdb.pubchem refuses (LUA-18); each operation has 10 s (the planner's limit on the interface thread,
+// PL-11), as About runs on that thread.
+std::vector<std::vector<std::string>> planStepResources(const core::Project& project,
+                                                        const workflow::Generators& stepTypes);
+
+// project_resources(project): core::citations::projectResources(project, planStepResources(...)):
+// the planner steps' resources, then the pipeline's, each once.
+std::vector<std::string> projectResourceIds(const core::Project& project, const workflow::Generators& stepTypes);
+// The same with the project's own step types: citationStepTypes() and the user steps of the project
+// file `projectFile` (W3-D, D8: its steps/ directory, the directories it lists, the user's; "" for a
+// project without a file: the user's only), loaded only when the plan has steps; their path settings are
+// resolved against the project file's directory (US-02). `messages`, when given, gets what the
+// `workflow` commands print about them: the user steps' problems and, for a project opened from
+// another place, the paths outside its directory (US-04).
+std::vector<std::string> projectResourceIds(const core::Project& project, const std::filesystem::path& projectFile = {},
+                                            std::vector<std::string>* messages = nullptr);
+
+// The project's citations (resources: projectResourceIds). The cache is read from
+// core::cacheDir(project) (project paths resolved). A window that has the project's registry open
+// (RNAdo) passes it; the others name the project file.
+ProjectCitations projectCitations(const core::Project& project, const workflow::Generators& stepTypes);
+ProjectCitations projectCitations(const core::Project& project, const std::filesystem::path& projectFile = {},
+                                  std::vector<std::string>* messages = nullptr);
 
 // The text of the About dialog and of `citations` (MDATK's citation_text() for the settings, then
 // the run-time part; tests/parity/citations_command.py):

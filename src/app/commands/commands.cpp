@@ -465,7 +465,15 @@ int commandClean(CLI::App& command, const CoreCommands::Arguments& a, Console& c
 // MDBridge's citations (D14; tests/parity/citations_command.py)
 int commandCitations(CLI::App& command, const CoreCommands::Arguments& a, Console& console) {
     const core::Project project = loadProject(command, a.citationsCommon, true);
-    const ProjectCitations citations = projectCitations(project);
+    // CIT-07: the plan's steps are cited, resolved with the project's user steps, whose problems are
+    // printed as the workflow commands print them
+    std::vector<std::string> messages;
+    const fs::path file = a.citationsCommon.params.empty() ? fs::path() : core::pathFromUtf8(a.citationsCommon.params);
+    const ProjectCitations citations = projectCitations(project, file, &messages);
+    for (const std::string& line : messages) {
+        console.err << line << '\n';
+    }
+    console.err.flush();
     if (!a.bibtex.empty()) {
         if (citations.keys.empty()) {
             console.out << "Nothing to cite yet: The project uses no external resource with a reference.\n";

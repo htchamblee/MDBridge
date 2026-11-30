@@ -218,9 +218,11 @@ gtest_discover_tests(mdbridge_analysis_tests DISCOVERY_MODE PRE_TEST TEST_SUFFIX
 
 # app/commands: MDATK's demo, init, info, list, clean, analyze, export-pdb, density info and workflow
 # commands, run in-process against what MDATK printed and wrote (data/cli, tests/parity/cli_parity.py), the
-# demo, cleaning, process runner and citations on their own (cli/test_cleaning.cpp) and the workflow
-# commands beyond the recorded cases (cli/test_workflow_commands.cpp); no Qt needed
-add_executable(mdbridge_cli_tests cli/test_commands.cpp cli/test_cleaning.cpp cli/test_workflow_commands.cpp)
+# demo, cleaning, process runner and citations on their own (cli/test_cleaning.cpp), a project's
+# citations with its plan (cli/test_citations.cpp, CIT-07) and the workflow commands beyond the recorded
+# cases (cli/test_workflow_commands.cpp); no Qt needed
+add_executable(mdbridge_cli_tests cli/test_commands.cpp cli/test_cleaning.cpp cli/test_citations.cpp
+    cli/test_workflow_commands.cpp)
 target_include_directories(mdbridge_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
 target_link_libraries(mdbridge_cli_tests PRIVATE mdbridge::commands GTest::gtest_main)
 target_compile_definitions(mdbridge_cli_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"

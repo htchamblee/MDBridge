@@ -1134,6 +1134,43 @@ def workflow_cases():
     return out
 
 
+# ---- citations of a project with a plan (CIT-07) ---------------------------------------------------------------
+# MDATK's project_resources resolves the plan and cites every planner step's resources, in plan order, before the
+# pipeline's; a step that writes no files, an unknown step type and steps in a loop of connections cite nothing,
+# steps with errors still do. The restraint dictionaries fetch from PubChem only when written, so listing the
+# citations looks nothing up. The user's configuration directory is the case's own (no user steps).
+CITATION_ENV = {"HOME": "{work}/home", "XDG_CONFIG_HOME": "{work}/home/.config"}
+CITATION_PLANS = {
+    # amber-build (TIP4P/2005, nanoMg, HMR) feeding gromacs, the restraints, the restraint dictionaries with a
+    # PubChem compound, VMD and a note
+    "wfcit.mdatk.toml": wf_project(
+        [("b", "amber-build", 1, {"water": "tip4p2005", "mg_count": 2, "mg_model": "nano", "hmr": True},
+          {"structure": "{work}/model.pdb"}),
+         ("r", "amber-restraints", 2, WF_SS, {"topology": "{work}/demo_dry.parm7"}),
+         ("g", "gromacs", 3, {}, {}), ("d", "restraint-dicts", 4, {"pubchem_fetch": True, "pubchem_ids": "ATP = 5957"}, {}),
+         VMD_NODE[:2] + (5,) + VMD_NODE[3:], ("n", "note", 0, {}, {})],
+        [("b", "topology", "g", "topology"), ("b", "coordinates", "g", "coordinates")]),
+    # an unknown step type, two amber-md steps feeding each other (a loop) and a VMD step without inputs
+    "wfcit_broken.mdatk.toml": wf_project(
+        [("u", "no-such-step", 1, {}, {}), ("x", "amber-md", 2, {}, {}), ("y", "amber-md", 3, {}, {}),
+         ("v", "vmd", 4, {}, {})],
+        [("x", "topology", "y", "topology"), ("y", "topology", "x", "topology")]),
+}
+
+
+def citation_workflow_cases():
+    def c(name, argv, plan):
+        return case(name, argv, WF_DEMO, {plan: CITATION_PLANS[plan]}, env=CITATION_ENV)
+
+    return [
+        c("citations_workflow", ["citations", "-p", "wfcit.mdatk.toml"], "wfcit.mdatk.toml"),
+        c("citations_workflow_json", ["citations", "-p", "wfcit.mdatk.toml", "--json", "-s", "output.video.enabled=false"],
+          "wfcit.mdatk.toml"),
+        c("citations_workflow_bibtex", ["citations", "-p", "wfcit.mdatk.toml", "--bibtex", "refs.bib"], "wfcit.mdatk.toml"),
+        c("citations_workflow_broken", ["citations", "-p", "wfcit_broken.mdatk.toml", "--json"], "wfcit_broken.mdatk.toml"),
+    ]
+
+
 CASES = [
     # ---- init / init-params
     case("init_default", ["init", "new.mdatk.toml"]),
@@ -1329,6 +1366,9 @@ CASES = [
 
     # ---- workflow (milestone 7)
     *workflow_cases(),
+
+    # ---- citations of a plan (milestone 8, CIT-07)
+    *citation_workflow_cases(),
 ]
 
 STAMP_RE = re.compile(r"\d{4}-\d{2}-\d{2}_\d{6}")

@@ -507,7 +507,7 @@ void RnadoWindow::showAbout() {
     } catch (const std::exception&) {
         project = m_document.project();
     }
-    const QString text = qs(citationText(projectCitations(project)));
+    const QString text = qs(citationText(projectCitations(project, stepTypes())));  // its step types (CIT-07)
     // the wordmark with dark letters, or with light ones on a dark palette (W3-F's two lockups)
     const QPalette colours = palette();
     const bool dark = colours.color(QPalette::Window).lightness() < colours.color(QPalette::WindowText).lightness();

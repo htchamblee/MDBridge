@@ -24,6 +24,7 @@
 #include "mdbridge/render/panels/charts.hpp"
 #include "mdbridge/render/panels/checks.hpp"
 #include "mdbridge/version.hpp"
+#include "citations.hpp"
 #include "density_pipeline.hpp"
 
 namespace mdbridge::app {
@@ -236,10 +237,10 @@ std::string RenderPipeline::writeParamsLog(const RunOutputs& outputs) {
     }
     core::Table keys;
     for (const auto& [name, key] : m_analyses.analysisKeys()) keys.emplace_back(name, key);
-    // the settings' citations, then those the cached results of this run record (CIT-06)
-    const std::vector<std::string> citationKeys =
-        core::citations::withRunKeys(core::citations::keysFor(core::citations::projectResources(p, {})),
-                                     m_analyses.runCitationKeys());
+    // the settings' citations (the planner steps' and the pipeline's: the whole project, CIT-07), then
+    // those the cached results of this run record (CIT-06)
+    const std::vector<std::string> citationKeys = core::citations::withRunKeys(
+        core::citations::keysFor(projectResourceIds(p, m_projectFile)), m_analyses.runCitationKeys());
     const core::Table run{{"project", std::string(kName)},
                           {"environment", std::move(environment)},
                           {"inputs", std::move(inputs)},

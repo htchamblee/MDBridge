@@ -3,17 +3,32 @@
 
 #include <algorithm>
 #include <exception>
+#include <filesystem>
+#include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include "mdbridge/analysis/cache.hpp"
+#include "mdbridge/workflow/lua/step.hpp"
+#include "mdbridge/workflow/lua/user_steps.hpp"
+#include "mdbridge/workflow/outside_paths.hpp"
+#include "mdbridge/workflow/plan.hpp"
 
 namespace mdbridge::app {
 
+namespace fs = std::filesystem;
+namespace wf = mdbridge::workflow;
 using core::Table;
 using core::Value;
 
 namespace {
+
+// The time each plan operation of a citation listing may take (the planner's kInteractiveSeconds,
+// PL-11: About runs on the interface thread; the built-in steps take milliseconds).
+constexpr double kCitationSeconds = 10.0;
 
 bool contains(const std::vector<std::string>& items, const std::string& item) {
     return std::find(items.begin(), items.end(), item) != items.end();
@@ -31,10 +46,84 @@ core::Array textArray(const std::vector<std::string>& items) {
 
 }  // namespace
 
-ProjectCitations projectCitations(const core::Project& project) {
+const wf::Generators& citationStepTypes() {
+    static const std::unique_ptr<const wf::Generators> registry = [] {
+        auto loaded = std::make_unique<wf::Generators>();
+        wf::lua::registerBuiltInSteps(*loaded, wf::lua::LoadOptions{});  // no services: no PubChem transport
+        return std::unique_ptr<const wf::Generators>(std::move(loaded));
+    }();
+    return *registry;
+}
+
+std::vector<std::vector<std::string>> planStepResources(const core::Project& project,
+                                                        const wf::Generators& stepTypes) {
+    std::vector<std::vector<std::string>> out;
+    if (project.workflow.nodes.empty()) {  // project_resources: `if plan is None and project.workflow.nodes`
+        return out;
+    }
+    try {
+        wf::PlanOptions options;
+        options.root = core::workflowDir(project);
+        options.groups = project.groups;
+        options.generators = &stepTypes;
+        options.preview = true;  // never a network lookup (LUA-18); nothing is written
+        options.limits.seconds = kCitationSeconds;
+        const wf::Plan plan(project.workflow, options);
+        for (const std::string& id : plan.order()) {
+            if (plan.at(id).generates()) {
+                out.push_back(plan.stepResources(id));
+            }
+        }
+    } catch (const std::exception&) {  // a plan that cannot be resolved counts as none
+        out.clear();
+    }
+    return out;
+}
+
+std::vector<std::string> projectResourceIds(const core::Project& project, const wf::Generators& stepTypes) {
+    return core::citations::projectResources(project, planStepResources(project, stepTypes));
+}
+
+std::vector<std::string> projectResourceIds(const core::Project& project, const fs::path& projectFile,
+                                            std::vector<std::string>* messages) {
+    if (project.workflow.nodes.empty()) {
+        return core::citations::projectResources(project, {});
+    }
+    std::unique_ptr<wf::lua::ProjectSteps> steps;
+    try {
+        steps = wf::lua::loadProjectSteps(citationStepTypes(), projectFile, project.workflow, wf::lua::LoadOptions{});
+    } catch (const std::exception& e) {  // as RNAdo: the built-in step types alone
+        if (messages != nullptr) {
+            messages->push_back(std::string("error: the user step types could not be loaded: ") + e.what());
+        }
+    }
+    if (!steps) {
+        return projectResourceIds(project, citationStepTypes());
+    }
+    core::Project resolved = project;
+    try {
+        wf::lua::resolveUserStepPaths(resolved.workflow, projectFile, steps->generators());  // US-02
+        if (messages != nullptr) {  // what the workflow commands print (US-03, US-04)
+            for (const std::string& line : steps->messages()) {
+                messages->push_back(line);
+            }
+            if (!steps->steps().empty() && wf::openedFromAnotherPlace(projectFile)) {
+                for (const wf::OutsidePath& path : wf::outsidePaths(resolved, projectFile, steps->generators())) {
+                    messages->push_back(wf::outsidePathWarning(path, projectFile));
+                }
+            }
+        }
+    } catch (const std::exception&) {  // the messages and the user steps' paths are best effort
+    }
+    return projectResourceIds(resolved, steps->generators());
+}
+
+namespace {
+
+// The citations of a project whose resources are `resources`.
+ProjectCitations citationsOf(const core::Project& project, const std::vector<std::string>& resources) {
     namespace cit = core::citations;
     ProjectCitations out;
-    const std::vector<std::string> resources = cit::projectResources(project, {});
     out.groups = cit::grouped(resources);
     out.settingsKeys = cit::keysFor(resources);
     try {
@@ -75,6 +164,17 @@ ProjectCitations projectCitations(const core::Project& project) {
         }
     }
     return out;
+}
+
+}  // namespace
+
+ProjectCitations projectCitations(const core::Project& project, const fs::path& projectFile,
+                                  std::vector<std::string>* messages) {
+    return citationsOf(project, projectResourceIds(project, projectFile, messages));
+}
+
+ProjectCitations projectCitations(const core::Project& project, const wf::Generators& stepTypes) {
+    return citationsOf(project, projectResourceIds(project, stepTypes));
 }
 
 std::string citationText(const ProjectCitations& c) {

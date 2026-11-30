@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -12,6 +13,7 @@
 #include "mdbridge/core/citations.hpp"
 #include "mdbridge/core/errors.hpp"
 #include "mdbridge/core/project.hpp"
+#include "mdbridge/core/text.hpp"
 #include "test_support.hpp"
 
 using namespace mdbridge::core;
@@ -80,6 +82,52 @@ TEST(Citations, ResourceTable) {
         EXPECT_EQ(cit::findResource(table[i].id), &table[i]);
     }
     EXPECT_EQ(cit::findResource("nope"), nullptr);
+}
+
+// MDATK test_registry_is_consistent_and_bibtex_parses: every resource cites at least one reference
+// and only references of the table; every reference has its one-line text and says where it was
+// verified; its BibTeX entry is "@type{<its key>," with balanced braces; ids and keys are unique.
+// So MDBridge's additions (CIT-01, CIT-04, CIT-06) keep the table's rules.
+TEST(Citations, TableInvariants) {
+    const auto references = cit::referenceTable();
+    const auto resources = cit::resourceTable();
+    ASSERT_FALSE(references.empty());
+    ASSERT_FALSE(resources.empty());
+    std::vector<std::string> keys;
+    for (const cit::Reference& r : references) {
+        const std::string key(r.key);
+        EXPECT_FALSE(key.empty());
+        EXPECT_EQ(std::count(keys.begin(), keys.end(), key), 0) << "duplicate key " << key;
+        keys.push_back(key);
+        EXPECT_FALSE(r.text.empty()) << key;
+        EXPECT_FALSE(r.verified.empty()) << key;
+        const std::string entry = pythonStrip(r.bibtex);
+        const std::size_t brace = entry.find('{');
+        const std::size_t comma = entry.find(',');
+        ASSERT_TRUE(entry.starts_with("@") && brace != std::string::npos && comma != std::string::npos && brace < comma)
+            << key << ": " << entry.substr(0, 60);
+        const std::string type = entry.substr(1, brace - 1);
+        EXPECT_FALSE(type.empty()) << key;
+        EXPECT_TRUE(std::all_of(type.begin(), type.end(), [](char c) {
+            return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+        })) << key << ": " << type;
+        EXPECT_EQ(entry.substr(brace + 1, comma - brace - 1), key);  // the BibTeX key is the table's
+        EXPECT_EQ(std::count(entry.begin(), entry.end(), '{'), std::count(entry.begin(), entry.end(), '}')) << key;
+    }
+    std::vector<std::string> ids;
+    for (const cit::Resource& res : resources) {
+        const std::string id(res.id);
+        EXPECT_FALSE(id.empty());
+        EXPECT_EQ(std::count(ids.begin(), ids.end(), id), 0) << "duplicate resource " << id;
+        ids.push_back(id);
+        EXPECT_FALSE(res.name.empty()) << id;
+        EXPECT_FALSE(res.keys.empty()) << id;
+        for (const std::string_view key : res.keys) {
+            EXPECT_NE(cit::findReference(key), nullptr) << id << ": " << key;
+        }
+    }
+    const std::string all = cit::bibtex(keys);
+    EXPECT_GE(static_cast<std::size_t>(std::count(all.begin(), all.end(), '@')), references.size());
 }
 
 TEST(Citations, UniqueAndKeys) {

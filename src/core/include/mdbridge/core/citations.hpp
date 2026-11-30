@@ -99,15 +99,16 @@ std::vector<std::string> pipelineResources(const Project& project);
 // CIT-06: citation keys of the settings (`settingsKeys`, e.g. keysFor(projectResources(...)))
 // followed by those cached results record as used at run time (analysis::Pipeline::runCitationKeys),
 // without repeats and keys the reference table lacks. Every place that cites a project (the
-// parameter log, the step log of a run; the About dialog, BibTeX export and generated script
-// headers when they land) uses this, so without cached results only the settings' keys appear.
+// parameter log, the step log of a run, the About dialog and the BibTeX export; a generated script
+// cites its own step only) uses this, so without cached results only the settings' keys appear.
 std::vector<std::string> withRunKeys(std::span<const std::string> settingsKeys, std::span<const std::string> runKeys);
 
 // project_resources(project): everything the project uses, its planner steps and the pipeline.
 // MDATK resolves the project's plan itself (Plan(workflow, workflow_dir, groups); a plan that
-// cannot be resolved counts as none) and asks each step's tool for its resources. The planner
-// is milestone 7: its caller passes, in plan order, the resources (tool.resources(settings)) of
-// every resolved step whose tool generates a script; an empty list when there is no plan.
+// cannot be resolved counts as none) and asks each step's tool for its resources. core does not
+// know the plan engine: its caller passes, in plan order, the resources (tool.resources(settings))
+// of every resolved step whose tool generates a script, an empty list when there is no plan
+// (app::planStepResources resolves the plan; app::projectResourceIds calls this, CIT-07).
 std::vector<std::string> projectResources(const Project& project,
                                           std::span<const std::vector<std::string>> stepResources);
 
