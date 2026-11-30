@@ -34,6 +34,12 @@
 # linux tests run four at a time.
 # - release:     tags v* only, after every job passed: attaches the builds to the GitHub release
 #
+# Manual runs (workflow_dispatch) can run only some jobs: the input `jobs` names them (separated by
+# commas or spaces: linux, sanitizers, appimage-ubuntu, appimage-rocky, windows, parity, regenerate);
+# empty runs every job. appimage-* and parity need the linux job's build, so naming one runs linux too.
+# For proving one platform's fix (a Windows test, say) without the other jobs' hours; pushes, pull
+# requests and tags always run every job.
+#
 # Local builds: docs/BUILDING.md. The actions are pinned to commit SHAs (versions in comments).
 name: CI
 
@@ -43,6 +49,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      jobs:
+        description: "Only these jobs (linux, sanitizers, appimage-ubuntu, appimage-rocky, windows, parity, regenerate); empty: every job"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -58,6 +69,7 @@ env:
 jobs:
   linux:
     name: Linux build, tests and AppImage (Rocky Linux 9)
+    if: github.event_name != 'workflow_dispatch' || inputs.jobs == '' || contains(inputs.jobs, 'linux') || contains(inputs.jobs, 'appimage') || contains(inputs.jobs, 'parity')  # a manual run's `jobs` (see the top)
     # glibc 2.34 (RHEL 9) is the oldest the AppImage supports, so it is built there; Qt 6.11's
     # official binaries are built on RHEL 9 with GCC 11 too
     runs-on: ubuntu-latest
@@ -230,6 +242,7 @@ jobs:
 
   sanitizers:
     name: AddressSanitizer and UndefinedBehaviorSanitizer (Rocky Linux 9, GCC 11)
+    if: github.event_name != 'workflow_dispatch' || inputs.jobs == '' || contains(inputs.jobs, 'sanitizers')  # a manual run's `jobs` (see the top)
     # MDBridge, its tests and the fetched / vendored libraries built with -fsanitize=address,undefined
     # (MDBRIDGE_SANITIZE, docs/BUILDING.md), every test run; any memory error, leak or undefined
     # behaviour fails the job. Qt, FFmpeg and Mesa are prebuilt, so not instrumented (their
@@ -348,6 +361,7 @@ jobs:
   appimage-ubuntu:
     name: AppImage on Ubuntu 22.04 (Vulkan)
     needs: linux
+    if: github.event_name != 'workflow_dispatch' || inputs.jobs == '' || contains(inputs.jobs, 'appimage-ubuntu')  # a manual run's `jobs` (see the top)
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
@@ -377,6 +391,7 @@ jobs:
   appimage-rocky:
     name: AppImage on a bare Rocky Linux 9 (no X11, OpenGL or Vulkan)
     needs: linux
+    if: github.event_name != 'workflow_dispatch' || inputs.jobs == '' || contains(inputs.jobs, 'appimage-rocky')  # a manual run's `jobs` (see the top)
     runs-on: ubuntu-latest
     container: rockylinux:9
     timeout-minutes: 20
@@ -426,6 +441,7 @@ jobs:
 
   windows:
     name: Windows build, tests and installer (MSVC 2022)
+    if: github.event_name != 'workflow_dispatch' || inputs.jobs == '' || contains(inputs.jobs, 'windows')  # a manual run's `jobs` (see the top)
     runs-on: windows-2022
     timeout-minutes: 120  # 60 when FFmpeg comes from the cache
     steps:
@@ -585,6 +601,7 @@ jobs:
   parity:
     name: Parity with MDATK v0.0.4.1 (project files, command line)
     needs: linux
+    if: github.event_name != 'workflow_dispatch' || inputs.jobs == '' || contains(inputs.jobs, 'parity')  # a manual run's `jobs` (see the top)
     runs-on: ubuntu-24.04
     timeout-minutes: 60  # MDATK's non-Watson-Crick builds (CH-16 closures) take minutes each in Python
     steps:
@@ -662,6 +679,7 @@ jobs:
 
   regenerate:
     name: Committed test data is what MDATK v0.0.4.1 and MDAnalysis 2.11.0 produce
+    if: github.event_name != 'workflow_dispatch' || inputs.jobs == '' || contains(inputs.jobs, 'regenerate')  # a manual run's `jobs` (see the top)
     # every generator of tests/data/README.md (tests/parity/*.py, tools/gen_*.py) runs into a fresh
     # tree, which must equal the committed files byte for byte (one CPU-dependent file within a
     # tolerance: see the script); no build needed
