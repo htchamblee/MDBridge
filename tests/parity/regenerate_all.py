@@ -424,6 +424,9 @@ STEPS = [
     # the Lua API of the generators (milestone 7 W1-B): Python's format specs, base.py's helpers, rna.py,
     # mg_params.py's texts and the helper scripts as embed writes them
     case_step("lua_api", "make_lua_api_cases.py", "lua-api"),
+    # milestone 8 W0-D: `amber cp-lib` / `amber tip4p2005`, MDATK's cp_retype / tip4p2005 helpers run on the
+    # synthetic AmberTools files it writes (fixtures/), AM-04 / AM-05 applied
+    case_step("amber", "make_amber_cases.py", "amber"),
     # the commands of the command line on files the steps above wrote (demo system, loader, export
     # and map files, the parameter log of projects/, the chem steps' maps and dictionaries, the workflow
     # fixtures)

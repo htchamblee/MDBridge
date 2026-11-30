@@ -1,0 +1,93 @@
+CP phosphate oxygen types OP / OR (Steinbrecher, Latzer & Case, JCTC 8, 4405 (2012)) with the parm10.dat bonded terms of O2 / OS
+MASS
+OP  16.00         0.434
+OR  16.00         0.465
+
+BOND
+C -OP  498.6    0.929       JCC,7,(1986),230; GLU,ASP
+C -OR  530.7    1.069
+CT-OR  577.9    1.252       NUCLEIC ACIDS
+OP-P   295.1    1.678
+OR-P   272.7    1.609
+HO-OR  374.3    1.520       NUCLEOTIDE ENDS
+EP-OR  292.0    0.909       or 0.35
+OR-CI  227.3    1.138       parmbsc0
+OR-OS  358.1    1.436       peroxide
+OR-OR  358.1    1.436       peroxide
+
+ANGLE
+CA-C -OR    54.8       97.52
+CT-C -OP    68.5      115.45
+OP-C -O2   112.0      125.29    AA GLU (SCH JPC 79,2379)
+OP-C -OP   112.0      125.29    AA GLU (SCH JPC 79,2379)
+H1-CT-OR   135.1      121.71
+CT-CT-OR   144.4      129.01
+OR-CT-OS   159.8      112.51
+OR-CT-OR   159.8      112.51
+OR-CT-N*   121.5      121.73
+CT-OR-CT   153.6       96.72
+CT-OR-P    102.2      120.86
+P -OR-P     64.3      103.57
+OP-P -O2    80.7      102.11
+OP-P -OP    80.7      102.11
+OP-P -OS    55.4      126.37
+O2-P -OR    55.4      126.37
+OP-P -OR    55.4      126.37
+OR-P -OS   132.6       96.07
+OR-P -OR   132.6       96.07
+OH-P -OR   109.9      119.89
+CT-OR-EP    67.5      126.10
+OR-CI-CT   136.3      125.36
+CI-OR-P     75.7      128.25
+
+DIHE
+X -C -OR-X    2    1.07717     266.87543         2.0         Junmei et al, 1999
+X -CT-OR-X    3    2.12139       8.19842         3.0
+X -OR-P -X    3    0.17085      54.55354         3.0
+OR-P -OS-CI   1    2.37370      30.23168        -1.0         alfa
+OR-P -OS-CI   1    1.89557     346.65252        -2.0         alfa
+OR-P -OS-CI   1    1.25416     143.90333         3.0         alfa
+OS-P -OR-CI   1    2.37370      30.23168        -1.0         alfa
+OS-P -OR-CI   1    1.89557     346.65252        -2.0         alfa
+OS-P -OR-CI   1    1.25416     143.90333         3.0         alfa
+OR-P -OR-CI   1    2.37370      30.23168        -1.0         alfa
+OR-P -OR-CI   1    1.89557     346.65252        -2.0         alfa
+OR-P -OR-CI   1    1.25416     143.90333         3.0         alfa
+CT-CT-CI-OR   1    0.94969      58.86954        -1.0         gamma
+CT-CT-CI-OR   1    0.16663     146.55634        -2.0         gamma
+CT-CT-CI-OR   1    1.35163     153.54770         3.0         gamma
+OR-CT-N*-CK   1    2.21710      78.19729        -1.0         ol3 chi ade
+OR-CT-N*-CK   1    0.68304     267.71379        -2.0         ol3 chi ade
+OR-CT-N*-CK   1    0.47590     132.48326        -3.0         ol3 chi ade
+OR-CT-N*-CK   1    1.80208     226.24658         4.0         ol3 chi ade
+OH-P -OR-CT   1    1.80804     213.65287        -3.0
+OH-P -OR-CT   1    0.02411     295.07450         2.0
+OR-P -OS-CT   1    2.10565     174.10049        -3.0         gg> ene.631g*/mp2
+OR-P -OS-CT   1    2.26099       2.07044         2.0         gg> ene.631g*/mp2
+OS-P -OR-CT   1    2.10565     174.10049        -3.0         gg> ene.631g*/mp2
+OS-P -OR-CT   1    2.26099       2.07044         2.0         gg> ene.631g*/mp2
+OR-P -OR-CT   1    2.10565     174.10049        -3.0         gg> ene.631g*/mp2
+OR-P -OR-CT   1    2.26099       2.07044         2.0         gg> ene.631g*/mp2
+CT-OR-CT-OS   1    1.85614     308.39378        -3.0
+CT-OR-CT-OS   1    1.03263     276.79439        -2.0
+CT-OR-CT-OS   1    1.37398     302.45539         1.0
+CT-OS-CT-OR   1    1.85614     308.39378        -3.0
+CT-OS-CT-OR   1    1.03263     276.79439        -2.0
+CT-OS-CT-OR   1    1.37398     302.45539         1.0
+CT-OR-CT-OR   1    1.85614     308.39378        -3.0
+CT-OR-CT-OR   1    1.03263     276.79439        -2.0
+CT-OR-CT-OR   1    1.37398     302.45539         1.0
+OR-CT-CT-OS   1    1.02517     309.99061        -3.0
+OR-CT-CT-OS   1    0.08866     255.15342         2.0
+OR-CT-CT-OR   1    1.02517     309.99061        -3.0
+OR-CT-CT-OR   1    0.08866     255.15342         2.0
+H1-CT-CT-OR   1    0.60725      71.72947        -3.0
+H1-CT-CT-OR   1    1.69532     166.06480         1.0
+CT-CT-OR-P    1    1.65394     206.10074         3.0
+
+IMPROPER
+
+NONB
+  OP       1.7493  0.2100
+  OR       1.7718  0.1700
+

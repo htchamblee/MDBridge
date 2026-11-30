@@ -981,7 +981,7 @@ TEST(Commands, OnlyTheseCommandsAreOffered) {
     }
     EXPECT_EQ(names, (std::vector<std::string>{"demo", "init", "info", "list", "clean", "analyze", "export-pdb",
                                                "render", "charts", "preview", "citations", "density", "pdb",
-                                               "build", "dict", "workflow"}));
+                                               "build", "dict", "workflow", "amber"}));
 }
 
 TEST(Commands, UsageErrorsExitWith2) {

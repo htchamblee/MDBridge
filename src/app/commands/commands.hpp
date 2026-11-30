@@ -2,8 +2,9 @@
 // The commands of MDATK's `mdatk` command line that the libraries support so far: demo, init
 // (init-params), info, list, clean, analyze, export-pdb, render, charts, preview, density info /
 // fit / simulate, the chemistry commands pdb, build and dict (milestone 6: chem_commands.hpp), the
-// workflow commands (milestone 7: workflow_commands.hpp) and MDBridge's citations (D14: the
-// references of a project's settings and cached results).
+// workflow commands (milestone 7: workflow_commands.hpp), MDBridge's citations (D14: the
+// references of a project's settings and cached results) and its `amber` commands (milestone 8:
+// amber_commands.hpp, the Amber helpers of amber-build).
 // Names, options, defaults, output, files and exit codes are MDATK v0.0.4.1's (mdatk/cli.py).
 // render, charts, preview and demo --run draw with a
 // RenderBackend (render_pipeline.hpp) that the program passes (the Qt one in the `mdbridge`
@@ -29,6 +30,7 @@
 namespace mdbridge::app {
 struct RenderBackend;
 namespace detail {
+class AmberCommands;
 class ChemCommands;
 class WorkflowCommands;
 }
@@ -78,6 +80,7 @@ private:
     std::unique_ptr<Arguments> m_args;
     std::unique_ptr<detail::ChemCommands> m_chem;
     std::unique_ptr<detail::WorkflowCommands> m_workflow;
+    std::unique_ptr<detail::AmberCommands> m_amber;  // amber cp-lib / tip4p2005 (milestone 8)
     std::vector<std::string> m_arguments;
 };
 

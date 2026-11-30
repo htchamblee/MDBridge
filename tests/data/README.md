@@ -1394,6 +1394,29 @@ python3 -I -B tests/parity/make_lua_api_cases.py /tmp/mdatk tests/data/lua-api
 
 Standard library only; the output is the same with any `PYTHONHASHSEED`.
 
+## amber: the Amber helpers of amber-build (milestone 8, W0-D)
+
+`tests/parity/make_amber_cases.py` records what `mdbridge amber cp-lib` and `mdbridge amber tip4p2005`
+(`src/io/amber_*.cpp`, `src/app/commands/amber_commands.cpp`) must do: MDATK v0.0.4.1's own helpers
+(`mdatk/workflows/scripts/cp_retype.py` and `tip4p2005.py`, loaded by file) run on synthetic AmberTools
+files, for `tests/io/test_amber_files.cpp` (`AmberHelpers.*`) and `tests/cli/test_amber_commands.cpp`.
+CI has no AmberTools and no AmberTools file is copied: the generator writes files in AmberTools 26's
+layouts with made-up numbers (a seeded `random.Random`; nucleotide atom names and Amber types are facts).
+Where MDBridge improves on a helper (docs/DIFFERENCES.md AM-04, AM-05), the helper runs with the
+improvement patched in, and its own result is kept under `mdatk`.
+
+| File | Content |
+|---|---|
+| `amber/fixtures/<name>/dat/leap/...` | the AMBERHOME trees: `lib/RNA.lib` (nucleotide units A, A3, A5, AN ... and OHE, every table tleap writes), `parm/parm10.dat` (title, MASS, hydrophilic types + BOND, ANGLE, DIHE with multi-term and repeated keys, IMPROPER, hydrogen bonds, equivalences, MOD4 RE, END), `parm/lj_1264_pol.dat`, `lib/tip4pewbox.off` (TIP4P-Ew waters on a grid, randomly turned); variants with CR LF, form feeds and lone CRs, a byte that is not UTF-8, files missing or directories in their place, too few parm blocks, no phosphate types, and broken boxes (trailing white space, other units, atom order, counts, a missing table, an empty atom line, two-number positions, a bad number, a degenerate water, NaN) |
+| `amber/outputs/<sha256>` | every file a case writes, once |
+| `amber/amber_cases.json` | `pol_table`: `cp_retype.pol_table` of texts (MDATK's test_amber_1264_with_cp_library_and_two_pass_ranges input first); `cases`: each run (`command`, `args` and `setup` with `{FIXTURES}` and `{TMP}`, a new empty directory), its exit status, standard error and the SHA-256 of every file in `{TMP}` afterwards (`mdatk`: the helper's own result where AM-04 / AM-05 change it; `exception` for a traceback) |
+
+```bash
+python3 -I -B tests/parity/make_amber_cases.py /tmp/mdatk tests/data/amber
+```
+
+Standard library only (it re-runs itself with `-X utf8`: the helpers open files with the locale's encoding).
+
 ## Checking that the data is reproducible
 
 `tests/parity/regenerate_all.py` runs every generator above (and `tools/gen_*.py`) in this order

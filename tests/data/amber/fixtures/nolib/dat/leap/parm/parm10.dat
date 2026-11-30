@@ -1,0 +1,135 @@
+PARM99 + frcmod.ff99SB + frcmod.parmbsc0 + OL3 for RNA (synthetic test file)
+C  12.01         1.625               sp2 C carbonyl group
+CA 12.01         1.351               sp2 C pure aromatic
+CB 12.01         0.183               sp2 aromatic C, 5&6 membered ring junction
+CI 12.01         0.823               parmbsc0
+CK 12.01         0.265               sp2 C 5 memb.ring in purines
+CM 12.01         1.766               sp2 C  pyrimidines in pos. 5 & 6
+CQ 12.01         1.447               sp2 C in 5 mem.ring of purines between 2 N
+CT 12.01         0.524               sp3 aliphatic C
+H  1.008         0.910               H bonded to nitrogen atoms
+HA 1.008         0.206               H arom. bond. to C without elctrwd.
+HO 1.008         0.391               hydroxyl group
+H1 1.008         0.774               H aliph. bond. to C with 1 electrwd. group
+H2 1.008         0.591               H aliph. bond. to C with 2 electrwd. groups
+H4 1.008         0.601               H arom. bond. to C
+H5 1.008         1.284               H arom.at C with 2 elctrwd. gr,+HCOO group
+N  14.01         1.546               sp2 nitrogen in amide
+NA 14.01         1.088               sp2 N in 5 memb.ring w.H atom
+NB 14.01         1.880               sp2 N in 5 memb.ring w/LP
+NC 14.01         1.441               sp2 N in 6 memb.ring w/LP
+N* 14.01         0.070               sp2 N
+N2 14.01         1.091               sp2 N in amino groups
+O  16.00         1.303               carbonyl group oxygen
+O2 16.00         0.443               carboxyl and phosphate group oxygen
+OH 16.00         0.734               oxygen in hydroxyl group
+OS 16.00         0.591               ether and ester oxygen (5 Å)
+P  30.97         1.328               phosphate
+EP 0.00          0.126               extra point
+
+C   H   HO  N   NA  NB  NC  N2  NT  N2  N3  N*  O   OH  OS  P   O2
+C -CA  571.3    1.410
+C -O2  500.4    1.227       JCC,7,(1986),230; GLU,ASPdivided by a file separator
+C -OS  237.1    1.093
+CA-CB  519.7    1.470
+CI-CT  396.0    0.927       parmbsc0
+CT-OS  536.6    1.272       NUCLEIC ACIDS
+O2-P   516.8    1.033
+OS-P   528.4    1.606
+HO-OS  530.2    1.429       NUCLEOTIDE ENDS
+EP-OS  291.2    1.357       or 0.35
+OS-CI  444.1    1.115       parmbsc0
+OS-OS  264.6    1.291       peroxide
+CT-N*  209.9    1.601
+HO-OH  599.6    1.586
+
+CA-C -OS   160.0       99.26
+CT-C -O2   154.7      110.26
+O2-C -O2   118.1      101.90    AA GLU (SCH JPC 79,2379)
+H1-CT-OS   151.9      108.97
+CT-CT-OS    97.0      114.68
+OS-CT-OS   150.5      117.88
+OS-CT-N*    41.7       99.28
+CT-OS-CT   157.1       98.30
+CT-OS-P    123.1      122.93
+P -OS-P     44.3       96.93
+O2-P -O2   159.6      113.20
+O2-P -OS    60.8      128.83
+OS-P -O2   155.1      108.04    the reverse of O2-P-OS
+OS-P -OS    48.5       97.91
+OH-P -OS    68.1      121.84
+CT-OS-EP   147.1       99.73
+CT-CT-N*   145.5      120.24
+OS-CI-CT    99.6      108.17
+CI-OS-P     53.9      120.84
+
+X -C -OS-X    2    0.92378     320.22783         2.0         Junmei et al, 1999
+X -CT-OS-X    3    2.04196     182.65972         3.0
+X -OS-P -X    3    1.09289      91.71059         3.0
+X -CT-CT-X    9    2.47608     100.89986         3.0
+OS-P -OS-CI   1    0.89804      41.47124        -1.0         alfa
+OS-P -OS-CI   1    0.31722     161.20591        -2.0         alfa
+OS-P -OS-CI   1    1.03433     171.91266         3.0         alfa
+CT-CT-CI-OS   1    2.15690     298.91101        -1.0         gamma
+CT-CT-CI-OS   1    0.38458     143.66844        -2.0         gamma
+CT-CT-CI-OS   1    0.21523      61.13077         3.0         gamma
+OS-CT-N*-CK   1    1.64247      35.12168        -1.0         ol3 chi ade
+OS-CT-N*-CK   1    1.29502     132.60361        -2.0         ol3 chi ade
+OS-CT-N*-CK   1    2.38520     270.60013        -3.0         ol3 chi ade
+OS-CT-N*-CK   1    0.62848     291.04260         4.0         ol3 chi ade
+OH-P -OS-CT   1    1.86222     325.44316        -3.0
+OH-P -OS-CT   1    0.95088     178.05136         2.0
+OS-P -OS-CT   1    0.57795      37.87940        -3.0         gg> ene.631g*/mp2
+OS-P -OS-CT   1    0.22975      24.74151         2.0         gg> ene.631g*/mp2
+CT-OS-CT-OS   1    0.13809      65.32790        -3.0
+CT-OS-CT-OS   1    1.48308     351.96276        -2.0
+CT-OS-CT-OS   1    0.89057     162.80293         1.0
+OS-CT-CT-OS   1    0.51091     349.86019        -3.0
+OS-CT-CT-OS   1    0.79406     201.16961         2.0
+H1-CT-CT-OS   1    0.77029      42.01371        -3.0
+H1-CT-CT-OS   1    1.82229     120.18667         1.0
+CT-CT-OS-P    1    1.09025      79.57526         3.0
+OS-P -OS-CT   1    1.06894      25.75009         1.0         the same key again, not next to its group
+CT-CT-N*-CK   1    1.11620      18.09254         2.0
+
+X -O2-C -O2          8.0         180.          2.           JCC,7,(1986),230
+X -X -C -O           1.5         180.          2.
+CA-CA-C -OS          9.0         180.          2.
+OS-H1-CT-H1          4.8         180.          2.
+X -X -N*-CT          4.0         180.          2.
+
+HW  OW  0000.     0000.                                4.    flag for fast water
+
+N   NA  N2  N*  NC  NB  NT  NY
+C*  CA  CB  CC  CD  CK  CM  CN  CQ  CR  CV  CW  CY  CZ  CP  CS
+
+MOD4      RE
+  C           0.6880  0.0295
+  CA          1.8696  0.0640
+  CB          1.1361  0.0471
+  CI          0.8020  0.0254
+  CK          1.9993  0.1580
+  CM          1.6701  0.1946
+  CQ          0.7017  0.0431
+  CT          1.9650  0.1521
+  H           0.9225  0.1826
+  HA          2.0643  0.1678
+  HO          2.0330  0.0579
+  H1          1.9664  0.1113
+  H2          1.0442  0.0683
+  H4          1.4071  0.0187
+  H5          1.9379  0.1335
+  N           1.9853  0.0791
+  NA          0.7086  0.0748
+  NB          0.7079  0.1506
+  NC          1.7483  0.0591
+  N*          0.7855  0.0279
+  N2          0.9642  0.1530
+  O           0.8430  0.1208
+  O2          2.0819  0.0611
+  OH          1.7358  0.1694
+  OS          1.5110  0.1669
+  P           1.5790  0.1782
+  EP          1.8491  0.0337
+
+END
