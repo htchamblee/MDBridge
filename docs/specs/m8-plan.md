@@ -90,6 +90,36 @@ same cases, plus plans and templates). Each subcommand gets its own generated ca
 with the adopted fixes applied on the test side, compared byte for byte. cp-lib and tip4p2005 need
 synthetic AmberTools-style fixtures (OFF libraries, parm.dat, frcmod) because CI has no AmberTools.
 
+### 2.3 Cluster mode: scripts that run where MDBridge is not installed (D12)
+
+Some users run every Amber step, and others such as Rosetta, on a cluster where MDBridge is not
+installed. The owner's decision (2026-11-30): no second MDBridge binary shipped with the plan; "Go
+with A where possible, D where necessary." A plan setting (off by default, so default plans stay
+byte-identical with MDATK's recorded cases) says that the scripts run on a cluster without MDBridge:
+
+- **A, where possible: MDBridge's part runs when the plan is written.** When the input of an
+  MDBridge call in a script exists at write time (a hand-picked file, or the output of a step that
+  already ran on this machine), MDBridge runs the call while writing (`pdb clean`, `pdb prep`, the
+  restraints, `dict finish`, the builder) and the script starts from its result. The script checks
+  that the input is the one the result was made from (`sha256sum`, recorded at write time) and stops
+  with "the input changed since the plan was written: write the plan again" when it is not.
+- **D, where necessary: the step runs in stages.** When an MDBridge call needs a file only the
+  cluster makes (the dry tleap / ambpdb system of the two-pass build, a structure from a modelling step
+  run there), the step's script is split at that call. The cluster stage ends by packing the files
+  the next local stage needs into one tarball (`<project>_<NN>_stage<k>_return.tar.gz`, with a SHA-256
+  list of its contents); *Continue* in RNAdo (and `mdbridge workflow continue <tarball>`) checks and
+  unpacks it, runs MDBridge's part locally, and packs what the next cluster stage needs into
+  `..._stage<k>_upload.tar.gz`, which that stage unpacks and checks before it starts. Each stage
+  refuses to start without its inputs. On Windows the local stages run inside MDBridge itself, with no
+  WSL.
+- **AmberTools' own files.** The cp library and TIP4P/2005 read AmberTools' parameter files: with
+  AmberTools on this machine they are read here (A); without it, the first cluster stage packs the
+  few files used into its return tarball (D). MDBridge bundles none of them.
+- **An unattended run from start to end** needs AmberTools on the user's machine: the preparation
+  steps then all run here (A), and only the MD steps (amber-md, gromacs), which need no MDBridge,
+  are uploaded to the cluster. The plan summary says, per step, where each stage runs and what is
+  carried back and forth.
+
 ## 3. The test audit (appendix `docs/specs/m8-test-audit.md`)
 
 | Part | MDATK files | Result |
@@ -157,9 +187,15 @@ Each package: code, tests, DIFFERENCES entries, the appendix rows it closes upda
   scripts of the recorded plans for real (the Amber chain, cp library, TIP4P/2005, 12-6-4, Mg into
   GROMACS), tleap close contacts of the builder's helices, a real cpptraj strip. On demand only (the
   manual `jobs` input; D9), not on a schedule or on pushes.
-- **W1-C Deployment docs** (D4): where mdbridge must be installed for running scripts (Linux,
-  clusters, WSL), `MDBRIDGE`, the AppImage on headless nodes (glibc 2.34, FUSE or
-  `APPIMAGE_EXTRACT_AND_RUN=1`), the version check of D3.
+- **W1-C Deployment docs** (D4): where mdbridge must be installed for running scripts in the default
+  mode (this machine, Linux or WSL), `MDBRIDGE`, the version check of D3; running on a cluster in
+  cluster mode (D12): what runs where, the tarballs, *Continue*.
+- **W1-D Cluster mode** (D12, section 2.3; after W1-A): the plan setting; which script parts are
+  MDBridge's (the generators mark them); write-time runs with the input checks (A); stage splitting,
+  the return and upload tarballs with their SHA-256 lists, *Continue* in RNAdo and `workflow continue`
+  (D); the master script and the runner stop at a stage boundary; the summary's per-stage lines.
+  Tested with stand-in AmberTools programs (a round trip simulated end to end), and on the
+  AmberTools job (W1-B).
 
 ### Wave 2
 
@@ -167,7 +203,7 @@ Each package: code, tests, DIFFERENCES entries, the appendix rows it closes upda
   integration tests green on the AmberTools job, ARCHITECTURE and README updated, the first release
   tagged (D8).
 
-Critical path: W0-D (the Amber file layer, the largest package) -> W1-A -> W1-B -> W2-A. W0-A, W0-E
+Critical path: W0-D (the Amber file layer, the largest package) -> W1-A -> W1-D -> W1-B -> W2-A. W0-A, W0-E
 and W0-F are independent of everything else and can land first.
 
 ## 5. Owner decisions (2026-11-30)
@@ -177,16 +213,15 @@ The owner's answers: D2 ... D7 "All acceptable."; D8 "Call the first release aft
 should eventually replace all external helpers this way." D1 asked what counts as a preparation
 script (see D1).
 
-- **D1 Where mdbridge must be** (open: the definition below put to the owner). Recommend: on every
-  machine that runs a *preparation* script, while scripts that run the simulation itself stay free of
-  it. A preparation script is the script of a step type that builds or checks a simulation's inputs
-  and runs no simulation engine: amber-build (tleap, parmed, `pdb clean`, today `prep.py` and
-  `cp-lib.py`), amber-restraints (`helix.py`), restraint-dicts (acedrg / eLBOW, `dict finish`) and the
-  structure builder (`build`, its tleap check). tleap is in that set: it stays an AmberTools program
-  that the same machine runs, and mdbridge runs beside it. Not preparation: amber-md (pmemd / sander,
-  cpptraj), gromacs (its one script converts with ParmEd, writes the position restraints and then runs
-  grompp / mdrun, so convert and posre stay Python), the refinement steps (Phenix, Coot), VMD and the
-  modelling steps (RNAMake, FARFAR2, SimRNA). The alternative is mdbridge everywhere (then posre too).
+- **D1 Where mdbridge must be** (decided with D12). In the default mode, on the machine that runs
+  a preparation script, as today. A preparation script is the script of a step type that builds or
+  checks a simulation's inputs and runs no simulation engine: amber-build (tleap, parmed, `pdb
+  clean`, today `prep.py` and `cp-lib.py`), amber-restraints (`helix.py`), restraint-dicts (acedrg /
+  eLBOW, `dict finish`) and the structure builder (`build`, its tleap check); tleap stays an
+  AmberTools program run on the same machine. Not preparation: amber-md (pmemd / sander, cpptraj),
+  gromacs (one script converts with ParmEd, writes the position restraints and runs grompp / mdrun,
+  so convert and posre stay Python), the refinement steps (Phenix, Coot), VMD and the modelling steps
+  (RNAMake, FARFAR2, SimRNA). In cluster mode (D12), never on the cluster.
 - **D2 Scope.** (accepted) Recommend all four of helix, prep, cp-lib and tip4p2005 (no `python3` of its own in
   any Amber preparation script; the Amber file layer later MDATK's features need), convert and posre
   kept as Python texts with WG-26 / WG-27. The smaller option is helix and prep only.
@@ -194,9 +229,9 @@ script (see D1).
   mdbridge is installed (already so for D3's `pdb clean`). Recommend: scripts log
   `"$MDBRIDGE" --version` and warn, not fail, when it differs from the version that wrote the plan;
   the summary names the writing version.
-- **D4 Shipping for run machines.** (accepted) Recommend documenting the AppImage on clusters and in WSL now
-  (W1-C), and a study of a CLI-only Linux build for older glibc (RHEL 8 clusters cannot run the
-  AppImage) whose outcome you decide; building it would be its own package.
+- **D4 Shipping for run machines** (changed by D12). No second MDBridge build or binary: the owner,
+  2026-11-30, "I don't like the idea of secondary binaries." The docs (W1-C) cover the default mode
+  on this machine (Linux, WSL) and cluster mode (D12) for machines without MDBridge.
 - **D5 Later-MDATK fixes to adopt with the move.** (accepted) Recommend all: helix 0.0.16; prep 0.0.13 and
   0.0.12's `drop_virtual` as 0.0.12 has it (its option and default); MDBridge's own WG-24 / WG-25
   extras (the water list; the alternate-location rule: keep the first location, "", "A" or "1", as
@@ -219,12 +254,26 @@ script (see D1).
   specs from behaviour, never its code; and, the owner's direction, every helper that leans on an
   outside library is eventually replaced this way (post-parity).
 
+- **D12 Cluster mode** (decided 2026-11-30; section 2.3). The owner: "Users should be able to generate
+  all Amber scripts to run on a cluster without MDBridge installed on it. Some users are going to
+  need to run every Amber and perhaps other steps like Rosetta on a cluster." and "Go with A where
+  possible, D where necessary. If they want a set it ant forget it end to end run, they'll need to
+  install Amber locally. Even then they'll need to upload MD steps to the cluster. Maybe when D mode
+  is selected, we can make the clusster script pack up the return trip files in a tarball." A = MDBridge's
+  part run when the plan is written; D = the step split into cluster and local stages; the return
+  trip packed in a tarball. Rejected: C, a self-contained MDBridge binary shipped with the plan (no
+  secondary binaries); shell rewrites of the helpers (they would not remove MDBridge from the cluster,
+  whose need comes from `pdb clean`, `dict finish` and `build`, and would be a second implementation
+  in a fragile language). Recommend the setting off by default, so default plans keep MDATK's texts.
+
 ## 6. Definition of done
 
 Every row of `docs/specs/m8-test-audit.md` is covered, different (with its DIFFERENCES entry and
 test) or n/a; the integration rows pass on the AmberTools job; no built-in Amber preparation step
-writes `helix.py`, `prep.py`, `cp-lib.py` or `tip4p2005.py` (if D2 is accepted as recommended); CI
-green; ARCHITECTURE says parity is reached.
+writes `helix.py`, `prep.py`, `cp-lib.py` or `tip4p2005.py`; in cluster mode no script of any step
+type calls MDBridge, and a plan of every Amber step type runs on the AmberTools job with MDBridge
+absent from the run's PATH (its local stages run by MDBridge between them); CI green; ARCHITECTURE
+says parity is reached.
 
 ## 7. Risks
 
@@ -232,7 +281,9 @@ green; ARCHITECTURE says parity is reached.
    in regular CI; the AmberTools job (W1-B) is its real check, so it must exist before W2-A.
 2. **Regeneration churn.** Up to about 200 recorded cases change in W1-A; one package does all the script
    switches, so `regenerate_all.py` runs once and conflicts between packages are avoided.
-3. **Run-machine deployment.** Users on clusters older than RHEL 9 cannot run the AppImage, and the
-   Amber build already needs mdbridge (D3). D4's study decides whether that needs a second build.
+3. **Cluster mode's round trips** (D12). Each local stop costs the user a queue wait and two
+   transfers, and a wrong or stale file in a tarball would build the wrong system: every tarball
+   carries a SHA-256 list, every stage checks its inputs, and A's results are checked against the
+   input they were made from. The summary must make the stops obvious before the user starts.
 4. **Byte-identical prep.** `chem::pdbtools` writes PDB differently from `prep_pdb`, so `pdb prep` is a
    separate line-based port, not a reuse; a shared writer is a later clean-up.
