@@ -850,9 +850,9 @@ TEST_P(CootStyles, test_coot_script_runs_with_a_fake_coot) {
     const std::string all = core::toJson(*result.find("calls"), -1);
     EXPECT_TRUE(contains(all, "[\"set_matrix\", 50.0]") || contains(all, "[\"set_matrix\",50.0]")) << all;
     const auto called = [&result](const std::string& call) {  // the call with exactly these arguments
-        const Value want = core::parseJson(call, "call");
+        const Value wanted = core::parseJson(call, "call");
         const core::Array& made = *result.find("calls")->get<core::Array>();
-        return std::find(made.begin(), made.end(), want) != made.end();
+        return std::find(made.begin(), made.end(), wanted) != made.end();
     };
     EXPECT_TRUE(called(R"(["set_refine_with_torsion_restraints", 1])")) << all;
     EXPECT_TRUE(called(R"(["write_pdb_file", 0, "apt1_01_refined_20261015-1432.pdb"])")) << all;
