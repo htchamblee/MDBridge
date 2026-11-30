@@ -410,6 +410,39 @@ std::vector<core::PlanEdge> Plan::validEdges() {
     return valid;
 }
 
+namespace {
+
+// CIT-07: a warning for the resource ids a user step reports that the citation table lacks (keysFor
+// drops them, so the step would go uncited without a word); up to five named. A resources function that
+// fails is left to the citations (they then cite the pipeline only).
+void unknownResources(ResolvedStep& step) {
+    std::vector<std::string> unknown;
+    try {
+        for (const std::string& id : core::citations::unique(step.generator->resources(step.settings))) {
+            if (core::citations::findResource(id) == nullptr) {
+                unknown.push_back(id);
+            }
+        }
+    } catch (const std::exception&) {
+        return;
+    }
+    if (unknown.empty()) {
+        return;
+    }
+    std::string names;
+    for (std::size_t i = 0; i < unknown.size() && i < 5; ++i) {
+        names += (i == 0 ? "" : ", ") + repr(unknown[i]);
+    }
+    if (unknown.size() > 5) {
+        names += " and " + std::to_string(unknown.size() - 5) + " more";
+    }
+    step.issues.push_back(makeIssue(kWarning, std::string(unknown.size() == 1 ? "resource id " : "resource ids ") +
+                                                  names + (unknown.size() == 1 ? " is" : " are") +
+                                                  " not in the citation table and will not be cited"));
+}
+
+}  // namespace
+
 void Plan::resolveStep(ResolvedStep& step, const std::vector<core::PlanEdge>& incoming) {
     if (!step.known()) {
         return;
@@ -519,6 +552,9 @@ void Plan::resolveStep(ResolvedStep& step, const std::vector<core::PlanEdge>& in
     } catch (const std::exception& e) {  // a generator bug must not break the planner
         step.issues.push_back(makeIssue(kError, kInternalCheck + e.what()));
         step.outputs.clear();
+    }
+    if (step.generator->ownType() != nullptr) {  // a user step (the built-ins' ids are all known: CIT-07)
+        unknownResources(step);
     }
     for (auto& [port, value] : step.outputs) {
         value.source = node.id;

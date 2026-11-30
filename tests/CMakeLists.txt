@@ -224,10 +224,12 @@ gtest_discover_tests(mdbridge_analysis_tests DISCOVERY_MODE PRE_TEST TEST_SUFFIX
 
 # app/commands: MDATK's demo, init, info, list, clean, analyze, export-pdb, density info and workflow
 # commands, run in-process against what MDATK printed and wrote (data/cli, tests/parity/cli_parity.py), the
-# demo, cleaning, process runner and citations on their own (cli/test_cleaning.cpp) and the workflow
-# commands beyond the recorded cases (cli/test_workflow_commands.cpp), pdb prep (cli/test_pdb_prep.cpp), the
-# amber commands on the cases of data/amber (cli/test_amber_commands.cpp, milestone 8); no Qt needed
-add_executable(mdbridge_cli_tests cli/test_commands.cpp cli/test_cleaning.cpp cli/test_workflow_commands.cpp
+# demo, cleaning, process runner and citations on their own (cli/test_cleaning.cpp), a project's
+# citations with its plan (cli/test_citations.cpp, CIT-07), the workflow commands beyond the recorded
+# cases (cli/test_workflow_commands.cpp), pdb prep (cli/test_pdb_prep.cpp), the amber commands on the
+# cases of data/amber (cli/test_amber_commands.cpp, milestone 8); no Qt needed
+add_executable(mdbridge_cli_tests cli/test_commands.cpp cli/test_cleaning.cpp cli/test_citations.cpp
+                                  cli/test_workflow_commands.cpp
                                   cli/test_restraints_command.cpp  # milestone 8 W0-B: tests/data/restraints
                                   cli/test_pdb_prep.cpp cli/test_amber_commands.cpp)
 target_include_directories(mdbridge_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")

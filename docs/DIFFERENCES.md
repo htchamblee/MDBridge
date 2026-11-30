@@ -802,7 +802,7 @@ a fake cpptraj and a fake `conda run`), tests/cli/test_cleaning.cpp.
 - **CMD-06: `mdbridge citations [common options] [--bibtex FILE] [--json]`** (new; owner decision
   D14, AP-16; specification on MDATK's functions: tests/parity/citations_command.py). The project:
   `-p` and the overrides of every analysis command. Cited: the settings' resources (as MDATK's About
-  dialog: `project_resources`, `keys_for`) followed by the run-time references of the cached results
+  dialog: `project_resources`, `keys_for`; the planner steps' and the pipeline's, CIT-07) followed by the run-time references of the cached results
   (meta `citation_keys` of the analyses the cache manifest's last run lists; none when one of them
   is missing; CIT-06, `core::citations::withRunKeys`). Text (default): MDATK's About text,
   `Resources this project uses (N references; each generated script lists only its own):`, a blank
@@ -933,6 +933,56 @@ SciPy and Matplotlib through MDATK was checked against that rule (the inventory 
   line. *Tested:* `Pipeline.RunCitationKeysFromTheCache`, the energy and atoms metadata of the
   analysis cases, the parameter and step logs of cli_cases.json (improvements_citations.py
   `_patch_run_citations`), citation_cases.json.
+- **CIT-07: a project cites its planner steps (a parity fix: MDBridge now does what MDATK does).**
+  MDATK's `project_resources(project)` (About, *Export citations*, the parameter log's
+  `citation_keys`) resolves the project's plan when its workflow has steps and puts every planner
+  step's resources first (`plan_resources`: the steps in plan order whose tool writes files, steps
+  with errors included, steps in a loop of connections not), then the pipeline's; a plan that cannot
+  be built (ValueError, KeyError, OSError) counts as none. MDBridge passed no steps, so a project with
+  a plan cited neither AmberTools, GROMACS nor the water and ion models it uses, in `mdbridge
+  citations`, About, *Export BibTeX* or the parameter log (found by the milestone 8 test audit, no
+  test had a plan in its citations project). Now `app::projectResourceIds` resolves the plan
+  (`app::planStepResources`: `Plan::order`, `ResolvedStep::generates`, `Plan::stepResources`) with
+  the project's step types: the built-in generators and its user steps (W3-D: the project file's
+  `steps/`, the directories it lists, the user's; their path settings resolved as US-02 says; RNAdo
+  passes its open registry), and every place that cites a project uses it (the `citations` command,
+  the parameter log, the analysis window's *Citations*, *About* and *Export BibTeX*, RNAdo's
+  *About*). US-04 holds for the user steps: where nobody has answered its question (the analysis
+  window, the parameter log), a project opened from another place that names paths outside its
+  directory (`workflow::openedFromAnotherPlace` and `workflow::outsidePaths`, the condition under
+  which RNAdo asks, `user_steps::checkPathsAtOpen`) resolves with the built-in step types alone: none
+  of its user steps' functions runs, their resources are left out, and the windows' text ends with
+  `User steps not cited: the project was opened from another place and names files outside its
+  directory; open it in RNAdo to review them.` (`ProjectCitations::userStepsLeftOut`); once the paths
+  are inside, or the project was saved where it is, they are cited. RNAdo's *About* uses its open
+  registry, checked when the project opened. `mdbridge citations` uses them as the `workflow`
+  commands do and prints the user steps' problems and the paths outside the directory on stderr
+  (US-03, US-04). A user step reporting a resource id the citation table lacks gets a warning in the
+  plan, `resource id 'x' is not in the citation table and will not be cited` (`keysFor` drops it
+  silently; the built-in steps' ids are all known, see below). Listing citations never reaches the network: the plan is resolved, never written, in
+  preview (`mdb.pubchem` refuses there, LUA-18; MDATK fetches only while writing too), with step types
+  loaded without a PubChem transport (`app::citationStepTypes`). Two small departures: any error
+  while resolving (a user step failing, a limit) cites the pipeline only, where MDATK lets other
+  exceptions than those three through; each operation has 10 s, the planner's limit on the interface
+  thread (PL-11), since About resolves there. MDATK 0.1.2's `project_resources` is unchanged; its
+  `step_resources(step)` asks a tool for resources that depend on its inputs (amber-build's DNA force
+  fields, its generated L-RNA libraries), features MDBridge does not have yet (post-parity), so it is
+  not adopted; `Plan::stepResources` is where it would go. *Tested:* cli_cases.json
+  (`citations_workflow*`: amber-build with TIP4P/2005, nanoMg and HMR feeding gromacs, the
+  restraints, restraint dictionaries with a PubChem compound, VMD and a note; a plan with an unknown
+  step type, a loop and a step with errors; MDATK's `project_resources` on the same projects),
+  `ProjectCitations.TheProjectCitesEveryPlannerStep` (MDATK's test_script_header_cites_its_own_step_only:
+  abascal2005 and abraham2015 for the project, each script its own step; the parameter log),
+  `ProjectCitations.StepsThatAreNotPlannedOrCannotBeResolved` (user steps counted; a failing one
+  leaves the pipeline), `ProjectCitations.UnreviewedUserStepsAreLeftOut` (a moved project with an
+  outside path: its user step is not cited and none of its functions runs, a print sink records
+  none; cited with the paths inside, after a save in place, and by the command with its warning),
+  `ProjectCitations.UnknownResourceIdsOfAUserStepAreWarned`, `ProjectCitations.ListingLooksNothingUp` (a PubChem transport that counts its
+  calls: none), `ProjectCitations.CommandCitesThePlan`, `ProjectCitations.EveryResourceAToolCanReportIsKnown`
+  (MDATK's test_every_resource_a_tool_can_report_is_known, extended to every option of every step
+  type that writes files, and to amber-build's options over its water x Mg2+ grid: `keysFor` and
+  `grouped` drop an unknown id without a word, so the test is what keeps a step from going uncited),
+  `Citations.TableInvariants` (MDATK's test_registry_is_consistent_and_bibtex_parses).
 - VTK is not cited either (RN-16, under "Rendering: the render, charts and preview commands").
 
 ## Analyses (non-periodic improvements)
@@ -1350,7 +1400,7 @@ here:
 | RN-40 ... RN-42 | Rendering: sequence and secondary-structure panels |
 | D5, D6, D8, D9, D11, D13 (owner decisions) | charts (D5), colours (D6), the render commands (D8, D9), structure view (D11), interface (D13) |
 | D15, D16 (owner decisions) | the Vulkan 3D renderer (D15), video encoding (D16) |
-| CIT-01 ... CIT-06 | Citations (CIT-03 also: Analyses, AN-07; CIT-04 also: Analyses, AN-25 ... AN-27) |
+| CIT-01 ... CIT-07 | Citations (CIT-07: the planner steps cited, a parity fix; CIT-03 also: Analyses, AN-07; CIT-04 also: Analyses, AN-25 ... AN-27) |
 
 ## Rendering: colours and themes (src/render/core)
 

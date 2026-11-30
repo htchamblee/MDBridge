@@ -1563,7 +1563,7 @@ void MainWindow::showCitations() {
     } catch (const std::exception&) {
         of->project = m_document.project();
     }
-    of->citations = projectCitations(of->project);
+    of->citations = projectCitations(of->project, m_document.path());  // CIT-07: with the project's step types
     const QString text = qs(citationText(of->citations));
     TextDialog* dialog = openTextDialog(tr("Citations"), tr("<p>What to cite for the resources this project uses "
                                                            "(and, after a run, the ones its results record).</p>"),
@@ -1584,7 +1584,7 @@ void MainWindow::showAbout() {
     } catch (const std::exception&) {
         project = m_document.project();
     }
-    const QString text = qs(citationText(projectCitations(project)));
+    const QString text = qs(citationText(projectCitations(project, m_document.path())));
     TextDialog* dialog = openTextDialog(tr("About MDBridge"), aboutHeading(), text, false);
     dialog->addButton(QStringLiteral("copy"), tr("Copy citations"), [text] { QGuiApplication::clipboard()->setText(text); });
     dialog->addButton(QStringLiteral("bibtex"), tr("Export BibTeX…"), [this] { exportCitations(); });
@@ -1600,7 +1600,7 @@ void MainWindow::exportCitations() {
     } catch (const std::exception&) {
         project = m_document.project();
     }
-    const ProjectCitations citations = projectCitations(project);
+    const ProjectCitations citations = projectCitations(project, m_document.path());
     if (citations.keys.empty()) {
         showInfo(QStringLiteral("Nothing to cite yet"), QStringLiteral("The project uses no external resource with a reference."));
         return;
