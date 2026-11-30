@@ -359,6 +359,8 @@ void ActionTests::realFramePreviewAndRender() {
     const std::vector<std::string> chains = render::chainNames(*example.result("trace"));
     QCOMPARE(std::set<std::string>(chains.begin(), chains.end()).size(), std::size_t{2});
     QVERIFY(w.structureSummary().contains(QStringLiteral("24 residues")));
+    // the canvas says it draws the reference frame (MDATK: "reference frame" in canvas.watermark)
+    QTRY_VERIFY_WITH_TIMEOUT(w.preview()->watermark().endsWith(QStringLiteral("(structure: reference frame)")), 60000);
 
     // Render still: one frame of the video in a dialog that fits the screen (AP-18)
     QVERIFY(f.actions().renderStill(5));

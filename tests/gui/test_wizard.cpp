@@ -25,6 +25,7 @@
 #include <vector>
 
 #include <QAbstractButton>
+#include <QAbstractSlider>
 #include <QAbstractSpinBox>
 #include <QAccessible>
 #include <QAction>
@@ -42,11 +43,13 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QToolButton>
 #include <QTreeWidget>
+#include <QWheelEvent>
 
 #include "gui/dialogs/prompts.hpp"
 #include "gui/forms/field_widgets.hpp"
@@ -596,6 +599,7 @@ private slots:
     void laterSettingsAreKept();
     void oneWizardPerStep();
     void everyControlIsNamedAndReachable();
+    void valueWidgetsIgnoreTheMouseWheel();
     void pagesFitTheWindow();
     void screenshots();
 };
@@ -1316,6 +1320,44 @@ void WizardTests::everyControlIsNamedAndReachable() {
         }
     }
     QVERIFY2(unnamed.isEmpty(), qPrintable(unnamed.join(QLatin1Char('\n'))));
+}
+
+// test_gui.py test_value_widgets_ignore_the_mouse_wheel, the step wizard (amber-build): every spin
+// box, combo box and slider of every page has the wheel guard, and a wheel over one changes nothing
+void WizardTests::valueWidgetsIgnoreTheMouseWheel() {
+    FakeHost host;
+    Wizard w(new WizardWindow(host));
+    w->selectTool("amber-build");
+    w.settle();
+    QStringList missing;
+    int seen = 0;
+    QAbstractSpinBox* spin = nullptr;
+    for (int page = 0; page < w->pages()->count(); ++page) {
+        w->pages()->setCurrentIndex(page);
+        QApplication::processEvents();
+        for (QWidget* c : w->findChildren<QWidget*>()) {
+            const bool value = qobject_cast<QAbstractSpinBox*>(c) || qobject_cast<QComboBox*>(c) ||
+                               (qobject_cast<QAbstractSlider*>(c) && !qobject_cast<QScrollBar*>(c));
+            if (!value) continue;
+            ++seen;
+            if (!app::forms::hasWheelGuard(c)) {
+                missing << QStringLiteral("page %1: %2 '%3'").arg(page).arg(QLatin1String(c->metaObject()->className()), c->objectName());
+            }
+            if (spin == nullptr && c->isVisibleTo(w.w) && c->isEnabled()) spin = qobject_cast<QAbstractSpinBox*>(c);
+        }
+    }
+    QVERIFY2(seen > 5, qPrintable(QString::number(seen)));
+    QVERIFY2(missing.isEmpty(), qPrintable(missing.join(QLatin1Char('\n'))));
+    QVERIFY(spin != nullptr);
+    for (int page = 0; page < w->pages()->count(); ++page) {
+        if (w->pages()->widget(page)->isAncestorOf(spin)) w->pages()->setCurrentIndex(page);
+    }
+    QApplication::processEvents();
+    const QString before = spin->text();
+    const QPointF at(spin->width() / 2.0, spin->height() / 2.0);
+    QWheelEvent e(at, spin->mapToGlobal(at), QPoint(), QPoint(0, 120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    QCoreApplication::sendEvent(spin, &e);
+    QCOMPARE(spin->text(), before);
 }
 
 // Nothing is cut off: the labels and buttons of every page at least their minimum size, inside the

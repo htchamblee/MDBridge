@@ -1,7 +1,10 @@
 // The figure framework's QPainter backends (src/render/figure_qt.cpp): raster images of exactly the
 // figure's size with the figure's colours, SVG documents with the texts kept as text and the
 // figure's physical size, PDF pages of the figure's size, the frame loop's static and animated
-// layers, files by extension. Runs on the offscreen platform (no display).
+// layers, files by extension, and the structure view's 3D layer (an Image that fills its axes, as
+// MDATK's PixelImage) registered with the axes in raster and SVG output (counterparts of MDATK's
+// tests/test_molecule_render.py test_image_registers_with_the_axes_and_keeps_handedness and
+// test_vector_output_places_the_3d_layer_on_the_axes). Runs on the offscreen platform (no display).
 
 #include <array>
 #include <cmath>
@@ -9,7 +12,9 @@
 #include <filesystem>
 #include <memory>
 #include <regex>
+#include <sstream>
 #include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -19,6 +24,9 @@
 #include "mdbridge/render/display_list.hpp"
 #include "mdbridge/render/figure.hpp"
 #include "mdbridge/render/figure_qt.hpp"
+#include "mdbridge/render/molecule/scene.hpp"
+#include "mdbridge/render/molecule/software.hpp"
+#include "mdbridge/render/orientation.hpp"
 #include "mdbridge/render/text_qt.hpp"
 #include "mdbridge/render/theme.hpp"
 
@@ -82,6 +90,40 @@ Figure demoFigure(int w, int h, double dpi) {
     wm.font.size = 11.0 * 0.75;
     fig.draw(bundledFontSet());
     return fig;
+}
+
+// The 3D layer of a structure view: `items` rendered by the software renderer at the axes box' size
+// with the axes' limits (StructurePanel::renderStage), as an Image that fills the axes.
+Image stageImage(const Figure& fig, std::size_t a, const std::vector<molecule::Colored>& items, const Mat3& rotation) {
+    const Box bb = fig.axesBox(a);
+    molecule::Viewport vp;
+    for (std::size_t i = 0; i < 3; ++i) vp.rotation[i] = rotation[i];
+    vp.xlim = {fig.axes[a].xaxis.limits.lo, fig.axes[a].xaxis.limits.hi};
+    vp.ylim = {fig.axes[a].yaxis.limits.lo, fig.axes[a].yaxis.limits.hi};
+    vp.width = static_cast<int>(std::lround(bb.width()));
+    vp.height = static_cast<int>(std::lround(bb.height()));
+    vp.zrange = {-10.0, 10.0};
+    const molecule::Shading plain{{1.0, 1.0, 1.0}, 0.0, std::nullopt, {1.0, 0.69, 0.0}};
+    molecule::RgbaImage img = molecule::SoftwareRenderer().render(items, vp, plain);
+    Image im;
+    im.fillsAxes = true;
+    im.zorder = 3;
+    im.rows = static_cast<int>(img.height);
+    im.cols = static_cast<int>(img.width);
+    im.rgba = std::move(img.rgba);
+    return im;
+}
+
+molecule::Colored sphere(const molecule::Vec3& xyz, double r, const molecule::Vec3& rgb) {
+    molecule::Spheres s;
+    s.xyz = {xyz};
+    s.radius = {r};
+    s.owner = {0};
+    s.atom = {-1};
+    molecule::Colored c;
+    c.prim = std::move(s);
+    c.rgb = {rgb};
+    return c;
 }
 
 std::array<int, 4> pixel(const QImage& img, int x, int y) {
@@ -198,6 +240,77 @@ TEST(FigureFiles, ByExtension) {
     EXPECT_TRUE(canWriteFigureFormat("tiff"));
     EXPECT_FALSE(canWriteFigureFormat("notaformat"));
     std::filesystem::remove_all(dir);
+}
+
+TEST(FigureRaster, StageImageRegistersWithTheAxes) {
+    // test_molecule_render.py test_image_registers_with_the_axes_and_keeps_handedness: a sphere at
+    // model (x, y) lands on the axes' data point (x, y) of the finished figure (the image's rows run
+    // downward, display y upward)
+    Figure fig(300, 300, 100.0);
+    fig.layout.constrained = false;
+    const std::size_t a = fig.addSubplot({0, 1, 0, 1});
+    fig.axes[a].setXLim(-10.0, 10.0);
+    fig.axes[a].setYLim(-10.0, 10.0);
+    fig.axes[a].axison = false;
+    fig.draw(bundledFontSet());
+    fig.axes[a].position = fig.axes[a].active = {0.0, 0.0, 1.0, 1.0};  // subplots_adjust(0, 0, 1, 1)
+    fig.draw(bundledFontSet());
+    const Mat3 R = eulerToMatrix(Vec3d{0.0, 0.0, 90.0});  // about z: model +x goes to view +y (right-handed)
+    fig.axes[a].add(stageImage(fig, a, {sphere({4.0, 0.0, 0.0}, 1.2, {1.0, 0.0, 0.0})}, R));
+    fig.draw(bundledFontSet());
+    const QImage img = renderImage(buildDisplayList(fig, bundledFontSet()));
+    double sx = 0, sy = 0, n = 0;
+    for (int y = 0; y < img.height(); ++y) {
+        for (int x = 0; x < img.width(); ++x) {
+            const QColor c = img.pixelColor(x, y);
+            if (c.green() < 120 && c.blue() < 120) {  // the sphere, lit or not, and its outline
+                sx += x;
+                sy += y;
+                n += 1;
+            }
+        }
+    }
+    ASSERT_GT(n, 0);
+    const Vec3d view{R[0][0] * 4.0, R[1][0] * 4.0, R[2][0] * 4.0};
+    EXPECT_NEAR(view[0], 0.0, 1e-12);
+    EXPECT_NEAR(view[1], 4.0, 1e-12);
+    const Point p = fig.toPixels(fig.axes[a], Coords::Data, {view[0], view[1]});
+    EXPECT_NEAR(sx / n, p.x, 1.5);
+    EXPECT_NEAR(sy / n, img.height() - p.y, 1.5);  // display y is up, rows down
+}
+
+TEST(FigureSvg, StageImageHasTheAxesBoxSize) {
+    // test_molecule_render.py test_vector_output_places_the_3d_layer_on_the_axes: in SVG output the
+    // 3D layer is an <image> of the axes box' width and height (user units: pixels, viewBox)
+    Figure fig(480, 360, 120.0);
+    fig.layout.constrained = false;
+    const std::size_t a = fig.addSubplot({0, 1, 0, 1});
+    fig.axes[a].setXLim(-10.0, 10.0);
+    fig.axes[a].setYLim(-10.0, 10.0);
+    fig.draw(bundledFontSet());
+    fig.axes[a].add(stageImage(fig, a, {sphere({0.0, 0.0, 0.0}, 6.0, {0.8, 0.2, 0.2})}, eulerToMatrix(Vec3d{0.0, 0.0, 0.0})));
+    fig.draw(bundledFontSet());
+    const std::string s = renderSvg(buildDisplayList(fig, bundledFontSet())).toStdString();
+    // the <image> tag's attributes (found by hand: std::regex recurses over the long base64 data)
+    const std::size_t imageAt = s.find("<image");
+    ASSERT_NE(imageAt, std::string::npos);
+    const std::string tag = s.substr(imageAt, s.find('>', imageAt) - imageAt);
+    const auto attribute = [&](const std::string& name) {
+        const std::size_t k = tag.find(" " + name + "=\"");
+        if (k == std::string::npos) return std::nan("");
+        return std::stod(tag.substr(k + name.size() + 3));
+    };
+    // drawn at its pixel size scaled by the enclosing group's transform="matrix(a, b, c, d, e, f)"
+    const std::size_t m = s.rfind("transform=\"matrix(", imageAt);
+    ASSERT_NE(m, std::string::npos);
+    std::vector<double> matrix;
+    std::stringstream fields(s.substr(m + 18, s.find(')', m) - m - 18));
+    for (std::string item; std::getline(fields, item, ',');) matrix.push_back(std::stod(item));
+    ASSERT_EQ(matrix.size(), 6u);
+    const Box bb = fig.axesBox(a);
+    EXPECT_NEAR(attribute("width") * std::fabs(matrix[0]), bb.width(), 0.02 * bb.width()) << tag.substr(0, 300);
+    EXPECT_NEAR(attribute("height") * std::fabs(matrix[3]), bb.height(), 0.02 * bb.height()) << tag.substr(0, 300);
+    EXPECT_NE(s.find("viewBox=\"0 0 480 360\""), std::string::npos);
 }
 
 int main(int argc, char** argv) {

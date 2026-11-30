@@ -118,6 +118,13 @@ public:
     const std::vector<std::array<double, 3>>& structureModel() const { return m_model; }
     // The structure panel shows a density map (map mode drags move it).
     bool structureHasDensity() const { return m_hasDensity; }
+    // What the tests check (MDATK's canvas.watermark, stage.quality and _moving_artists()): the
+    // watermark of the content shown; the structure panel's 3D-layer quality in the last drawing
+    // ("fast" while a drag draws, "high" otherwise; "" without a 3D layer); how many times the 3D
+    // layer is among the moving artists recomposed per change (1: drawn once, as in the video).
+    QString watermark() const;
+    QString stageQuality() const { return m_stageQuality; }
+    int movingStageImages() const { return m_movingStage; }
 
     // A drag in progress: "rotate", "map", "map-rotate", "move" ("" without one; a press not yet
     // moved 4 pixels is none).
@@ -212,6 +219,8 @@ private:
     std::optional<core::Vec3> m_centre;
     std::vector<std::array<double, 3>> m_model;
     bool m_hasDensity = false;
+    QString m_stageQuality;
+    int m_movingStage = 0;
     std::shared_ptr<const render::panels::StageRenderer> m_fastRenderer;
 
     std::array<double, 3> m_angles{};

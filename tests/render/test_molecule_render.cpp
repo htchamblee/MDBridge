@@ -533,10 +533,40 @@ std::vector<bool> fillHoles(const std::vector<bool>& cover, std::size_t W, std::
     return out;
 }
 
-// MDATK's test asserts binary_fill_holes(cover) == cover; a Gaussian surface of random atoms can
-// have a tunnel, whose projection is a real hole (seed 3 below: one pixel, in MDATK's renderer too),
-// so here an enclosed uncovered pixel must also lie outside every triangle's projection.
+// test_closed_mesh_has_no_pinholes exactly: MDATK's random atoms and views (numpy's default_rng,
+// seeds 0 ... 3, recorded in molecule_cases.json "pinholes"), MDBridge's own surface and renderer,
+// MDATK's assertion binary_fill_holes(cover) == cover.
 TEST(MoleculeRender, ClosedMeshHasNoPinholes) {
+    const Array& recs = *at(cases(), "pinholes").get<Array>();
+    ASSERT_EQ(recs.size(), 4u);
+    for (const Value& rec : recs) {
+        SCOPED_TRACE(number(at(rec, "seed")));
+        ASSERT_EQ(number(at(rec, "holes")), 0.0);  // MDATK's own result
+        std::vector<Vec3> atoms;
+        for (const Value& a : *at(rec, "atoms").get<Array>()) atoms.push_back(vec3(a));
+        ASSERT_EQ(atoms.size(), 12u);
+        std::array<Vec3, 3> R{};
+        for (std::size_t i = 0; i < 3; ++i) R[i] = vec3((*at(rec, "rotation").get<Array>())[i]);
+        const GaussianSurface s = gaussianSurface(atoms);
+        const Viewport v = view(R, number(at(rec, "lim")), static_cast<int>(number(at(rec, "size"))));
+        const ResolvedPixels r = SoftwareRenderer().resolve({mesh(s.verts, s.tris, {}, {}, s.normals)}, v);
+        std::vector<bool> cover(r.width * r.height, false);
+        for (std::int64_t p : r.pixel) cover[static_cast<std::size_t>(p)] = true;
+        const std::vector<bool> filled = fillHoles(cover, r.width, r.height);
+        std::size_t holes = 0, covered = 0;
+        for (std::size_t i = 0; i < cover.size(); ++i) {
+            holes += filled[i] && !cover[i] ? 1 : 0;
+            covered += cover[i] ? 1 : 0;
+        }
+        EXPECT_EQ(holes, 0u);
+        EXPECT_NEAR(static_cast<double>(covered), number(at(rec, "coverage")), 0.01 * number(at(rec, "coverage")));
+    }
+}
+
+// More random surfaces (MDBridge's own RNG, 8 seeds). A Gaussian surface of random atoms can have a
+// tunnel, whose projection is a real hole (seed 3: one pixel), so here an enclosed uncovered pixel
+// must lie outside every triangle's projection; MDATK's own inputs get its exact assertion above.
+TEST(MoleculeRender, ClosedMeshHasNoPinholesOnMoreSurfaces) {
     for (unsigned seed = 0; seed < 8; ++seed) {
         SCOPED_TRACE(seed);
         std::mt19937_64 rng(seed);

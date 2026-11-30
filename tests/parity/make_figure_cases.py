@@ -16,6 +16,8 @@ tests/data/analysis/systems/aromatic.pdb. Writes into OUT_DIR (tests/data/render
                       demo_dry      the demo project's analyses on demo_dry: every analysis plus
                                     trace / atoms / proximity / basepairs (24 frames, 3 Mg ions)
                       demo_dry_1    the same on the first frame only
+                      demo_dry_start2 trace and proximity of the demo project from frame 2
+                                    (inputs.start = 2: another reference frame)
                       demo_dry_nan  demo_dry's trace, proximity and rmsd with a non-finite trace
                                     point (frame 3) and RMSD value (frame 2): MDATK's crash and NaN
                                     windows (RN-03, RN-14)
@@ -42,7 +44,9 @@ update(pos) and canvas.draw(). Recorded (render_common.dumps; floats as repr):
 
   case, description, input, overrides, project (Project.to_dict(), tagged JSON, paths {data}),
   size [w, h] (as passed; the canvas is figure_size(w, h)), dpi, watermark, positions,
-  improvements (improvements_render.applied())
+  improvements (improvements_render.applied()); a case with the option "anchor" gets the density
+  anchor of that input's reference frame (mdatk.density.anchor_points of its first trace frame, as
+  Pipeline.fit_density stores it) in its project
   error     {stage ("build" or "pos <n>"), type, message} when MDATK raises; what was recorded
             before stays
   log       "LEVEL message" of MDATK's log records while the case ran (build_figure's warnings,
@@ -50,8 +54,9 @@ update(pos) and canvas.draw(). Recorded (render_common.dumps; floats as repr):
   panels    per panel in slot order: type, ok, auto_title, axes (ids of its main / twin /
             colour-bar axes), animated (ids of animated_artists(): what the video loop redraws per
             frame) and the panel attributes it has of: radius, data_lo, data_hi (the structure
-            window before the aspect fit), view_note, stage_note, density_note, stage {renderer,
-            quality, failed}; per_row, n_rows, cell_size (sequence); source, span (secondary)
+            window before the aspect fit), view_note, stage_note, density_note, to_map (the map
+            placement in this reference frame, anchored(transform, anchor, reference), 12
+            numbers), stage {renderer, quality, failed}; per_row, n_rows, cell_size (sequence); source, span (secondary)
   frames    [{pos, figure}]: mpl_walker.Walker(fig).figure() (see mpl_walker.py) at the first
             position; at the later ones {pos, artists}: the animated artists only (the rest of the
             figure does not change between frames; the video loop draws it once), each as its id
@@ -104,6 +109,7 @@ AROMATIC = os.path.join(rc.SYSTEMS, "aromatic.pdb")
 ALL_ANALYSES = ["trace", "atoms", "proximity", "basepairs", "rmsd", "contacts", "hbonds", "energy", "mg",
                 "stacking"]
 WATERMARK = "Example data – layout preview"
+ANCHORS = {}  # input -> density anchor of its reference frame (write_inputs)
 
 
 # --- base projects ----------------------------------------------------------------------------------
@@ -143,6 +149,7 @@ def synthetic_base():
 
 
 BASES = {"demo_dry": demo_base, "demo_dry_1": demo_base, "demo_dry_nan": demo_base, "demo_dry_times": demo_base,
+         "demo_dry_start2": demo_base,
          "protein_rna": protein_base,
          "three_chains": synthetic_base, "example": demo_base}
 
@@ -253,6 +260,9 @@ def write_inputs():
     one = copy.deepcopy(demo)
     one.inputs.stop = 1
     datasets["demo_dry_1"] = analysed(one, ALL_ANALYSES)
+    later = copy.deepcopy(demo)
+    later.inputs.start = 2
+    datasets["demo_dry_start2"] = analysed(later, ["trace", "proximity"])
     datasets["protein_rna"] = analysed(protein_base(), ["trace", "atoms", "proximity"])
     datasets["three_chains"] = three_chains()
     for name, ds in datasets.items():
@@ -268,6 +278,10 @@ def write_inputs():
 
     xyz = np.asarray(loaded["demo_dry"].results["atoms"].arrays["coords"][0], dtype=np.float64)
     write_map(MAP, simulate_map(xyz, np.ones(len(xyz)), 6.0))
+    from mdatk.density import anchor_points
+
+    for name in ("demo_dry",):  # the map was placed (identity) on this input's reference frame
+        ANCHORS[name] = anchor_points(np.asarray(loaded[name].results["trace"].arrays["coords"][0], np.float64))
     return loaded
 
 
@@ -449,6 +463,10 @@ CASES = [
     ("density_follow", "demo_dry", layout("single", S) + [
         s("density.map_path", MAP), s("density.transform", [1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 0, 0, 0]),
         s("visual.center_on", "A:3"), s("visual.center_follow", True)], {}, "the shadow follows a followed centre"),
+    ("density_anchor_start2", "demo_dry_start2", layout("single", S) + [
+        s("density.map_path", MAP), s("density.transform", [1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 0, 0, 0]),
+        s("inputs.start", 2)], {"anchor": "demo_dry"},
+     "a map placed on frame 0's reference, shown from a later start frame: the placement follows the molecule"),
     ("density_not_fitted", "demo_dry", layout("single", S) + [s("density.map_path", MAP),
                                                                s("density.auto_fit", False)], {},
      "a map without placement: note"),
@@ -538,6 +556,9 @@ def panel_record(k, panel, walker):
                  "cell_size", "source", "span"):
         if hasattr(panel, attr):
             rec[attr] = getattr(panel, attr)
+    to_map = getattr(panel, "_to_map", None)
+    if to_map is not None:
+        rec["to_map"] = [float(v) for v in np.concatenate([to_map.rotation.ravel(), to_map.translation])]
     stage = getattr(panel, "stage", None)
     if stage is not None:
         rec["stage"] = {"renderer": type(stage.renderer).__name__, "quality": stage.quality,
@@ -566,6 +587,8 @@ def changed(record, first):
 
 def run_case(name, inp, overrides, opts, description, inputs):
     p = project_for(name, inp, overrides)
+    if "anchor" in opts:
+        p.density.anchor = ANCHORS[opts["anchor"]]
     if inp == "example":
         folder = os.path.join(INPUTS, f"example_{name}")
         rc.save_dataset(example_dataset(p, n_frames=opts.get("example_frames", 120)), folder)
