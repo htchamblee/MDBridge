@@ -15,7 +15,7 @@ Milestone 7 (`workflow`) is complete (`docs/specs/m7-status.md` lists the small 
 type of MDATK 0.0.4.1 as a bundled Lua generator matching MDATK's recorded cases byte for byte, the
 plan engine, the runner and the `workflow` commands, user step types, and RNAdo, the second program
 with the Project Planner, the script wizard, the PDB clean-up and the structure builder
-(`docs/specs/m7-plan.md`). The C++ successor of MDATK is named
+(`docs/specs/m7-plan.md`). Milestone 8 is planned (`docs/specs/m8-plan.md`). The C++ successor of MDATK is named
 **MDBridge** and lives in its own repository (`htchamblee/MDBridge`). MDATK v0.0.4.1 is the parity
 reference; MDATK itself is still developed (0.1.2 at the time of writing), and MDBridge follows later
 MDATK's designs where they fix 0.0.4.x issues (`CLAUDE.md`).
@@ -164,7 +164,10 @@ publishable. MDBridge writes and (on request) runs their scripts.
 5. `app`: GUI pages, canvas layout editor, CLI.
 6. `chem`: hygiene, base pairs, annotation, builder, dictionaries.
 7. `workflow`: Lua generators for every step type, planner, wizard, runner.
-8. Remove the embedded Python.
+8. MDBridge's own code in the scripts and parity verified: the Python helper texts the preparation
+   scripts carry become `mdbridge` subcommands where MDBridge can do their work (MDBridge itself
+   bundles no Python); every MDATK v0.0.4.1 test has its counterpart (`docs/specs/m8-plan.md`).
+9. After parity: the features of the latest MDATK, RNAdo as the main window.
 
 ## Definition of done (per module)
 
