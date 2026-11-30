@@ -424,6 +424,9 @@ STEPS = [
     # the Lua API of the generators (milestone 7 W1-B): Python's format specs, base.py's helpers, rna.py,
     # mg_params.py's texts and the helper scripts as embed writes them
     case_step("lua_api", "make_lua_api_cases.py", "lua-api"),
+    # the helix restraints of `workflow restraints` (milestone 8 W0-B): MDATK's helix_dist on RNA, DNA and
+    # L-DNA fixtures (WG-23, WG-24), the pairs file of --pairs, the helper texts of the workflow cases above
+    case_step("restraints", "make_restraints_cases.py", "restraints"),
     # the commands of the command line on files the steps above wrote (demo system, loader, export
     # and map files, the parameter log of projects/, the chem steps' maps and dictionaries, the workflow
     # fixtures)

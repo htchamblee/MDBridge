@@ -1394,6 +1394,29 @@ python3 -I -B tests/parity/make_lua_api_cases.py /tmp/mdatk tests/data/lua-api
 
 Standard library only; the output is the same with any `PYTHONHASHSEED`.
 
+## restraints: the helix restraints of `workflow restraints` (milestone 8, W0-B)
+
+`tests/parity/make_restraints_cases.py` runs MDATK v0.0.4.1's helix restraints (`scripts/helix_dist.py`,
+`amber.restraint_pairs` / `restraint_window`, `cli.cmd_workflow_restraints`) on synthetic topologies and
+on the helper texts of the recorded workflow cases above, for `tests/cli/test_restraints_command.cpp`
+and `tests/workflow/test_restraints.cpp`. MDATK runs with `improvements_workflow.apply_cli()` (WG-23:
+MDATK 0.0.16's `base_letter` / `same_base`; WG-24: `workflow restraints` exits 1 and writes nothing on an
+error issue or without pairs), and once before that as v0.0.4.1, recorded under `mdatk` where it differs.
+
+| Path | Content |
+|---|---|
+| `restraints/topologies/*.parm7` | synthetic Amber topologies (POINTERS, ATOM_NAME, RESIDUE_LABEL, RESIDUE_POINTER by MDATK's `write_parm7`; the atoms of `mdatk.demo.nucleotide`, DNA without the 2'-OH, T with its methyl, Amber's 5' / 3' terminal hydrogens): `rna` (G5 ... C3, two Mg²⁺), `rna_r_names` (RG ...), `rna_wobble` (a G·U pair), `lrna` (LG5 ...), `dna` (DG5 ... DC3, one Mg²⁺), `ldna_old_names` (LDG5 ... LDC3, MDATK 0.0.x), `ldna` (LDG ... at every position, MDATK 0.1.x), `hybrid` (an RNA strand with a DNA strand), `dna_missing_atom` (DT 4 without O4), `dna_doubled_atom` (DA 3 with two N1) |
+| `restraints/recorded/step_NN.parm7` | one RNA topology per helper text of `workflow/` (from its PAIRS and OFFSET: the paired residues with their bases, every other one A) |
+| `restraints/cases.json` | `command`: `workflow restraints --top top.parm7 --sequence S --dotbracket D [options] -o out.dist` through MDATK's `cli.main` in a fresh directory: `exit`, `stderr`, `dist` (the file, or null: none written), the JSON's `pairs` / `restraints`, MDATK v0.0.4.1's under `mdatk`; `pairs`: for each command case with pairs, the pairs file of its pairs and settings (`pairs_file`, the format of `restraints.hpp`; `pairs_file_text` is its writer on the test side), what the helper text amber-restraints writes for them gives when run with Python on the topology (`helper`) and what `--pairs` must give (`command`); `recorded`: each helper text of `workflow/` (`helper_text` id, the `cases` that write it, its constants as `pairs`, `r`, `rk`, `offset`, `source` and `pairs_file`), the helper's output on its `recorded/` topology and the `--pairs` result (WG-24 refuses a plan without pairs or with r1 ≤ r2 ≤ r3 ≤ r4 broken; the helper wrote those files) |
+
+```bash
+/opt/mdbridge-venv/bin/python -I -B tests/parity/make_restraints_cases.py /tmp/mdatk tests/data/restraints
+```
+
+It reads `workflow/` of the same tree (run it after `make_workflow_cases.py`), runs the helper texts
+with its own interpreter (`-I -B`), and needs MDATK's dependencies (`mdatk.cli` imports MDAnalysis). The
+output is reproducible.
+
 ## Checking that the data is reproducible
 
 `tests/parity/regenerate_all.py` runs every generator above (and `tools/gen_*.py`) in this order

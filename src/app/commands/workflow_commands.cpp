@@ -13,12 +13,14 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <optional>
 #include <ostream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -213,7 +215,7 @@ struct WorkflowCommands::Arguments {
 
     std::string templateName, templateProject;
 
-    std::string top, sequence, dotbracket, output = "helix.dist";
+    std::string top, sequence, dotbracket, pairs, output = "helix.dist";
     std::int64_t offset = 0;
     bool wobble = false;
     std::vector<double> r{2.3, 2.7, 3.2, 3.7}, rk{10.0, 10.0};
@@ -665,20 +667,41 @@ int templateRun(Arguments& a, Console& console) {
     return 0;
 }
 
+// cmd_workflow_restraints. WG-24 (MDBridge's own; MDATK 0.1.2 unchanged): an error issue (r1 <= r2 <= r3
+// <= r4 does not hold) or nothing to restrain ends the command with status 1 and no file written, where
+// MDATK printed the issue and wrote the file (empty without pairs) with status 0; "the secondary
+// structure contains no restrainable base pairs" is then an ERROR line, not a WARNING. --pairs (milestone
+// 8 D7): the pairs, window and offset from the file the amber-restraints step writes
+// (restraints::parsePairsFile), the same text as the step's helper would write from them.
 int restraintsRun(Arguments& a, Console& console) {
-    const wf::rna::Model model = wf::rna::buildModel(a.sequence, a.dotbracket);
+    std::vector<wf::rna::TypedPair> pairs;
+    std::vector<wf::Issue> issues;
     wf::restraints::Settings s;
-    s.wobble = a.wobble;
-    s.r1 = a.r.at(0), s.r2 = a.r.at(1), s.r3 = a.r.at(2), s.r4 = a.r.at(3);
-    s.rk2 = a.rk.at(0), s.rk3 = a.rk.at(1);
-    s.offset = a.offset;
-    const auto [pairs, issues] = wf::restraints::restraintPairs(model, s);
+    if (a.restraints->count("--pairs") > 0) {
+        wf::restraints::PairsFile file = wf::restraints::readPairsFile(a.pairs);
+        pairs = std::move(file.pairs);
+        s = file.settings;
+        issues = wf::restraints::restraintIssues(pairs, s);
+    } else {
+        const wf::rna::Model model = wf::rna::buildModel(a.sequence, a.dotbracket);
+        s.wobble = a.wobble;
+        s.r1 = a.r.at(0), s.r2 = a.r.at(1), s.r3 = a.r.at(2), s.r4 = a.r.at(3);
+        s.rk2 = a.rk.at(0), s.rk3 = a.rk.at(1);
+        s.offset = a.offset;
+        std::tie(pairs, issues) = wf::restraints::restraintPairs(model, s);
+    }
+    bool refused = false;
     for (const wf::Issue& issue : issues) {
-        console.err << upper(issue.level) << ": " << issue.message << '\n';
+        const bool nothing = issue.level == wf::kWarning && issue.message == wf::restraints::kNoRestrainablePairs;
+        refused = refused || nothing || issue.level == wf::kError;
+        console.err << (nothing ? std::string("ERROR") : upper(issue.level)) << ": " << issue.message << '\n';
     }
     console.err.flush();
+    if (refused || pairs.empty()) {
+        return 1;  // WG-24: nothing written
+    }
     const wf::restraints::Parm7Names names = wf::restraints::readParm7Names(a.top);
-    const std::string text = wf::restraints::restraintText(names, pairs, wf::restraints::restraintWindow(s), a.offset);
+    const std::string text = wf::restraints::restraintText(names, pairs, wf::restraints::restraintWindow(s), s.offset);
     writeText(a.output, text);
     std::int64_t count = 0;
     for (std::size_t at = text.find("&rst"); at != std::string::npos; at = text.find("&rst", at + 4)) {
@@ -753,21 +776,37 @@ WorkflowCommands::WorkflowCommands(CLI::App& app, const NetworkBackend* network)
     a.restraints = a.workflow->add_subcommand("restraints", "write helix-preserving DISANG restraints for an existing "
                                                             "topology");
     lastWins(a.restraints->add_option("--top", a.top, "Amber topology (parm7)"))->required();
-    lastWins(a.restraints->add_option("--sequence", a.sequence, "RNA sequence (chains separated by spaces)"))->required();
-    lastWins(a.restraints->add_option("--dotbracket", a.dotbracket, "secondary structure"))->required();
-    {
-        CLI::Option* offset = a.restraints->add_option_function<std::string>(
-            "--offset", [&a](const std::string& text) { a.offset = core::pythonInt(text); },
-            "topology residue = sequence position + offset");
-        offset->check(CLI::Validator(
-            [](std::string& text) { return core::tryPythonInt(text) ? std::string() : "invalid int value: " + text; },
-            "INT"));
-        lastWins(offset);
+    // --sequence and --dotbracket, or --pairs (milestone 8 D7; checked when the command line is read)
+    CLI::Option* sequence =
+        lastWins(a.restraints->add_option("--sequence", a.sequence, "RNA sequence (chains separated by spaces)"));
+    CLI::Option* dotbracket = lastWins(a.restraints->add_option("--dotbracket", a.dotbracket, "secondary structure"));
+    CLI::Option* offset = a.restraints->add_option_function<std::string>(
+        "--offset", [&a](const std::string& text) { a.offset = core::pythonInt(text); },
+        "topology residue = sequence position + offset");
+    offset->check(CLI::Validator(
+        [](std::string& text) { return core::tryPythonInt(text) ? std::string() : "invalid int value: " + text; }, "INT"));
+    lastWins(offset);
+    CLI::Option* wobble = a.restraints->add_flag("--wobble", a.wobble, "also restrain G·U pairs");
+    CLI::Option* r = floats(*a.restraints, "--r", a.r, 4, "R1 R2 R3 R4", "flat-bottom distances (Å)");
+    CLI::Option* rk = floats(*a.restraints, "--rk", a.rk, 2, "RK2 RK3", "force constants (kcal/mol/Å²)");
+    CLI::Option* pairs = lastWins(a.restraints->add_option(
+        "--pairs", a.pairs,
+        "pairs file of an amber-restraints step: the base pairs, window and offset (instead of --sequence, "
+        "--dotbracket, --wobble, --r, --rk and --offset)"));
+    pairs->type_name("FILE");
+    for (CLI::Option* other : {sequence, dotbracket, offset, wobble, r, rk}) {
+        pairs->excludes(other);
     }
-    a.restraints->add_flag("--wobble", a.wobble, "also restrain G·U pairs");
-    floats(*a.restraints, "--r", a.r, 4, "R1 R2 R3 R4", "flat-bottom distances (Å)");
-    floats(*a.restraints, "--rk", a.rk, 2, "RK2 RK3", "force constants (kcal/mol/Å²)");
     lastWins(a.restraints->add_option("--output,-o", a.output, "DISANG file"))->capture_default_str();
+    a.restraints->parse_complete_callback([sequence, dotbracket, pairs] {
+        if (pairs->count() == 0) {
+            for (const CLI::Option* needed : {sequence, dotbracket}) {
+                if (needed->count() == 0) {
+                    throw CLI::RequiredError(needed->get_name() + " (or --pairs)");
+                }
+            }
+        }
+    });
 }
 
 WorkflowCommands::~WorkflowCommands() = default;

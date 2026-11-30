@@ -71,6 +71,15 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
   WG-21  (MDATK 0.1.0 gmx_posre.is_nucleic) the GROMACS position-restraint helper takes the L-DNA residue
          names LDA LDC LDG LDT (and their terminal / N variants) for nucleic acid: an L-DNA strand got no
          restraints; every name recognised before is recognised as before (the helper's only change, D4)
+  WG-23  (milestone 8; MDATK 0.0.16 helix_dist, unchanged in 0.1.2) the helix restraints read DNA and L-DNA
+         topologies: base_letter strips every R / L / D prefix (LDG5 -> G) and same_base matches a T of the
+         topology with the U of the secondary structure, in helix_dist's functions (the plan-time DISANG
+         file, the topology check, `workflow restraints`) and in the helper text amber-restraints writes
+         (HELIX_PATCHES, the texts of tools/extract_workflow_helpers.py PATCHES["helix"])
+  WG-24  (milestone 8; MDBridge's own, MDATK 0.1.2 unchanged) `workflow restraints` with an error issue
+         (r1 <= r2 <= r3 <= r4 does not hold) or no restrainable pair prints the issues ("ERROR: the
+         secondary structure contains no restrainable base pairs" instead of its WARNING) and exits 1
+         without writing the file (apply_cli)
   GV-01  (MDBridge's own) a residue group's colour that is not "#" and six hexadecimal digits is drawn
          grey in the VMD script, as one of another length already is (MDATK: int(c, 16) raised a
          ValueError, so the step wrote no files; unchanged in 0.1.2)
@@ -216,6 +225,7 @@ def apply_mdatk():
     _patch_dicts()
     _patch_refine_names()
     _patch_plan()
+    _patch_helix()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1075,6 +1085,94 @@ POSRE_NEW = """    if len(core) > 2 and core.startswith("LD"):  # L-DNA: LDA LDC
 """
 
 
+# WG-23 (milestone 8; MDATK 0.0.16 helix_dist, unchanged in 0.1.2): the same texts as
+# PATCHES["helix"] of tools/extract_workflow_helpers.py, which writes src/workflow/helpers/helix.py
+HELIX_PATCHES = [
+    ('''def base_letter(label):
+    """Nucleotide letter of an Amber residue label (G, G5, G3, RG, LG, GN ... -> G)."""
+    core = label.strip().upper().rstrip("0123456789")
+    if core.endswith("N") and len(core) > 1:
+        core = core[:-1]
+    if len(core) > 1 and core[0] in "RLD":
+        core = core[1:]
+    return core
+''', '''def base_letter(label):
+    """Nucleotide letter of an Amber residue label: RNA G, G5, G3, RG, LG, GN ..., DNA DG, DG5, DGN and L-DNA
+    LDG, LDG5, LDGN ... -> G (DNA T stays T: :func:`same_base` matches it with U)."""
+    core = label.strip().upper().rstrip("0123456789")
+    if core.endswith("N") and len(core) > 1:
+        core = core[:-1]
+    while len(core) > 1 and core[0] in "RLD":
+        core = core[1:]
+    return core
+
+
+def same_base(a, b):
+    """Whether two base letters name the same base, T and U alike (the secondary structure reads T as U)."""
+    return a.replace("T", "U") == b.replace("T", "U")
+'''),
+    ("            if 1 <= res <= len(labels) and base_letter(labels[res - 1]) != letter:\n",
+     "            if 1 <= res <= len(labels) and not same_base(base_letter(labels[res - 1]), letter):\n"),
+]
+
+
+def helix_text(text: str) -> str:
+    """A text holding MDATK 0.0.4.1's helix_dist source (the module, or the helper amber-restraints writes)
+    with WG-23 applied."""
+    for old, new in HELIX_PATCHES:
+        text = _sub(text, old, new)
+    return text
+
+
+def helix_functions():
+    """MDATK 0.0.4.1's helix_dist module run with WG-23 applied, as a namespace of its functions."""
+    import inspect
+
+    from mdatk.workflows.scripts import helix_dist
+
+    namespace = {"__name__": "helix_dist_wg23"}
+    exec(compile(helix_text(inspect.getsource(helix_dist)), helix_dist.__file__, "exec"), namespace)
+    return types.SimpleNamespace(**{k: v for k, v in namespace.items() if not k.startswith("__")})
+
+
+def _patch_helix():  # WG-23
+    from mdatk.workflows import amber
+    from mdatk.workflows.scripts import helix_dist
+
+    fixed = helix_functions()
+    for name in ("base_letter", "same_base", "restraint_text"):
+        setattr(helix_dist, name, getattr(fixed, name))
+    helix_script = amber.helix_script
+
+    def helix_script_wg23(pairs, s, source):
+        return helix_text(helix_script(pairs, s, source))
+
+    amber.helix_script = helix_script_wg23
+
+
+NO_RESTRAINABLE_PAIRS = "the secondary structure contains no restrainable base pairs"
+
+
+def _patch_restraints_command(cli):  # WG-24
+    original = cli.cmd_workflow_restraints
+
+    def cmd_workflow_restraints(args):
+        from mdatk.workflows import rna
+        from mdatk.workflows.amber import restraint_pairs
+
+        s = {"wobble": args.wobble, "r1": args.r[0], "r2": args.r[1], "r3": args.r[2], "r4": args.r[3],
+             "rk2": args.rk[0], "rk3": args.rk[1], "res_offset": args.offset}
+        pairs, issues = restraint_pairs(rna.build_model(args.sequence, args.dotbracket), s)
+        nothing = [i.level == "warning" and i.message == NO_RESTRAINABLE_PAIRS for i in issues]
+        if pairs and not any(nothing) and not any(i.level == "error" for i in issues):
+            return original(args)
+        for issue, empty in zip(issues, nothing):
+            print(f"{'ERROR' if empty else issue.level.upper()}: {issue.message}", file=sys.stderr)
+        return 1  # nothing written
+
+    cli.cmd_workflow_restraints = cmd_workflow_restraints
+
+
 def _patch_modelling():
     from mdatk.workflows import farfar2, gromacs, rnamake, simrna, vmd
 
@@ -1696,6 +1794,8 @@ def apply_cli():
         return
     _applied_cli = True
     from mdatk import cli
+
+    _patch_restraints_command(cli)  # WG-24
 
     def _run_plan_scripts(plan, ids, project_path, force=False):
         """MDATK 0.0.4.1's, with 0.1.0's handling of steps with errors (WG-02) and D14's stale check."""

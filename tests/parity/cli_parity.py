@@ -1130,6 +1130,9 @@ def workflow_cases():
         wf_case("workflow_restraints_missing_top", [*W, "restraints", "--top", "none.parm7", "--sequence", "GC",
                                                     "--dotbracket", "()"]),
         wf_case("workflow_restraints_usage", [*W, "restraints", "--top", "demo_dry.parm7"], exit_only=True),
+        # WG-24 (milestone 8): nothing to restrain is status 1 and no file (also an existing one kept)
+        wf_case("workflow_restraints_nothing", [*W, "restraints", "--top", "demo_dry.parm7", "--sequence", "GA",
+                                                "--dotbracket", "()"]),
     ]
     return out
 

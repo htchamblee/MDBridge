@@ -27,7 +27,9 @@ Checks (a failure writes nothing):
 
 Then the WG items of docs/specs/m7-plan.md section 5 that change a helper are applied to its body
 (PATCHES below; D4: "each changed only by a WG item"), each naming the MDATK version whose text it
-takes: WG-21, posre's `is_nucleic` takes the L-DNA names (MDATK 0.1.0's lines, unchanged in 0.1.2).
+takes: WG-21, posre's `is_nucleic` takes the L-DNA names (MDATK 0.1.0's lines, unchanged in 0.1.2);
+WG-23 (milestone 8), helix's `base_letter` reads DNA and L-DNA names and `same_base` matches T with U
+(MDATK 0.0.16's lines, unchanged in 0.1.2).
 A patch whose MDATK text is not found exactly once stops the tool. helpers.sha256 holds the sums of
 the bodies as written, patches applied.
 
@@ -72,6 +74,35 @@ PATCHES = {
     elif len(core) > 1 and core[0] in "RDL":
         core = core[1:]
 """)],
+    # the same texts as improvements_workflow.HELIX_PATCHES (the test side) and src/workflow/restraints.cpp
+    "helix": [("WG-23 (MDATK 0.0.16 helix_dist.base_letter, same_base)",
+               '''def base_letter(label):
+    """Nucleotide letter of an Amber residue label (G, G5, G3, RG, LG, GN ... -> G)."""
+    core = label.strip().upper().rstrip("0123456789")
+    if core.endswith("N") and len(core) > 1:
+        core = core[:-1]
+    if len(core) > 1 and core[0] in "RLD":
+        core = core[1:]
+    return core
+''',
+               '''def base_letter(label):
+    """Nucleotide letter of an Amber residue label: RNA G, G5, G3, RG, LG, GN ..., DNA DG, DG5, DGN and L-DNA
+    LDG, LDG5, LDGN ... -> G (DNA T stays T: :func:`same_base` matches it with U)."""
+    core = label.strip().upper().rstrip("0123456789")
+    if core.endswith("N") and len(core) > 1:
+        core = core[:-1]
+    while len(core) > 1 and core[0] in "RLD":
+        core = core[1:]
+    return core
+
+
+def same_base(a, b):
+    """Whether two base letters name the same base, T and U alike (the secondary structure reads T as U)."""
+    return a.replace("T", "U") == b.replace("T", "U")
+'''),
+              ("WG-23 (MDATK 0.0.16 helix_dist.restraint_text)",
+               "            if 1 <= res <= len(labels) and base_letter(labels[res - 1]) != letter:\n",
+               "            if 1 <= res <= len(labels) and not same_base(base_letter(labels[res - 1]), letter):\n")],
 }
 DOCS = ["Prepare an RNA PDB for tleap - written by MDATK 0.0.4.1.\n\nUsage: python3 THIS_SCRIPT IN OUT",
         "  one line with spaces around  \n", "Two\nlines"]

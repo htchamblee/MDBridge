@@ -4,16 +4,21 @@
 #include "mdbridge/workflow/restraints.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <initializer_list>
+#include <optional>
 #include <filesystem>
 #include <fstream>
 #include <set>
 #include <sstream>
 #include <system_error>
+#include <utility>
 
 #include "mdbridge/core/errors.hpp"
 #include "mdbridge/core/json.hpp"
 #include "mdbridge/core/paths.hpp"
+#include "mdbridge/core/python.hpp"
 #include "mdbridge/core/text.hpp"
 #include "mdbridge/workflow/text.hpp"
 
@@ -126,14 +131,22 @@ std::pair<std::vector<rna::TypedPair>, std::vector<Issue>> restraintPairs(const 
         }
         issues.push_back(makeIssue(kInfo, message, {wobble ? "wobble" : "dotbracket"}));
     }
-    if (keep.empty()) {
-        issues.push_back(makeIssue(kWarning, "the secondary structure contains no restrainable base pairs", {"dotbracket"}));
+    for (Issue& issue : restraintIssues(keep, s)) {
+        issues.push_back(std::move(issue));
+    }
+    return {std::move(keep), std::move(issues)};
+}
+
+std::vector<Issue> restraintIssues(std::span<const rna::TypedPair> pairs, const Settings& s) {
+    std::vector<Issue> issues;
+    if (pairs.empty()) {
+        issues.push_back(makeIssue(kWarning, std::string(kNoRestrainablePairs), {"dotbracket"}));
     }
     if (s.r1 > s.r2 || s.r2 > s.r3 || s.r3 > s.r4) {
         issues.push_back(makeIssue(kError, "restraint distances must satisfy r1 ≤ r2 ≤ r3 ≤ r4",
                                    {"r1", "r2", "r3", "r4"}));
     }
-    return {std::move(keep), std::move(issues)};
+    return issues;
 }
 
 std::string restraintWindow(const Settings& s) {
@@ -284,10 +297,26 @@ std::string baseLetter(std::string_view label) {
     if (letter.size() > 1 && letter.back() == 'N') {
         letter.pop_back();
     }
-    if (letter.size() > 1 && (letter.front() == 'R' || letter.front() == 'L' || letter.front() == 'D')) {
+    // WG-23 (MDATK 0.0.16): every R / L / D prefix, so LDG is G as DG is (0.0.4.1: one, LDG -> DG)
+    while (letter.size() > 1 && (letter.front() == 'R' || letter.front() == 'L' || letter.front() == 'D')) {
         letter.erase(letter.begin());
     }
     return letter;
+}
+
+bool sameBase(std::string_view a, std::string_view b) {
+    // a.replace("T", "U") == b.replace("T", "U")
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (std::size_t k = 0; k < a.size(); ++k) {
+        const char x = a[k] == 'T' ? 'U' : a[k];
+        const char y = b[k] == 'T' ? 'U' : b[k];
+        if (x != y) {
+            return false;
+        }
+    }
+    return true;
 }
 
 std::string restraintText(const Parm7Names& topology, std::span<const rna::TypedPair> pairs, std::string_view window,
@@ -301,8 +330,9 @@ std::string restraintText(const Parm7Names& topology, std::span<const rna::Typed
             throw core::ValueError("string index out of range");
         }
         for (const auto& [res, letter] : {std::pair{ra, pair.type[0]}, std::pair{rb, pair.type[1]}}) {
+            // WG-23 (MDATK 0.0.16): a DNA topology's T is the U of the secondary structure
             if (1 <= res && res <= labelCount &&
-                baseLetter(topology.labels[static_cast<std::size_t>(res - 1)]) != std::string(1, letter)) {
+                !sameBase(baseLetter(topology.labels[static_cast<std::size_t>(res - 1)]), std::string(1, letter))) {
                 throw core::ValueError("residue " + std::to_string(res) + " is " +
                                        topology.labels[static_cast<std::size_t>(res - 1)] +
                                        " in the topology but the secondary structure expects " + std::string(1, letter) +
@@ -330,6 +360,217 @@ std::string restraintText(const Parm7Names& topology, std::span<const rna::Typed
         out += (k ? "\n" : "") + lines[k];
     }
     return lines.empty() ? out : out + "\n";
+}
+
+// ---- the pairs file (milestone 8 D7) -------------------------------------------------------------
+
+namespace {
+
+// Sequence positions and the offset: decimal integers of at most nine digits, so that a residue
+// number (position + offset) stays far inside 64 bits
+constexpr std::int64_t kPairsFileLimit = 999'999'999;
+
+std::optional<std::int64_t> decimal(std::string_view token, bool sign) {
+    std::size_t k = 0;
+    bool negative = false;
+    if (sign && !token.empty() && (token[0] == '-' || token[0] == '+')) {
+        negative = token[0] == '-';
+        k = 1;
+    }
+    if (k == token.size() || token.size() - k > 9) {
+        return std::nullopt;
+    }
+    std::int64_t value = 0;
+    for (; k < token.size(); ++k) {
+        if (token[k] < '0' || token[k] > '9') {
+            return std::nullopt;
+        }
+        value = value * 10 + (token[k] - '0');
+    }
+    return negative ? -value : value;
+}
+
+bool restrainable(std::string_view type) {
+    const auto& types = rna::hbondAtoms();
+    return std::any_of(types.begin(), types.end(), [&](const rna::HbondType& t) { return t.type == type; });
+}
+
+std::string typeList() {
+    std::string out;
+    for (const rna::HbondType& t : rna::hbondAtoms()) {
+        out += (out.empty() ? "" : ", ") + std::string(t.type);
+    }
+    return out;
+}
+
+std::string reprOf(std::string_view token) { return core::pythonStringRepr(std::string(token)); }
+
+}  // namespace
+
+std::string pairsFileText(std::span<const rna::TypedPair> pairs, const Settings& settings, std::string_view source) {
+    const auto number = [](double x, std::string_view what) {
+        if (!std::isfinite(x)) {
+            throw core::ValueError(std::string(what) + ": expected a finite number, got " + core::pythonFloatRepr(x));
+        }
+        return core::pythonFloatRepr(x);
+    };
+    if (settings.offset < -kPairsFileLimit || settings.offset > kPairsFileLimit) {
+        throw core::ValueError("offset " + std::to_string(settings.offset) + " is out of range (at most 9 digits)");
+    }
+    std::string out = "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n";
+    if (!source.empty()) {
+        std::string from(source);
+        std::replace_if(from.begin(), from.end(), [](char c) { return c == '\n' || c == '\r'; }, ' ');
+        out += "# Pairs come from: " + from + "\n";
+    }
+    out += "format 1\n";
+    out += "r " + number(settings.r1, "r1") + " " + number(settings.r2, "r2") + " " + number(settings.r3, "r3") + " " +
+           number(settings.r4, "r4") + "\n";
+    out += "rk " + number(settings.rk2, "rk2") + " " + number(settings.rk3, "rk3") + "\n";
+    out += "offset " + std::to_string(settings.offset) + "\n";
+    for (const rna::TypedPair& p : pairs) {
+        if (p.i < 1 || p.j < 1 || p.i > kPairsFileLimit || p.j > kPairsFileLimit || p.i == p.j) {
+            throw core::ValueError("pair " + std::to_string(p.i) + " " + std::to_string(p.j) +
+                                   ": positions must be two different numbers from 1 to 999999999");
+        }
+        if (!restrainable(p.type)) {
+            throw core::ValueError("pair " + std::to_string(p.i) + " " + std::to_string(p.j) + ": type " + reprOf(p.type) +
+                                   " cannot be restrained (" + typeList() + ")");
+        }
+        out += "pair " + std::to_string(p.i) + " " + std::to_string(p.j) + " " + p.type + "\n";
+    }
+    return out;
+}
+
+PairsFile parsePairsFile(std::string_view text, std::string_view path) {
+    if (text.rfind("\xEF\xBB\xBF", 0) == 0) {  // a byte-order mark some Windows editors write
+        text.remove_prefix(3);
+    }
+    PairsFile out;
+    const std::string where(path);
+    std::int64_t lineNo = 0;
+    std::int64_t formatLine = 0, rLine = 0, rkLine = 0, offsetLine = 0;
+    const auto problem = [&](const std::string& message) {
+        return core::ValueError(where + ":" + std::to_string(lineNo) + ": " + message);
+    };
+    const auto finite = [&](std::string_view token) {
+        const std::optional<double> value = core::tryPythonFloat(token);
+        if (!value) {
+            throw problem(reprOf(token) + " is not a number");
+        }
+        if (!std::isfinite(*value)) {
+            throw problem(reprOf(token) + " is not a finite number");
+        }
+        return *value;
+    };
+    const auto once = [&](std::int64_t& seen, std::string_view record) {
+        if (seen != 0) {
+            throw problem(std::string(record) + " is given twice (first on line " + std::to_string(seen) + ")");
+        }
+        seen = lineNo;
+    };
+    std::size_t start = 0;
+    while (start < text.size()) {
+        const std::size_t end = text.find('\n', start);
+        std::string_view line = text.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start);
+        start = end == std::string_view::npos ? text.size() : end + 1;
+        ++lineNo;
+        if (!line.empty() && line.back() == '\r') {
+            line.remove_suffix(1);
+        }
+        std::vector<std::string_view> fields;
+        for (std::size_t k = 0; k < line.size();) {
+            if (line[k] == ' ' || line[k] == '\t') {
+                ++k;
+                continue;
+            }
+            const std::size_t stop = line.find_first_of(" \t", k);
+            fields.push_back(line.substr(k, stop == std::string_view::npos ? std::string_view::npos : stop - k));
+            k = stop == std::string_view::npos ? line.size() : stop;
+        }
+        if (fields.empty() || fields[0].front() == '#') {
+            continue;
+        }
+        const std::string_view record = fields[0];
+        const std::size_t values = fields.size() - 1;
+        if (formatLine == 0 && record != "format") {
+            throw problem("the first record must be 'format 1', not " + reprOf(record));
+        }
+        const auto count = [&](std::size_t want, std::string_view names) {
+            if (values != want) {
+                throw problem(std::string(record) + " takes " + std::string(names) + ", got " + std::to_string(values) +
+                     (values == 1 ? " value" : " values"));
+            }
+        };
+        if (record == "format") {
+            once(formatLine, "format");
+            count(1, "the format's version (1)");
+            if (fields[1] != "1") {
+                throw problem("format " + reprOf(fields[1]) + " is not known (this program reads format 1)");
+            }
+        } else if (record == "r") {
+            once(rLine, "r");
+            count(4, "4 numbers (R1 R2 R3 R4)");
+            out.settings.r1 = finite(fields[1]);
+            out.settings.r2 = finite(fields[2]);
+            out.settings.r3 = finite(fields[3]);
+            out.settings.r4 = finite(fields[4]);
+        } else if (record == "rk") {
+            once(rkLine, "rk");
+            count(2, "2 numbers (RK2 RK3)");
+            out.settings.rk2 = finite(fields[1]);
+            out.settings.rk3 = finite(fields[2]);
+        } else if (record == "offset") {
+            once(offsetLine, "offset");
+            count(1, "1 number");
+            const std::optional<std::int64_t> offset = decimal(fields[1], true);
+            if (!offset) {
+                throw problem("offset " + reprOf(fields[1]) + " is not a whole number of at most 9 digits");
+            }
+            out.settings.offset = *offset;
+        } else if (record == "pair") {
+            count(3, "I J TYPE");
+            const std::optional<std::int64_t> i = decimal(fields[1], false);
+            const std::optional<std::int64_t> j = decimal(fields[2], false);
+            for (const auto& [value, token] : {std::pair{i, fields[1]}, std::pair{j, fields[2]}}) {
+                if (!value || *value < 1) {
+                    throw problem(reprOf(token) + " is not a sequence position (1, 2, ... up to 9 digits)");
+                }
+            }
+            if (*i == *j) {
+                throw problem("position " + std::to_string(*i) + " cannot pair with itself");
+            }
+            if (!restrainable(fields[3])) {
+                throw problem("pair type " + reprOf(fields[3]) + " cannot be restrained (" + typeList() + ")");
+            }
+            out.pairs.push_back(rna::TypedPair{*i, *j, std::string(fields[3])});
+        } else {
+            throw problem("unknown record " + reprOf(record) + " (format, r, rk, offset, pair)");
+        }
+    }
+    if (formatLine == 0) {
+        throw core::ValueError(where + ": not a pairs file (no 'format 1' record)");
+    }
+    for (const auto& [seen, record] : {std::pair{rLine, "r"}, std::pair{rkLine, "rk"}, std::pair{offsetLine, "offset"}}) {
+        if (seen == 0) {
+            throw core::ValueError(where + ": the '" + std::string(record) + "' record is missing");
+        }
+    }
+    return out;
+}
+
+PairsFile readPairsFile(const std::string& path) {
+    const std::filesystem::path file = core::pathFromUtf8(path);
+    std::ifstream in(file, std::ios::binary);
+    if (!in) {
+        std::error_code error;
+        const bool exists = std::filesystem::exists(file, error);
+        throw std::filesystem::filesystem_error(
+            "open", file, std::make_error_code(exists ? std::errc::permission_denied : std::errc::no_such_file_or_directory));
+    }
+    std::ostringstream bytes;
+    bytes << in.rdbuf();
+    return parsePairsFile(bytes.str(), path);
 }
 
 }  // namespace mdbridge::workflow::restraints

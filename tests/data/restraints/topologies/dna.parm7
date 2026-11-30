@@ -1,0 +1,45 @@
+%VERSION  VERSION_STAMP = V0001.000  DATE = 01/01/26  00:00:00
+%FLAG TITLE
+%FORMAT(20a4)
+MDBridge restraint fixture dna                                                  
+%FLAG POINTERS
+%FORMAT(10I8)
+     507       0       0       0       0       0       0       0       0       0
+       0      17       0       0       0       0       0       0       0       0
+       0       0       0       0       0       0       0       0       0       0
+       0
+%FLAG ATOM_NAME
+%FORMAT(20a4)
+N9  C8  N7  C5  C6  N1  C2  N3  C4  H8  O6  H1  N2  H21 H22 C1' O4' C2' C3' C4' 
+O3' C5' O5' H1' H2' H3' H4' H5' H5''H2''H5T N1  C2  N3  C4  C5  C6  O2  H5  H6  
+N4  H41 H42 C1' O4' C2' C3' C4' O3' C5' O5' P   OP1 OP2 H1' H2' H3' H4' H5' H5''
+H2''N9  C8  N7  C5  C6  N1  C2  N3  C4  H8  N6  H61 H62 H2  C1' O4' C2' C3' C4' 
+O3' C5' O5' P   OP1 OP2 H1' H2' H3' H4' H5' H5''H2''N1  C2  N3  C4  C5  C7  H71 
+H72 H73 C6  O2  H6  O4  H3  C1' O4' C2' C3' C4' O3' C5' O5' P   OP1 OP2 H1' H2' 
+H3' H4' H5' H5''H2''N9  C8  N7  C5  C6  N1  C2  N3  C4  H8  O6  H1  N2  H21 H22 
+C1' O4' C2' C3' C4' O3' C5' O5' P   OP1 OP2 H1' H2' H3' H4' H5' H5''H2''N1  C2  
+N3  C4  C5  C6  O2  H5  H6  N4  H41 H42 C1' O4' C2' C3' C4' O3' C5' O5' P   OP1 
+OP2 H1' H2' H3' H4' H5' H5''H2''N9  C8  N7  C5  C6  N1  C2  N3  C4  H8  N6  H61 
+H62 H2  C1' O4' C2' C3' C4' O3' C5' O5' P   OP1 OP2 H1' H2' H3' H4' H5' H5''H2''
+N1  C2  N3  C4  C5  C7  H71 H72 H73 C6  O2  H6  O4  H3  C1' O4' C2' C3' C4' O3' 
+C5' O5' P   OP1 OP2 H1' H2' H3' H4' H5' H5''H2''H3T N9  C8  N7  C5  C6  N1  C2  
+N3  C4  H8  N6  H61 H62 H2  C1' O4' C2' C3' C4' O3' C5' O5' H1' H2' H3' H4' H5' 
+H5''H2''H5T N1  C2  N3  C4  C5  C7  H71 H72 H73 C6  O2  H6  O4  H3  C1' O4' C2' 
+C3' C4' O3' C5' O5' P   OP1 OP2 H1' H2' H3' H4' H5' H5''H2''N9  C8  N7  C5  C6  
+N1  C2  N3  C4  H8  O6  H1  N2  H21 H22 C1' O4' C2' C3' C4' O3' C5' O5' P   OP1 
+OP2 H1' H2' H3' H4' H5' H5''H2''N1  C2  N3  C4  C5  C6  O2  H5  H6  N4  H41 H42 
+C1' O4' C2' C3' C4' O3' C5' O5' P   OP1 OP2 H1' H2' H3' H4' H5' H5''H2''N9  C8  
+N7  C5  C6  N1  C2  N3  C4  H8  N6  H61 H62 H2  C1' O4' C2' C3' C4' O3' C5' O5' 
+P   OP1 OP2 H1' H2' H3' H4' H5' H5''H2''N1  C2  N3  C4  C5  C7  H71 H72 H73 C6  
+O2  H6  O4  H3  C1' O4' C2' C3' C4' O3' C5' O5' P   OP1 OP2 H1' H2' H3' H4' H5' 
+H5''H2''N9  C8  N7  C5  C6  N1  C2  N3  C4  H8  O6  H1  N2  H21 H22 C1' O4' C2' 
+C3' C4' O3' C5' O5' P   OP1 OP2 H1' H2' H3' H4' H5' H5''H2''N1  C2  N3  C4  C5  
+C6  O2  H5  H6  N4  H41 H42 C1' O4' C2' C3' C4' O3' C5' O5' P   OP1 OP2 H1' H2' 
+H3' H4' H5' H5''H2''H3T MG  
+%FLAG RESIDUE_LABEL
+%FORMAT(20a4)
+DG5 DC  DA  DT  DG  DC  DA  DT3 DA5 DT  DG  DC  DA  DT  DG  DC3 MG  
+%FLAG RESIDUE_POINTER
+%FORMAT(10I8)
+       1      32      62      94     126     159     189     221     254     284
+     316     349     379     411     443     476     507

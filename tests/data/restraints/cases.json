@@ -1,0 +1,2567 @@
+{
+ "command": [
+  {
+   "name": "rna",
+   "topology": "topologies/rna.parm7",
+   "sequence": "GCAUGGCAUC GAUGCCAUGC",
+   "dotbracket": "(((((((((( ))))))))))",
+   "options": [],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 10,
+   "restraints": 26
+  },
+  {
+   "name": "rna-r-names",
+   "topology": "topologies/rna_r_names.parm7",
+   "sequence": "GCAUGGCAUC GAUGCCAUGC",
+   "dotbracket": "(((((((((( ))))))))))",
+   "options": [],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,621,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,614,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,618,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=44,588,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=37,583,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=41,590,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=71,550,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=76,557,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=101,520,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=108,525,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=139,493,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=134,486,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=141,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=173,462,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=168,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=175,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=206,429,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=199,424,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=203,431,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=233,391,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=238,398,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=263,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=270,366,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=300,332,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=293,327,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=297,334,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 10,
+   "restraints": 26
+  },
+  {
+   "name": "rna-offset",
+   "topology": "topologies/rna.parm7",
+   "sequence": "CAUGGCAUC GAUGCCAUG",
+   "dotbracket": "((((((((( )))))))))",
+   "options": [
+    "--offset",
+    "1"
+   ],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 9,
+   "restraints": 23
+  },
+  {
+   "name": "rna-window",
+   "topology": "topologies/rna.parm7",
+   "sequence": "GCAUGGCAUC GAUGCCAUGC",
+   "dotbracket": "(((((((((( ))))))))))",
+   "options": [
+    "--r",
+    "2.0",
+    "2.5",
+    "3.5",
+    "4.0",
+    "--rk",
+    "20",
+    "5.5"
+   ],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n",
+   "pairs": 10,
+   "restraints": 26
+  },
+  {
+   "name": "rna-wobble-off",
+   "topology": "topologies/rna_wobble.parm7",
+   "sequence": "GGGAUC GAUUCC",
+   "dotbracket": "(((((( ))))))",
+   "options": [],
+   "exit": 0,
+   "stderr": "INFO: 1 base pair(s) not restrained (GU); tick 'Restrain G·U wobble pairs' to include G·U\n",
+   "dist": "# 1 O6 -- 12 N4\n&rst\n iat=11,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 12 N3\n&rst\n iat=6,354,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 12 O2\n&rst\n iat=13,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 11 N4\n&rst\n iat=43,330,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 11 N3\n&rst\n iat=38,323,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N2 -- 11 O2\n&rst\n iat=45,327,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N1 -- 9 N3\n&rst\n iat=106,263,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N6 -- 9 O4\n&rst\n iat=111,270,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 8 N1\n&rst\n iat=136,233,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O4 -- 8 N6\n&rst\n iat=143,238,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 7 O6\n&rst\n iat=173,206,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 7 N1\n&rst\n iat=166,201,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 7 N2\n&rst\n iat=170,208,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 5,
+   "restraints": 13
+  },
+  {
+   "name": "rna-wobble-on",
+   "topology": "topologies/rna_wobble.parm7",
+   "sequence": "GGGAUC GAUUCC",
+   "dotbracket": "(((((( ))))))",
+   "options": [
+    "--wobble"
+   ],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 12 N4\n&rst\n iat=11,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 12 N3\n&rst\n iat=6,354,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 12 O2\n&rst\n iat=13,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 11 N4\n&rst\n iat=43,330,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 11 N3\n&rst\n iat=38,323,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N2 -- 11 O2\n&rst\n iat=45,327,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O6 -- 10 N3\n&rst\n iat=77,293,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 10 O2\n&rst\n iat=72,297,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N1 -- 9 N3\n&rst\n iat=106,263,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N6 -- 9 O4\n&rst\n iat=111,270,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 8 N1\n&rst\n iat=136,233,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O4 -- 8 N6\n&rst\n iat=143,238,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 7 O6\n&rst\n iat=173,206,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 7 N1\n&rst\n iat=166,201,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 7 N2\n&rst\n iat=170,208,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 6,
+   "restraints": 15
+  },
+  {
+   "name": "lrna",
+   "topology": "topologies/lrna.parm7",
+   "sequence": "GCAUGGCAUC GAUGCCAUGC",
+   "dotbracket": "(((((((((( ))))))))))",
+   "options": [],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 10,
+   "restraints": 26
+  },
+  {
+   "name": "dna",
+   "topology": "topologies/dna.parm7",
+   "sequence": "GCATGCAT ATGCATGC",
+   "dotbracket": "(((((((( ))))))))",
+   "options": [],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 8,
+   "restraints": 20,
+   "mdatk": {
+    "exit": 1,
+    "stderr": "error: residue 14 is DT in the topology but the secondary structure expects U: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "dna-typed-u",
+   "topology": "topologies/dna.parm7",
+   "sequence": "GCAUGCAU AUGCAUGC",
+   "dotbracket": "(((((((( ))))))))",
+   "options": [],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 8,
+   "restraints": 20,
+   "mdatk": {
+    "exit": 1,
+    "stderr": "error: residue 14 is DT in the topology but the secondary structure expects U: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "dna-window",
+   "topology": "topologies/dna.parm7",
+   "sequence": "GCATGCAT ATGCATGC",
+   "dotbracket": "(((((((( ))))))))",
+   "options": [
+    "--r",
+    "1.5",
+    "2.25",
+    "3.125",
+    "4.0",
+    "--rk",
+    "32",
+    "0"
+   ],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n",
+   "pairs": 8,
+   "restraints": 20,
+   "mdatk": {
+    "exit": 1,
+    "stderr": "error: residue 14 is DT in the topology but the secondary structure expects U: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "dna-offset",
+   "topology": "topologies/dna.parm7",
+   "sequence": "CATGCAT ATGCATG",
+   "dotbracket": "((((((( )))))))",
+   "options": [
+    "--offset",
+    "1"
+   ],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 7,
+   "restraints": 17,
+   "mdatk": {
+    "exit": 1,
+    "stderr": "error: residue 14 is DT in the topology but the secondary structure expects U: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "ldna-old-names",
+   "topology": "topologies/ldna_old_names.parm7",
+   "sequence": "GCATGCAT ATGCATGC",
+   "dotbracket": "(((((((( ))))))))",
+   "options": [],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 8,
+   "restraints": 20,
+   "mdatk": {
+    "exit": 1,
+    "stderr": "error: residue 1 is LDG5 in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "ldna",
+   "topology": "topologies/ldna.parm7",
+   "sequence": "GCATGCAT ATGCATGC",
+   "dotbracket": "(((((((( ))))))))",
+   "options": [],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,488,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,481,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=43,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=36,451,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=40,458,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=69,416,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=74,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=98,387,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=108,392,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=138,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=133,354,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=140,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=170,329,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=163,324,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=167,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=196,289,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=201,299,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=225,260,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=235,265,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 8,
+   "restraints": 20,
+   "mdatk": {
+    "exit": 1,
+    "stderr": "error: residue 1 is LDG in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "hybrid",
+   "topology": "topologies/hybrid.parm7",
+   "sequence": "GCAUGCAU ATGCATGC",
+   "dotbracket": "(((((((( ))))))))",
+   "options": [],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,480,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,484,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=42,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=35,450,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=39,457,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=69,415,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=74,425,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=99,386,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,391,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=137,360,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=132,353,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=139,357,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=170,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=163,323,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=167,330,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=197,288,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=202,298,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=227,261,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=234,266,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 8,
+   "restraints": 20,
+   "mdatk": {
+    "exit": 1,
+    "stderr": "error: residue 14 is DT in the topology but the secondary structure expects U: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "dna-wrong-sequence",
+   "topology": "topologies/dna.parm7",
+   "sequence": "GGGGGGGG CCCCCCCC",
+   "dotbracket": "(((((((( ))))))))",
+   "options": [],
+   "exit": 1,
+   "stderr": "error: residue 2 is DC in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+   "dist": null
+  },
+  {
+   "name": "dna-wrong-offset",
+   "topology": "topologies/dna.parm7",
+   "sequence": "GCATGCAT ATGCATGC",
+   "dotbracket": "(((((((( ))))))))",
+   "options": [
+    "--offset",
+    "1"
+   ],
+   "exit": 1,
+   "stderr": "error: residue 2 is DC in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+   "dist": null
+  },
+  {
+   "name": "dna-missing-atom",
+   "topology": "topologies/dna_missing_atom.parm7",
+   "sequence": "GCATGCAT ATGCATGC",
+   "dotbracket": "(((((((( ))))))))",
+   "options": [],
+   "exit": 1,
+   "stderr": "error: residue 4 (DT) atom O4: found []\n",
+   "dist": null,
+   "mdatk": {
+    "exit": 1,
+    "stderr": "error: residue 14 is DT in the topology but the secondary structure expects U: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "dna-doubled-atom",
+   "topology": "topologies/dna_doubled_atom.parm7",
+   "sequence": "GCATGCAT ATGCATGC",
+   "dotbracket": "(((((((( ))))))))",
+   "options": [],
+   "exit": 1,
+   "stderr": "error: residue 3 (DA) atom N1: found [67, 94]\n",
+   "dist": null,
+   "mdatk": {
+    "exit": 1,
+    "stderr": "error: residue 14 is DT in the topology but the secondary structure expects U: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "dna-pair-on-an-ion",
+   "topology": "topologies/dna.parm7",
+   "sequence": "GCATGCAT ATGCATGC GC",
+   "dotbracket": "(((((((( )))))))) ()",
+   "options": [],
+   "exit": 1,
+   "stderr": "error: residue 17 is MG in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+   "dist": null,
+   "mdatk": {
+    "exit": 1,
+    "stderr": "error: residue 14 is DT in the topology but the secondary structure expects U: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "ldna-beyond-topology",
+   "topology": "topologies/ldna.parm7",
+   "sequence": "GCATGCAT ATGCATGC GC",
+   "dotbracket": "(((((((( )))))))) ()",
+   "options": [],
+   "exit": 1,
+   "stderr": "error: residue 17 does not exist (the topology has 16 residues)\n",
+   "dist": null,
+   "mdatk": {
+    "exit": 1,
+    "stderr": "error: residue 1 is LDG in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "r-order",
+   "topology": "topologies/rna.parm7",
+   "sequence": "GCAUGGCAUC GAUGCCAUGC",
+   "dotbracket": "(((((((((( ))))))))))",
+   "options": [
+    "--r",
+    "3",
+    "2",
+    "1",
+    "0"
+   ],
+   "exit": 1,
+   "stderr": "ERROR: restraint distances must satisfy r1 ≤ r2 ≤ r3 ≤ r4\n",
+   "dist": null,
+   "mdatk": {
+    "exit": 0,
+    "stderr": "ERROR: restraint distances must satisfy r1 ≤ r2 ≤ r3 ≤ r4\n",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 10,
+    "restraints": 26
+   }
+  },
+  {
+   "name": "r-order-equal-is-fine",
+   "topology": "topologies/rna.parm7",
+   "sequence": "GCAUGGCAUC GAUGCCAUGC",
+   "dotbracket": "(((((((((( ))))))))))",
+   "options": [
+    "--r",
+    "3",
+    "3",
+    "3",
+    "3"
+   ],
+   "exit": 0,
+   "stderr": "",
+   "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n",
+   "pairs": 10,
+   "restraints": 26
+  },
+  {
+   "name": "nothing-to-restrain",
+   "topology": "topologies/rna.parm7",
+   "sequence": "GA",
+   "dotbracket": "()",
+   "options": [],
+   "exit": 1,
+   "stderr": "INFO: 1 base pair(s) not restrained (GA)\nERROR: the secondary structure contains no restrainable base pairs\n",
+   "dist": null,
+   "mdatk": {
+    "exit": 0,
+    "stderr": "INFO: 1 base pair(s) not restrained (GA)\nWARNING: the secondary structure contains no restrainable base pairs\n",
+    "dist": "",
+    "pairs": 0,
+    "restraints": 0
+   }
+  },
+  {
+   "name": "nothing-but-skipped-pairs",
+   "topology": "topologies/rna.parm7",
+   "sequence": "GG AA",
+   "dotbracket": "(( ))",
+   "options": [],
+   "exit": 1,
+   "stderr": "INFO: 2 base pair(s) not restrained (GA)\nERROR: the secondary structure contains no restrainable base pairs\n",
+   "dist": null,
+   "mdatk": {
+    "exit": 0,
+    "stderr": "INFO: 2 base pair(s) not restrained (GA)\nWARNING: the secondary structure contains no restrainable base pairs\n",
+    "dist": "",
+    "pairs": 0,
+    "restraints": 0
+   }
+  },
+  {
+   "name": "nothing-and-r-order",
+   "topology": "topologies/rna.parm7",
+   "sequence": "GA",
+   "dotbracket": "()",
+   "options": [
+    "--r",
+    "3",
+    "2",
+    "1",
+    "0"
+   ],
+   "exit": 1,
+   "stderr": "INFO: 1 base pair(s) not restrained (GA)\nERROR: the secondary structure contains no restrainable base pairs\nERROR: restraint distances must satisfy r1 ≤ r2 ≤ r3 ≤ r4\n",
+   "dist": null,
+   "mdatk": {
+    "exit": 0,
+    "stderr": "INFO: 1 base pair(s) not restrained (GA)\nWARNING: the secondary structure contains no restrainable base pairs\nERROR: restraint distances must satisfy r1 ≤ r2 ≤ r3 ≤ r4\n",
+    "dist": "",
+    "pairs": 0,
+    "restraints": 0
+   }
+  }
+ ],
+ "pairs": [
+  {
+   "name": "rna",
+   "topology": "topologies/rna.parm7",
+   "pairs": [
+    [
+     1,
+     20,
+     "GC"
+    ],
+    [
+     2,
+     19,
+     "CG"
+    ],
+    [
+     3,
+     18,
+     "AU"
+    ],
+    [
+     4,
+     17,
+     "UA"
+    ],
+    [
+     5,
+     16,
+     "GC"
+    ],
+    [
+     6,
+     15,
+     "GC"
+    ],
+    [
+     7,
+     14,
+     "CG"
+    ],
+    [
+     8,
+     13,
+     "AU"
+    ],
+    [
+     9,
+     12,
+     "UA"
+    ],
+    [
+     10,
+     11,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case rna",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case rna\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 20 GC\npair 2 19 CG\npair 3 18 AU\npair 4 17 UA\npair 5 16 GC\npair 6 15 GC\npair 7 14 CG\npair 8 13 AU\npair 9 12 UA\npair 10 11 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 26 restraints for 10 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 10,
+    "restraints": 26
+   }
+  },
+  {
+   "name": "rna-r-names",
+   "topology": "topologies/rna_r_names.parm7",
+   "pairs": [
+    [
+     1,
+     20,
+     "GC"
+    ],
+    [
+     2,
+     19,
+     "CG"
+    ],
+    [
+     3,
+     18,
+     "AU"
+    ],
+    [
+     4,
+     17,
+     "UA"
+    ],
+    [
+     5,
+     16,
+     "GC"
+    ],
+    [
+     6,
+     15,
+     "GC"
+    ],
+    [
+     7,
+     14,
+     "CG"
+    ],
+    [
+     8,
+     13,
+     "AU"
+    ],
+    [
+     9,
+     12,
+     "UA"
+    ],
+    [
+     10,
+     11,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case rna-r-names",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case rna-r-names\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 20 GC\npair 2 19 CG\npair 3 18 AU\npair 4 17 UA\npair 5 16 GC\npair 6 15 GC\npair 7 14 CG\npair 8 13 AU\npair 9 12 UA\npair 10 11 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 26 restraints for 10 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,621,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,614,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,618,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=44,588,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=37,583,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=41,590,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=71,550,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=76,557,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=101,520,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=108,525,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=139,493,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=134,486,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=141,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=173,462,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=168,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=175,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=206,429,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=199,424,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=203,431,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=233,391,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=238,398,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=263,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=270,366,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=300,332,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=293,327,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=297,334,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,621,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,614,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,618,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=44,588,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=37,583,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=41,590,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=71,550,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=76,557,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=101,520,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=108,525,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=139,493,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=134,486,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=141,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=173,462,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=168,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=175,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=206,429,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=199,424,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=203,431,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=233,391,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=238,398,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=263,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=270,366,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=300,332,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=293,327,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=297,334,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 10,
+    "restraints": 26
+   }
+  },
+  {
+   "name": "rna-offset",
+   "topology": "topologies/rna.parm7",
+   "pairs": [
+    [
+     1,
+     18,
+     "CG"
+    ],
+    [
+     2,
+     17,
+     "AU"
+    ],
+    [
+     3,
+     16,
+     "UA"
+    ],
+    [
+     4,
+     15,
+     "GC"
+    ],
+    [
+     5,
+     14,
+     "GC"
+    ],
+    [
+     6,
+     13,
+     "CG"
+    ],
+    [
+     7,
+     12,
+     "AU"
+    ],
+    [
+     8,
+     11,
+     "UA"
+    ],
+    [
+     9,
+     10,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 1,
+   "source": "case rna-offset",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case rna-offset\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 1\npair 1 18 CG\npair 2 17 AU\npair 3 16 UA\npair 4 15 GC\npair 5 14 GC\npair 6 13 CG\npair 7 12 AU\npair 8 11 UA\npair 9 10 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 23 restraints for 9 base pairs to out.dist from top.parm7\n",
+    "dist": "# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 9,
+    "restraints": 23
+   }
+  },
+  {
+   "name": "rna-window",
+   "topology": "topologies/rna.parm7",
+   "pairs": [
+    [
+     1,
+     20,
+     "GC"
+    ],
+    [
+     2,
+     19,
+     "CG"
+    ],
+    [
+     3,
+     18,
+     "AU"
+    ],
+    [
+     4,
+     17,
+     "UA"
+    ],
+    [
+     5,
+     16,
+     "GC"
+    ],
+    [
+     6,
+     15,
+     "GC"
+    ],
+    [
+     7,
+     14,
+     "CG"
+    ],
+    [
+     8,
+     13,
+     "AU"
+    ],
+    [
+     9,
+     12,
+     "UA"
+    ],
+    [
+     10,
+     11,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.0,
+    2.5,
+    3.5,
+    4.0
+   ],
+   "rk": [
+    20.0,
+    5.5
+   ],
+   "offset": 0,
+   "source": "case rna-window",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case rna-window\nformat 1\nr 2.0 2.5 3.5 4.0\nrk 20.0 5.5\noffset 0\npair 1 20 GC\npair 2 19 CG\npair 3 18 AU\npair 4 17 UA\npair 5 16 GC\npair 6 15 GC\npair 7 14 CG\npair 8 13 AU\npair 9 12 UA\npair 10 11 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 26 restraints for 10 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.0, r2=2.5, r3=3.5, r4=4.0, rk2=20.0, rk3=5.5,\n&end\n",
+    "pairs": 10,
+    "restraints": 26
+   }
+  },
+  {
+   "name": "rna-wobble-off",
+   "topology": "topologies/rna_wobble.parm7",
+   "pairs": [
+    [
+     1,
+     12,
+     "GC"
+    ],
+    [
+     2,
+     11,
+     "GC"
+    ],
+    [
+     4,
+     9,
+     "AU"
+    ],
+    [
+     5,
+     8,
+     "UA"
+    ],
+    [
+     6,
+     7,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case rna-wobble-off",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case rna-wobble-off\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 12 GC\npair 2 11 GC\npair 4 9 AU\npair 5 8 UA\npair 6 7 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 13 restraints for 5 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 12 N4\n&rst\n iat=11,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 12 N3\n&rst\n iat=6,354,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 12 O2\n&rst\n iat=13,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 11 N4\n&rst\n iat=43,330,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 11 N3\n&rst\n iat=38,323,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N2 -- 11 O2\n&rst\n iat=45,327,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N1 -- 9 N3\n&rst\n iat=106,263,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N6 -- 9 O4\n&rst\n iat=111,270,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 8 N1\n&rst\n iat=136,233,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O4 -- 8 N6\n&rst\n iat=143,238,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 7 O6\n&rst\n iat=173,206,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 7 N1\n&rst\n iat=166,201,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 7 N2\n&rst\n iat=170,208,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 12 N4\n&rst\n iat=11,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 12 N3\n&rst\n iat=6,354,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 12 O2\n&rst\n iat=13,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 11 N4\n&rst\n iat=43,330,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 11 N3\n&rst\n iat=38,323,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N2 -- 11 O2\n&rst\n iat=45,327,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N1 -- 9 N3\n&rst\n iat=106,263,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N6 -- 9 O4\n&rst\n iat=111,270,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 8 N1\n&rst\n iat=136,233,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O4 -- 8 N6\n&rst\n iat=143,238,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 7 O6\n&rst\n iat=173,206,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 7 N1\n&rst\n iat=166,201,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 7 N2\n&rst\n iat=170,208,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 5,
+    "restraints": 13
+   }
+  },
+  {
+   "name": "rna-wobble-on",
+   "topology": "topologies/rna_wobble.parm7",
+   "pairs": [
+    [
+     1,
+     12,
+     "GC"
+    ],
+    [
+     2,
+     11,
+     "GC"
+    ],
+    [
+     3,
+     10,
+     "GU"
+    ],
+    [
+     4,
+     9,
+     "AU"
+    ],
+    [
+     5,
+     8,
+     "UA"
+    ],
+    [
+     6,
+     7,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case rna-wobble-on",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case rna-wobble-on\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 12 GC\npair 2 11 GC\npair 3 10 GU\npair 4 9 AU\npair 5 8 UA\npair 6 7 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 15 restraints for 6 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 12 N4\n&rst\n iat=11,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 12 N3\n&rst\n iat=6,354,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 12 O2\n&rst\n iat=13,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 11 N4\n&rst\n iat=43,330,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 11 N3\n&rst\n iat=38,323,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N2 -- 11 O2\n&rst\n iat=45,327,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O6 -- 10 N3\n&rst\n iat=77,293,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 10 O2\n&rst\n iat=72,297,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N1 -- 9 N3\n&rst\n iat=106,263,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N6 -- 9 O4\n&rst\n iat=111,270,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 8 N1\n&rst\n iat=136,233,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O4 -- 8 N6\n&rst\n iat=143,238,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 7 O6\n&rst\n iat=173,206,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 7 N1\n&rst\n iat=166,201,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 7 N2\n&rst\n iat=170,208,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 12 N4\n&rst\n iat=11,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 12 N3\n&rst\n iat=6,354,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 12 O2\n&rst\n iat=13,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 11 N4\n&rst\n iat=43,330,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 11 N3\n&rst\n iat=38,323,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N2 -- 11 O2\n&rst\n iat=45,327,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O6 -- 10 N3\n&rst\n iat=77,293,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 10 O2\n&rst\n iat=72,297,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N1 -- 9 N3\n&rst\n iat=106,263,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N6 -- 9 O4\n&rst\n iat=111,270,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 8 N1\n&rst\n iat=136,233,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O4 -- 8 N6\n&rst\n iat=143,238,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 7 O6\n&rst\n iat=173,206,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 7 N1\n&rst\n iat=166,201,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 7 N2\n&rst\n iat=170,208,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 6,
+    "restraints": 15
+   }
+  },
+  {
+   "name": "lrna",
+   "topology": "topologies/lrna.parm7",
+   "pairs": [
+    [
+     1,
+     20,
+     "GC"
+    ],
+    [
+     2,
+     19,
+     "CG"
+    ],
+    [
+     3,
+     18,
+     "AU"
+    ],
+    [
+     4,
+     17,
+     "UA"
+    ],
+    [
+     5,
+     16,
+     "GC"
+    ],
+    [
+     6,
+     15,
+     "GC"
+    ],
+    [
+     7,
+     14,
+     "CG"
+    ],
+    [
+     8,
+     13,
+     "AU"
+    ],
+    [
+     9,
+     12,
+     "UA"
+    ],
+    [
+     10,
+     11,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case lrna",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case lrna\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 20 GC\npair 2 19 CG\npair 3 18 AU\npair 4 17 UA\npair 5 16 GC\npair 6 15 GC\npair 7 14 CG\npair 8 13 AU\npair 9 12 UA\npair 10 11 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 26 restraints for 10 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 10,
+    "restraints": 26
+   }
+  },
+  {
+   "name": "dna",
+   "topology": "topologies/dna.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "CG"
+    ],
+    [
+     3,
+     14,
+     "AU"
+    ],
+    [
+     4,
+     13,
+     "UA"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "CG"
+    ],
+    [
+     7,
+     10,
+     "AU"
+    ],
+    [
+     8,
+     9,
+     "UA"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case dna",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case dna\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 16 GC\npair 2 15 CG\npair 3 14 AU\npair 4 13 UA\npair 5 12 GC\npair 6 11 CG\npair 7 10 AU\npair 8 9 UA\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 20 restraints for 8 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 8,
+    "restraints": 20
+   }
+  },
+  {
+   "name": "dna-typed-u",
+   "topology": "topologies/dna.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "CG"
+    ],
+    [
+     3,
+     14,
+     "AU"
+    ],
+    [
+     4,
+     13,
+     "UA"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "CG"
+    ],
+    [
+     7,
+     10,
+     "AU"
+    ],
+    [
+     8,
+     9,
+     "UA"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case dna-typed-u",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case dna-typed-u\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 16 GC\npair 2 15 CG\npair 3 14 AU\npair 4 13 UA\npair 5 12 GC\npair 6 11 CG\npair 7 10 AU\npair 8 9 UA\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 20 restraints for 8 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 8,
+    "restraints": 20
+   }
+  },
+  {
+   "name": "dna-window",
+   "topology": "topologies/dna.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "CG"
+    ],
+    [
+     3,
+     14,
+     "AU"
+    ],
+    [
+     4,
+     13,
+     "UA"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "CG"
+    ],
+    [
+     7,
+     10,
+     "AU"
+    ],
+    [
+     8,
+     9,
+     "UA"
+    ]
+   ],
+   "r": [
+    1.5,
+    2.25,
+    3.125,
+    4.0
+   ],
+   "rk": [
+    32.0,
+    0.0
+   ],
+   "offset": 0,
+   "source": "case dna-window",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case dna-window\nformat 1\nr 1.5 2.25 3.125 4.0\nrk 32.0 0.0\noffset 0\npair 1 16 GC\npair 2 15 CG\npair 3 14 AU\npair 4 13 UA\npair 5 12 GC\npair 6 11 CG\npair 7 10 AU\npair 8 9 UA\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 20 restraints for 8 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=32.0, rk3=0.0,\n&end\n",
+    "pairs": 8,
+    "restraints": 20
+   }
+  },
+  {
+   "name": "dna-offset",
+   "topology": "topologies/dna.parm7",
+   "pairs": [
+    [
+     1,
+     14,
+     "CG"
+    ],
+    [
+     2,
+     13,
+     "AU"
+    ],
+    [
+     3,
+     12,
+     "UA"
+    ],
+    [
+     4,
+     11,
+     "GC"
+    ],
+    [
+     5,
+     10,
+     "CG"
+    ],
+    [
+     6,
+     9,
+     "AU"
+    ],
+    [
+     7,
+     8,
+     "UA"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 1,
+   "source": "case dna-offset",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case dna-offset\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 1\npair 1 14 CG\npair 2 13 AU\npair 3 12 UA\npair 4 11 GC\npair 5 10 CG\npair 6 9 AU\npair 7 8 UA\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 17 restraints for 7 base pairs to out.dist from top.parm7\n",
+    "dist": "# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 7,
+    "restraints": 17
+   }
+  },
+  {
+   "name": "ldna-old-names",
+   "topology": "topologies/ldna_old_names.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "CG"
+    ],
+    [
+     3,
+     14,
+     "AU"
+    ],
+    [
+     4,
+     13,
+     "UA"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "CG"
+    ],
+    [
+     7,
+     10,
+     "AU"
+    ],
+    [
+     8,
+     9,
+     "UA"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case ldna-old-names",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case ldna-old-names\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 16 GC\npair 2 15 CG\npair 3 14 AU\npair 4 13 UA\npair 5 12 GC\npair 6 11 CG\npair 7 10 AU\npair 8 9 UA\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 20 restraints for 8 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,478,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,482,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=41,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=34,448,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=38,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=67,413,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=72,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=96,384,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=136,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=131,351,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=138,355,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=168,326,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=161,321,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=165,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=194,286,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=199,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=223,259,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=233,264,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 8,
+    "restraints": 20
+   }
+  },
+  {
+   "name": "ldna",
+   "topology": "topologies/ldna.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "CG"
+    ],
+    [
+     3,
+     14,
+     "AU"
+    ],
+    [
+     4,
+     13,
+     "UA"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "CG"
+    ],
+    [
+     7,
+     10,
+     "AU"
+    ],
+    [
+     8,
+     9,
+     "UA"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case ldna",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case ldna\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 16 GC\npair 2 15 CG\npair 3 14 AU\npair 4 13 UA\npair 5 12 GC\npair 6 11 CG\npair 7 10 AU\npair 8 9 UA\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 20 restraints for 8 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,488,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,481,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=43,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=36,451,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=40,458,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=69,416,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=74,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=98,387,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=108,392,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=138,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=133,354,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=140,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=170,329,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=163,324,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=167,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=196,289,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=201,299,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=225,260,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=235,265,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,488,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,481,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,485,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=43,456,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=36,451,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=40,458,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=69,416,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=74,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=98,387,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=108,392,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=138,361,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=133,354,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=140,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=170,329,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=163,324,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=167,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=196,289,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=201,299,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=225,260,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=235,265,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 8,
+    "restraints": 20
+   }
+  },
+  {
+   "name": "hybrid",
+   "topology": "topologies/hybrid.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "CG"
+    ],
+    [
+     3,
+     14,
+     "AU"
+    ],
+    [
+     4,
+     13,
+     "UA"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "CG"
+    ],
+    [
+     7,
+     10,
+     "AU"
+    ],
+    [
+     8,
+     9,
+     "UA"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case hybrid",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case hybrid\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 16 GC\npair 2 15 CG\npair 3 14 AU\npair 4 13 UA\npair 5 12 GC\npair 6 11 CG\npair 7 10 AU\npair 8 9 UA\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 20 restraints for 8 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,480,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,484,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=42,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=35,450,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=39,457,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=69,415,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=74,425,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=99,386,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,391,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=137,360,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=132,353,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=139,357,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=170,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=163,323,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=167,330,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=197,288,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=202,298,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=227,261,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=234,266,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 16 N4\n&rst\n iat=11,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 16 N3\n&rst\n iat=6,480,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 16 O2\n&rst\n iat=13,484,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 15 O6\n&rst\n iat=42,455,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 15 N1\n&rst\n iat=35,450,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 15 N2\n&rst\n iat=39,457,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 14 N3\n&rst\n iat=69,415,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 14 O4\n&rst\n iat=74,425,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 13 N1\n&rst\n iat=99,386,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 13 N6\n&rst\n iat=106,391,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 12 N4\n&rst\n iat=137,360,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 12 N3\n&rst\n iat=132,353,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 12 O2\n&rst\n iat=139,357,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 11 O6\n&rst\n iat=170,328,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 11 N1\n&rst\n iat=163,323,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 11 N2\n&rst\n iat=167,330,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N1 -- 10 N3\n&rst\n iat=197,288,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N6 -- 10 O4\n&rst\n iat=202,298,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N3 -- 9 N1\n&rst\n iat=227,261,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 O4 -- 9 N6\n&rst\n iat=234,266,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 8,
+    "restraints": 20
+   }
+  },
+  {
+   "name": "dna-wrong-sequence",
+   "topology": "topologies/dna.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "GC"
+    ],
+    [
+     3,
+     14,
+     "GC"
+    ],
+    [
+     4,
+     13,
+     "GC"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "GC"
+    ],
+    [
+     7,
+     10,
+     "GC"
+    ],
+    [
+     8,
+     9,
+     "GC"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case dna-wrong-sequence",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case dna-wrong-sequence\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 16 GC\npair 2 15 GC\npair 3 14 GC\npair 4 13 GC\npair 5 12 GC\npair 6 11 GC\npair 7 10 GC\npair 8 9 GC\n",
+   "helper": {
+    "exit": 1,
+    "stderr": "ERROR: residue 2 is DC in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+    "dist": null
+   },
+   "command": {
+    "exit": 1,
+    "stderr": "error: residue 2 is DC in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "dna-wrong-offset",
+   "topology": "topologies/dna.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "CG"
+    ],
+    [
+     3,
+     14,
+     "AU"
+    ],
+    [
+     4,
+     13,
+     "UA"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "CG"
+    ],
+    [
+     7,
+     10,
+     "AU"
+    ],
+    [
+     8,
+     9,
+     "UA"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 1,
+   "source": "case dna-wrong-offset",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case dna-wrong-offset\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 1\npair 1 16 GC\npair 2 15 CG\npair 3 14 AU\npair 4 13 UA\npair 5 12 GC\npair 6 11 CG\npair 7 10 AU\npair 8 9 UA\n",
+   "helper": {
+    "exit": 1,
+    "stderr": "ERROR: residue 2 is DC in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+    "dist": null
+   },
+   "command": {
+    "exit": 1,
+    "stderr": "error: residue 2 is DC in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "dna-missing-atom",
+   "topology": "topologies/dna_missing_atom.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "CG"
+    ],
+    [
+     3,
+     14,
+     "AU"
+    ],
+    [
+     4,
+     13,
+     "UA"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "CG"
+    ],
+    [
+     7,
+     10,
+     "AU"
+    ],
+    [
+     8,
+     9,
+     "UA"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case dna-missing-atom",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case dna-missing-atom\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 16 GC\npair 2 15 CG\npair 3 14 AU\npair 4 13 UA\npair 5 12 GC\npair 6 11 CG\npair 7 10 AU\npair 8 9 UA\n",
+   "helper": {
+    "exit": 1,
+    "stderr": "ERROR: residue 4 (DT) atom O4: found []\n",
+    "dist": null
+   },
+   "command": {
+    "exit": 1,
+    "stderr": "error: residue 4 (DT) atom O4: found []\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "dna-doubled-atom",
+   "topology": "topologies/dna_doubled_atom.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "CG"
+    ],
+    [
+     3,
+     14,
+     "AU"
+    ],
+    [
+     4,
+     13,
+     "UA"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "CG"
+    ],
+    [
+     7,
+     10,
+     "AU"
+    ],
+    [
+     8,
+     9,
+     "UA"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case dna-doubled-atom",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case dna-doubled-atom\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 16 GC\npair 2 15 CG\npair 3 14 AU\npair 4 13 UA\npair 5 12 GC\npair 6 11 CG\npair 7 10 AU\npair 8 9 UA\n",
+   "helper": {
+    "exit": 1,
+    "stderr": "ERROR: residue 3 (DA) atom N1: found [67, 94]\n",
+    "dist": null
+   },
+   "command": {
+    "exit": 1,
+    "stderr": "error: residue 3 (DA) atom N1: found [67, 94]\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "dna-pair-on-an-ion",
+   "topology": "topologies/dna.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "CG"
+    ],
+    [
+     3,
+     14,
+     "AU"
+    ],
+    [
+     4,
+     13,
+     "UA"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "CG"
+    ],
+    [
+     7,
+     10,
+     "AU"
+    ],
+    [
+     8,
+     9,
+     "UA"
+    ],
+    [
+     17,
+     18,
+     "GC"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case dna-pair-on-an-ion",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case dna-pair-on-an-ion\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 16 GC\npair 2 15 CG\npair 3 14 AU\npair 4 13 UA\npair 5 12 GC\npair 6 11 CG\npair 7 10 AU\npair 8 9 UA\npair 17 18 GC\n",
+   "helper": {
+    "exit": 1,
+    "stderr": "ERROR: residue 17 is MG in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+    "dist": null
+   },
+   "command": {
+    "exit": 1,
+    "stderr": "error: residue 17 is MG in the topology but the secondary structure expects G: check the sequence and residue offset\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "ldna-beyond-topology",
+   "topology": "topologies/ldna.parm7",
+   "pairs": [
+    [
+     1,
+     16,
+     "GC"
+    ],
+    [
+     2,
+     15,
+     "CG"
+    ],
+    [
+     3,
+     14,
+     "AU"
+    ],
+    [
+     4,
+     13,
+     "UA"
+    ],
+    [
+     5,
+     12,
+     "GC"
+    ],
+    [
+     6,
+     11,
+     "CG"
+    ],
+    [
+     7,
+     10,
+     "AU"
+    ],
+    [
+     8,
+     9,
+     "UA"
+    ],
+    [
+     17,
+     18,
+     "GC"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case ldna-beyond-topology",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case ldna-beyond-topology\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 16 GC\npair 2 15 CG\npair 3 14 AU\npair 4 13 UA\npair 5 12 GC\npair 6 11 CG\npair 7 10 AU\npair 8 9 UA\npair 17 18 GC\n",
+   "helper": {
+    "exit": 1,
+    "stderr": "ERROR: residue 17 does not exist (the topology has 16 residues)\n",
+    "dist": null
+   },
+   "command": {
+    "exit": 1,
+    "stderr": "error: residue 17 does not exist (the topology has 16 residues)\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "r-order",
+   "topology": "topologies/rna.parm7",
+   "pairs": [
+    [
+     1,
+     20,
+     "GC"
+    ],
+    [
+     2,
+     19,
+     "CG"
+    ],
+    [
+     3,
+     18,
+     "AU"
+    ],
+    [
+     4,
+     17,
+     "UA"
+    ],
+    [
+     5,
+     16,
+     "GC"
+    ],
+    [
+     6,
+     15,
+     "GC"
+    ],
+    [
+     7,
+     14,
+     "CG"
+    ],
+    [
+     8,
+     13,
+     "AU"
+    ],
+    [
+     9,
+     12,
+     "UA"
+    ],
+    [
+     10,
+     11,
+     "CG"
+    ]
+   ],
+   "r": [
+    3.0,
+    2.0,
+    1.0,
+    0.0
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case r-order",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case r-order\nformat 1\nr 3.0 2.0 1.0 0.0\nrk 10.0 10.0\noffset 0\npair 1 20 GC\npair 2 19 CG\npair 3 18 AU\npair 4 17 UA\npair 5 16 GC\npair 6 15 GC\npair 7 14 CG\npair 8 13 AU\npair 9 12 UA\npair 10 11 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 26 restraints for 10 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=3.0, r2=2.0, r3=1.0, r4=0.0, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 1,
+    "stderr": "ERROR: restraint distances must satisfy r1 ≤ r2 ≤ r3 ≤ r4\n",
+    "dist": null
+   }
+  },
+  {
+   "name": "r-order-equal-is-fine",
+   "topology": "topologies/rna.parm7",
+   "pairs": [
+    [
+     1,
+     20,
+     "GC"
+    ],
+    [
+     2,
+     19,
+     "CG"
+    ],
+    [
+     3,
+     18,
+     "AU"
+    ],
+    [
+     4,
+     17,
+     "UA"
+    ],
+    [
+     5,
+     16,
+     "GC"
+    ],
+    [
+     6,
+     15,
+     "GC"
+    ],
+    [
+     7,
+     14,
+     "CG"
+    ],
+    [
+     8,
+     13,
+     "AU"
+    ],
+    [
+     9,
+     12,
+     "UA"
+    ],
+    [
+     10,
+     11,
+     "CG"
+    ]
+   ],
+   "r": [
+    3.0,
+    3.0,
+    3.0,
+    3.0
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "case r-order-equal-is-fine",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: case r-order-equal-is-fine\nformat 1\nr 3.0 3.0 3.0 3.0\nrk 10.0 10.0\noffset 0\npair 1 20 GC\npair 2 19 CG\npair 3 18 AU\npair 4 17 UA\npair 5 16 GC\npair 6 15 GC\npair 7 14 CG\npair 8 13 AU\npair 9 12 UA\npair 10 11 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 26 restraints for 10 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 20 N4\n&rst\n iat=11,618,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 20 N3\n&rst\n iat=6,611,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 20 O2\n&rst\n iat=13,615,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 19 O6\n&rst\n iat=42,585,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 19 N1\n&rst\n iat=35,580,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 19 N2\n&rst\n iat=39,587,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 18 N3\n&rst\n iat=69,547,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 18 O4\n&rst\n iat=74,554,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 17 N1\n&rst\n iat=99,517,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 17 N6\n&rst\n iat=106,522,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 16 N4\n&rst\n iat=137,490,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 16 N3\n&rst\n iat=132,483,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 16 O2\n&rst\n iat=139,487,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 15 N4\n&rst\n iat=171,459,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 15 N3\n&rst\n iat=166,452,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 15 O2\n&rst\n iat=173,456,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 14 O6\n&rst\n iat=204,426,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 14 N1\n&rst\n iat=197,421,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 14 N2\n&rst\n iat=201,428,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 13 N3\n&rst\n iat=231,388,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 13 O4\n&rst\n iat=236,395,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 12 N1\n&rst\n iat=261,358,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 12 N6\n&rst\n iat=268,363,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 11 O6\n&rst\n iat=298,331,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 11 N1\n&rst\n iat=291,326,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 11 N2\n&rst\n iat=295,333,\n r1=3.0, r2=3.0, r3=3.0, r4=3.0, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 10,
+    "restraints": 26
+   }
+  }
+ ],
+ "recorded": [
+  {
+   "helper_text": "512f133e9dda5176",
+   "cases": [
+    "template:amber:written"
+   ],
+   "topology": "recorded/step_01.parm7",
+   "pairs": [
+    [
+     1,
+     12,
+     "GC"
+    ],
+    [
+     2,
+     11,
+     "GC"
+    ],
+    [
+     3,
+     10,
+     "CG"
+    ],
+    [
+     4,
+     9,
+     "AU"
+    ],
+    [
+     5,
+     8,
+     "UA"
+    ],
+    [
+     6,
+     7,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "typed secondary structure",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: typed secondary structure\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 12 GC\npair 2 11 GC\npair 3 10 CG\npair 4 9 AU\npair 5 8 UA\npair 6 7 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 16 restraints for 6 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 12 N4\n&rst\n iat=11,363,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 12 N3\n&rst\n iat=6,356,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 12 O2\n&rst\n iat=13,360,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 11 N4\n&rst\n iat=43,332,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 11 N3\n&rst\n iat=38,325,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N2 -- 11 O2\n&rst\n iat=45,329,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N4 -- 10 O6\n&rst\n iat=76,299,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N3 -- 10 N1\n&rst\n iat=69,294,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O2 -- 10 N2\n&rst\n iat=73,301,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N1 -- 9 N3\n&rst\n iat=103,261,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N6 -- 9 O4\n&rst\n iat=108,268,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 8 N1\n&rst\n iat=133,231,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O4 -- 8 N6\n&rst\n iat=140,236,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 7 O6\n&rst\n iat=170,202,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 7 N1\n&rst\n iat=163,197,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 7 N2\n&rst\n iat=167,204,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 12 N4\n&rst\n iat=11,363,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 12 N3\n&rst\n iat=6,356,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 12 O2\n&rst\n iat=13,360,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 11 N4\n&rst\n iat=43,332,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 11 N3\n&rst\n iat=38,325,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N2 -- 11 O2\n&rst\n iat=45,329,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N4 -- 10 O6\n&rst\n iat=76,299,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N3 -- 10 N1\n&rst\n iat=69,294,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O2 -- 10 N2\n&rst\n iat=73,301,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N1 -- 9 N3\n&rst\n iat=103,261,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N6 -- 9 O4\n&rst\n iat=108,268,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 8 N1\n&rst\n iat=133,231,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O4 -- 8 N6\n&rst\n iat=140,236,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 7 O6\n&rst\n iat=170,202,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 7 N1\n&rst\n iat=163,197,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 7 N2\n&rst\n iat=167,204,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 6,
+    "restraints": 16
+   }
+  },
+  {
+   "helper_text": "4d20bb40b59d8c33",
+   "cases": [
+    "template:farfar2-amber"
+   ],
+   "topology": "recorded/step_02.parm7",
+   "pairs": [],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "01 · Rosetta · FARFAR2 (rna_denovo)",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: 01 · Rosetta · FARFAR2 (rna_denovo)\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 0 restraints for 0 base pairs to out.dist from top.parm7\n",
+    "dist": ""
+   },
+   "command": {
+    "exit": 1,
+    "stderr": "ERROR: the secondary structure contains no restrainable base pairs\n",
+    "dist": null
+   }
+  },
+  {
+   "helper_text": "5dcc2310a90ec094",
+   "cases": [
+    "template:farfar2-amber:bash-syntax-check"
+   ],
+   "topology": "recorded/step_03.parm7",
+   "pairs": [
+    [
+     1,
+     12,
+     "GC"
+    ],
+    [
+     2,
+     11,
+     "GC"
+    ],
+    [
+     3,
+     10,
+     "GC"
+    ],
+    [
+     4,
+     9,
+     "CG"
+    ],
+    [
+     5,
+     8,
+     "AU"
+    ],
+    [
+     6,
+     7,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "01 · Rosetta · FARFAR2 (rna_denovo)",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: 01 · Rosetta · FARFAR2 (rna_denovo)\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 12 GC\npair 2 11 GC\npair 3 10 GC\npair 4 9 CG\npair 5 8 AU\npair 6 7 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 17 restraints for 6 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 12 N4\n&rst\n iat=11,365,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 12 N3\n&rst\n iat=6,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 12 O2\n&rst\n iat=13,362,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 11 N4\n&rst\n iat=43,334,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 11 N3\n&rst\n iat=38,327,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N2 -- 11 O2\n&rst\n iat=45,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O6 -- 10 N4\n&rst\n iat=77,303,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 10 N3\n&rst\n iat=72,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N2 -- 10 O2\n&rst\n iat=79,300,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N4 -- 9 O6\n&rst\n iat=110,270,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 9 N1\n&rst\n iat=103,265,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O2 -- 9 N2\n&rst\n iat=107,272,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 8 N3\n&rst\n iat=137,232,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N6 -- 8 O4\n&rst\n iat=142,239,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 7 O6\n&rst\n iat=174,206,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 7 N1\n&rst\n iat=167,201,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 7 N2\n&rst\n iat=171,208,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 12 N4\n&rst\n iat=11,365,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 12 N3\n&rst\n iat=6,358,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 12 O2\n&rst\n iat=13,362,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 11 N4\n&rst\n iat=43,334,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 11 N3\n&rst\n iat=38,327,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N2 -- 11 O2\n&rst\n iat=45,331,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O6 -- 10 N4\n&rst\n iat=77,303,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 10 N3\n&rst\n iat=72,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N2 -- 10 O2\n&rst\n iat=79,300,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N4 -- 9 O6\n&rst\n iat=110,270,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 9 N1\n&rst\n iat=103,265,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O2 -- 9 N2\n&rst\n iat=107,272,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 8 N3\n&rst\n iat=137,232,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N6 -- 8 O4\n&rst\n iat=142,239,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N4 -- 7 O6\n&rst\n iat=174,206,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N3 -- 7 N1\n&rst\n iat=167,201,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O2 -- 7 N2\n&rst\n iat=171,208,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 6,
+    "restraints": 17
+   }
+  },
+  {
+   "helper_text": "68aa69293596aa0d",
+   "cases": [
+    "tool:amber-restraints:fixture:demo-topology"
+   ],
+   "topology": "recorded/step_04.parm7",
+   "pairs": [
+    [
+     1,
+     24,
+     "GC"
+    ],
+    [
+     2,
+     23,
+     "CG"
+    ],
+    [
+     3,
+     22,
+     "AU"
+    ],
+    [
+     4,
+     21,
+     "UA"
+    ],
+    [
+     5,
+     20,
+     "GC"
+    ],
+    [
+     6,
+     19,
+     "GC"
+    ],
+    [
+     7,
+     18,
+     "CG"
+    ],
+    [
+     8,
+     17,
+     "AU"
+    ],
+    [
+     9,
+     16,
+     "UA"
+    ],
+    [
+     10,
+     15,
+     "CG"
+    ],
+    [
+     11,
+     14,
+     "GC"
+    ],
+    [
+     12,
+     13,
+     "AU"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "typed secondary structure",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: typed secondary structure\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 24 GC\npair 2 23 CG\npair 3 22 AU\npair 4 21 UA\npair 5 20 GC\npair 6 19 GC\npair 7 18 CG\npair 8 17 AU\npair 9 16 UA\npair 10 15 CG\npair 11 14 GC\npair 12 13 AU\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 31 restraints for 12 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 24 N4\n&rst\n iat=11,747,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 24 N3\n&rst\n iat=6,740,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 24 O2\n&rst\n iat=13,744,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 23 O6\n&rst\n iat=42,714,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 23 N1\n&rst\n iat=35,709,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 23 N2\n&rst\n iat=39,716,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 22 N3\n&rst\n iat=69,676,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 22 O4\n&rst\n iat=74,683,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 21 N1\n&rst\n iat=99,646,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 21 N6\n&rst\n iat=106,651,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 20 N4\n&rst\n iat=137,619,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 20 N3\n&rst\n iat=132,612,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 20 O2\n&rst\n iat=139,616,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 19 N4\n&rst\n iat=171,588,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 19 N3\n&rst\n iat=166,581,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 19 O2\n&rst\n iat=173,585,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 18 O6\n&rst\n iat=204,555,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 18 N1\n&rst\n iat=197,550,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 18 N2\n&rst\n iat=201,557,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 17 N3\n&rst\n iat=231,517,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 17 O4\n&rst\n iat=236,524,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 16 N1\n&rst\n iat=261,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 16 N6\n&rst\n iat=268,492,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 15 O6\n&rst\n iat=298,458,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 15 N1\n&rst\n iat=291,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 15 N2\n&rst\n iat=295,460,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 11 O6 -- 14 N4\n&rst\n iat=330,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 11 N1 -- 14 N3\n&rst\n iat=325,419,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 11 N2 -- 14 O2\n&rst\n iat=332,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 12 N1 -- 13 N3\n&rst\n iat=359,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 12 N6 -- 13 O4\n&rst\n iat=364,396,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 24 N4\n&rst\n iat=11,747,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 24 N3\n&rst\n iat=6,740,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 24 O2\n&rst\n iat=13,744,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N4 -- 23 O6\n&rst\n iat=42,714,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N3 -- 23 N1\n&rst\n iat=35,709,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O2 -- 23 N2\n&rst\n iat=39,716,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N1 -- 22 N3\n&rst\n iat=69,676,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N6 -- 22 O4\n&rst\n iat=74,683,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 21 N1\n&rst\n iat=99,646,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O4 -- 21 N6\n&rst\n iat=106,651,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O6 -- 20 N4\n&rst\n iat=137,619,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N1 -- 20 N3\n&rst\n iat=132,612,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N2 -- 20 O2\n&rst\n iat=139,616,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 O6 -- 19 N4\n&rst\n iat=171,588,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N1 -- 19 N3\n&rst\n iat=166,581,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 6 N2 -- 19 O2\n&rst\n iat=173,585,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N4 -- 18 O6\n&rst\n iat=204,555,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 N3 -- 18 N1\n&rst\n iat=197,550,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 7 O2 -- 18 N2\n&rst\n iat=201,557,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N1 -- 17 N3\n&rst\n iat=231,517,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 8 N6 -- 17 O4\n&rst\n iat=236,524,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 N3 -- 16 N1\n&rst\n iat=261,487,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 9 O4 -- 16 N6\n&rst\n iat=268,492,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N4 -- 15 O6\n&rst\n iat=298,458,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 N3 -- 15 N1\n&rst\n iat=291,453,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 10 O2 -- 15 N2\n&rst\n iat=295,460,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 11 O6 -- 14 N4\n&rst\n iat=330,426,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 11 N1 -- 14 N3\n&rst\n iat=325,419,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 11 N2 -- 14 O2\n&rst\n iat=332,423,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 12 N1 -- 13 N3\n&rst\n iat=359,389,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 12 N6 -- 13 O4\n&rst\n iat=364,396,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 12,
+    "restraints": 31
+   }
+  },
+  {
+   "helper_text": "1dcd9bd6af5339e6",
+   "cases": [
+    "tool:amber-restraints:fixture:demo-topology-window"
+   ],
+   "topology": "recorded/step_05.parm7",
+   "pairs": [
+    [
+     1,
+     24,
+     "GC"
+    ],
+    [
+     2,
+     23,
+     "CG"
+    ],
+    [
+     3,
+     22,
+     "AU"
+    ],
+    [
+     4,
+     21,
+     "UA"
+    ],
+    [
+     5,
+     20,
+     "GC"
+    ],
+    [
+     6,
+     19,
+     "GC"
+    ],
+    [
+     7,
+     18,
+     "CG"
+    ],
+    [
+     8,
+     17,
+     "AU"
+    ],
+    [
+     9,
+     16,
+     "UA"
+    ],
+    [
+     10,
+     15,
+     "CG"
+    ],
+    [
+     11,
+     14,
+     "GC"
+    ],
+    [
+     12,
+     13,
+     "AU"
+    ]
+   ],
+   "r": [
+    1.5,
+    2.25,
+    3.125,
+    4.0
+   ],
+   "rk": [
+    20.0,
+    7.5
+   ],
+   "offset": 0,
+   "source": "typed secondary structure",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: typed secondary structure\nformat 1\nr 1.5 2.25 3.125 4.0\nrk 20.0 7.5\noffset 0\npair 1 24 GC\npair 2 23 CG\npair 3 22 AU\npair 4 21 UA\npair 5 20 GC\npair 6 19 GC\npair 7 18 CG\npair 8 17 AU\npair 9 16 UA\npair 10 15 CG\npair 11 14 GC\npair 12 13 AU\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 31 restraints for 12 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 24 N4\n&rst\n iat=11,747,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 1 N1 -- 24 N3\n&rst\n iat=6,740,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 1 N2 -- 24 O2\n&rst\n iat=13,744,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 2 N4 -- 23 O6\n&rst\n iat=42,714,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 2 N3 -- 23 N1\n&rst\n iat=35,709,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 2 O2 -- 23 N2\n&rst\n iat=39,716,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 3 N1 -- 22 N3\n&rst\n iat=69,676,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 3 N6 -- 22 O4\n&rst\n iat=74,683,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 4 N3 -- 21 N1\n&rst\n iat=99,646,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 4 O4 -- 21 N6\n&rst\n iat=106,651,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 5 O6 -- 20 N4\n&rst\n iat=137,619,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 5 N1 -- 20 N3\n&rst\n iat=132,612,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 5 N2 -- 20 O2\n&rst\n iat=139,616,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 6 O6 -- 19 N4\n&rst\n iat=171,588,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 6 N1 -- 19 N3\n&rst\n iat=166,581,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 6 N2 -- 19 O2\n&rst\n iat=173,585,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 7 N4 -- 18 O6\n&rst\n iat=204,555,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 7 N3 -- 18 N1\n&rst\n iat=197,550,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 7 O2 -- 18 N2\n&rst\n iat=201,557,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 8 N1 -- 17 N3\n&rst\n iat=231,517,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 8 N6 -- 17 O4\n&rst\n iat=236,524,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 9 N3 -- 16 N1\n&rst\n iat=261,487,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 9 O4 -- 16 N6\n&rst\n iat=268,492,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 10 N4 -- 15 O6\n&rst\n iat=298,458,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 10 N3 -- 15 N1\n&rst\n iat=291,453,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 10 O2 -- 15 N2\n&rst\n iat=295,460,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 11 O6 -- 14 N4\n&rst\n iat=330,426,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 11 N1 -- 14 N3\n&rst\n iat=325,419,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 11 N2 -- 14 O2\n&rst\n iat=332,423,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 12 N1 -- 13 N3\n&rst\n iat=359,389,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 12 N6 -- 13 O4\n&rst\n iat=364,396,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 24 N4\n&rst\n iat=11,747,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 1 N1 -- 24 N3\n&rst\n iat=6,740,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 1 N2 -- 24 O2\n&rst\n iat=13,744,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 2 N4 -- 23 O6\n&rst\n iat=42,714,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 2 N3 -- 23 N1\n&rst\n iat=35,709,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 2 O2 -- 23 N2\n&rst\n iat=39,716,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 3 N1 -- 22 N3\n&rst\n iat=69,676,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 3 N6 -- 22 O4\n&rst\n iat=74,683,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 4 N3 -- 21 N1\n&rst\n iat=99,646,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 4 O4 -- 21 N6\n&rst\n iat=106,651,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 5 O6 -- 20 N4\n&rst\n iat=137,619,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 5 N1 -- 20 N3\n&rst\n iat=132,612,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 5 N2 -- 20 O2\n&rst\n iat=139,616,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 6 O6 -- 19 N4\n&rst\n iat=171,588,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 6 N1 -- 19 N3\n&rst\n iat=166,581,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 6 N2 -- 19 O2\n&rst\n iat=173,585,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 7 N4 -- 18 O6\n&rst\n iat=204,555,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 7 N3 -- 18 N1\n&rst\n iat=197,550,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 7 O2 -- 18 N2\n&rst\n iat=201,557,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 8 N1 -- 17 N3\n&rst\n iat=231,517,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 8 N6 -- 17 O4\n&rst\n iat=236,524,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 9 N3 -- 16 N1\n&rst\n iat=261,487,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 9 O4 -- 16 N6\n&rst\n iat=268,492,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 10 N4 -- 15 O6\n&rst\n iat=298,458,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 10 N3 -- 15 N1\n&rst\n iat=291,453,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 10 O2 -- 15 N2\n&rst\n iat=295,460,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 11 O6 -- 14 N4\n&rst\n iat=330,426,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 11 N1 -- 14 N3\n&rst\n iat=325,419,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 11 N2 -- 14 O2\n&rst\n iat=332,423,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 12 N1 -- 13 N3\n&rst\n iat=359,389,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n# 12 N6 -- 13 O4\n&rst\n iat=364,396,\n r1=1.5, r2=2.25, r3=3.125, r4=4.0, rk2=20.0, rk3=7.5,\n&end\n",
+    "pairs": 12,
+    "restraints": 31
+   }
+  },
+  {
+   "helper_text": "ae1cc1dc078763b3",
+   "cases": [
+    "tool:amber-restraints:fixture:hairpin"
+   ],
+   "topology": "recorded/step_06.parm7",
+   "pairs": [
+    [
+     1,
+     14,
+     "GC"
+    ],
+    [
+     3,
+     12,
+     "CG"
+    ],
+    [
+     5,
+     10,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "hairpin.secstruct",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: hairpin.secstruct\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 14 GC\npair 3 12 CG\npair 5 10 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 9 restraints for 3 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 14 N4\n&rst\n iat=11,436,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 14 N3\n&rst\n iat=6,429,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 14 O2\n&rst\n iat=13,433,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N4 -- 12 O6\n&rst\n iat=75,370,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N3 -- 12 N1\n&rst\n iat=68,365,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O2 -- 12 N2\n&rst\n iat=72,372,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N4 -- 10 O6\n&rst\n iat=139,303,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 10 N1\n&rst\n iat=132,298,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O2 -- 10 N2\n&rst\n iat=136,305,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 14 N4\n&rst\n iat=11,436,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 14 N3\n&rst\n iat=6,429,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 14 O2\n&rst\n iat=13,433,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N4 -- 12 O6\n&rst\n iat=75,370,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N3 -- 12 N1\n&rst\n iat=68,365,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O2 -- 12 N2\n&rst\n iat=72,372,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N4 -- 10 O6\n&rst\n iat=139,303,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 10 N1\n&rst\n iat=132,298,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O2 -- 10 N2\n&rst\n iat=136,305,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 3,
+    "restraints": 9
+   }
+  },
+  {
+   "helper_text": "de75322421171026",
+   "cases": [
+    "tool:amber-restraints:fixture:hairpin_no_sequence+typed"
+   ],
+   "topology": "recorded/step_07.parm7",
+   "pairs": [
+    [
+     1,
+     14,
+     "GC"
+    ],
+    [
+     3,
+     12,
+     "CG"
+    ],
+    [
+     5,
+     10,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "hairpin_no_sequence.secstruct",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: hairpin_no_sequence.secstruct\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 14 GC\npair 3 12 CG\npair 5 10 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 9 restraints for 3 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 14 N4\n&rst\n iat=11,436,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 14 N3\n&rst\n iat=6,429,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 14 O2\n&rst\n iat=13,433,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N4 -- 12 O6\n&rst\n iat=75,370,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N3 -- 12 N1\n&rst\n iat=68,365,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O2 -- 12 N2\n&rst\n iat=72,372,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N4 -- 10 O6\n&rst\n iat=139,303,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 10 N1\n&rst\n iat=132,298,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O2 -- 10 N2\n&rst\n iat=136,305,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 14 N4\n&rst\n iat=11,436,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 14 N3\n&rst\n iat=6,429,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 14 O2\n&rst\n iat=13,433,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N4 -- 12 O6\n&rst\n iat=75,370,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N3 -- 12 N1\n&rst\n iat=68,365,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O2 -- 12 N2\n&rst\n iat=72,372,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N4 -- 10 O6\n&rst\n iat=139,303,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 10 N1\n&rst\n iat=132,298,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O2 -- 10 N2\n&rst\n iat=136,305,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 3,
+    "restraints": 9
+   }
+  },
+  {
+   "helper_text": "4c0381f8447fa3ea",
+   "cases": [
+    "tool:amber-restraints:typed-ss",
+    "plan:shared-number",
+    "plan:order-by-position",
+    "plan:errors-upstream"
+   ],
+   "topology": "recorded/step_08.parm7",
+   "pairs": [
+    [
+     1,
+     14,
+     "GC"
+    ],
+    [
+     3,
+     12,
+     "CG"
+    ],
+    [
+     5,
+     10,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "typed secondary structure",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: typed secondary structure\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 14 GC\npair 3 12 CG\npair 5 10 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 9 restraints for 3 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 14 N4\n&rst\n iat=11,436,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 14 N3\n&rst\n iat=6,429,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 14 O2\n&rst\n iat=13,433,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N4 -- 12 O6\n&rst\n iat=75,370,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N3 -- 12 N1\n&rst\n iat=68,365,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O2 -- 12 N2\n&rst\n iat=72,372,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N4 -- 10 O6\n&rst\n iat=139,303,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 10 N1\n&rst\n iat=132,298,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O2 -- 10 N2\n&rst\n iat=136,305,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 14 N4\n&rst\n iat=11,436,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 14 N3\n&rst\n iat=6,429,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 14 O2\n&rst\n iat=13,433,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N4 -- 12 O6\n&rst\n iat=75,370,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N3 -- 12 N1\n&rst\n iat=68,365,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O2 -- 12 N2\n&rst\n iat=72,372,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N4 -- 10 O6\n&rst\n iat=139,303,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 10 N1\n&rst\n iat=132,298,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O2 -- 10 N2\n&rst\n iat=136,305,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 3,
+    "restraints": 9
+   }
+  },
+  {
+   "helper_text": "9867eb63d54fe4ee",
+   "cases": [
+    "tool:amber-restraints:typed-ss+wobble"
+   ],
+   "topology": "recorded/step_09.parm7",
+   "pairs": [
+    [
+     1,
+     14,
+     "GC"
+    ],
+    [
+     2,
+     13,
+     "GU"
+    ],
+    [
+     3,
+     12,
+     "CG"
+    ],
+    [
+     4,
+     11,
+     "UG"
+    ],
+    [
+     5,
+     10,
+     "CG"
+    ]
+   ],
+   "r": [
+    2.3,
+    2.7,
+    3.2,
+    3.7
+   ],
+   "rk": [
+    10.0,
+    10.0
+   ],
+   "offset": 0,
+   "source": "typed secondary structure",
+   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: typed secondary structure\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\npair 1 14 GC\npair 2 13 GU\npair 3 12 CG\npair 4 11 UG\npair 5 10 CG\n",
+   "helper": {
+    "exit": 0,
+    "stderr": "wrote 13 restraints for 5 base pairs to out.dist from top.parm7\n",
+    "dist": "# 1 O6 -- 14 N4\n&rst\n iat=11,432,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 14 N3\n&rst\n iat=6,425,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 14 O2\n&rst\n iat=13,429,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 13 N3\n&rst\n iat=43,395,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 13 O2\n&rst\n iat=38,399,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N4 -- 12 O6\n&rst\n iat=76,369,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N3 -- 12 N1\n&rst\n iat=69,364,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O2 -- 12 N2\n&rst\n iat=73,371,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 11 O6\n&rst\n iat=100,335,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O2 -- 11 N1\n&rst\n iat=104,330,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N4 -- 10 O6\n&rst\n iat=137,301,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 10 N1\n&rst\n iat=130,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O2 -- 10 N2\n&rst\n iat=134,303,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n"
+   },
+   "command": {
+    "exit": 0,
+    "stderr": "",
+    "dist": "# 1 O6 -- 14 N4\n&rst\n iat=11,432,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N1 -- 14 N3\n&rst\n iat=6,425,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 1 N2 -- 14 O2\n&rst\n iat=13,429,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 O6 -- 13 N3\n&rst\n iat=43,395,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 2 N1 -- 13 O2\n&rst\n iat=38,399,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N4 -- 12 O6\n&rst\n iat=76,369,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 N3 -- 12 N1\n&rst\n iat=69,364,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 3 O2 -- 12 N2\n&rst\n iat=73,371,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 N3 -- 11 O6\n&rst\n iat=100,335,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 4 O2 -- 11 N1\n&rst\n iat=104,330,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N4 -- 10 O6\n&rst\n iat=137,301,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 N3 -- 10 N1\n&rst\n iat=130,296,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n# 5 O2 -- 10 N2\n&rst\n iat=134,303,\n r1=2.3, r2=2.7, r3=3.2, r4=3.7, rk2=10.0, rk3=10.0,\n&end\n",
+    "pairs": 5,
+    "restraints": 13
+   }
+  }
+ ]
+}

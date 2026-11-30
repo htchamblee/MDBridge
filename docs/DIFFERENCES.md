@@ -2081,6 +2081,7 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | DIC-01, DIC-02 | Chemistry: restraint dictionaries | 01 charges that are no finite number, 02 unbounded integers and full Unicode upper case; MDATK's SMILES checked against the CCD |
 | NU-01 ... NU-03 | Numerics | 01 pair search order and negative radii, 02 least_squares without LAPACK (iterates to rounding), 03 the exact subproblem with a structured Jacobian (dense from the sparsity, a faster SVD of tall matrices) |
 | WG-01 ... WG-22 | Workflow (milestone 7; docs/specs/m7-plan.md section 5): the plan engine (02, 03, 14, 15, 17), the runner (02, 13, 16), the Amber steps (01, 04 ... 06, 11, 12, 22), the modelling steps (01, 07 ... 10, 18 ... 20), the GROMACS and VMD steps (01, 09, 21) | 01 hand-picked paths quoted (0.1.0), 02 the master and `run` leave out readers of a step with errors (0.1.0, extended to the master), 03 two steps writing one output an error (0.1.2), 04 a stage in segments ramps once (0.1.0), 05 a stage named like a segment run an error (0.1.0), 06 residues counted as tleap reads them (0.1.0), 07 runs that all fail fail the step (0.1.0), 08 SimRNA's first frame without a silent exit (0.1.0), 09 earlier outputs removed first (0.1.0), 10 a secondary-structure file without a sequence (0.1.0), 11 non-finite numbers refused (D13), 12 an integer given as infinity a message, 13 scripts written with other settings not run (D14), 14 plan files written as project files (0.1.2's helper), 15 a new stamp never the current one, 16 a run ends with the last program its script started (0.1.0), 17 Windows paths in scripts for Linux (open), 18 the builder's script runs MDBridge (D6), 19 every FARFAR2 model annotated (0.1.0), 20 SimRNA without clustering writes its trajectory (0.1.0), 21 L-DNA position restraints (0.1.0), 22 TIP4P-D cites the CHARMM22 ions (MDBridge's own) |
+| WG-23, WG-24, D7 (milestone 8 W0-B) | Workflow: the helix restraints (src/workflow/restraints.cpp, `workflow restraints`) | 23 DNA and L-DNA topologies (0.0.16), 24 status 1 and no file on an error or without pairs, D7 `--pairs FILE` |
 | D3, D6, D9 (milestone 7) | Workflow: the refinement steps (D3), the modelling steps (D6, with WG-18), the Amber steps (D9) | D3 `mdbridge dict finish` / `pdb clean` instead of copied helpers, D6 the scripts start MDBridge by its path or from PATH, D9 the Amber physics fixes of 0.0.5 ... 0.0.11 |
 | WP-01 ... WP-05 | Workflow: the plan engine | 01 a failing generator fails its own step only, 02 the summary names the MDBridge the scripts start (D3, D6), 03 Windows plan paths with '/', 04 generated files stay in their step directory, 05 plan writes never follow a symbolic link |
 | LUA-01 ... LUA-21 | Workflow: the Lua host and its sandbox | 01 time and memory budgets, 02 output without hash order, 03 patterns within the budget, 04 empty tables as the API expects, 05 MDATK's key order (`mdb.dict`), 06 a fixed hash seed, 07 `print` to the log, 08 the raw functions and read-only views, 09 `fortran_float` of NaN named, 10 work in C counted, 11 a deadline, Cancel and a limit per plan, 12 C++ memory counted, 13 no exception across the interpreter, 14 text made safe to show, 15 sorting without the locale or the clock, 16 `pcall` cannot swallow running out of memory, 17 `ctx.existing_path` inside the plan directory only, 18 `mdb.pubchem` as the plan specifies it, 19 two small bugs, 20 a user step's outputs inside the plan, 21 built-in steps read their settings' files anywhere |
@@ -4588,6 +4589,21 @@ sequence WG-10 (implemented in `secstruct.lua`).
   model's leaprc, loaded after `leaprc.RNA.Shaw`, sets the ions again, so the citation follows the
   water. The Correction to Kührová et al. 2019 repeats its DESRES runs with these CHARMM22 ions.
   *Tested:* `tool:amber-build:water=tip4pd`, `AmberMdatkTests.Tip4pdCitesTheCharmm22Ions`.
+- **WG-23: helix restraints read DNA and L-DNA topologies** (milestone 8 W0-B; MDATK 0.0.16's
+  `helix_dist.base_letter` and `same_base`, unchanged in 0.1.2). The amber-restraints step failed on
+  every DNA build: `base_letter` turned `DT` into `T` while the secondary structure reads T as U, so
+  each A·T pair was refused (`residue 14 is DT in the topology but the secondary structure expects U`),
+  and it stripped one prefix only, so L-DNA's `LDG` (`LDG5`, and 0.1.x's `LDG` at every position) read
+  as `DG`. Every R / L / D prefix now goes (`LDG5` -> G) and a topology's T matches the U of the
+  secondary structure; RNA names give the letters they gave. The same change is in
+  `workflow::restraints` (the plan-time DISANG file, the step's topology check, `workflow restraints`)
+  and in the helper text the step still writes (`tools/extract_workflow_helpers.py` PATCHES, the lines
+  of MDATK 0.0.16: the patched body equals later MDATK's `helix_dist.py` body byte for byte), so both
+  write the same file until W1-A makes the step call `workflow restraints --pairs`. *Tested:*
+  restraints/cases.json (`command`: the DNA, L-DNA (both namings), L-RNA and hybrid cases, MDATK
+  0.0.4.1's refusal under `mdatk`; `pairs`: the WG-23 helper text run on each fixture);
+  `RestraintsWg23.*`; the helper text of every amber-restraints case (workflow cases, lua-api
+  embed_cases.json, the GUI planner case).
 - **D9: the physics fixes of MDATK 0.0.5-0.0.11 in the Amber build** (owner decision D9). (1)
   *Separate HO and O2 Lennard-Jones types first* (`split_types`) is on by default (MDATK 0.0.5.1):
   tleap gives HO the LJ type of water HW and O2 that of carbonyl O, so NBfix19's HO pairs otherwise
@@ -4962,6 +4978,29 @@ runs them in-process, `tests/cli/test_workflow_commands.cpp` holds the counterpa
   gets CR LF, which pmemd on Linux reads into its namelist values. On Linux nothing changes.
   MDBridge's own, as WG-14 (MDATK 0.1.2 unchanged). *Tested:*
   cli_cases.json (workflow_restraints*, Linux).
+- **WG-24: `workflow restraints` fails when it has nothing right to write** (milestone 8 W0-B;
+  MDBridge's own: MDATK 0.1.2's `cmd_workflow_restraints` is 0.0.4.1's). MDATK printed `ERROR: restraint
+  distances must satisfy r1 ≤ r2 ≤ r3 ≤ r4` and wrote the file anyway with status 0, and with no
+  restrainable pair it printed a warning and wrote an empty file with status 0, which a script then
+  took for success or reported as "did not write". Both now end with status 1 and write nothing (an
+  existing file stays as it was); the issues are printed as before, the no-pairs one as `ERROR: the
+  secondary structure contains no restrainable base pairs` (the planner keeps it a warning: the step
+  is still written). The same holds for a pairs file. *Tested:* cli_cases.json (workflow_restraints_order,
+  workflow_restraints_nothing); restraints/cases.json (`r-order`, `nothing-*`, MDATK's under `mdatk`;
+  the recorded farfar2-amber helper without pairs); `RestraintsCommand.RefusalsExitWith1AndLeaveTheFileAlone`.
+- **D7 (milestone 8): `workflow restraints --pairs FILE`** (owner decision D7; MDBridge's own). The
+  amber-restraints step's helper receives the plan's pairs, window and offset as constants; the
+  command reads the same from a pairs file the step will write next to its `.dist` (W1-A), so the
+  script's line stays short and `--pairs` writes what the helper writes, byte for byte. The format is
+  line based and documented in `restraints.hpp`: `format 1`, `r R1 R2 R3 R4`, `rk RK2 RK3`, `offset N`,
+  one `pair I J TYPE` per base pair (in writing order), `#` comments; numbers are written as Python's
+  `repr`, so they read back exactly. `--pairs` replaces `--sequence`, `--dotbracket`, `--wobble`,
+  `--r`, `--rk` and `--offset` (giving one of them with it is a usage error, status 2, as is giving
+  neither `--pairs` nor both of `--sequence` and `--dotbracket`); a malformed file is `error:
+  <file>:<line>: <problem>`, status 1. *Tested:* restraints/cases.json (`pairs`: every fixture case;
+  `recorded`: every helper text of the workflow cases, its constants as a pairs file and the helper's
+  output on a topology made for it); `RestraintsCases.*`, `RestraintsPairsFile.*`,
+  `RestraintsCommand.UsageErrorsExitWith2`, `RestraintsCommand.PairsFileProblemsExitWith1`.
 
 ## Workflow: user step types (src/workflow/lua/user_steps.cpp, src/workflow/outside_paths.cpp, src/core/step_types.cpp; milestone 7 W3-D)
 

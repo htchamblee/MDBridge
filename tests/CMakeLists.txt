@@ -101,7 +101,8 @@ add_test(NAME lua_lint_bundled_generators COMMAND mdbridge_lua_lint "${PROJECT_S
 # (and, since wave 2, each step type with a bundled Lua generator through that generator); the Amber
 # step types and what they share (test_amber.cpp, milestone 7 W2-A)
 add_executable(mdbridge_workflow_tests workflow/test_plan.cpp workflow/test_plan_cases.cpp workflow/test_amber.cpp
-                                       workflow/test_plan_security.cpp)
+                                       workflow/test_plan_security.cpp
+                                       workflow/test_restraints.cpp)  # milestone 8 W0-B: WG-23, the pairs file
 target_link_libraries(mdbridge_workflow_tests PRIVATE mdbridge::workflow mdbridge::lua_api GTest::gtest_main)
 target_compile_definitions(mdbridge_workflow_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 mdbridge_target_warnings(mdbridge_workflow_tests)
@@ -220,7 +221,8 @@ gtest_discover_tests(mdbridge_analysis_tests DISCOVERY_MODE PRE_TEST TEST_SUFFIX
 # commands, run in-process against what MDATK printed and wrote (data/cli, tests/parity/cli_parity.py), the
 # demo, cleaning, process runner and citations on their own (cli/test_cleaning.cpp) and the workflow
 # commands beyond the recorded cases (cli/test_workflow_commands.cpp); no Qt needed
-add_executable(mdbridge_cli_tests cli/test_commands.cpp cli/test_cleaning.cpp cli/test_workflow_commands.cpp)
+add_executable(mdbridge_cli_tests cli/test_commands.cpp cli/test_cleaning.cpp cli/test_workflow_commands.cpp
+                                  cli/test_restraints_command.cpp)  # milestone 8 W0-B: tests/data/restraints
 target_include_directories(mdbridge_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
 target_link_libraries(mdbridge_cli_tests PRIVATE mdbridge::commands GTest::gtest_main)
 target_compile_definitions(mdbridge_cli_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
