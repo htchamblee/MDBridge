@@ -14,8 +14,9 @@
 // Hoogsteen duplex and the pyrimidine-motif triplex have experimental (not 2.9 Å, coplanar) pairs; and
 // uniform helices over a turn of every kind are checked against the experimental geometry of
 // docs/reports/2026-11-27-non-wc-geometry.md (contacts, stacking, twist, rise).
-// Barnaba's Leontis-Westhof codes (MDATK skips them without barnaba) are not checked; tleap's and
-// the window's tests have other counterparts (tests/gui/test_tools.cpp).
+// Barnaba's Leontis-Westhof codes (MDATK skips them without barnaba) are not checked. The window's
+// tests have their counterparts in tests/gui/test_tools.cpp; test_tleap_finds_no_close_contacts needs
+// a real tleap and has none yet (the on-demand AmberTools CI job, docs/specs/m8-plan.md W1-B).
 
 #include <algorithm>
 #include <array>
@@ -785,6 +786,11 @@ TEST(BuilderMdatk, PairingMismatchesMessagesAndErrors) {
         return startsWith(n, "WARNING: mismatch A:3 · B:3: no cHW pair");
     }));
     EXPECT_EQ(io::readPdbText(built[0].text).segments.size(), 2u);
+    // a third-strand mismatch on a purine strand 1 is named "position:third·strand-1"
+    const std::vector<HelixMessage> third = checkHelix("AAGAG", "auto", "wc", "hoogsteen", "UUCUA");
+    EXPECT_TRUE(std::any_of(third.begin(), third.end(), [](const HelixMessage& m) {
+        return m.level == "warning" && m.text.find("5:A·G") != std::string::npos;
+    })) << third.size();
     // D19: a strand-1 pyrimidine has no Hoogsteen edge: refused (MDATK: placed and reported)
     try {
         buildHelix("AAUAG", fitted("wc", "hoogsteen"));

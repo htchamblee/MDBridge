@@ -12,7 +12,7 @@ tolerance (FITTED) and the C++ test within D10's (0.5°, 0.2 Å, CC 1e-3). Write
 
   OUT_DIR/density_fit_cases.json
     rotations   rotation_samples(step): count, the first, second and last matrices (and all of them
-                for 30° and 45°), or the error
+                for 30° and 45°, every stride-th one for 20°, 15° and 10°), or the error
     fft_size    _fft_size(n) for n = 1 ... 400
     problems    per model x map: the FitProblem (centre, radius, rg, envelope point count, the first
                 points and values, sum of values), cc at given transforms, inside_fraction,
@@ -114,6 +114,9 @@ def rotation_cases():
             case.update(count=len(r), first=matrix(r[0]), second=matrix(r[1]), last=matrix(r[-1]))
             if step in (30.0, 45.0):
                 case["all"] = [matrix(m) for m in r]
+            elif step in (20.0, 15.0, 10.0):  # every stride-th matrix, about 80 of them
+                stride = len(r) // 80 + 1
+                case["sampled"] = {"stride": stride, "matrices": [matrix(r[k]) for k in range(0, len(r), stride)]}
         except D.FitError as exc:
             case["error"] = error(exc)
         out.append(case)

@@ -1066,6 +1066,76 @@ TEST(Commands, ErrorsAreReportedAsMdatkReportsThem) {
     EXPECT_EQ(run.out, "");
 }
 
+// test_dictionaries.py test_fetch_pubchem_smiles_new_and_old_property_names: the default root is
+// https (MDATK's PUBCHEM_REST), SMILES first, then IsomericSMILES after HTTP 400 with the same timeout
+TEST(Commands, PubchemDefaultRootAndTheRetrysTimeout) {
+    ScopedEnvironment environment;
+    environment.set(std::string(app::kPubchemUrlVariable), "");  // empty: as if not set
+    EXPECT_EQ(app::pubchemRoot(), "https://pubchem.ncbi.nlm.nih.gov/rest/pug");
+    const std::string adenosineL = "C1=NC(=C2C(=N1)N(C=N2)[C@@H]3[C@H]([C@H]([C@@H](O3)CO)O)O)N";
+    std::vector<std::pair<std::string, double>> calls;
+    const app::HttpGet oldApi = [&](const std::string& url, const app::HttpHeaders&, double timeout) {
+        calls.emplace_back(url, timeout);
+        app::HttpReply reply;
+        reply.outcome = app::HttpReply::Outcome::Answered;
+        if (url.find("/property/SMILES/") != std::string::npos) {
+            reply.status = 400;
+            reply.reason = "Bad Request";
+            return reply;
+        }
+        reply.status = 200;
+        reply.reason = "OK";
+        reply.body = core::toJson(
+            Value(core::Table{{"PropertyTable", core::Table{{"Properties", core::Array{Value(core::Table{
+                                                                {"CID", 1}, {"IsomericSMILES", adenosineL}})}}}}}),
+            0);
+        return reply;
+    };
+    EXPECT_EQ(app::fetchPubchemSmiles("6083", 3, oldApi), adenosineL);
+    ASSERT_EQ(calls.size(), 2u);
+    EXPECT_EQ(calls[0].first, "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6083/property/SMILES/JSON");
+    EXPECT_TRUE(calls[1].first.ends_with("/compound/cid/6083/property/IsomericSMILES/JSON")) << calls[1].first;
+    EXPECT_EQ(calls[1].second, 3.0);
+    EXPECT_TRUE(calls[0].first.starts_with("https://"));
+    calls.clear();
+    const app::HttpGet newApi = [&](const std::string& url, const app::HttpHeaders&, double timeout) {
+        calls.emplace_back(url, timeout);
+        app::HttpReply reply;
+        reply.outcome = app::HttpReply::Outcome::Answered;
+        reply.status = 200;
+        reply.reason = "OK";
+        reply.body = R"({"PropertyTable": {"Properties": [{"CID": 2, "SMILES": "CCO"}]}})";
+        return reply;
+    };
+    EXPECT_EQ(app::fetchPubchemSmiles("L-adenosine", 20, newApi), "CCO");
+    ASSERT_EQ(calls.size(), 1u);
+    EXPECT_EQ(calls[0].first, "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/L-adenosine/property/SMILES/JSON");
+}
+
+// test_fetch_pubchem_errors[URLError]: the cli case dict_pubchem_unreachable compares the exit status
+// only (the operating system's reason is worded differently); the message around it is MDATK's
+TEST(Commands, PubchemUnreachableNamesTheReason) {
+    const Value data = test::readJson(kData / "cli" / "cli_cases.json");
+    const Value* recorded = nullptr;
+    for (const Value& c : *field(data, "cases").get<core::Array>()) {
+        if (text(c, "name") == "dict_pubchem_unreachable") {
+            recorded = &c;
+        }
+    }
+    ASSERT_NE(recorded, nullptr);
+    const std::string prefix = "error: could not reach PubChem (";
+    const std::string suffix = "); check the network connection / proxy\n";
+    ASSERT_TRUE(text(*recorded, "stderr").starts_with(prefix) && text(*recorded, "stderr").ends_with(suffix))
+        << text(*recorded, "stderr");
+    test::TempDir work;
+    ScopedEnvironment environment;
+    environment.set(std::string(app::kPubchemUrlVariable), "http://127.0.0.1:9/rest/pug");
+    const CommandRun run = runIn(work.path(), {"dict", "pubchem", "1001"});
+    EXPECT_EQ(run.exit, 1);
+    EXPECT_EQ(run.out, "");
+    EXPECT_EQ(run.err, prefix + "Connection refused" + suffix);  // the stand-in's reason
+}
+
 TEST(Commands, AnalyzeRedrawsProgressOnATerminal) {
     test::TempDir work;
     fs::copy_file(kData / "topology" / "demo_dry.parm7", work.path() / "demo_dry.parm7");

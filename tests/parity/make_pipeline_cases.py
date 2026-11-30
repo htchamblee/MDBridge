@@ -377,6 +377,8 @@ def sequences():
             ([],),                                                   # everything from the cache
             (["analyses.contacts.cutoff=5.0"],),                     # contacts again, the rest cached
             (["analyses.contacts.cutoff=5.0", "analyses.energy.target_value=-75.5"],),  # display only
+            (["analyses.contacts.cutoff=5.0", "visual.rotation=[10.0, 20.0, 30.0]",  # visual only: nothing again
+              "visual.proximity_cutoff=6.0"],),
             (["analyses.contacts.cutoff=5.0"], None, True),          # forced
             (["analyses.contacts.cutoff=5.0", "inputs.step=2"],),    # other frames: all again
             (["inputs.step=2", "analyses.energy.target_value=null"], ["contacts@Target+Aptamer", "rmsd",

@@ -347,7 +347,8 @@ TEST(Process, AppRunRecordsTheQtPlatformAndStartsRnado) {
         core::process::RunOptions options;
         auto env = core::process::childEnvironment();
         env.erase(std::remove_if(env.begin(), env.end(), [](const auto& e) {
-                      return e.first == "QT_QPA_PLATFORM" || e.first == "MDBRIDGE_ORIG_QT_QPA_PLATFORM";
+                      return e.first == "QT_QPA_PLATFORM" || e.first == "MDBRIDGE_ORIG_QT_QPA_PLATFORM" ||
+                             e.first == "ARGV0";
                   }),
                   env.end());
         env.insert(env.end(), extra.begin(), extra.end());
@@ -363,6 +364,15 @@ TEST(Process, AppRunRecordsTheQtPlatformAndStartsRnado) {
               "args=rnado run -p x\nqpa=wayland\norig=wayland\n");
     EXPECT_EQ(run({core::pathToUtf8(work / "rnado"), "p.mdatk.toml"}, {}), "args=rnado p.mdatk.toml\nqpa=xcb\norig=\n");
     EXPECT_EQ(run({appRun, "tools"}, {}), "args=tools\nqpa=xcb\norig=\n");
+    // test_packaging.py test_apprun_dispatch: no arguments, a project file, a link named mdbridge-gui
+    // (the AppImage runtime's ARGV0), and the command line passed through
+    const std::string project = core::pathToUtf8(work / "x.mdatk.toml");
+    test::writeFile(work / "x.mdatk.toml", "");
+    EXPECT_EQ(run({appRun}, {}), "args=gui\nqpa=xcb\norig=\n");
+    EXPECT_EQ(run({appRun, project}, {}), "args=gui " + project + "\nqpa=xcb\norig=\n");
+    EXPECT_EQ(run({appRun, "--help"}, {{"ARGV0", "/somewhere/mdbridge-gui"}}), "args=gui --help\nqpa=xcb\norig=\n");
+    EXPECT_EQ(run({appRun, "--version"}, {}), "args=--version\nqpa=xcb\norig=\n");
+    EXPECT_EQ(run({appRun, "demo", "out"}, {}), "args=demo out\nqpa=xcb\norig=\n");
 }
 
 TEST(Process, Which) {

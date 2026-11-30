@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <iostream>
 #include <map>
 #include <optional>
 #include <set>
@@ -26,9 +27,12 @@
 #include <gtest/gtest.h>
 
 #include "mdbridge/chem/helix.hpp"
+#include "mdbridge/chem/pdbtools.hpp"
 #include "mdbridge/chem/reference_tables.hpp"
+#include "mdbridge/chem/secstruct.hpp"
 #include "mdbridge/core/errors.hpp"
 #include "mdbridge/core/json.hpp"
+#include "mdbridge/core/linalg.hpp"
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/io/pdb.hpp"
 #include "test_support.hpp"
@@ -428,6 +432,91 @@ std::vector<double> o3pDistances(const io::PdbStructure& s) {
     return out;
 }
 
+// tests/test_builder.py pairs_of: the builtin detector's pairs (residue indices, kind), cutoff 3.5, wobble
+std::vector<BasePair> pairsOf(const io::PdbStructure& s) {
+    std::vector<std::string> names;
+    std::vector<AtomIndex> index;
+    std::vector<double> xyz;
+    std::int64_t n = 0;
+    for (const io::PdbResidue* r : s.residues()) {
+        AtomIndex rows;
+        for (const auto& [name, p] : r->coords()) {
+            rows.emplace(name, n++);
+            xyz.insert(xyz.end(), p.begin(), p.end());
+        }
+        index.push_back(std::move(rows));
+        names.push_back(r->name);
+    }
+    return PairDetector(names, index, 3.5, true).detect(xyz);
+}
+
+// tests/test_builder.py heavy_atoms / topology_distances / backbone_links: the shortest distance
+// between heavy atoms more than two bonds apart (bonds within a residue by distance < 1.75 Angstrom,
+// plus O3'(i)-P(i+1) along each strand)
+double closestNonBondedHeavyAtoms(const io::PdbStructure& s) {
+    struct Atom {
+        std::size_t residue;
+        std::string name;
+        Vec xyz;
+    };
+    std::vector<Atom> atoms;
+    std::map<std::pair<std::size_t, std::string>, std::size_t> position;
+    std::size_t k = 0;
+    for (const io::PdbResidue* r : s.residues()) {
+        for (const io::PdbAtom& a : r->atoms) {
+            if (!a.name.starts_with("H")) {
+                position.emplace(std::make_pair(k, a.name), atoms.size());
+                atoms.push_back({k, a.name, a.xyz()});
+            }
+        }
+        ++k;
+    }
+    const std::size_t n = atoms.size();
+    std::vector<std::vector<std::size_t>> bonded(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = i + 1; j < n; ++j) {
+            if (atoms[i].residue == atoms[j].residue && dist(atoms[i].xyz, atoms[j].xyz) < 1.75) {
+                bonded[i].push_back(j);
+                bonded[j].push_back(i);
+            }
+        }
+    }
+    std::size_t first = 0;
+    for (const auto& seg : s.segments) {
+        for (std::size_t a = first; a + 1 < first + seg.size(); ++a) {
+            const auto o3 = position.find({a, "O3'"});
+            const auto p = position.find({a + 1, "P"});
+            if (o3 != position.end() && p != position.end()) {
+                bonded[o3->second].push_back(p->second);
+                bonded[p->second].push_back(o3->second);
+            }
+        }
+        first += seg.size();
+    }
+    double closest = 1e9;
+    for (std::size_t i = 0; i < n; ++i) {
+        std::set<std::size_t> near{i};  // within two bonds
+        std::vector<std::size_t> frontier{i};
+        for (int step = 0; step < 2; ++step) {
+            std::vector<std::size_t> next;
+            for (const std::size_t a : frontier) {
+                for (const std::size_t b : bonded[a]) {
+                    if (near.insert(b).second) {
+                        next.push_back(b);
+                    }
+                }
+            }
+            frontier = std::move(next);
+        }
+        for (std::size_t j = 0; j < n; ++j) {
+            if (near.count(j) == 0) {
+                closest = std::min(closest, dist(atoms[i].xyz, atoms[j].xyz));
+            }
+        }
+    }
+    return closest;
+}
+
 }  // namespace
 
 class IdealDuplex : public ::testing::TestWithParam<const char*> {};
@@ -485,6 +574,34 @@ TEST_P(IdealDuplex, Geometry) {
             }
         }
     }
+    // every intended Watson-Crick pair is found by the builtin detector, and no other pair
+    std::set<std::pair<std::int64_t, std::int64_t>> want;
+    for (std::size_t k = 0; k < n; ++k) {
+        want.emplace(static_cast<std::int64_t>(k), static_cast<std::int64_t>(2 * n - 1 - k));
+    }
+    const std::vector<BasePair> found = pairsOf(s);
+    std::set<std::pair<std::int64_t, std::int64_t>> got;
+    for (const BasePair& p : found) {
+        if (p.kind == kWatsonCrick) {
+            got.emplace(p.i, p.j);
+        }
+    }
+    EXPECT_EQ(got, want);
+    EXPECT_EQ(found.size(), n);
+    // no non-bonded heavy-atom clash (pairs three or more bonds apart)
+    EXPECT_GE(closestNonBondedHeavyAtoms(s), 2.5);
+    // chirality from the sugar geometry (pdbtools' note)
+    io::PdbStructure assigned = s;
+    const Notes chirality = assignChirality(assigned);
+    std::set<std::string> hands;
+    for (const io::PdbResidue* r : assigned.residues()) {
+        hands.insert(r->chirality.value_or("?"));
+    }
+    EXPECT_EQ(hands, std::set<std::string>{options.chirality});
+    const std::size_t nL = options.chirality == "L" ? 2 * n : 0;
+    ASSERT_FALSE(chirality.empty());
+    EXPECT_EQ(chirality[0], "Chirality (sugar geometry): " + std::to_string(nL) + " L and " + std::to_string(2 * n - nL) +
+                                " D nucleotides");
     std::set<std::string> names;
     for (const io::PdbResidue* r : s.residues()) {
         names.insert(r->name);
@@ -496,6 +613,135 @@ TEST_P(IdealDuplex, Geometry) {
 }
 
 INSTANTIATE_TEST_SUITE_P(Hands, IdealDuplex, ::testing::Values("D", "L"));
+
+namespace {
+
+// PDB 1RNA (data/sources/pdb/1rna_atoms.tsv, CC0): (author chain, residue number) -> atom -> xyz
+std::map<std::pair<std::string, int>, std::map<std::string, Vec>> readPdbAtoms(const std::string& file) {
+    std::map<std::pair<std::string, int>, std::map<std::string, Vec>> out;
+    const std::vector<std::string> rows = lines(test::readFile(kData / ".." / ".." / "data" / "sources" / "pdb" / file));
+    std::vector<std::string> header;
+    for (std::size_t k = 0; k < rows.size(); ++k) {
+        std::vector<std::string> f;
+        std::string cell;
+        for (const char c : rows[k] + "\t") {
+            if (c == '\t') {
+                f.push_back(cell);
+                cell.clear();
+            } else if (c != '\r') {
+                cell += c;
+            }
+        }
+        if (k == 0) {
+            header = f;
+            continue;
+        }
+        if (f.size() != header.size()) {
+            continue;
+        }
+        const auto col = [&](std::string_view name) {
+            return f[static_cast<std::size_t>(std::find(header.begin(), header.end(), name) - header.begin())];
+        };
+        if (col("pdbx_PDB_model_num") != "1" || (col("label_alt_id") != "." && col("label_alt_id") != "A")) {
+            continue;
+        }
+        out[{col("auth_asym_id"), std::stoi(col("auth_seq_id"))}].emplace(
+            col("label_atom_id"), Vec{std::stod(col("Cartn_x")), std::stod(col("Cartn_y")), std::stod(col("Cartn_z"))});
+    }
+    return out;
+}
+
+// The RMSD of x onto y after the optimal (Kabsch) superposition.
+double superposedRmsd(const std::vector<Vec>& x, const std::vector<Vec>& y) {
+    const double n = static_cast<double>(x.size());
+    Vec mx{}, my{};
+    for (std::size_t k = 0; k < x.size(); ++k) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            mx[c] += x[k][c] / n;
+            my[c] += y[k][c] / n;
+        }
+    }
+    core::Mat3 h{};
+    for (std::size_t k = 0; k < x.size(); ++k) {
+        for (std::size_t p = 0; p < 3; ++p) {
+            for (std::size_t q = 0; q < 3; ++q) {
+                h[p][q] += (x[k][p] - mx[p]) * (y[k][q] - my[q]);
+            }
+        }
+    }
+    const core::Svd3 svd = core::svd3x3(h);
+    core::Mat3 r{};  // R = V U^T, the last column flipped for a reflection
+    for (std::size_t i = 0; i < 3; ++i) {
+        for (std::size_t j = 0; j < 3; ++j) {
+            for (std::size_t k = 0; k < 3; ++k) {
+                r[i][j] += svd.vt[k][i] * svd.u[j][k];
+            }
+        }
+    }
+    if (core::det3(r) < 0) {
+        for (std::size_t i = 0; i < 3; ++i) {
+            for (std::size_t j = 0; j < 3; ++j) {
+                r[i][j] -= 2.0 * svd.vt[2][i] * svd.u[j][2];
+            }
+        }
+    }
+    double sum = 0.0;
+    for (std::size_t k = 0; k < x.size(); ++k) {
+        const Vec d = sub(x[k], mx);
+        Vec moved{};
+        for (std::size_t i = 0; i < 3; ++i) {
+            moved[i] = r[i][0] * d[0] + r[i][1] * d[1] + r[i][2] * d[2] + my[i];
+        }
+        sum += dot(sub(moved, y[k]), sub(moved, y[k]));
+    }
+    return std::sqrt(sum / n);
+}
+
+}  // namespace
+
+// test_backbone_matches_an_experimental_a_form_helix (docs/specs/m8-plan.md D10): MDATK compares the
+// builder's phosphates with the owner's private models; here with the public A-form RNA duplex
+// [U(U-A)6A]2 of PDB 1RNA (X-ray, 2.25 Å; data/sources/pdb/README.md): the ideal D duplex of the same
+// sequence has the experimental phosphates within 2 Å (P RMSD over the 26 P atoms after superposition),
+// the L duplex those of the mirrored crystal structure (an L-RNA duplex), and the D duplex does not
+// fit the mirror image (> 5 Å).
+TEST(HelixGeometry, PhosphatesMatchAnExperimentalAFormHelix) {
+    const auto ref = readPdbAtoms("1rna_atoms.tsv");
+    const std::string seq = "UUAUAUAUAUAUAA";  // self-complementary: strand B is the same sequence
+    ASSERT_EQ(ref.size(), 28u);
+    const auto pRmsd = [&](const std::string& chirality, bool mirrored, std::size_t* count) {
+        HelixOptions options;
+        options.chirality = chirality;
+        options.phosphate5 = true;
+        const io::PdbStructure built = io::readPdbText(buildHelix(seq, options));
+        std::vector<Vec> x, y;
+        for (std::size_t strand = 0; strand < 2; ++strand) {
+            for (std::size_t k = 0; k < built.segments[strand].size(); ++k) {
+                // strand A is residues 1-14 of 1RNA, strand B 15-28 (5' -> 3')
+                const std::pair<std::string, int> key{strand == 0 ? "A" : "B", static_cast<int>(k) + (strand == 0 ? 1 : 15)};
+                const auto r = ref.at(key);
+                const auto p = r.find("P");
+                if (p == r.end()) {
+                    continue;
+                }
+                x.push_back(coordsOf(built.segments[strand][k]).at("P"));
+                y.push_back(mirrored ? Vec{-p->second[0], p->second[1], p->second[2]} : p->second);
+            }
+        }
+        *count = x.size();
+        return superposedRmsd(x, y);
+    };
+    std::size_t n = 0;
+    const double d = pRmsd("D", false, &n);
+    EXPECT_EQ(n, 26u);
+    EXPECT_LT(d, 2.0);
+    const double l = pRmsd("L", true, &n);
+    EXPECT_EQ(n, 26u);
+    EXPECT_LT(l, 2.0);
+    EXPECT_GT(pRmsd("D", true, &n), 5.0);
+    EXPECT_GT(pRmsd("L", false, &n), 5.0);
+    std::cout << "PDB 1RNA P RMSD: D " << d << " Å, L (mirrored) " << l << " Å\n";
+}
 
 TEST(HelixGeometry, LHelixIsTheMirrorImageAndLeftHanded) {
     HelixOptions left;
@@ -569,6 +815,41 @@ TEST(HelixGeometry, NamesTerminalsHydrogensAndPhosphate) {
     ccd.chirality = "L";
     ccd.phosphate5 = true;
     EXPECT_EQ(names(ccd, "GGAC")[0], "0G");  // a 5' end with its phosphate is the CCD component
+    {
+        const std::vector<std::string> built = names(ccd, "GGAC");
+        EXPECT_EQ(std::count(built.begin(), built.end(), "0G5"), 0);
+    }
+    // test_l_ccd_names_match_pdb_clean_and_5prime_phosphates: the builder's L CCD names and coordinates
+    // (with hydrogens) are those `pdb clean --scheme ccd` gives the Amber-named build
+    {
+        HelixOptions lccd;
+        lccd.scheme = "ccd";
+        lccd.chirality = "L";
+        lccd.hydrogens = true;
+        HelixOptions lamber = lccd;
+        lamber.scheme = "amber";
+        const io::PdbStructure a = io::readPdbText(buildHelix("GGCAUC", lccd));
+        CleanOptions toCcd;
+        toCcd.scheme = "ccd";
+        const io::PdbStructure b = io::readPdbText(clean(PdbSource::text(buildHelix("GGCAUC", lamber)), toCcd).text);
+        const auto ra = a.residues();
+        const auto rb = b.residues();
+        ASSERT_EQ(ra.size(), rb.size());
+        std::size_t compared = 0;
+        for (std::size_t k = 0; k < ra.size(); ++k) {
+            EXPECT_EQ(ra[k]->name, rb[k]->name) << k;
+            const auto cy = coordsOf(*rb[k]);
+            for (const auto& [name, x] : coordsOf(*ra[k])) {
+                if (const auto it = cy.find(name); it != cy.end()) {
+                    for (std::size_t c = 0; c < 3; ++c) {  // np.allclose(atol=2e-3)
+                        EXPECT_NEAR(x[c], it->second[c], 2e-3) << ra[k]->label() << " " << name;
+                    }
+                    ++compared;
+                }
+            }
+        }
+        EXPECT_GT(compared, 200u);
+    }
     HelixOptions pdb;
     pdb.scheme = "pdb";
     pdb.chirality = "L";

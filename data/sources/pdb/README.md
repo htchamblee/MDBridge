@@ -4,6 +4,8 @@
 |---|---|---|---|
 | `4jrd_atoms.tsv` | the ATOM records of `_atom_site` (both RNA strands; waters and ammonium ions left out) of https://files.wwpdb.org/pub/pdb/data/structures/divided/mmCIF/jr/4jrd.cif.gz (Last-Modified 2025-09-25 17:17:49 GMT; latest revision 2024-02-28), as the file writes them | 2026-11-26 | CC0 1.0 (wwPDB data usage policy, https://www.wwpdb.org/about/usage-policies; attribution as a courtesy) |
 | `4jrd_entry.tsv` | the entry's id, title, method, resolution, deposition date, latest revision and primary citation | 2026-11-26 | CC0 1.0 |
+| `1rna_atoms.tsv` | the ATOM records of `_atom_site` (both RNA strands; the waters left out) of https://files.wwpdb.org/pub/pdb/data/structures/divided/mmCIF/rn/1rna.cif.gz (Last-Modified 2025-09-25 17:38:21 GMT; latest revision 2024-02-14), the fields of `4jrd_atoms.tsv`, as the file writes them | 2026-11-30 | CC0 1.0 |
+| `1rna_entry.tsv` | the entry's id, title, method, resolution, deposition date, latest revision and primary citation | 2026-11-30 | CC0 1.0 |
 | `triplex_levels.tsv` | the stacked U·A-U and C+·G-C base triples of the four RNA triple helices below (entry, level, triple, purine / Watson-Crick / Hoogsteen residue as author chain and number), chosen as below | 2026-11-27 | facts (a list of residues) |
 | `{3p22,4plx,6svs,7jnh}_triplex_atoms.tsv` | the ATOM records of `_atom_site` of the residues of those triples (the fields of `4jrd_atoms.tsv`, as the files write them) of https://files.wwpdb.org/pub/pdb/data/structures/divided/mmCIF/{p2,pl,sv,jn}/{id}.cif.gz | 2026-11-27 | CC0 1.0 |
 | `{3p22,4plx,6svs,7jnh}_entry.tsv` | each entry's id, title, method, resolution, deposition date, latest revision and primary citation | 2026-11-27 | CC0 1.0 |
@@ -17,6 +19,16 @@ Cut with `python3 -I tools/extract_pdb_entry.py 4jrd.cif.gz`, which checks the f
 `fede84f06b2771793f447a598756aaab40c0f35a2611fdf8ede2bb016acbe408` (36 611 bytes). Used by
 `tools/gen_chem_tables.py` for the structure builder's 4JRD nucleotide (chain A residue 10) and the
 screw of the duplex (docs/DIFFERENCES.md CHD-02).
+
+PDB 1RNA: crystallographic structure of an RNA helix, [U(U-A)6A]2, X-ray, 2.25 A; Dock-Bregeon, A.C.,
+Chevrier, B., Podjarny, A., Johnson, J., de Bear, J.S., Gough, G.R., Gilham, P.T., Moras, D.,
+*Crystallographic structure of an RNA helix: [U(UA)6A]2*, J. Mol. Biol. 209 (1989) 459-474,
+doi:10.1016/0022-2836(89)90010-7. A regular, fully Watson-Crick A-form RNA duplex of 14 base pairs
+(chain A residues 1-14 with chain B 15-28). Cut with `python3 -I tools/extract_pdb_entry.py 1rna.cif.gz`,
+which checks the file's SHA-256 `4f9aac744b08351a3799820b63b5e46e0e84ec5e20e39093308c73d6a32ab538`
+(27 564 bytes). Used only by `tests/chem/test_helix.cpp` (HelixGeometry.PhosphatesMatchAnExperimentalAFormHelix):
+the public replacement for the private models of MDATK's
+test_backbone_matches_an_experimental_a_form_helix (docs/specs/m8-plan.md D10).
 
 ## RNA triple helices (docs/DIFFERENCES.md CH-18)
 

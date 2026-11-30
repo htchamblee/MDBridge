@@ -21,6 +21,7 @@
 #include "mdbridge/analysis/registry.hpp"
 #include "mdbridge/core/errors.hpp"
 #include "mdbridge/core/json.hpp"
+#include "mdbridge/core/project.hpp"
 #include "mdbridge/core/python.hpp"
 #include "test_support.hpp"
 
@@ -248,6 +249,13 @@ TEST(AnalysisFramework, InstanceKeysAndLabels) {
     EXPECT_THROW((void)instanceProject(p, "trace@Target"), core::ValueError);
     EXPECT_THROW((void)analysisFor("nope"), std::out_of_range);
     EXPECT_EQ(&analysisFor("rmsd@Target"), &rmsdAnalysis());
+    // '+' joins the groups of an instance key: a group name with one is refused
+    core::Project bad;
+    bad.groups[0].name = "Bad+Name";
+    const std::vector<std::string> problems = core::validate(bad);
+    EXPECT_TRUE(std::any_of(problems.begin(), problems.end(), [](const std::string& m) {
+        return m.find("Group name 'Bad+Name' may only contain") != std::string::npos;
+    })) << problems.size();
 }
 
 TEST(AnalysisFramework, RmsdOutputKeyAndStructureGroups) {

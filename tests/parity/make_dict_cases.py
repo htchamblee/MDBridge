@@ -228,6 +228,11 @@ def finish_cases():
     out += [finish_case("CCD-style input", first.text, "0G3"), finish_case("finished again", first.text, "0G")]
     prefixed = "# monomer library\n" + g.replace("data_comp_0G", "data_comp_0g")
     out.append(finish_case("monomer-library header", prefixed, "0g3"))
+    # test_global_section_lower_case_code_and_wizard_preview: a dictionary that starts with a global_
+    # section (the monomer library's header), finished with a lower-case code
+    a3, _n, _v = syn(D.COMPONENTS["0A3"], "acedrg", seed=3)
+    out.append(finish_case("global_ section lower-case code",
+                           "global_\n_lib_name ?\n_lib_version ?\n_lib_update ?\n" + a3, "0a3"))
     return out
 
 

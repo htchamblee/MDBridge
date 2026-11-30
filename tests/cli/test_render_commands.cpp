@@ -9,15 +9,20 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <random>
 #include <regex>
 #include <sstream>
 #include <string>
 #include <vector>
 
 #include "commands.hpp"
+#include "density_pipeline.hpp"
 #include "mdbridge/analysis/pipeline.hpp"
+#include "mdbridge/chem/density_fit.hpp"
 #include "mdbridge/core/citations.hpp"
 #include "mdbridge/core/json.hpp"
 #include "mdbridge/core/paths.hpp"
@@ -25,6 +30,9 @@
 #include "mdbridge/core/project_io.hpp"
 #include "mdbridge/core/step_log.hpp"
 #include "mdbridge/core/project_file.hpp"
+#include "mdbridge/core/rigid_transform.hpp"
+#include "mdbridge/io/mrc.hpp"
+#include "mdbridge/render/molecule/density_shadow.hpp"
 #include "mdbridge/render/panels/checks.hpp"
 #include "render_pipeline.hpp"
 #include "test_support.hpp"
@@ -337,6 +345,68 @@ TEST_F(RenderCommands, FfmpegPathIsNotUsedAndTheDensityMapIsFitted) {  // D8, en
     EXPECT_LT(warning, bad.err.find("Rendering video -> "));
 }
 
+// test_density.py test_placement_follows_the_molecule_and_failures_degrade, part (a): a placement
+// fitted on the reference frame, anchored to that frame's trace, still fits the model when a later
+// start frame makes another reference (MDATK: cc > 0.85 and better than the raw transform by 0.05).
+// The map: the reference frame's atoms placed by `truth`, simulated at 6 Å with 1.5 Å voxels, padded
+// by 15 voxels, with Gaussian noise of a tenth of the maximum (std::mt19937_64: a property test).
+TEST_F(RenderCommands, AnchoredPlacementFitsALaterStartFrame) {
+    core::Project project = core::loadProject(work.path() / "demo.mdatk.toml");
+    core::RigidTransform truth;
+    truth.rotation = core::quaternionMatrix({0.4, 0.3, -0.8, 0.2});
+    truth.translation = {20.0, -15.0, 8.0};
+    {
+        analysis::Pipeline pipeline(project);
+        const app::DensityFrameAtoms atoms = app::densityFrameAtoms(pipeline, "ref");
+        const io::DensityMap sim = io::simulateMap(truth.apply(atoms.xyz), io::atomWeights(atoms.elements), 6.0, 1.5);
+        io::DensityMap big;
+        constexpr std::int64_t pad = 15;
+        for (std::size_t k = 0; k < 3; ++k) {
+            big.shapeXyz[k] = sim.shapeXyz[k] + 2 * pad;
+            big.origin[k] = sim.origin[k] - static_cast<double>(pad) * 1.5;
+        }
+        big.voxel = sim.voxel;
+        big.data.assign(static_cast<std::size_t>(big.shapeXyz[0] * big.shapeXyz[1] * big.shapeXyz[2]), 0.0f);
+        float top = 0.0f;
+        for (std::int64_t z = 0; z < sim.shapeXyz[2]; ++z) {
+            for (std::int64_t y = 0; y < sim.shapeXyz[1]; ++y) {
+                for (std::int64_t x = 0; x < sim.shapeXyz[0]; ++x) {
+                    const std::int64_t to = ((z + pad) * big.shapeXyz[1] + (y + pad)) * big.shapeXyz[0] + (x + pad);
+                    big.data[static_cast<std::size_t>(to)] = sim.at(x, y, z);
+                    top = std::max(top, sim.at(x, y, z));
+                }
+            }
+        }
+        std::mt19937_64 rng(3);
+        std::normal_distribution<double> noise(0.0, 0.1 * static_cast<double>(top));
+        for (float& v : big.data) {
+            v += static_cast<float>(noise(rng));
+        }
+        io::writeMap(work.path() / "t.mrc", big);
+    }
+    project.density.map_path = core::pathToUtf8(work.path() / "t.mrc");
+    project.density.resolution = 6.0;
+    analysis::Pipeline fitted(project);
+    (void)app::fitDensity(fitted, "global");
+    const core::DensityParams density = fitted.project().density;
+    EXPECT_GT(density.anchor.size(), 3u);
+    EXPECT_GT(density.fit_cc, 0.9);
+    // a later start frame is a different reference: the anchored placement still fits the model there
+    project.density = density;
+    project.inputs.start = 2;
+    analysis::Pipeline later(project);
+    const app::DensityFrameAtoms atoms2 = app::densityFrameAtoms(later, "ref");
+    const chem::FitProblem problem(io::readMap(work.path() / "t.mrc"), atoms2.xyz, io::atomWeights(atoms2.elements), 6.0);
+    const core::RigidTransform raw = core::RigidTransform::fromList(density.transform);
+    const render::molecule::AnchoredPlacement moved =
+        render::molecule::anchored(density.transform, density.anchor, atoms2.reference);
+    EXPECT_EQ(moved.note, "");
+    const double ccMoved = problem.cc(moved.transform);
+    const double ccRaw = problem.cc(raw);
+    EXPECT_GT(ccMoved, 0.85);
+    EXPECT_GT(ccMoved, ccRaw + 0.05) << ccRaw;
+}
+
 TEST_F(RenderCommands, WithoutABackend) {
     const CommandRun r = runIn(work.path(), {"charts", "-p", "demo.mdatk.toml"}, nullptr);
     EXPECT_EQ(r.exit, 1);
@@ -379,6 +449,25 @@ TEST(RenderPipeline, StampedNames) {
     EXPECT_EQ(app::stamped("clip", "s"), "clip_s");
     EXPECT_EQ(app::stamped(".hidden", "s"), ".hidden_s");
     EXPECT_EQ(app::stamped("a.b.mp4", ""), "a.b.mp4");
+}
+
+// test_v002.py test_timestamps_can_be_disabled, end to end: export_pdbs without time stamps and
+// without times writes the frames' plain names
+TEST_F(RenderCommands, PdbExportWithoutTimestamps) {
+    core::Project project = core::loadProject(work.path() / "demo.mdatk.toml");
+    project.output.out_dir = core::pathToUtf8(work.path() / "out");
+    project.output.timestamp_files = false;
+    project.output.pdb.frames = "0, last";
+    project.output.pdb.times = "";
+    fs::create_directories(work.path() / "out");
+    analysis::Pipeline analyses(project);
+    app::RenderPipeline pipeline(analyses, backend);
+    std::vector<std::string> names;
+    for (const std::string& path : pipeline.exportPdbs()) {
+        names.push_back(core::pathBasename(path));
+        EXPECT_TRUE(fs::exists(core::pathFromUtf8(path))) << path;
+    }
+    EXPECT_EQ(names, (std::vector<std::string>{"MDATK_frame_00000.pdb", "MDATK_frame_00023.pdb"}));
 }
 
 TEST(Citations, VtkIsNeverCited) {  // RN-16

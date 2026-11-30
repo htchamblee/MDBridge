@@ -26,9 +26,13 @@
 #endif
 
 #include "../core/test_support.hpp"
+#include "mdbridge/chem/helix.hpp"
 #include "mdbridge/core/paths.hpp"
+#include "mdbridge/core/rigid_transform.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/core/value.hpp"
+#include "mdbridge/io/mrc.hpp"
+#include "mdbridge/io/pdb.hpp"
 #include "mdbridge/workflow/context.hpp"
 #include "mdbridge/workflow/lua/step.hpp"
 #include "mdbridge/workflow/plan.hpp"
@@ -56,6 +60,8 @@ std::string withAbsolute(std::string text, std::initializer_list<std::string_vie
 }
 namespace wf = mdbridge::workflow;
 namespace core = mdbridge::core;
+namespace chem = mdbridge::chem;
+namespace io = mdbridge::io;
 using core::Array;
 using core::Table;
 using core::Value;
@@ -236,6 +242,76 @@ fs::path fakeTools(const fs::path& dir, const std::map<std::string, std::string>
 }
 
 #endif
+
+// ---- the builder-amber and cryoem-refine templates with real inputs ---------------------------------------
+
+// test_workflows.py test_builder_and_cryoem_templates_write_valid_plans: both templates in one plan, the
+// builder's L helix GGCAUC (CCD names) as the refinement model and a map simulated from it (6 Å):
+// no errors, at least seven scripts, the restraints step's files (its script makes the .dist) and the
+// builder's .secstruct written, every script passes bash -n.
+TEST(Templates, BuilderAndCryoemRefineWriteValidPlans) {
+    TempDir tmp;
+    core::WorkflowParams w = workflow();
+    const auto set = [](core::PlanNode& node, const std::string& key, Value value) {
+        for (auto& [k, v] : node.settings) {
+            if (k == key) {
+                v = std::move(value);
+                return;
+            }
+        }
+        node.settings.emplace_back(key, std::move(value));
+    };
+    const std::vector<core::PlanNode> builder = wf::applyTemplate(w, "builder-amber", 40.0, 40.0, &generators());
+    ASSERT_EQ(builder.size(), 4u);
+    set(w.nodes[0], "sequence", Value("GGCAUC"));  // the restraints get the duplex pairs from the builder
+    chem::HelixOptions options;
+    options.chirality = "L";
+    options.scheme = "ccd";
+    const std::string text = chem::buildHelix("GGCAUC", options);
+    const fs::path pdb = tmp.path() / "model.pdb";
+    writeFile(pdb, text);
+    std::vector<core::Vec3> xyz;
+    const io::PdbStructure structure = io::readPdbText(text);
+    for (const io::PdbResidue* r : structure.residues()) {
+        for (const io::PdbAtom& a : r->atoms) {
+            xyz.push_back(a.xyz());
+        }
+    }
+    const fs::path map = tmp.path() / "map.mrc";
+    io::writeMap(map, io::simulateMap(xyz, std::vector<double>(xyz.size(), 1.0), 6.0));
+    const std::vector<core::PlanNode> refine = wf::applyTemplate(w, "cryoem-refine", 40.0, 40.0, &generators());
+    ASSERT_EQ(refine.size(), 5u);
+    const std::size_t first = builder.size();
+    set(w.nodes[first], "path", Value(core::pathToUtf8(pdb)));
+    set(w.nodes[first + 1], "path", Value(core::pathToUtf8(map)));
+    set(w.nodes[first + 3], "resolution", Value(6.0));
+    ASSERT_EQ(w.nodes[first].tool, "input-file");
+    ASSERT_EQ(w.nodes[first + 1].tool, "input-file");
+    ASSERT_EQ(w.nodes[first + 3].tool, "phenix-rsr");
+    wf::Plan plan(w, planOptions(tmp.path() / "plan"));
+    EXPECT_EQ(errors(plan), std::vector<std::string>{});
+    const wf::WriteReport report = plan.write();
+    std::vector<std::string> scripts;
+    bool dist = false;       // the .dist (MDATK: else a restraints file: the script makes the .dist)
+    bool restraint = false;
+    bool secstruct = false;
+    for (const std::string& path : report.written) {
+        if (path.ends_with(".sh")) {
+            scripts.push_back(path);
+        }
+        dist = dist || path.ends_with(".dist");
+        restraint = restraint || path.find("restraint") != std::string::npos;
+        secstruct = secstruct || path.ends_with(".secstruct");
+    }
+    EXPECT_GE(scripts.size(), 7u);
+    EXPECT_TRUE(dist || restraint);
+    EXPECT_TRUE(secstruct);
+    if (haveBash()) {
+        for (const std::string& path : scripts) {
+            EXPECT_EQ(bashSyntax(core::pathFromUtf8(path)), "") << path;
+        }
+    }
+}
 
 // ---- every generated script passes bash -n ----------------------------------------------------------------
 

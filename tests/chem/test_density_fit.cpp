@@ -193,6 +193,23 @@ TEST(DensityFit, RotationSamplesAsMdatk) {
         EXPECT_LT(maxAbs(r.front(), mat(at(c, "first"))), 1e-14);
         EXPECT_LT(maxAbs(r[1], mat(at(c, "second"))), 1e-14);
         EXPECT_LT(maxAbs(r.back(), mat(at(c, "last"))), 1e-12);
+        for (const Mat3& m : r) {  // proper rotations only: det(R) = +1, no reflections
+            const double det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+                               m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+                               m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+            ASSERT_NEAR(det, 1.0, 1e-9);
+        }
+        if (has(c, "sampled")) {
+            const Value& sampled = at(c, "sampled");
+            const std::size_t stride = count(at(sampled, "stride"));
+            const Array& every = list(at(sampled, "matrices"));
+            ASSERT_EQ(every.size(), (r.size() + stride - 1) / stride);
+            double worst = 0.0;
+            for (std::size_t k = 0; k < every.size(); ++k) {
+                worst = std::max(worst, maxAbs(r[k * stride], mat(every[k])));
+            }
+            EXPECT_LT(worst, 1e-12);
+        }
         if (has(c, "all")) {
             const Array& all = list(at(c, "all"));
             ASSERT_EQ(all.size(), r.size());
@@ -489,6 +506,10 @@ TEST(DensityFit, RotationSamplesCoverSo3) {
                     ASSERT_NEAR(d, i == j ? 1.0 : 0.0, 1e-9);
                 }
             }
+            const double det = r[0][0] * (r[1][1] * r[2][2] - r[1][2] * r[2][1]) -
+                               r[0][1] * (r[1][0] * r[2][2] - r[1][2] * r[2][0]) +
+                               r[0][2] * (r[1][0] * r[2][1] - r[1][1] * r[2][0]);
+            ASSERT_NEAR(det, 1.0, 1e-9);  // np.allclose(np.linalg.det(rots), 1.0)
         }
         double worst = 0.0;
         for (int n = 0; n < 200; ++n) {

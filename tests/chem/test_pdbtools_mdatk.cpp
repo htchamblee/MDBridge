@@ -6,7 +6,9 @@
 // the library calls the commands make (the command line and its step log: W2-C).
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <filesystem>
 #include <functional>
@@ -514,6 +516,12 @@ TEST(PdbToolsMdatk, test_chimerax_repair) {
     const std::string damaged = joinLines(damagedLines);
     EXPECT_NE(damaged.find("  GC:   1"), std::string::npos);
     EXPECT_NE(damaged.find("LG5C:   3"), std::string::npos);
+    for (const std::string& l : damagedLines) {
+        if (l.starts_with("ATOM") || l.starts_with("TER")) {
+            ASSERT_GT(l.size(), 21u) << l;
+            EXPECT_EQ(l[21], ':') << l;  // the fixture's fused field ends in column 22
+        }
+    }
     const pt::CleanResult fixed = clean(damaged);
     EXPECT_EQ(fixed.text, clean(good).text);
     EXPECT_EQ(names(fixed.structure), (Names{{"C", 1, "G"}, {"C", 2, "0A"}, {"C", 3, "LG5"}, {"B", 4, "C"}, {"B", 5, "U"}}));
@@ -522,12 +530,17 @@ TEST(PdbToolsMdatk, test_chimerax_repair) {
     const std::string line = lines(good)[0];
     const io::PdbResidue shifted = io::readPdbText(line.substr(0, 17) + "  LG5C:" + line.substr(22)).segments[0][0];
     EXPECT_EQ(std::tie(shifted.name, shifted.chain, shifted.resseq), std::make_tuple("LG5", "C", std::int64_t{1}));
-    EXPECT_NEAR(shifted.atoms[0].xyz()[0], -2.314, 1e-9);
+    const std::array<double, 3> xyz{-2.314, 1.777, -0.478};
+    for (std::size_t k = 0; k < 3; ++k) {
+        EXPECT_NEAR(shifted.atoms[0].xyz()[k], xyz[k], 1e-9) << k;
+    }
     const io::PdbResidue ragged =
         io::readPdbText("ATOM      1  P     0GC:  7   -2.314   1.777   -0.478 1.00 0.00 P").segments[0][0];
     EXPECT_EQ(std::tie(ragged.name, ragged.chain, ragged.resseq, ragged.atoms[0].element),
               std::make_tuple("0G", "C", std::int64_t{7}, "P"));
-    EXPECT_NEAR(ragged.atoms[0].xyz()[2], -0.478, 1e-9);
+    for (std::size_t k = 0; k < 3; ++k) {
+        EXPECT_NEAR(ragged.atoms[0].xyz()[k], xyz[k], 1e-9) << k;
+    }
     EXPECT_EQ(io::readPdbText(line.substr(0, 17) + "G   C" + line.substr(22)).segments[0][0].name, "G");
 }
 

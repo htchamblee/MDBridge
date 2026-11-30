@@ -38,6 +38,10 @@ public:
         m_saved.emplace_back(name, get(name));
         put(name, value);
     }
+    void unset(const std::string& name) {
+        m_saved.emplace_back(name, get(name));
+        put(name, std::nullopt);
+    }
 
 private:
     static std::optional<std::string> get(const std::string& name) {
@@ -186,6 +190,39 @@ TEST(Conda, RootsFromTheEnvironmentAndRegisteredEnvironments) {
         {"base", real(work.path() / "standalone")},
     };
     EXPECT_EQ(namesAndPrefixes(core::conda::findCpptrajEnvs(), work.path()), expected);
+}
+
+// test_v002.py test_conda_detection_by_cpptraj_binary: the AmberTools environment of an installation
+// (detect_ambertools_env, resolve_env), its conda found from the environment's root without
+// $CONDA_EXE, and the command that runs a program inside an environment
+TEST(Conda, DetectResolveCondaExeAndRunCommand) {
+    test::TempDir work;
+    const fs::path root = work.path() / "miniforge3";
+    makeExecutable(root / "envs" / "AmberTools26" / "bin" / "cpptraj");
+    fs::create_directories(root / "envs" / "other" / "bin");
+    makeExecutable(root / "bin" / "conda");
+    ScopedEnvironment env;
+    for (const char* name : {"CONDA_EXE", "CONDA_PREFIX", "MAMBA_ROOT_PREFIX", "CONDA_ROOT"}) {
+        env.unset(name);
+    }
+    const std::vector<std::string> roots{core::pathToUtf8(root)};
+    const std::vector<CondaEnv> envs = core::conda::findCpptrajEnvs(roots);
+    ASSERT_EQ(envs.size(), 1u);
+    EXPECT_EQ(envs[0].name, "AmberTools26");
+    const std::optional<CondaEnv> detected = core::conda::detectAmbertoolsEnv(roots);
+    ASSERT_TRUE(detected.has_value());
+    EXPECT_EQ(detected->prefix, real(root / "envs" / "AmberTools26"));
+    const std::optional<CondaEnv> resolved = core::conda::resolveEnv("AmberTools26", roots);
+    ASSERT_TRUE(resolved.has_value());
+    EXPECT_EQ(resolved->root, real(root));
+    EXPECT_FALSE(core::conda::resolveEnv("missing", roots).has_value());
+    const std::optional<std::string> exe = core::conda::findCondaExe({}, envs[0]);
+    ASSERT_TRUE(exe.has_value());
+    EXPECT_EQ(core::pathFromUtf8(*exe), fs::path(core::pathFromUtf8(real(root))) / "bin" / "conda");
+    EXPECT_EQ(core::conda::runCommand("/x/micromamba", "env", {"cpptraj"}),
+              (std::vector<std::string>{"/x/micromamba", "run", "-n", "env", "cpptraj"}));
+    EXPECT_EQ(core::conda::runCommand("/x/conda", "env", {"cpptraj"}),
+              (std::vector<std::string>{"/x/conda", "run", "--no-capture-output", "-n", "env", "cpptraj"}));
 }
 
 }  // namespace

@@ -117,7 +117,7 @@ gtest_discover_tests(mdbridge_workflow_tests DISCOVERY_MODE PRE_TEST)
 # acedrg whose dictionaries the Qt-free commands program renames (`dict finish`, D3)
 add_executable(mdbridge_workflow_refine_tests workflow/test_refine.cpp)
 target_link_libraries(mdbridge_workflow_refine_tests PRIVATE mdbridge::lua_api mdbridge::workflow mdbridge::io
-                      GTest::gtest_main)
+                      mdbridge::chem GTest::gtest_main)
 target_compile_definitions(mdbridge_workflow_refine_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
                            MDBRIDGE_COMMANDS_CLI="$<TARGET_FILE:mdbridge_commands_cli>")
 add_dependencies(mdbridge_workflow_refine_tests mdbridge_commands_cli)
@@ -172,7 +172,8 @@ add_test(NAME lua_lint_user_step_example COMMAND mdbridge_lua_lint "${PROJECT_SO
 # generated script through bash -n, the scripts run with stand-in programs (WG-07, WG-09, WG-19, WG-20,
 # D6); their cases byte for byte are test_plan_cases.cpp's
 add_executable(mdbridge_workflow_modelling_tests workflow/test_modelling.cpp)
-target_link_libraries(mdbridge_workflow_modelling_tests PRIVATE mdbridge::lua_api mdbridge::workflow GTest::gtest_main)
+target_link_libraries(mdbridge_workflow_modelling_tests PRIVATE mdbridge::lua_api mdbridge::workflow mdbridge::chem
+                      mdbridge::io GTest::gtest_main)
 target_compile_definitions(mdbridge_workflow_modelling_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 mdbridge_target_warnings(mdbridge_workflow_modelling_tests)
 gtest_discover_tests(mdbridge_workflow_modelling_tests DISCOVERY_MODE PRE_TEST)
