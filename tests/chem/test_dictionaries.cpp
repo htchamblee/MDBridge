@@ -315,6 +315,7 @@ TEST(DictionaryCases, CheckAndIdentifySmiles) {
 
 TEST(DictionaryCases, FinishDictionary) {
     std::size_t n = 0;
+    int globalSection = 0;
     for (const Value& c : list(at(cases(), "finish"))) {
         const std::string label = str(at(c, "label"));
         try {
@@ -329,13 +330,19 @@ TEST(DictionaryCases, FinishDictionary) {
             EXPECT_EQ(Value(mapping), at(c, "mapping")) << label;
             EXPECT_EQ(res.sourceId, str(at(c, "source_id"))) << label;
             EXPECT_EQ(res.program, str(at(c, "program"))) << label;
+            if (label == "global_ section lower-case code") {  // block comp_0A3, no "0a3" left
+                EXPECT_NE(res.text.find("data_comp_0A3\n"), std::string::npos);
+                EXPECT_EQ(res.text.find("0a3"), std::string::npos);
+                ++globalSection;
+            }
         } catch (const DictionaryError& e) {
             ASSERT_NE(c.find("error"), nullptr) << label << ": " << e.what();
             EXPECT_EQ(errorValue(e), at(c, "error")) << label;
         }
         ++n;
     }
-    EXPECT_EQ(n, 103U);
+    EXPECT_EQ(n, 104U);
+    EXPECT_EQ(globalSection, 1);
 }
 
 // --- MDATK's tests/test_dictionaries.py --------------------------------------------------------

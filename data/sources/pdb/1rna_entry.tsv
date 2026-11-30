@@ -1,0 +1,15 @@
+key	value
+_entry.id	1RNA
+_struct.title	CRYSTALLOGRAPHIC STRUCTURE OF AN RNA HELIX: [U(U-A)6A]2
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	2.250
+_pdbx_database_status.recvd_initial_deposition_date	1990-02-01
+_citation.title	Crystallographic structure of an RNA helix: [U(UA)6A]2.
+_citation.journal_abbrev	J.Mol.Biol.
+_citation.journal_volume	209
+_citation.page_first	459
+_citation.page_last	474
+_citation.year	1989
+_citation.pdbx_database_id_DOI	10.1016/0022-2836(89)90010-7
+_citation.pdbx_database_id_PubMed	2479753
+_pdbx_audit_revision_history.revision_date (latest)	2024-02-14
