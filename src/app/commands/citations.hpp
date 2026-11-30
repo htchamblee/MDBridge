@@ -17,6 +17,10 @@
 #include "mdbridge/core/value.hpp"
 #include "mdbridge/workflow/context.hpp"
 
+namespace mdbridge::workflow::lua {
+struct LoadOptions;
+}
+
 namespace mdbridge::app {
 
 struct ProjectCitations {
@@ -28,7 +32,14 @@ struct ProjectCitations {
     std::vector<std::string> cacheKeys;
     std::vector<std::string> keys;     // withRunKeys(settingsKeys, cacheKeys): what is cited
     std::vector<std::string> runOnly;  // the keys the cached results add (in keys, not in settingsKeys)
+    // US-04: the project's user steps were left out (StepTypeOptions::userStepsLeftOut)
+    bool userStepsLeftOut = false;
 };
+
+// The line the windows show when a project's user steps are left out of its citations (US-04).
+inline constexpr const char* kUserStepsNotCited =
+    "User steps not cited: the project was opened from another place and names files outside its directory; "
+    "open it in RNAdo to review them.";
 
 // ---- the planner steps' resources (CIT-07) -------------------------------------------------------
 
@@ -53,21 +64,37 @@ std::vector<std::vector<std::string>> planStepResources(const core::Project& pro
 // project_resources(project): core::citations::projectResources(project, planStepResources(...)):
 // the planner steps' resources, then the pipeline's, each once.
 std::vector<std::string> projectResourceIds(const core::Project& project, const workflow::Generators& stepTypes);
+// How the project's own step types are loaded for its citations (the overloads with a project file).
+struct StepTypeOptions {
+    // Where nobody has answered US-04's question (the analysis window, the parameter log): the user
+    // steps are used only when the project was not opened from another place or names no path outside
+    // its directory (workflow::openedFromAnotherPlace, workflow::outsidePaths: the condition under which
+    // RNAdo asks, user_steps::checkPathsAtOpen); otherwise the plan resolves with the built-in step
+    // types alone, no user step's function runs and `userStepsLeftOut` is set. False: the `citations`
+    // command, which uses them and reports the paths in `messages`, as the workflow commands do.
+    bool leaveOutUnreviewedUserSteps = true;
+    // When given: the user steps' problems ("error: ...", "warning: ..."), and with
+    // leaveOutUnreviewedUserSteps false the paths outside the project directory (US-03, US-04).
+    std::vector<std::string>* messages = nullptr;
+    // When given: set to whether the user steps were left out.
+    bool* userStepsLeftOut = nullptr;
+    // How the user step files load (tests: a print sink); default: no services.
+    const workflow::lua::LoadOptions* load = nullptr;
+};
+
 // The same with the project's own step types: citationStepTypes() and the user steps of the project
 // file `projectFile` (W3-D, D8: its steps/ directory, the directories it lists, the user's; "" for a
 // project without a file: the user's only), loaded only when the plan has steps; their path settings are
-// resolved against the project file's directory (US-02). `messages`, when given, gets what the
-// `workflow` commands print about them: the user steps' problems and, for a project opened from
-// another place, the paths outside its directory (US-04).
+// resolved against the project file's directory (US-02); `options` say when they are left out (US-04).
 std::vector<std::string> projectResourceIds(const core::Project& project, const std::filesystem::path& projectFile = {},
-                                            std::vector<std::string>* messages = nullptr);
+                                            const StepTypeOptions& options = {});
 
 // The project's citations (resources: projectResourceIds). The cache is read from
 // core::cacheDir(project) (project paths resolved). A window that has the project's registry open
-// (RNAdo) passes it; the others name the project file.
+// and checked (RNAdo) passes it; the others name the project file.
 ProjectCitations projectCitations(const core::Project& project, const workflow::Generators& stepTypes);
 ProjectCitations projectCitations(const core::Project& project, const std::filesystem::path& projectFile = {},
-                                  std::vector<std::string>* messages = nullptr);
+                                  const StepTypeOptions& options = {});
 
 // The text of the About dialog and of `citations` (MDATK's citation_text() for the settings, then
 // the run-time part; tests/parity/citations_command.py):
@@ -80,6 +107,7 @@ ProjectCitations projectCitations(const core::Project& project, const std::files
 //       <reference text>
 //   <blank>
 // N counts every key; without any: "This project uses no external resource with a reference yet."
+// Then, when the user steps were left out (userStepsLeftOut), a blank line and kUserStepsNotCited.
 // Every line ends with "\n".
 std::string citationText(const ProjectCitations& citations);
 

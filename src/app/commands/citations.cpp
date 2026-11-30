@@ -85,35 +85,54 @@ std::vector<std::string> projectResourceIds(const core::Project& project, const 
 }
 
 std::vector<std::string> projectResourceIds(const core::Project& project, const fs::path& projectFile,
-                                            std::vector<std::string>* messages) {
+                                            const StepTypeOptions& options) {
+    if (options.userStepsLeftOut != nullptr) {
+        *options.userStepsLeftOut = false;
+    }
     if (project.workflow.nodes.empty()) {
         return core::citations::projectResources(project, {});
     }
     std::unique_ptr<wf::lua::ProjectSteps> steps;
     try {
-        steps = wf::lua::loadProjectSteps(citationStepTypes(), projectFile, project.workflow, wf::lua::LoadOptions{});
+        steps = wf::lua::loadProjectSteps(citationStepTypes(), projectFile, project.workflow,
+                                          options.load != nullptr ? *options.load : wf::lua::LoadOptions{});
     } catch (const std::exception& e) {  // as RNAdo: the built-in step types alone
-        if (messages != nullptr) {
-            messages->push_back(std::string("error: the user step types could not be loaded: ") + e.what());
+        if (options.messages != nullptr) {
+            options.messages->push_back(std::string("error: the user step types could not be loaded: ") + e.what());
         }
     }
-    if (!steps) {
+    if (!steps || steps->steps().empty()) {
         return projectResourceIds(project, citationStepTypes());
     }
+    if (options.messages != nullptr) {  // what the workflow commands print (US-03)
+        for (const std::string& line : steps->messages()) {
+            options.messages->push_back(line);
+        }
+    }
     core::Project resolved = project;
+    // US-04: the paths outside the project directory of a project opened from another place, found with
+    // the built-in generators only (no user step runs); a project they cannot be checked for counts as
+    // unreviewed
+    bool unreviewed = false;
     try {
         wf::lua::resolveUserStepPaths(resolved.workflow, projectFile, steps->generators());  // US-02
-        if (messages != nullptr) {  // what the workflow commands print (US-03, US-04)
-            for (const std::string& line : steps->messages()) {
-                messages->push_back(line);
-            }
-            if (!steps->steps().empty() && wf::openedFromAnotherPlace(projectFile)) {
-                for (const wf::OutsidePath& path : wf::outsidePaths(resolved, projectFile, steps->generators())) {
-                    messages->push_back(wf::outsidePathWarning(path, projectFile));
+        if (wf::openedFromAnotherPlace(projectFile)) {
+            const std::vector<wf::OutsidePath> outside = wf::outsidePaths(resolved, projectFile, steps->generators());
+            unreviewed = !outside.empty();
+            if (!options.leaveOutUnreviewedUserSteps && options.messages != nullptr) {  // as the workflow commands
+                for (const wf::OutsidePath& path : outside) {
+                    options.messages->push_back(wf::outsidePathWarning(path, projectFile));
                 }
             }
         }
-    } catch (const std::exception&) {  // the messages and the user steps' paths are best effort
+    } catch (const std::exception&) {
+        unreviewed = true;
+    }
+    if (unreviewed && options.leaveOutUnreviewedUserSteps) {  // nobody was asked: the built-in step types only
+        if (options.userStepsLeftOut != nullptr) {
+            *options.userStepsLeftOut = true;
+        }
+        return projectResourceIds(project, citationStepTypes());
     }
     return projectResourceIds(resolved, steps->generators());
 }
@@ -169,8 +188,16 @@ ProjectCitations citationsOf(const core::Project& project, const std::vector<std
 }  // namespace
 
 ProjectCitations projectCitations(const core::Project& project, const fs::path& projectFile,
-                                  std::vector<std::string>* messages) {
-    return citationsOf(project, projectResourceIds(project, projectFile, messages));
+                                  const StepTypeOptions& options) {
+    bool leftOut = false;
+    StepTypeOptions own = options;
+    own.userStepsLeftOut = &leftOut;
+    ProjectCitations out = citationsOf(project, projectResourceIds(project, projectFile, own));
+    out.userStepsLeftOut = leftOut;
+    if (options.userStepsLeftOut != nullptr) {
+        *options.userStepsLeftOut = leftOut;
+    }
+    return out;
 }
 
 ProjectCitations projectCitations(const core::Project& project, const wf::Generators& stepTypes) {
@@ -178,8 +205,9 @@ ProjectCitations projectCitations(const core::Project& project, const wf::Genera
 }
 
 std::string citationText(const ProjectCitations& c) {
+    const std::string note = c.userStepsLeftOut ? "\n" + std::string(kUserStepsNotCited) + "\n" : std::string();
     if (c.keys.empty()) {
-        return "This project uses no external resource with a reference yet.\n";
+        return "This project uses no external resource with a reference yet.\n" + note;
     }
     std::string out = "Resources this project uses (" + std::to_string(c.keys.size()) +
                       " references; each generated script lists only its own):\n\n";
@@ -199,6 +227,9 @@ std::string citationText(const ProjectCitations& c) {
             out += "    " + text(r.text) + "\n";
         }
         out += "\n";
+    }
+    if (c.userStepsLeftOut) {  // after the blank line that ends the last block
+        out += std::string(kUserStepsNotCited) + "\n";
     }
     return out;
 }

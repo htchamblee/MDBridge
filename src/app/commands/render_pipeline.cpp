@@ -237,8 +237,9 @@ std::string RenderPipeline::writeParamsLog(const RunOutputs& outputs) {
     }
     core::Table keys;
     for (const auto& [name, key] : m_analyses.analysisKeys()) keys.emplace_back(name, key);
-    // the settings' citations (the planner steps' and the pipeline's: the whole project, CIT-07), then
-    // those the cached results of this run record (CIT-06)
+    // the settings' citations (the planner steps' and the pipeline's: the whole project, CIT-07; the user
+    // steps of a project opened from another place with paths outside its directory left out, US-04),
+    // then those the cached results of this run record (CIT-06)
     const std::vector<std::string> citationKeys = core::citations::withRunKeys(
         core::citations::keysFor(projectResourceIds(p, m_projectFile)), m_analyses.runCitationKeys());
     const core::Table run{{"project", std::string(kName)},

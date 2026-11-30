@@ -384,16 +384,118 @@ TEST(ProjectCitations, StepsThatAreNotPlannedOrCannotBeResolved) {
     core::Project user = p;
     user.workflow.nodes = {node("g", "cit-good", 1)};
     user.workflow.edges.clear();
+    // as the `citations` command uses them: the user steps, the paths outside the project directory warned
+    // about (the project file has no record of where it was saved, so it was opened from another place,
+    // and its output directory is outside its directory: US-04)
     std::vector<std::string> messages;
-    EXPECT_EQ(app::projectResourceIds(user, file, &messages), uniqueOf({Ids{"ambertools"}, pipeline}));
-    // the project file has no record of where it was saved (opened from another place, US-04) and its
-    // output directory is outside its directory: said as the workflow commands say it
+    app::StepTypeOptions command;
+    command.leaveOutUnreviewedUserSteps = false;
+    command.messages = &messages;
+    EXPECT_EQ(app::projectResourceIds(user, file, command), uniqueOf({Ids{"ambertools"}, pipeline}));
     ASSERT_EQ(messages.size(), 1u) << joined(messages);
     EXPECT_TRUE(messages[0].starts_with("warning: ")) << messages[0];
     EXPECT_NE(messages[0].find("is outside the project directory"), std::string::npos) << messages[0];
     EXPECT_EQ(app::projectResourceIds(user), pipeline);  // without the project file its steps are unknown
     user.workflow.nodes.push_back(node("b", "cit-bad", 2));
-    EXPECT_EQ(app::projectResourceIds(user, file), pipeline);
+    messages.clear();
+    EXPECT_EQ(app::projectResourceIds(user, file, command), pipeline);
+}
+
+// US-04 where nobody was asked (the analysis window, the parameter log): the user steps of a project
+// opened from another place that names files outside its directory are left out of its citations, and
+// none of their functions runs; the text says so. Cited once the paths are inside, or once the project
+// was saved where it is (as RNAdo does after asking); the `citations` command cites them with warnings.
+TEST(ProjectCitations, UnreviewedUserStepsAreLeftOut) {
+    test::TempDir work;
+    const ScopedConfig config(work / "config");
+    const fs::path proj = work / "proj";
+    const fs::path file = proj / "p.mdatk.toml";
+    put(proj / "steps" / "rec.lua",
+        userStep("cit-rec", "  check = function(s, ctx) print(\"check ran\") return {} end,\n",
+                 "print(\"resources ran\") return {\"ambertools\"}"));
+    const std::string outside = core::pathToUtf8(work / "elsewhere");
+    const auto writeProject = [&](const std::string& outDir) {
+        put(file, "format = \"mdatk-project\"\n\n[output]\nout_dir = \"" + outDir +
+                      "\"\n\n[workflow]\nproject_name = \"p\"\n\n[[workflow.nodes]]\nid = \"r\"\ntool = \"cit-rec\"\n"
+                      "step = 1\n");
+    };
+    std::vector<std::string> printed;
+    wf::lua::LoadOptions load;
+    load.state.print = [&printed](const std::string&, int, const std::string& text) { printed.push_back(text); };
+    app::StepTypeOptions window;
+    window.load = &load;
+
+    writeProject(outside);  // written by hand: no record of where it was saved, so opened from another place
+    core::Project p = core::loadProject(file);
+    const Ids pipeline = cit::pipelineResources(p);
+    app::ProjectCitations c = app::projectCitations(p, file, window);
+    EXPECT_TRUE(c.userStepsLeftOut);
+    EXPECT_EQ(c.settingsKeys, cit::keysFor(pipeline));
+    EXPECT_TRUE(printed.empty()) << joined(printed);  // no function of the step ran
+    const std::string text = app::citationText(c);
+    EXPECT_TRUE(text.ends_with("\n\n" + std::string(app::kUserStepsNotCited) + "\n")) << text;
+    bool leftOut = false;
+    window.userStepsLeftOut = &leftOut;
+    EXPECT_EQ(app::projectResourceIds(p, file, window), pipeline);  // the parameter log's
+    EXPECT_TRUE(leftOut);
+    EXPECT_TRUE(printed.empty()) << joined(printed);
+
+    // the `citations` command: cited, with the warning
+    std::vector<std::string> messages;
+    app::StepTypeOptions command = window;
+    command.leaveOutUnreviewedUserSteps = false;
+    command.messages = &messages;
+    EXPECT_EQ(app::projectResourceIds(p, file, command), uniqueOf({Ids{"ambertools"}, pipeline}));
+    EXPECT_FALSE(leftOut);
+    ASSERT_EQ(messages.size(), 1u) << joined(messages);
+    EXPECT_NE(messages[0].find(outside), std::string::npos) << messages[0];
+    EXPECT_FALSE(printed.empty());
+
+    // the paths inside the project directory: cited
+    printed.clear();
+    writeProject("results");
+    p = core::loadProject(file);
+    c = app::projectCitations(p, file, window);
+    EXPECT_FALSE(c.userStepsLeftOut);
+    EXPECT_EQ(c.settingsKeys, cit::keysFor(uniqueOf({Ids{"ambertools"}, pipeline})));
+    EXPECT_EQ(app::citationText(c).find(app::kUserStepsNotCited), std::string::npos);
+    EXPECT_FALSE(printed.empty());
+
+    // outside again, but saved where it is (the record names this file): not opened from another place
+    writeProject(outside);
+    p = core::loadProject(file);
+    core::saveProject(file, p);
+    ASSERT_TRUE(core::recordedSavedPath(file).has_value());
+    c = app::projectCitations(core::loadProject(file), file, window);
+    EXPECT_FALSE(c.userStepsLeftOut);
+    EXPECT_TRUE(has(c.settingsKeys, "case2023"));
+}
+
+// CIT-07: a user step reporting a resource id the citation table lacks gets a warning in the plan (it
+// would go uncited without a word); the built-in step types' ids are all known
+// (EveryResourceAToolCanReportIsKnown).
+TEST(ProjectCitations, UnknownResourceIdsOfAUserStepAreWarned) {
+    test::TempDir work;
+    put(work / "steps" / "odd.lua", userStep("cit-odd", "", "return {\"ambertools\", \"my-program\", \"my-ff\"}"));
+    wf::lua::StepDir dir;
+    dir.path = work / "steps";
+    dir.source = wf::lua::StepSource::ProjectSteps;
+    const wf::lua::ProjectSteps steps(app::citationStepTypes(), {dir});
+    core::WorkflowParams workflow;
+    workflow.nodes = {node("o", "cit-odd", 1), node("v", "vmd", 2)};
+    wf::PlanOptions options;
+    options.generators = &steps.generators();
+    const wf::Plan plan(workflow, options);
+    std::vector<std::string> warnings;
+    for (const auto& issue : plan.at("o").issues) {
+        if (issue.level == "warning") {
+            warnings.push_back(issue.message);
+        }
+    }
+    EXPECT_EQ(warnings, (Ids{"resource ids 'my-program', 'my-ff' are not in the citation table and will not be cited"}));
+    for (const auto& issue : plan.at("v").issues) {
+        EXPECT_EQ(issue.message.find("citation table"), std::string::npos) << issue.message;
+    }
 }
 
 // Listing citations never looks anything up on PubChem, even with step types whose PubChem transport

@@ -947,9 +947,19 @@ SciPy and Matplotlib through MDATK was checked against that rule (the inventory 
   `steps/`, the directories it lists, the user's; their path settings resolved as US-02 says; RNAdo
   passes its open registry), and every place that cites a project uses it (the `citations` command,
   the parameter log, the analysis window's *Citations*, *About* and *Export BibTeX*, RNAdo's
-  *About*). `mdbridge citations` prints the user steps' problems and, for a project opened from
-  another place, the paths outside its directory on stderr as the `workflow` commands do (US-03,
-  US-04). Listing citations never reaches the network: the plan is resolved, never written, in
+  *About*). US-04 holds for the user steps: where nobody has answered its question (the analysis
+  window, the parameter log), a project opened from another place that names paths outside its
+  directory (`workflow::openedFromAnotherPlace` and `workflow::outsidePaths`, the condition under
+  which RNAdo asks, `user_steps::checkPathsAtOpen`) resolves with the built-in step types alone: none
+  of its user steps' functions runs, their resources are left out, and the windows' text ends with
+  `User steps not cited: the project was opened from another place and names files outside its
+  directory; open it in RNAdo to review them.` (`ProjectCitations::userStepsLeftOut`); once the paths
+  are inside, or the project was saved where it is, they are cited. RNAdo's *About* uses its open
+  registry, checked when the project opened. `mdbridge citations` uses them as the `workflow`
+  commands do and prints the user steps' problems and the paths outside the directory on stderr
+  (US-03, US-04). A user step reporting a resource id the citation table lacks gets a warning in the
+  plan, `resource id 'x' is not in the citation table and will not be cited` (`keysFor` drops it
+  silently; the built-in steps' ids are all known, see below). Listing citations never reaches the network: the plan is resolved, never written, in
   preview (`mdb.pubchem` refuses there, LUA-18; MDATK fetches only while writing too), with step types
   loaded without a PubChem transport (`app::citationStepTypes`). Two small departures: any error
   while resolving (a user step failing, a limit) cites the pipeline only, where MDATK lets other
@@ -964,7 +974,10 @@ SciPy and Matplotlib through MDATK was checked against that rule (the inventory 
   `ProjectCitations.TheProjectCitesEveryPlannerStep` (MDATK's test_script_header_cites_its_own_step_only:
   abascal2005 and abraham2015 for the project, each script its own step; the parameter log),
   `ProjectCitations.StepsThatAreNotPlannedOrCannotBeResolved` (user steps counted; a failing one
-  leaves the pipeline), `ProjectCitations.ListingLooksNothingUp` (a PubChem transport that counts its
+  leaves the pipeline), `ProjectCitations.UnreviewedUserStepsAreLeftOut` (a moved project with an
+  outside path: its user step is not cited and none of its functions runs, a print sink records
+  none; cited with the paths inside, after a save in place, and by the command with its warning),
+  `ProjectCitations.UnknownResourceIdsOfAUserStepAreWarned`, `ProjectCitations.ListingLooksNothingUp` (a PubChem transport that counts its
   calls: none), `ProjectCitations.CommandCitesThePlan`, `ProjectCitations.EveryResourceAToolCanReportIsKnown`
   (MDATK's test_every_resource_a_tool_can_report_is_known, extended to every option of every step
   type that writes files, and to amber-build's options over its water x Mg2+ grid: `keysFor` and
