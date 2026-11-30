@@ -602,7 +602,7 @@ docstring:
 | `dict_cases.json`, `dictionaries/*.cif` | `make_dict_cases.py` (pytest: `tests/test_dictionaries.py`'s synthetic dictionaries) | `COMPONENTS`; `parse_smiles` (test strings, the components, a fuzzed set); `match_graph`; `check_smiles` / `identify_smiles`; `finish_dictionary` of synthetic acedrg / eLBOW dictionaries with every option; two dictionaries for `cli_parity.py`'s `dict finish` cases |
 | `builder_cases.json` | `make_builder_cases.py` | `check_helix` and the sequence functions; the A-form templates; Watson-Crick `build_helix` over its options; `mutate` and `parse_mutations` |
 | `builder_fitted_cases.json`, `maps/{helix_moved,strand_moved,strand_nan}.mrc` | `make_builder_cases.py` | the reference helix fits of the kinds still built (hh, the Hoogsteen duplex, the pyrimidine-motif triplex; CH-18: start(s), the fit's parameters, cost, nfev, status, and the screw, torsions and contacts of those parameters), `_pair_fit` of every canonical pair (MDATK's H-bond fits; CH-18's kinds pose theirs from the RNA triple helices), the rebuilt helices (other pairings, triplexes, CH-16's continuation closure, CH-18's geometry; the refused kinds (CH-18) and sequences (CH-19) as errors: text, notes, heavy-atom coordinates; read by `tests/chem/test_builder.cpp` within D10; built in parallel worker processes, `MDBRIDGE_GENERATOR_JOBS`), `fit_to_map` on the maps (one model with shifted columns takes the rewrite; read by `tests/chem/test_mutate.cpp`, the fits within D10's tolerance) |
-| `density_fit_cases.json`, `maps/fit_*.mrc` | `make_density_fit_cases.py` (MDAnalysis: the demo frame) | `rotation_samples`, `_fft_size`, per model x map the `FitProblem`, CCs, flips, the coarse search's grid and peaks, `refine`, `fit_model` global and manual; errors (read by `tests/chem/test_density_fit.cpp`: fits within D10's tolerance) |
+| `density_fit_cases.json`, `maps/fit_*.mrc` | `make_density_fit_cases.py` (MDAnalysis: the demo frame) | `rotation_samples` (all matrices at 30° and 45°, every stride-th at 20°, 15° and 10°), `_fft_size`, per model x map the `FitProblem`, CCs, flips, the coarse search's grid and peaks, `refine`, `fit_model` global and manual; errors (read by `tests/chem/test_density_fit.cpp`: fits within D10's tolerance) |
 
 numpy's and OpenBLAS' kernels are pinned (`chem_common.py`, as `make_analysis_cases.py`). The
 least-squares closures, Powell's path in the density fits, Kabsch's SVD and the helices' 3 x 3
@@ -794,7 +794,7 @@ heatmap, contact map), charted series, analyses switched on and off and invalid 
 "skipping data source" lines, sorted: MDATK logs them in the order of a Python set), and an unknown
 panel type; `sequences` are runs of `Pipeline(project).analyze(names, force)` one after the other on
 one cache folder (cache reuse, invalidation by a parameter and by the frame selection, a display-only
-change, `force`, instance lists, a repeated instance, no analyses, frame selections with external
+change, a visual-only change (`visual.rotation`, `visual.proximity_cutoff`: nothing recomputed), `force`, instance lists, a repeated instance, no analyses, frame selections with external
 data, a reused cleaned trajectory, and errors: `check()`, unknown analyses and groups, an empty frame
 selection, bad external data). Per run: the project, the log and progress lines, the cache keys, the
 manifest (`MDATK_cache.json` without `project`, `mdatk_version` and `updated`; `all_entries` sorted by

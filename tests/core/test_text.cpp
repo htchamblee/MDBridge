@@ -150,6 +150,39 @@ TEST(TomlWriter, MatchesMdatkTomlio) {
     EXPECT_EQ(back.find("m")->stringOr(), data.find("m")->stringOr());
     EXPECT_EQ(back.find("none"), nullptr);
     EXPECT_TRUE(std::isnan(*back.find("nan")->get<double>()));
+    EXPECT_EQ(*back.find("f"), Value(1e-7));
+    EXPECT_EQ(*back.find("long"), *data.find("long"));
+    EXPECT_EQ(*back.find("t")->find("v"), *data.find("t")->find("v"));
+    EXPECT_EQ(back.find("t")->find("k"), nullptr);
+    EXPECT_EQ(*back.find("weird key"), Value(1));
+}
+
+// test_projectfile.py test_tomlio_values_round_trip with its own data: dumps, then loads gives the
+// values back (a None entry is dropped)
+TEST(TomlWriter, ValuesRoundTripAsMdatk) {
+    Array longList;
+    for (int i = 0; i < 60; ++i) {
+        longList.emplace_back(i);
+    }
+    const Value data = Table{
+        {"s", "a \"b\" \\ c\ttab"},
+        {"m", "line 1\nline \"2\"\n"},
+        {"f", 1e-7},
+        {"i", -3},
+        {"b", true},
+        {"l", Array{1, 2.5, "x"}},
+        {"long", longList},
+        {"t", Table{{"k", Value()}, {"v", Array{Table{{"a", 1}}, Table{{"a", 2}}}}}},
+        {"weird key", 1},
+    };
+    const Value back = parseToml(dumpToml(data, {}, {}), "round trip");
+    EXPECT_EQ(*back.find("s"), *data.find("s"));
+    EXPECT_EQ(*back.find("m"), *data.find("m"));
+    EXPECT_EQ(*back.find("f"), *data.find("f"));
+    EXPECT_EQ(*back.find("long"), *data.find("long"));
+    EXPECT_EQ(*back.find("t")->find("v"), *data.find("t")->find("v"));
+    EXPECT_EQ(back.find("t")->find("k"), nullptr);
+    EXPECT_EQ(*back.find("weird key"), Value(1));
 }
 
 TEST(TomlWriter, Values) {

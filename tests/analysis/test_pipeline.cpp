@@ -416,12 +416,23 @@ TEST_P(PipelineSequence, AsMdatk) {
     if (seq->find("cleaned_files")) {
         prepareCleaned(*seq, mask, runs.front());
     }
+    std::size_t visualOnly = 0;
     for (std::size_t n = 0; n < runs.size(); ++n) {
         checkRun(runs[n], mask, n);
         if (HasFatalFailure()) {
             return;
         }
+        // test_pipeline.py test_full_run_and_cache_reuse: visual-only changes (visual.rotation,
+        // visual.proximity_cutoff) recompute nothing (the log, checked equal above, analyses nothing)
+        const std::vector<std::string> overrides = strings(at(runs[n], "overrides"));
+        if (std::any_of(overrides.begin(), overrides.end(), [](const std::string& o) { return o.starts_with("visual."); })) {
+            for (const std::string& line : strings(at(runs[n], "log"))) {
+                EXPECT_FALSE(line.starts_with("Analysing")) << n << ": " << line;
+            }
+            ++visualOnly;
+        }
     }
+    EXPECT_EQ(visualOnly, GetParam() == "reuse" ? 1u : 0u);
 }
 
 INSTANTIATE_TEST_SUITE_P(Sequences, PipelineSequence,
