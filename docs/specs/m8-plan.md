@@ -155,8 +155,8 @@ Each package: code, tests, DIFFERENCES entries, the appendix rows it closes upda
   `tools/extract_workflow_helpers.py` reduced to convert and posre (D6 for `mdb.helper`).
 - **W1-B AmberTools CI job** (D9): AmberTools and GROMACS from conda-forge, runs the generated
   scripts of the recorded plans for real (the Amber chain, cp library, TIP4P/2005, 12-6-4, Mg into
-  GROMACS), tleap close contacts of the builder's helices, a real cpptraj strip. Weekly and on demand
-  (the manual `jobs` input), not on every push.
+  GROMACS), tleap close contacts of the builder's helices, a real cpptraj strip. On demand only (the
+  manual `jobs` input; D9), not on a schedule or on pushes.
 - **W1-C Deployment docs** (D4): where mdbridge must be installed for running scripts (Linux,
   clusters, WSL), `MDBRIDGE`, the AppImage on headless nodes (glibc 2.34, FUSE or
   `APPIMAGE_EXTRACT_AND_RUN=1`), the version check of D3.
@@ -170,41 +170,54 @@ Each package: code, tests, DIFFERENCES entries, the appendix rows it closes upda
 Critical path: W0-D (the Amber file layer, the largest package) -> W1-A -> W1-B -> W2-A. W0-A, W0-E
 and W0-F are independent of everything else and can land first.
 
-## 5. Owner decisions (recommendations; to be decided)
+## 5. Owner decisions (2026-11-30)
 
-- **D1 Where mdbridge must be.** Recommend: on every machine that runs a *preparation* script
-  (amber-build, amber-restraints, restraint-dicts, the builder; already true for the default Amber
-  build), while scripts that run the simulation itself (gromacs, amber-md) stay free of it. The
-  alternative is mdbridge everywhere (then posre too).
-- **D2 Scope.** Recommend all four of helix, prep, cp-lib and tip4p2005 (no `python3` of its own in
+The owner's answers: D2 ... D7 "All acceptable."; D8 "Call the first release after parity version
+0.1"; D9 "There may be weeks with no updates. Keep it on demand only."; D10 "Good call."; D11 "Yes, we
+should eventually replace all external helpers this way." D1 asked what counts as a preparation
+script (see D1).
+
+- **D1 Where mdbridge must be** (open: the definition below put to the owner). Recommend: on every
+  machine that runs a *preparation* script, while scripts that run the simulation itself stay free of
+  it. A preparation script is the script of a step type that builds or checks a simulation's inputs
+  and runs no simulation engine: amber-build (tleap, parmed, `pdb clean`, today `prep.py` and
+  `cp-lib.py`), amber-restraints (`helix.py`), restraint-dicts (acedrg / eLBOW, `dict finish`) and the
+  structure builder (`build`, its tleap check). tleap is in that set: it stays an AmberTools program
+  that the same machine runs, and mdbridge runs beside it. Not preparation: amber-md (pmemd / sander,
+  cpptraj), gromacs (its one script converts with ParmEd, writes the position restraints and then runs
+  grompp / mdrun, so convert and posre stay Python), the refinement steps (Phenix, Coot), VMD and the
+  modelling steps (RNAMake, FARFAR2, SimRNA). The alternative is mdbridge everywhere (then posre too).
+- **D2 Scope.** (accepted) Recommend all four of helix, prep, cp-lib and tip4p2005 (no `python3` of its own in
   any Amber preparation script; the Amber file layer later MDATK's features need), convert and posre
   kept as Python texts with WG-26 / WG-27. The smaller option is helix and prep only.
-- **D3 Version skew.** An embedded text froze its code with the plan; a subcommand runs whatever
+- **D3 Version skew.** (accepted) An embedded text froze its code with the plan; a subcommand runs whatever
   mdbridge is installed (already so for D3's `pdb clean`). Recommend: scripts log
   `"$MDBRIDGE" --version` and warn, not fail, when it differs from the version that wrote the plan;
   the summary names the writing version.
-- **D4 Shipping for run machines.** Recommend documenting the AppImage on clusters and in WSL now
+- **D4 Shipping for run machines.** (accepted) Recommend documenting the AppImage on clusters and in WSL now
   (W1-C), and a study of a CLI-only Linux build for older glibc (RHEL 8 clusters cannot run the
   AppImage) whose outcome you decide; building it would be its own package.
-- **D5 Later-MDATK fixes to adopt with the move.** Recommend all: helix 0.0.16; prep 0.0.13 and
+- **D5 Later-MDATK fixes to adopt with the move.** (accepted) Recommend all: helix 0.0.16; prep 0.0.13 and
   0.0.12's `drop_virtual` as 0.0.12 has it (its option and default); MDBridge's own WG-24 / WG-25
   extras (the water list; the alternate-location rule: keep the first location, "", "A" or "1", as
   `fit_to_map` and `mutate` already do).
-- **D6 Lua API v1.** Recommend keeping `mdb.helper` and every helper text compiled in, so user steps
+- **D6 Lua API v1.** (accepted) Recommend keeping `mdb.helper` and every helper text compiled in, so user steps
   written against v1 keep working, although the built-in steps stop using four of them.
-- **D7 Command names.** Recommend `workflow restraints --pairs FILE` with a pairs file the step
+- **D7 Command names.** (accepted) Recommend `workflow restraints --pairs FILE` with a pairs file the step
   writes next to its `.dist` (reproducible, short command line); `pdb prep`; a new `amber` group
   (`amber cp-lib`, `amber tip4p2005`), leaving room for later MDATK's Amber helpers.
-- **D8 The first release.** At parity (W2-A): which version number to tag (the release job publishes
-  the AppImage, the zip and the installer on a `v*` tag)?
-- **D9 The AmberTools CI job.** Recommend weekly and on demand, AmberTools and GROMACS from
-  conda-forge (pinned), as W1-B; a failure there does not block pushes but blocks W2-A.
-- **D10 The A-form reference.** Recommend a public experimental A-form RNA duplex added to
+- **D8 The first release** (decided): the first release after parity is version 0.1 (W2-A; the
+  release job publishes the AppImage, the zip and the installer on a `v*` tag).
+- **D9 The AmberTools CI job** (decided: on demand only). AmberTools and GROMACS from conda-forge
+  (pinned), as W1-B, started by hand with the manual `jobs` input; it does not run on pushes or on a
+  schedule, and it must pass before W2-A.
+- **D10 The A-form reference.** (accepted) Recommend a public experimental A-form RNA duplex added to
   `data/sources/pdb` (with its licence row) for the P-RMSD test, replacing the private models MDATK's
   test reads.
-- **D11 ParmEd and the clean room.** Not needed in milestone 8 (convert stays Python). Recommend that
-  a future native GROMACS converter treats ParmEd (LGPL) as MDAnalysis is treated: specs from
-  behaviour, never its code.
+- **D11 ParmEd and the clean room** (decided, with a direction). Not needed in milestone 8 (convert
+  stays Python). A future native GROMACS converter treats ParmEd (LGPL) as MDAnalysis is treated:
+  specs from behaviour, never its code; and, the owner's direction, every helper that leans on an
+  outside library is eventually replaced this way (post-parity).
 
 ## 6. Definition of done
 
