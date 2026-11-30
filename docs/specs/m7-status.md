@@ -131,11 +131,11 @@ has the same in prose.
 
 ## Open (milestone 7)
 
-Done since the docs pass: WG-17 (the warning about a Windows path in a script for Linux / WSL), the
-RNAdo art (W3-F, concept B: `data/icons/rnado*` from `packaging/art/make_rnado_art.py`), the terminology
-sweep (TERM-01, TERM-02, US-02's keys, US-04's rule for a project opened from another place).
+Done since the docs pass: WZ-06's test (`laterSettingsAreKept`), WG-17 (the warning about a Windows
+path in a script for Linux / WSL), the RNAdo art (W3-F, concept B: `data/icons/rnado*` from
+`packaging/art/make_rnado_art.py`), the terminology sweep (TERM-01, TERM-02, US-02's keys, US-04's rule
+for a project opened from another place).
 
-- **WZ-06** (a later MDATK's settings kept by the wizard) has no test of its own.
 - Not planned for milestone 7 but named by the plan: the optional CI job that runs the `amber`
   template with AmberTools from conda-forge (plan risk 3) does not exist; the scripts are compared as
   text, `bash -n` checked and run with stand-in programs.

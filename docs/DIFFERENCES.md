@@ -5228,8 +5228,8 @@ as `forms::FieldWidget`s of its own on M5's `NumberBox` and `FlowLayout`). Delib
 - **WZ-06: settings of a later MDATK are kept (PRJ-09).** v0.0.4.1 normalised a step's settings when the
   wizard opened it and dropped the keys its step type does not know; MDBridge keeps them after the
   others, also through *Defaults* (PRJ-09, owner decision D9 of milestone 5; MDATK 0.1.2's wizard
-  still normalises them away). *Tested:* no test of its own yet (open; the wizard's code keeps them,
-  `wizard_window.cpp`, and the project-file tests of PRJ-09 keep unknown keys through load and save).
+  still normalises them away). *Tested:* `laterSettingsAreKept` (opening the step, an edit, *Defaults*
+  and its undo; the project-file tests of PRJ-09 keep unknown keys through load and save).
 - **WZ-07: the wizard follows the plan (0.1.2).** v0.0.4.1's wizard showed the step as it was when the
   wizard opened. As 0.1.2 (`_show_naming`, `_port_signature`), the fields show the document's values after
   every change: the planner's title and step number, a connection made or deleted (the *Files* page shows

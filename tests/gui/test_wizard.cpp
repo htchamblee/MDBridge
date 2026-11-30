@@ -593,6 +593,7 @@ private slots:
     void checksSelectTheirField();
     void openFolder();
     void followsThePlannersEdits();
+    void laterSettingsAreKept();
     void oneWizardPerStep();
     void everyControlIsNamedAndReachable();
     void pagesFitTheWindow();
@@ -1229,6 +1230,44 @@ void WizardTests::followsThePlannersEdits() {
     doc.edit("delete", [&](core::Project& p) { workflow::removeNode(p.workflow, md); });
     QVERIFY(QTest::qWaitFor([&] { return w.isNull(); }, 5000));
     QVERIFY(host.log.last().contains(QStringLiteral("no longer in the plan")));
+}
+
+// WZ-06 (PRJ-09): settings a later MDATK wrote into a step (keys its step type does not know) stay,
+// after the step type's own, when the wizard opens the step, through an edit and through *Defaults*;
+// v0.0.4.1's wizard normalised them away when it opened the step
+void WizardTests::laterSettingsAreKept() {
+    FakeHost host;
+    core::ProjectDocument& doc = host.document();
+    doc.edit("plan", [](core::Project& p) {
+        workflow::addNode(p.workflow, "amber-md", 40, 40);
+        p.workflow.nodes[0].settings.emplace_back("later_budget", Value(std::int64_t{4}));
+        p.workflow.nodes[0].settings.emplace_back("later_note", Value("kept"));
+    });
+    const std::string id = doc.project().workflow.nodes[0].id;
+    // the later keys, in their order, at the end of the step's settings
+    const auto laterAtTheEnd = [&] {
+        const core::Table& settings = doc.project().workflow.nodes[0].settings;
+        if (settings.size() < 3) return false;
+        const auto& budget = settings[settings.size() - 2];
+        const auto& note = settings.back();
+        return budget.first == "later_budget" && budget.second == Value(std::int64_t{4}) &&
+               note.first == "later_note" && note.second == Value("kept");
+    };
+    Wizard w(new WizardWindow(host, id));
+    QVERIFY(w->field("engine", "engine") != nullptr);  // the step type's own settings filled in
+    QVERIFY(doc.project().workflow.nodes[0].settings.size() > 3);
+    QVERIFY(laterAtTheEnd());
+    enter(*w, "engine", "engine", Value("pmemd"));
+    w.settle();
+    QVERIFY(laterAtTheEnd());
+    QTest::mouseClick(w->button(QStringLiteral("defaults")), Qt::LeftButton);
+    w.settle();
+    QCOMPARE(w->field("engine", "engine")->displayedText(), QStringLiteral("pmemd.cuda"));
+    QVERIFY(laterAtTheEnd());
+    host.document().undo();  // the defaults undone: the edit's value back, the later keys still there
+    w.settle();
+    QCOMPARE(w->field("engine", "engine")->displayedText(), QStringLiteral("pmemd"));
+    QVERIFY(laterAtTheEnd());
 }
 
 // WizardWindows (Host::openWizard): one wizard per step and one stand-alone, shown again when open
