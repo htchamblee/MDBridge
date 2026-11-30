@@ -85,7 +85,13 @@ struct BuildResult {
     std::optional<core::Vec3> centre;
     std::vector<std::array<double, 3>> model;
     bool hasDensity = false;
+    QString stageQuality;  // "" without a 3D layer
+    int movingStage = 0;
 };
+
+QString stageQualityOf(const render::panels::StructurePanel& st) {
+    return st.artists().stage ? QString::fromStdString(st.stageQuality()) : QString();
+}
 
 // MDATK's _compute_slots: a panel's drawn extent (its axes and those of its cell), an empty slot's
 // grid cell; figure device pixels with y down.
@@ -147,6 +153,10 @@ PreviewWidget::PreviewWidget(QWidget* parent) : QWidget(parent) {
 }
 
 PreviewWidget::~PreviewWidget() = default;
+
+QString PreviewWidget::watermark() const {
+    return m_content ? QString::fromStdString(m_content->watermark) : QString();
+}
 
 bool PreviewWidget::settled() const {
     if (!m_content) return true;
@@ -247,6 +257,10 @@ void PreviewWidget::start() {
                     std::vector<render::panels::ArtistRef> moving = st->rotationArtists();
                     for (const render::panels::ArtistRef& a : st->animatedArtists()) moving.push_back(a);
                     render::panels::markAnimated(built.figure, moving);
+                    if (st->artists().stage) {
+                        const render::panels::ArtistRef stage{st->mainAxes(), *st->artists().stage, false};
+                        r.movingStage = static_cast<int>(std::count(moving.begin(), moving.end(), stage));
+                    }
                     scene->background = render::renderImage(
                         render::buildDisplayList(built.figure, *scene->fonts, render::DisplayLayer::Static));
                     scene->background.setDevicePixelRatio(dpr);
@@ -254,6 +268,7 @@ void PreviewWidget::start() {
                     r.centre = core::Vec3{st->center()[0], st->center()[1], st->center()[2]};
                     r.model = st->modelPoints(0);
                     r.hasDensity = st->hasDensity();
+                    r.stageQuality = stageQualityOf(*st);
                 } else {
                     scene->background = render::renderImage(render::buildDisplayList(built.figure, *scene->fonts));
                     scene->background.setDevicePixelRatio(dpr);
@@ -287,6 +302,8 @@ void PreviewWidget::start() {
                 m_centre = r.centre;
                 m_model = std::move(r.model);
                 m_hasDensity = r.hasDensity;
+                m_stageQuality = r.stageQuality;
+                m_movingStage = r.movingStage;
                 if (m_problem.isEmpty() && m_scene && m_scene->structure != nullptr) {
                     // what changed since this build began (a drag, the wheel) applies to the new figure
                     const std::array<double, 3> built = m_scene->angles;
@@ -332,6 +349,7 @@ void PreviewWidget::runNext() {
         QImage image;
         std::optional<std::vector<double>> moved;  // the last map placement
         std::string problem;
+        QString stageQuality;
     };
     m_background.run(
         [scene = m_scene, ops = std::move(ops)]() {
@@ -379,6 +397,7 @@ void PreviewWidget::runNext() {
                     }
                 }
                 r.image = scene->compose();
+                r.stageQuality = stageQualityOf(st);
             } catch (const std::exception& e) {
                 r.problem = e.what();
             }
@@ -387,7 +406,10 @@ void PreviewWidget::runNext() {
         [this, generation = m_generation](Result r) {
             m_busy = false;
             if (generation == m_generation) {
-                if (!r.image.isNull()) m_image = r.image;
+                if (!r.image.isNull()) {
+                    m_image = r.image;
+                    m_stageQuality = r.stageQuality;
+                }
                 update();
                 if (r.moved && !m_dropMoves) emit mapMoved(*r.moved);
             }

@@ -4,7 +4,9 @@
 // test_workflow_gui.py scenarios; format in tests/data/README.md "gui") replayed through the widget
 // with the same files, project, log, questions and snapshots; undo / redo of every kind of plan
 // edit; the keyboard use of the canvas and the accessible names (WN-13, PL-06); Delete connection
-// (PL-02); Arrange by height (PL-03); Open directory (PL-04); a write that looks compounds up on the
+// (PL-02); the template zoomed to fit, selecting a box keeps the scroll position and the canvas's
+// focus, the wheel guards of the planner's value widgets (MDATK's test_workflow_gui.py and
+// test_gui.py test_value_widgets_ignore_the_mouse_wheel); Arrange by height (PL-03); Open directory (PL-04); a write that looks compounds up on the
 // host's job thread with Cancel (PL-07); Run… through host.runScripts with workflow::selectRun's
 // jobs (PL-08); the boxes, labels and ports inside their boxes and the bars fitting the window at
 // 100, 150 and 200 % (ctest gui.planner.scale150 / scale200) and screenshots (artifacts).
@@ -31,6 +33,7 @@
 #include <vector>
 
 #include <QAbstractButton>
+#include <QAbstractSlider>
 #include <QAbstractSpinBox>
 #include <QAccessible>
 #include <QAction>
@@ -45,6 +48,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTest>
@@ -54,6 +58,7 @@
 #include <QHostAddress>
 
 #include "gui/dialogs/prompts.hpp"
+#include "gui/forms/field_widgets.hpp"
 #include "gui/jobs/job_runner.hpp"
 #include "gui/tools/host.hpp"
 #include "gui/workflow/planner/plan_support.hpp"
@@ -398,6 +403,7 @@ struct Replay {
     std::optional<Window> window;
     core::Array snapshots;
     std::vector<std::string> skipped;  // what this replay leaves to others (the wizard's snapshot)
+    std::vector<double> templateZooms;  // the canvas's zoom after each template
 
     explicit Replay(const std::string& name) {
         const fs::path cases = kData / "gui";
@@ -475,6 +481,7 @@ struct Replay {
         const core::ProjectDocument& doc = host.document();
         if (what == "wf.planner.template") {
             w.triggerAction(QStringLiteral("planner.template.") + qs(text("name")));
+            templateZooms.push_back(w.canvas()->zoom());
         } else if (what == "wf.planner.add") {  // MDATK's add_step at a place: the canvas menu there
             w.menu(QPointF(number(a.find("x")), number(a.find("y"))), QStringLiteral("planner.menu.add.") + qs(text("tool")));
         } else if (what == "wf.planner.connect") {
@@ -693,6 +700,64 @@ private slots:
         const std::string problems = replay.check();
         for (const std::string& s : replay.skipped) qInfo("not compared: %s", s.c_str());
         if (!problems.empty()) QFAIL(problems.c_str());
+        if (name.endsWith(QStringLiteral("planner_template_connect_write"))) {
+            QVERIFY(!replay.templateZooms.empty());
+            QVERIFY2(replay.templateZooms[0] < 1.0, qPrintable(QString::number(replay.templateZooms[0])));  // zoomed to fit
+        }
+    }
+
+    // ---- test_workflow_gui.py test_selecting_a_step_keeps_the_scroll_position ----
+    void selectingAStepKeepsTheScrollPosition() {
+        Fixture f;
+        Window& w = *f.window;
+        w.main.resize(1100, 600);
+        w.main.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&w.main));
+        std::vector<std::string> ids;
+        for (int k = 0; k < 6; ++k) {
+            w.menu(QPointF(60 + 500 * (k % 3), 60 + 450 * k), QStringLiteral("planner.menu.add.note"));
+            ids.push_back(f.wf().nodes.back().id);
+        }
+        QCOMPARE(f.wf().nodes.size(), std::size_t{6});
+        QTest::qWait(100);
+        QScrollBar* h = f.planner().scrollArea()->horizontalScrollBar();
+        QScrollBar* v = f.planner().scrollArea()->verticalScrollBar();
+        QVERIFY2(v->maximum() > 1500, qPrintable(QString::number(v->maximum())));  // upper > page size + 1500
+        const double zoom = w.canvas()->zoom();
+        for (const std::size_t k : {std::size_t{4}, std::size_t{5}, std::size_t{2}}) {  // the first click focuses the canvas
+            const core::PlanNode node = w.node(ids[k]);
+            h->setValue(std::min(static_cast<int>(node.x * zoom - 40), h->maximum()));
+            v->setValue(static_cast<int>(node.y * zoom - 40));
+            QTest::qWait(50);
+            const std::pair<int, int> before{h->value(), v->value()};
+            QTest::mouseClick(w.canvas(), Qt::LeftButton, Qt::NoModifier, w.at(QPointF(node.x + 30, node.y + 15)));
+            w.settle();
+            QTest::qWait(50);
+            QCOMPARE(w.canvas()->selectedNode(), ids[k]);
+            QCOMPARE((std::pair<int, int>{h->value(), v->value()}), before);
+        }
+        QVERIFY(w.canvas()->hasFocus());  // the Delete key still reaches the canvas
+    }
+
+    // ---- test_gui.py test_value_widgets_ignore_the_mouse_wheel: the planner window ----
+    void valueWidgetsIgnoreTheMouseWheel() {
+        Fixture f;
+        Window& w = *f.window;
+        w.triggerAction(QStringLiteral("planner.template.amber"));
+        w.clickNode("n2");  // the details of a step shown
+        QStringList missing;
+        int seen = 0;
+        for (QWidget* c : w.main.findChildren<QWidget*>()) {
+            const bool value = qobject_cast<QAbstractSpinBox*>(c) || qobject_cast<QComboBox*>(c) ||
+                               (qobject_cast<QAbstractSlider*>(c) && !qobject_cast<QScrollBar*>(c));
+            if (!value) continue;
+            ++seen;
+            if (!app::forms::hasWheelGuard(c)) {
+                missing << QStringLiteral("%1 '%2'").arg(QLatin1String(c->metaObject()->className()), c->objectName());
+            }
+        }
+        QVERIFY2(seen > 0, "no value widgets in the planner");
+        QVERIFY2(missing.isEmpty(), qPrintable(missing.join(QLatin1Char('\n'))));
     }
 
     // ---- undo / redo (PL-01) ----

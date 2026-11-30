@@ -5,7 +5,8 @@
 // legends, colour bars), the images and colour-bar tables of the .npz, the panels' records
 // (ok, automatic title, axes, animated artists), the animated artists at the middle and last
 // positions, and the log. Plus the plot panels' own arithmetic (plots.hpp: RN-01, RN-04, RN-14) and
-// the frame loop's static / animated split.
+// the frame loop's static / animated split; and test_v002.py test_example_dataset_matches_layout's
+// figure (the example dataset of a large_plus_4 layout, every panel drawn, with the watermark).
 
 #include <algorithm>
 #include <cmath>
@@ -22,6 +23,7 @@
 #include "mdbridge/core/errors.hpp"
 #include "mdbridge/core/log.hpp"
 #include "mdbridge/render/display_list.hpp"
+#include "mdbridge/render/example.hpp"
 #include "mdbridge/render/figure_dump.hpp"
 #include "mdbridge/render/panels/build.hpp"
 #include "mdbridge/render/panels/plots.hpp"
@@ -300,6 +302,27 @@ panels::BuiltFigure buildNamed(const std::string& name) {
 }
 
 }  // namespace
+
+TEST(ExampleFigure, V002LayoutAllPanelsDrawn) {
+    // test_v002.py test_example_dataset_matches_layout: build_figure of the example dataset of a
+    // large_plus_4 layout (stacking count, Mg occupancy heatmap, H-bond contact map, dual axis) with a
+    // watermark: every panel ok (the dataset itself: test_shading.cpp ExampleDataset.MdatkV002Layout)
+    core::Project p;
+    p.layout.preset = "large_plus_4";
+    p.layout.panels = {core::PanelSpec{"structure", {}, "", {}},
+                       core::PanelSpec{"timeseries", {"stacking@Aptamer+Target/count"}, "", {}},
+                       core::PanelSpec{"heatmap", {"mg/occupancy"}, "", {}},
+                       core::PanelSpec{"contact_map", {"hbonds/map"}, "", {}},
+                       core::PanelSpec{"dual_axis", {"rmsd/Complex", "energy/total"}, "", {}}};
+    const core::Dataset ds = exampleDataset(p);
+    const panels::BuiltFigure b = panels::buildFigure(ds, p, test::figureFonts(), 640, 360, 40.0, "Example");
+    ASSERT_EQ(b.panels.size(), 5u);
+    for (const auto& pn : b.panels) EXPECT_TRUE(pn->ok()) << pn->type();
+    EXPECT_EQ(b.panels[3]->type(), "contact_map");
+    const bool watermark = std::any_of(b.figure.texts.begin(), b.figure.texts.end(),
+                                       [](const Text& t) { return t.text == "Example"; });
+    EXPECT_TRUE(watermark);
+}
 
 TEST(PlotFrameLoop, StaticBackgroundAndAnimatedArtists) {
     // render_video's blitting: the animated artists are left out of the background and drawn alone

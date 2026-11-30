@@ -309,6 +309,6 @@
    ]
   }
  ],
- "panels": [{"type":"structure","ok":true,"auto_title":"Structure","axes":{"main":"ax0"},"animated":["ax0/1","ax0/2","ax0/3","ax0/4","ax0/5","ax0/6","ax0/legend"],"radius":22.315833751558667,"data_lo":[-25.654783776652188,-25.654783776652188],"data_hi":[25.654783776652188,25.654783776652188],"view_note":"","stage_note":"","density_note":""},{"type":"timeseries","ok":true,"auto_title":"RMSD Complex","axes":{"main":"ax1"},"animated":["ax1/2","ax1/1"]}],
+ "panels": [{"type":"structure","ok":true,"auto_title":"Structure","axes":{"main":"ax0"},"animated":["ax0/1","ax0/2","ax0/3","ax0/4","ax0/5","ax0/6","ax0/legend"],"radius":22.315833751558667,"data_lo":[-25.654783776652188,-25.654783776652188],"data_hi":[25.654783776652188,25.654783776652188],"view_note":"","stage_note":"","density_note":"","to_map":[1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0]},{"type":"timeseries","ok":true,"auto_title":"RMSD Complex","axes":{"main":"ax1"},"animated":["ax1/2","ax1/1"]}],
  "log": []
 }

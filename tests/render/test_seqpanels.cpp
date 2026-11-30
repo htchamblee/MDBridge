@@ -508,7 +508,11 @@ TEST(SeqPanels, StripLayoutsPutTheLastSlotAcrossTheBottom) {
         for (std::size_t k = 0; k + 2 < preset.slots.size(); ++k) specs.push_back({"timeseries", {"rmsd/Complex"}, "", {}});
         specs.push_back(spec("sequence"));
         auto f = figure(projectWith(specs, name));
-        ASSERT_TRUE(f->panels.back()->ok()) << name;
+        ASSERT_EQ(f->panels.size(), preset.slots.size()) << name;
+        for (std::size_t k = 0; k < f->panels.size(); ++k) {  // all(pn.ok for pn in panels)
+            ASSERT_TRUE(f->panels[k]) << name << " panel " << k << " is a stand-in";
+            EXPECT_TRUE(f->panels[k]->ok()) << name << " panel " << k << " " << f->panels[k]->type();
+        }
         const Box strip = f->fig->axes[f->axesOf.back()].active, big = f->fig->axes[f->axesOf.front()].active;
         EXPECT_LT(strip.height(), big.height()) << name;
         EXPECT_GT(strip.width(), 0.8) << name;

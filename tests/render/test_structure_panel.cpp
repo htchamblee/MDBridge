@@ -16,7 +16,7 @@
 // Also counterparts of MDATK's tests: test_seqpanels.py (zoom and centre, followed centre),
 // test_density.py (shadow under the model, followed shadow, degraded placements),
 // test_molecule_render.py (failed 3D render falls back to the 2D trace, front shadow animated above
-// the 3D layer), and tests of the improvements RN-03, RN-08, RN-09, RN-16, RN-33.
+// the 3D layer), test_v002.py (rotation keeps the framing), and tests of the improvements RN-03, RN-08, RN-09, RN-16, RN-33.
 
 #include <algorithm>
 #include <cmath>
@@ -44,6 +44,7 @@
 #include "mdbridge/render/display_list.hpp"
 #include "mdbridge/render/example.hpp"
 #include "mdbridge/render/figure_dump.hpp"
+#include "mdbridge/render/molecule/density_shadow.hpp"
 #include "mdbridge/render/panels/build.hpp"
 #include "mdbridge/render/panels/structure.hpp"
 #include "mdbridge/render/shading.hpp"
@@ -634,6 +635,64 @@ TEST(StructurePanel, DensityPlacementsDegrade) {
         EXPECT_EQ(b.structure->densityNote(), "density map: not fitted yet");
         EXPECT_FALSE(b.structure->artists().density.has_value());
     }
+}
+
+TEST(StructurePanel, MapPlacementFollowsALaterStartFrame) {
+    // test_density.py test_placement_follows_the_molecule_and_failures_degrade: a map placed on frame
+    // 0's reference (the identity, with its anchor) shown from inputs.start = 2: the panel's placement
+    // is anchored(transform, anchor, the new reference), as MDATK's panel has it
+    const Value rec = record("density_anchor_start2");
+    Built b = buildRecord("density_anchor_start2");
+    StructurePanel& st = *b.structure;
+    ASSERT_TRUE(st.ok());
+    ASSERT_TRUE(st.hasDensity());
+    ASSERT_GT(b.project->density.anchor.size(), 3u);
+    EXPECT_EQ(b.project->inputs.start, 2);
+    const core::NumArray& c = *b.dataset->result("trace")->array("coords");
+    const std::vector<double> coords = c.toDouble();
+    std::vector<core::Vec3> reference(c.shape()[1]);
+    for (std::size_t r = 0; r < reference.size(); ++r) {
+        for (std::size_t k = 0; k < 3; ++k) reference[r][k] = static_cast<double>(static_cast<float>(coords[r * 3 + k]));
+    }
+    const core::RigidTransform moved =
+        molecule::anchored(b.project->density.transform, b.project->density.anchor, reference).transform;
+    const std::vector<double> placed = st.densityPlacement()->toList(12);
+    const std::vector<double> expect = moved.toList(12);
+    const std::vector<double> mdatk = test::numbersOf(at(list(at(rec, "panels"))[0], "to_map"));
+    ASSERT_EQ(placed.size(), 12u);
+    ASSERT_EQ(mdatk.size(), 12u);
+    double shift = 0.0;
+    for (std::size_t k = 0; k < 12; ++k) {
+        EXPECT_NEAR(placed[k], expect[k], 1e-9) << k;
+        EXPECT_NEAR(placed[k], mdatk[k], 1e-4) << k;  // MDATK's panel (_to_map)
+        shift = std::max(shift, std::fabs(placed[k] - (k % 4 == 0 && k < 9 ? 1.0 : 0.0)));
+    }
+    EXPECT_GT(shift, 1e-3) << "another reference frame: the placement moved with the molecule";
+}
+
+TEST(StructurePanel, RotationKeepsTheFraming) {
+    // test_v002.py test_residue_tags_and_rotation: set_rotation turns every view point about the
+    // centre (norms kept) and leaves the axes limits as they are
+    Built b = buildRecord("structure_tags");
+    StructurePanel& st = *b.structure;
+    const std::vector<Vec3d> before(st.view(0).begin(), st.view(0).end());
+    const Range xl = b.fig->axes[st.mainAxes()].xaxis.limits, yl = b.fig->axes[st.mainAxes()].yaxis.limits;
+    const std::vector<double> angles{0.0, 90.0, 0.0};
+    st.setRotation(*b.fig, angles);
+    b.update(0);
+    const std::span<const Vec3d> after = st.view(0);
+    ASSERT_EQ(after.size(), before.size());
+    bool moved = false;
+    for (std::size_t i = 0; i < before.size(); ++i) {
+        const auto n = [](const Vec3d& v) { return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); };
+        EXPECT_NEAR(n(after[i]), n(before[i]), 1e-9 * (1.0 + n(before[i])));
+        for (std::size_t k = 0; k < 3; ++k) moved = moved || std::fabs(after[i][k] - before[i][k]) > 1e-6;
+    }
+    EXPECT_TRUE(moved);
+    EXPECT_EQ(b.fig->axes[st.mainAxes()].xaxis.limits.lo, xl.lo);  // framing does not depend on the orientation
+    EXPECT_EQ(b.fig->axes[st.mainAxes()].xaxis.limits.hi, xl.hi);
+    EXPECT_EQ(b.fig->axes[st.mainAxes()].yaxis.limits.lo, yl.lo);
+    EXPECT_EQ(b.fig->axes[st.mainAxes()].yaxis.limits.hi, yl.hi);
 }
 
 TEST(StructurePanel, DensityLevelFromFiniteVoxels) {

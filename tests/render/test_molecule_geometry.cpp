@@ -14,6 +14,7 @@
 #include <memory>
 #include <numbers>
 #include <random>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -916,6 +917,64 @@ TEST(MoleculeGeometry, SurfaceOfAnIsolatedAtomIsASphere) {
         EXPECT_GT(dot(s.normals[i], sub(s.verts[i], xyz[0])), 0.0);
         EXPECT_EQ(s.nearest[i], 0);
     }
+}
+
+TEST(MoleculeGeometry, SurfaceOfOneAtomIsAClosedOutwardSphere) {
+    // test_molecule_render.py test_surface_of_one_atom_is_a_closed_outward_sphere, at spacing 0.5
+    const std::vector<Vec3> origin{{0.0, 0.0, 0.0}};
+    const GaussianSurface s = gaussianSurface(origin, 0.5);
+    ASSERT_FALSE(s.tris.empty());
+    double mean = 0.0;
+    for (const Vec3& v : s.verts) mean += norm(v);
+    mean /= static_cast<double>(s.verts.size());
+    const double expect = 1.4 * std::sqrt(2.0 * std::log(2.0));  // Gaussian sigma 1.4 at half height
+    EXPECT_NEAR(mean, expect, 0.03 * expect);
+    double volume = 0.0;
+    std::size_t inward = 0;
+    for (const Tri& t : s.tris) {
+        const Vec3& a = s.verts[static_cast<std::size_t>(t[0])];
+        const Vec3& b = s.verts[static_cast<std::size_t>(t[1])];
+        const Vec3& c = s.verts[static_cast<std::size_t>(t[2])];
+        const Vec3 face = cross(sub(b, a), sub(c, a));
+        const Vec3 centroid{(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3};
+        inward += dot(face, centroid) > 0.0 ? 0 : 1;
+        volume += dot(a, cross(b, c)) / 6.0;  // signed volume: a closed surface encloses its ball
+    }
+    EXPECT_EQ(inward, 0u) << "every triangle wound outward";
+    EXPECT_NEAR(volume, 4.0 / 3.0 * std::numbers::pi * mean * mean * mean, 0.05 * 4.0 / 3.0 * std::numbers::pi * mean * mean * mean);
+    for (std::int32_t n : s.nearest) EXPECT_EQ(n, 0);
+}
+
+TEST(MoleculeGeometry, CartoonShapeDoesNotDependOnTheSelection) {
+    // test_molecule_render.py test_cartoon_shape_does_not_depend_on_the_selection: a one-residue
+    // cartoon is that residue's stretch of the whole cartoon, with its rung
+    const auto topo = topology("demo_dry");
+    const auto& xyz = system("demo_dry").frames.at(3);
+    const DrawList full = makeStyle("cartoon", topo, std::vector<bool>(24, true))->build(xyz);
+    const DrawList single = makeStyle("cartoon", topo, maskOf(24, {5}))->build(xyz);
+    ASSERT_FALSE(full.meshes.empty());
+    ASSERT_FALSE(single.meshes.empty());
+    const Mesh& backFull = full.meshes[0];
+    const Mesh& backOne = single.meshes[0];
+    EXPECT_EQ(std::set<std::int32_t>(backOne.owner.begin(), backOne.owner.end()), std::set<std::int32_t>{5});
+    EXPECT_FALSE(backOne.tris.empty());  // one residue still gets its piece
+    ASSERT_GE(backOne.verts.size(), 2u);
+    const std::size_t ring = backOne.verts.size() - 2;
+    std::vector<std::size_t> mine;
+    for (std::size_t i = 0; i + 2 < backFull.owner.size(); ++i) {
+        if (backFull.owner[i] == 5) mine.push_back(i);
+    }
+    ASSERT_FALSE(mine.empty());
+    ASSERT_LE(mine.size(), ring);
+    // residue 5's stretch of the full cartoon matches the single-residue piece (the piece's last ring
+    // belongs to the next residue's stretch, joining the two without a gap)
+    for (std::size_t k = 0; k < mine.size(); ++k) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            ASSERT_NEAR(backFull.verts[mine[k]][c], backOne.verts[k][c], 1e-9) << "vertex " << k;
+        }
+    }
+    ASSERT_FALSE(single.sticks.empty());
+    EXPECT_EQ(single.sticks[0].a.size(), 2u);  // its rung: backbone -> C1' -> glycosidic N
 }
 
 // RN-19 (docs/DIFFERENCES.md): a surface grid of more than 2^26 points (a blown-up frame) is

@@ -29,6 +29,8 @@ first). Writes OUT_DIR/molecule/:
                fog_strength, glow per residue row or null, glow_rgb), quality; the image is
                renders.npz "<render>/rgba" (uint8, straight alpha, row 0 at the top), and the
                render's coverage (pixels with alpha > 0)
+    pinholes   MDATK's test_closed_mesh_has_no_pinholes inputs (seed, the 12 random atoms, the
+               view's rotation, lim, size) and MDATK's coverage and enclosed holes (0)
   scenes.npz  item arrays: mesh verts / normals (float32), tris (int32), owner (int32), role (int8),
               atom (int32, surfaces only); spheres xyz (float32), radius (float32), owner, atom
               (int32); sticks a, b, radius, owner, atom; rgb (float32) per vertex / primitive
@@ -361,6 +363,35 @@ def synthetic_cases(arrays):
     return renders
 
 
+def pinhole_cases():
+    """MDATK's test_closed_mesh_has_no_pinholes exactly: its random atoms and view per seed (numpy's
+    default_rng(seed), seeds 0 ... 3, a 160 px view of +-12 A), for MDBridge's own surface and
+    renderer, with MDATK's result (covered pixels; enclosed uncovered pixels, 0 when MDATK's test
+    passes)."""
+    from scipy import ndimage
+
+    from mdatk.render.molecule.software import _Cam
+
+    out = []
+    for seed in range(4):
+        rng = np.random.default_rng(seed)
+        atoms = rng.normal(scale=2.5, size=(12, 3))
+        verts, normals, tris, _near = gaussian_surface(atoms)
+        m = Mesh(verts, normals, tris, np.zeros(len(verts), np.int64), np.zeros(len(verts), np.int8))
+        R = euler_to_matrix(rng.uniform(-180, 180, 3))
+        items = [Colored(m, np.full((len(verts), 3), 0.5))]
+        view = vp(R, lim=12, size=160)
+        cam = _Cam(view, items)
+        pix = SoftwareRenderer._draw(cam, items).resolve()[0]
+        cover = np.zeros(cam.W * cam.H, bool)
+        cover[pix] = True
+        cover = cover.reshape(cam.H, cam.W)
+        holes = ndimage.binary_fill_holes(cover) & ~cover
+        out.append({"seed": seed, "atoms": atoms.tolist(), "rotation": R.tolist(), "lim": 12.0, "size": 160,
+                    "coverage": int(cover.sum()), "holes": int(holes.sum())})
+    return out
+
+
 def main():
     if os.path.isdir(MOLECULE):
         shutil.rmtree(MOLECULE)
@@ -379,7 +410,8 @@ def main():
                                              {"improvements": improvements_render.applied()
                                               + improvements_render.software_renderer_applied(),
                                               "topology": topo,
-                                              "scenes": scenes, "renders": renders}))
+                                              "scenes": scenes, "renders": renders,
+                                              "pinholes": pinhole_cases()}))
     rc.write_npz(os.path.join(MOLECULE, "scenes.npz"), scene_arrays)
     rc.write_npz(os.path.join(MOLECULE, "renders.npz"), render_arrays)
 

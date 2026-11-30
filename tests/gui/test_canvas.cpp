@@ -2,7 +2,8 @@
 // milestone 5 W2-A) and the Layout & panels page (gui/pages/layout_page.cpp): the counterparts of
 // MDATK's tests/test_gui.py test_canvas_shows_layout_with_example_data,
 // test_drag_rotates_structure_and_swaps_panels and test_slot_defaults_for_residue_panels_and_wheel_zoom,
-// one undo step per drag, Esc, AP-20 (rotation without rebuilding the figure) and the automatic
+// the 3D layer of test_representation_editor_and_3d_preview (fast quality while dragging, drawn once
+// among the moving artists), one undo step per drag, Esc, AP-20 (rotation without rebuilding the figure) and the automatic
 // titles after a group rename (MDATK 0.1.1), and AP-08's Remove buttons (MDATK 0.1.2). The saved
 // files of the same mouse paths are compared with MDATK's by the canvas cases of mdbridge_gui_tests
 // (tests/data/gui/canvas).
@@ -84,6 +85,8 @@ private slots:
     void dragRotatesAndSwapsPanels();
     void dragIsOneUndoStepAndEscCancels();
     void rotationRedrawsOnlyTheStructure();
+    void threeDLayerIsFastWhileDragging();
+    void groupedSeriesShowTheirGroups();
     void slotDefaultsAndWheelZoom();
     void wheelBurstIsOneUndoStep();
     void keyboardRotatesAndZooms();
@@ -132,6 +135,7 @@ void CanvasTests::canvasShowsLayout() {
     QVERIFY(!canvas->image().isNull());
     QCOMPARE(canvas->slotRects().size(), m_window->document().project().layout.panels.size());
     QCOMPARE(canvas->structureSlot(), 0);
+    QVERIFY2(canvas->watermark().contains(QStringLiteral("Example data")), qPrintable(canvas->watermark()));
     QVERIFY(canvas->structureCentre().has_value());
     QCOMPARE(canvas->structureModel().size(), std::size_t{24});
     QCOMPARE(m_window->currentPage(), QStringLiteral("input"));
@@ -219,6 +223,47 @@ void CanvasTests::rotationRedrawsOnlyTheStructure() {
     m_window->document().set("visual.title", core::Value(std::string("Demo")));
     QVERIFY(settled());
     QCOMPARE(built.count(), 1);
+}
+
+// test_gui.py test_representation_editor_and_3d_preview: with a representation the structure panel
+// draws a 3D layer, recomposed once among the moving artists; a drag draws it at fast quality, the
+// release at high quality again.
+void CanvasTests::threeDLayerIsFastWhileDragging() {
+    app::PreviewWidget* canvas = m_window->preview();
+    QCOMPARE(canvas->stageQuality(), QString());  // no representation: no 3D layer
+    QVERIFY(m_window->document().set("visual.representations",
+                                     core::Value(core::Array{core::Value(core::Table{{"style", core::Value(std::string("cartoon"))}})})));
+    QVERIFY(settled());
+    QCOMPARE(canvas->stageQuality(), QStringLiteral("high"));
+    QCOMPARE(canvas->movingStageImages(), 1);  // blitted once, as in the video
+    const QPointF c = centre(canvas->slotRects()[0]);
+    send(canvas, QEvent::MouseButtonPress, c, Qt::LeftButton, Qt::LeftButton);
+    send(canvas, QEvent::MouseMove, c + QPointF(30, 0), Qt::NoButton, Qt::LeftButton);
+    QCOMPARE(canvas->dragMode(), QStringLiteral("rotate"));
+    QVERIFY(QTest::qWaitFor([&] { return canvas->stageQuality() == QStringLiteral("fast"); }, 30000));
+    send(canvas, QEvent::MouseButtonRelease, c + QPointF(30, 0), Qt::LeftButton, Qt::NoButton);
+    QVERIFY(settled());
+    QCOMPARE(canvas->stageQuality(), QStringLiteral("high"));
+    QCOMPARE(canvas->movingStageImages(), 1);
+}
+
+// test_gui.py test_panel_group_dropdowns_and_auto_title, its second half: a slot loaded with a grouped
+// key shows the analysis' series and its group; group B is off for an analysis of one group (RMSD).
+void CanvasTests::groupedSeriesShowTheirGroups() {
+    app::pages::LayoutPage* page = layoutPage(*m_window);
+    QVERIFY(page);
+    QVERIFY(m_window->document().edit("Layout", [](core::Project& p) {
+        p.layout.preset = "single";
+        p.layout.panels = {core::PanelSpec{"timeseries", {"rmsd@Aptamer/Backbone"}, "", {}}};
+    }));
+    QVERIFY(settled());
+    QCOMPARE(page->slotCount(), 1);
+    const app::pages::LayoutPage::SlotState s = page->slotState(0);
+    QCOMPARE(s.type, QStringLiteral("timeseries"));
+    QCOMPARE(s.data, QStringLiteral("rmsd/Backbone"));
+    QCOMPARE(s.groupA, QStringLiteral("Aptamer"));
+    QVERIFY(s.groupAEnabled);
+    QVERIFY(!s.groupBEnabled);  // RMSD takes a single group
 }
 
 void CanvasTests::slotDefaultsAndWheelZoom() {

@@ -264,6 +264,6 @@
    ]
   }
  ],
- "panels": [{"type":"structure","ok":true,"auto_title":"Structure","axes":{"main":"ax0"},"animated":["ax0/0","ax0/1","ax0/2","ax0/3","ax0/4","ax0/5","ax0/6","ax0/legend"],"radius":31.342511069976375,"data_lo":[-35.223061734174955,-35.223061734174955],"data_hi":[35.223061734174955,35.223061734174955],"view_note":"","stage_note":"","density_note":""}],
+ "panels": [{"type":"structure","ok":true,"auto_title":"Structure","axes":{"main":"ax0"},"animated":["ax0/0","ax0/1","ax0/2","ax0/3","ax0/4","ax0/5","ax0/6","ax0/legend"],"radius":31.342511069976375,"data_lo":[-35.223061734174955,-35.223061734174955],"data_hi":[35.223061734174955,35.223061734174955],"view_note":"","stage_note":"","density_note":"","to_map":[1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0]}],
  "log": []
 }
