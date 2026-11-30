@@ -50,6 +50,7 @@
 #include "mdbridge/io/pdb_export.hpp"
 #include "mdbridge/render/panels/charts.hpp"
 #include "mdbridge/render/panels/checks.hpp"
+#include "amber_commands.hpp"
 #include "chem_commands.hpp"
 #include "citations.hpp"
 #include "command_support.hpp"
@@ -598,6 +599,8 @@ CoreCommands::CoreCommands(CLI::App& app, const RenderBackend* backend, const Ne
     m_chem = std::make_unique<detail::ChemCommands>(app, *a.density, network);
     // workflow tools / check / write / run / generate / template / restraints (milestone 7)
     m_workflow = std::make_unique<detail::WorkflowCommands>(app, network);
+    // amber cp-lib / tip4p2005 (milestone 8 W0-D)
+    m_amber = std::make_unique<detail::AmberCommands>(app);
 }
 
 CoreCommands::~CoreCommands() = default;
@@ -606,7 +609,7 @@ std::optional<int> CoreCommands::run(Console& console) {
     Arguments& a = *m_args;
     const bool any = a.demo->parsed() || a.clean->parsed() || a.citations->parsed() || a.init->parsed() || a.info->parsed() || a.list->parsed() || a.analyze->parsed() ||
                      a.exportPdb->parsed() || a.density->parsed() || a.render->parsed() || a.charts->parsed() ||
-                     a.preview->parsed() || m_chem->parsed() || m_workflow->parsed();
+                     a.preview->parsed() || m_chem->parsed() || m_workflow->parsed() || m_amber->parsed();
     if (!any) {
         return std::nullopt;
     }
@@ -664,6 +667,9 @@ std::optional<int> CoreCommands::run(Console& console) {
         }
         if (m_workflow->parsed()) {
             return m_workflow->run(console);
+        }
+        if (m_amber->parsed()) {
+            return m_amber->run(console);
         }
         return commandDensityInfo(a.map, console);
     } catch (const core::Cancelled&) {

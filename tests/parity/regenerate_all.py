@@ -431,6 +431,9 @@ STEPS = [
     # improvements_prep.py on the workflow fixtures above and fixtures of its own
     Step("prep", "tests/parity/make_prep_cases.py",
          lambda ctx: [M(ctx), d(ctx, "workflow/fixtures"), d(ctx, "chem")], [f"{DATA}/chem/prep_cases.json"]),
+    # milestone 8 W0-D: `amber cp-lib` / `amber tip4p2005`, MDATK's cp_retype / tip4p2005 helpers run on the
+    # synthetic AmberTools files it writes (fixtures/), AM-04 / AM-05 applied
+    case_step("amber", "make_amber_cases.py", "amber"),
     # the commands of the command line on files the steps above wrote (demo system, loader, export
     # and map files, the parameter log of projects/, the chem steps' maps and dictionaries, the workflow
     # fixtures)

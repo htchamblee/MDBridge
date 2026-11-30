@@ -1,11 +1,13 @@
 # The MDATK commands of the command line that need no Qt (demo, init, info, list, clean, analyze,
-# export-pdb, density info / fit / simulate, pdb, build, dict, workflow; the PubChem transport of dict
+# export-pdb, density info / fit / simulate, pdb, build, dict, workflow; MDBridge's amber; the PubChem transport of dict
 # pubchem and of the workflow's restraint dictionaries comes from the program) and MDBridge's citations: linked into the `mdbridge` program and run in-process by the tests, so they build
 # and are tested without Qt (MDBRIDGE_BUILD_APP=OFF). Also the interface's Qt-free part
 # (project_view: the reference frame, the 3D view's scene, the figure preview).
 FetchContent_MakeAvailable(CLI11)
 
 add_library(mdbridge_commands STATIC
+    amber_commands.cpp
+    amber_commands.hpp
     chem_commands.cpp
     chem_commands.hpp
     citations.cpp

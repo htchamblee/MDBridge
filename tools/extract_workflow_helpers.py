@@ -184,7 +184,7 @@ def check_numbers(sources: dict) -> list[str]:
         if cp["SUBST"].get(row["replaces"]) != t:
             problems.append(f"cp_retype.py SUBST does not map {row['replaces']} to {t}")
     names = {"epsilon_over_k": "EPS_K", "sigma": "SIGMA", "q_h": "Q_H", "d_om": "D_OM", "r_oh": "R_OH",
-             "hoh_angle": "HOH"}
+             "hoh_angle": "HOH", "gas_constant": "R_KCAL"}
     w = constants_of(sources["tip4p2005"], tuple(names.values()))
     for row in tsv("tip4p2005.tsv"):
         ours = w.get(names[row["parameter"]])

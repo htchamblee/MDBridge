@@ -2088,7 +2088,7 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | LUA-01 ... LUA-21 | Workflow: the Lua host and its sandbox | 01 time and memory budgets, 02 output without hash order, 03 patterns within the budget, 04 empty tables as the API expects, 05 MDATK's key order (`mdb.dict`), 06 a fixed hash seed, 07 `print` to the log, 08 the raw functions and read-only views, 09 `fortran_float` of NaN named, 10 work in C counted, 11 a deadline, Cancel and a limit per plan, 12 C++ memory counted, 13 no exception across the interpreter, 14 text made safe to show, 15 sorting without the locale or the clock, 16 `pcall` cannot swallow running out of memory, 17 `ctx.existing_path` inside the plan directory only, 18 `mdb.pubchem` as the plan specifies it, 19 two small bugs, 20 a user step's outputs inside the plan, 21 built-in steps read their settings' files anywhere |
 | RNA-01 ... RNA-03 | Workflow: RNA sequences and secondary structures | 01 other characters named as typed, 02 chains named A-Z, a-z, 0-9, 03 a residue outside the sequence an error |
 | WR-01 ... WR-06 | Workflow: the runner | 01 readers of a step with errors outside the selection not started, 02 a session of their own and no inherited descriptor, 03 the shell's set-up for a desktop launch (0.0.14), 04 conda found off PATH (0.0.13), 05 no script started after a cancel, 06 the Windows message names MDBridge (D12) |
-| AM-01 ... AM-03 | Workflow: the Amber steps | 01 relative file names looked up in the plan, 02 NBfix19 cites its own paper (2026), 03 an own CP frcmod warns that NBfix19 reaches O4' |
+| AM-01 ... AM-05 | Workflow: the Amber steps (01 ... 03); Amber files: the CP library and TIP4P/2005 (04, 05; milestone 8) | 01 relative file names looked up in the plan, 02 NBfix19 cites its own paper (2026), 03 an own CP frcmod warns that NBfix19 reaches O4', 04 a parm10.dat without its five blocks named, 05 a broken TIP4P-Ew box refused with a message, its charges always replaced |
 | MO-01 ... MO-04 | Workflow: the modelling steps | 01 FARFAR2's existing FASTA / secstruct not read at plan time, 02 base pairs and keywords read in ASCII, 03 the planner step refuses what the builder refuses, 04 absolute Windows paths stay absolute |
 | RF-01 ... RF-06 | Workflow: the refinement and planning steps | 01 MDBridge's SMILES table, 02 MDBridge's commands named, 03 where STACK records come from, 04 an existing-file step given a directory warns, 05 the L-DNA names (0.1.2), 06 "MDBridge analysis" (owner) |
 | GV-01, GV-02 | Workflow: the GROMACS and VMD steps | 01 colours that are not `#rrggbb` drawn grey, 02 chain qualifiers in VMD selections (0.0.10) |
@@ -4655,6 +4655,72 @@ sequence WG-10 (implemented in `secstruct.lua`).
   out; the retyped CP library keeps it to O3' / O5'` (keys cp_source, nbfix19). MDATK 0.1.2 warns
   about O4' only for DNA. *Tested:* `tool:amber-build:cp_source=frcmod`,
   `tool:amber-build:fixture:cp_frcmod-new-types`, `AmberMdatkTests.MgPairsCoverCpTypesAndWarn`.
+
+## Amber files: the CP library and TIP4P/2005 (src/io/amber_*.cpp, src/app/commands/amber_commands.cpp; milestone 8 W0-D)
+
+amber-build's two helper scripts that read AmberTools' own files, `cp-lib.py` (MDATK's
+`scripts/cp_retype.py`; `rna_ff = ol3cp`, `cp_source = lib`, the defaults) and `tip4p2005.py`
+(`scripts/tip4p2005.py`; `water = tip4p2005`), are ported to C++ on a small Amber file layer in `io`
+(`amber_off.hpp`: OFF libraries as sections and quoted rows; `amber_parm.hpp`: parm*.dat blocks, term
+columns and multi-term groups, polarizability rows; `amber_helpers.hpp`: the two helpers, text in and
+out, and their runs), and run as `mdbridge amber cp-lib AMBERHOME OUTPUT_DIR` and `mdbridge amber
+tip4p2005 AMBERHOME|tip4pewbox.off OUTPUT_DIR` (owner decisions D2 and D7 of docs/specs/m8-plan.md). The
+files written, the line on standard error and the exit status (0, 1) are the helpers' byte for byte for
+the same input files, except as below; numbers are formatted as Python formats them (correctly rounded
+`.4f` / `.6f`, `nan`), the M sites computed in Python's order of operations (no fused multiply-adds;
+`sum()` with the Neumaier compensation of Python 3.12 and later). MDATK's own code, ported. Both helpers
+are byte-identical in MDATK 0.1.0-1 and 0.1.2 (checked: `diff` empty, no CHANGELOG entry), so the port
+follows 0.0.4.1, which is also 0.1.2's design; MDATK never made them commands (0.1.2 still embeds them
+under its rule that helpers run "anywhere python3 exists"). MDBridge departs from that rule for the
+reasons of m8-plan section 2 (MDBridge ships no Python; the default Amber build already runs MDBridge, D3;
+one implementation instead of a C++ one and a frozen text). Until milestone 8 W1-A switches amber-build
+to the commands, its scripts keep the Python texts (D4). The published numbers come from
+`data/sources/nbfix/cp_types.tsv` and `tip4p2005.tsv` (the latter now also records the gas constant the
+helper converts epsilon/k with, `R_KCAL` = 1.987204e-3 kcal/(mol K), which `tools/extract_workflow_helpers.py`
+checks too); no AmberTools file is bundled or copied. `amberFiles()` names the AmberTools files each
+reads, for the cluster stages of D12 (W1-D). Common to both commands: the arguments are parsed by
+MDBridge's command line (a missing argument exits 2 with its message, `-h` prints the help and exits 0,
+where the helpers printed their usage line and exited 2), paths join with '/' as posixpath does and
+appear in messages as given, a file is read as Python's text mode with a UTF-8 locale reads it (strict
+UTF-8 with Python's UnicodeDecodeError message, universal newlines), the OSError texts are Linux's on
+every platform (`[Errno 21] Is a directory` for a directory read or written, `[Errno 20] Not a directory`
+for an output directory under a file), and the files get LF line ends everywhere (they are read by tleap
+on Linux or WSL; the helpers' text mode would write CR LF on Windows). *Tested:* `tests/data/amber`
+(`tests/parity/make_amber_cases.py`: MDATK's `main` of both helpers on synthetic AmberTools files, 41
+runs, and `pol_table` on 12 texts), replayed by `AmberHelpers.MatchMdatk` (the io functions) and
+`AmberCommands.MatchMdatk` (the commands: status, standard error, every file left in the directory);
+`AmberConstants.*` (the sources); `AmberToolsFiles.*` with MDATK's test_cp_retype_helper_on_ambertools
+assertions when `MDBRIDGE_TEST_AMBERHOME` (or `MDATK_TEST_AMBERHOME`) names an AmberTools installation
+(skipped otherwise; run locally on AmberTools 26's files, conda-forge build of
+`data/sources/amber/README.md`: all five outputs byte-identical to the Python helpers').
+
+- **AM-04: a parm10.dat without its five blocks is named** (`amber cp-lib`). The helper splits
+  parm10.dat at blank lines and takes MASS, BOND (after the hydrophilic line), ANGLE, DIHE and IMPROPER
+  as blocks 1 to 5; with fewer it ends with Python's `ERROR: list index out of range`. MDBridge says
+  `ERROR: parm10.dat: 3 of the blocks MASS, BOND, ANGLE, DIHE and IMPROPER (separated by blank lines)
+  found; not an Amber parm*.dat file` (exit 1, as before). Everything else is MDATK's, also where its
+  layout rule is fragile: four blocks and a trailing blank line still give an empty IMPROPER block, a
+  dihedral key repeated apart from its group adds no CP variants, and an improper variant whose reverse
+  came before is left out (parm10.dat of AmberTools 26 has neither: checked), and lj_1264_pol_cp.dat
+  repeats an OP row AmberTools 26's lj_1264_pol.dat already has (the same value, 0.569, as O2's).
+  MDBridge's own (MDATK 0.1.2's helper is unchanged). *Tested:* `cp-lib:shortparm` (MDATK's message
+  under `mdatk`), `cp-lib:fourblocks`, `AmberParm.BlocksOfAParmFile`.
+- **AM-05: a broken TIP4P-Ew box is refused with a message, and its charges are always replaced**
+  (`amber tip4p2005`). The helper crashed with a Python traceback on a box without an atoms or positions
+  table (KeyError), with an empty line in the atoms table (IndexError) and on a water whose O-H vector or
+  H-O-H bisector has zero length (ZeroDivisionError); a position line without three numbers gave
+  `ERROR: not enough values to unpack (expected 3, got 2)` (or was accepted silently on an M-site line).
+  MDBridge exits 1 with `ERROR: TIP4PEWBOX has no atoms table` (positions), `TIP4PEWBOX atoms table:
+  line 3 is empty`, `TIP4PEWBOX positions table: line 2 has 2 numbers, expected x y z` and `TIP4PEWBOX
+  water 1: an O-H vector or the H-O-H bisector has zero length, so the M site cannot be placed`. And
+  where an atoms line ends in white space, the helper's `re.sub(r"\S+$", ...)` matched nothing and kept
+  TIP4P-Ew's charges (0.52422 / -1.04844 in AmberTools) in a box named TIP4P/2005, without a word: a
+  wrong water model. MDBridge replaces the last word before the white space (the white space kept).
+  MDATK's other refusals keep their messages (not AmberTools' tip4pewbox.off, the atom order, the
+  counts, Python's `could not convert string to float: 'x'`). MDBridge's own (MDATK 0.1.2's helper is
+  unchanged). *Tested:* `tip4p2005:noatoms`, `...:nopositions`, `...:blankatom`, `...:degenerate`,
+  `...:shortpos`, `...:trailing` (each with MDATK's result under `mdatk`), the refusals `...:twounits`,
+  `...:wrongunit`, `...:order`, `...:count`, `...:badfloat`.
 
 ## Workflow: the modelling step types (src/workflow/lua/steps: farfar2.lua, simrna.lua, rnamake.lua, structure-builder.lua; milestone 7 W2-C)
 

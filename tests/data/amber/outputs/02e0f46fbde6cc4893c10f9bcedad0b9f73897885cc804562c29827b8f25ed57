@@ -1,0 +1,98 @@
+CP phosphate oxygen types OP / OR (Steinbrecher, Latzer & Case, JCTC 8, 4405 (2012)) with the parm10.dat bonded terms of O2 / OS
+MASS
+OP  16.00         0.434
+OR  16.00         0.465
+
+BOND
+C -OP  500.4    1.227       JCC,7,(1986),230; GLU,ASP
+C -OR  237.1    1.093
+CT-OR  536.6    1.272       NUCLEIC ACIDS
+OP-P   516.8    1.033
+OR-P   528.4    1.606
+HO-OR  530.2    1.429       NUCLEOTIDE ENDS
+EP-OR  291.2    1.357       or 0.35
+OR-CI  444.1    1.115       parmbsc0
+OR-OS  264.6    1.291       peroxide
+OR-OR  264.6    1.291       peroxide
+
+ANGLE
+CA-C -OR   160.0       99.26
+CT-C -OP   154.7      110.26
+OP-C -O2   118.1      101.90    AA GLU (SCH JPC 79,2379)
+OP-C -OP   118.1      101.90    AA GLU (SCH JPC 79,2379)
+H1-CT-OR   151.9      108.97
+CT-CT-OR    97.0      114.68
+OR-CT-OS   150.5      117.88
+OR-CT-OR   150.5      117.88
+OR-CT-N*    41.7       99.28
+CT-OR-CT   157.1       98.30
+CT-OR-P    123.1      122.93
+P -OR-P     44.3       96.93
+OP-P -O2   159.6      113.20
+OP-P -OP   159.6      113.20
+OP-P -OS    60.8      128.83
+O2-P -OR    60.8      128.83
+OP-P -OR    60.8      128.83
+OR-P -OS    48.5       97.91
+OR-P -OR    48.5       97.91
+OH-P -OR    68.1      121.84
+CT-OR-EP   147.1       99.73
+OR-CI-CT    99.6      108.17
+CI-OR-P     53.9      120.84
+
+DIHE
+X -C -OR-X    2    0.92378     320.22783         2.0         Junmei et al, 1999
+X -CT-OR-X    3    2.04196     182.65972         3.0
+X -OR-P -X    3    1.09289      91.71059         3.0
+OR-P -OS-CI   1    0.89804      41.47124        -1.0         alfa
+OR-P -OS-CI   1    0.31722     161.20591        -2.0         alfa
+OR-P -OS-CI   1    1.03433     171.91266         3.0         alfa
+OS-P -OR-CI   1    0.89804      41.47124        -1.0         alfa
+OS-P -OR-CI   1    0.31722     161.20591        -2.0         alfa
+OS-P -OR-CI   1    1.03433     171.91266         3.0         alfa
+OR-P -OR-CI   1    0.89804      41.47124        -1.0         alfa
+OR-P -OR-CI   1    0.31722     161.20591        -2.0         alfa
+OR-P -OR-CI   1    1.03433     171.91266         3.0         alfa
+CT-CT-CI-OR   1    2.15690     298.91101        -1.0         gamma
+CT-CT-CI-OR   1    0.38458     143.66844        -2.0         gamma
+CT-CT-CI-OR   1    0.21523      61.13077         3.0         gamma
+OR-CT-N*-CK   1    1.64247      35.12168        -1.0         ol3 chi ade
+OR-CT-N*-CK   1    1.29502     132.60361        -2.0         ol3 chi ade
+OR-CT-N*-CK   1    2.38520     270.60013        -3.0         ol3 chi ade
+OR-CT-N*-CK   1    0.62848     291.04260         4.0         ol3 chi ade
+OH-P -OR-CT   1    1.86222     325.44316        -3.0
+OH-P -OR-CT   1    0.95088     178.05136         2.0
+OR-P -OS-CT   1    0.57795      37.87940        -3.0         gg> ene.631g*/mp2
+OR-P -OS-CT   1    0.22975      24.74151         2.0         gg> ene.631g*/mp2
+OS-P -OR-CT   1    0.57795      37.87940        -3.0         gg> ene.631g*/mp2
+OS-P -OR-CT   1    0.22975      24.74151         2.0         gg> ene.631g*/mp2
+OR-P -OR-CT   1    0.57795      37.87940        -3.0         gg> ene.631g*/mp2
+OR-P -OR-CT   1    0.22975      24.74151         2.0         gg> ene.631g*/mp2
+CT-OR-CT-OS   1    0.13809      65.32790        -3.0
+CT-OR-CT-OS   1    1.48308     351.96276        -2.0
+CT-OR-CT-OS   1    0.89057     162.80293         1.0
+CT-OS-CT-OR   1    0.13809      65.32790        -3.0
+CT-OS-CT-OR   1    1.48308     351.96276        -2.0
+CT-OS-CT-OR   1    0.89057     162.80293         1.0
+CT-OR-CT-OR   1    0.13809      65.32790        -3.0
+CT-OR-CT-OR   1    1.48308     351.96276        -2.0
+CT-OR-CT-OR   1    0.89057     162.80293         1.0
+OR-CT-CT-OS   1    0.51091     349.86019        -3.0
+OR-CT-CT-OS   1    0.79406     201.16961         2.0
+OR-CT-CT-OR   1    0.51091     349.86019        -3.0
+OR-CT-CT-OR   1    0.79406     201.16961         2.0
+H1-CT-CT-OR   1    0.77029      42.01371        -3.0
+H1-CT-CT-OR   1    1.82229     120.18667         1.0
+CT-CT-OR-P    1    1.09025      79.57526         3.0
+
+IMPROPER
+X -OP-C -O2          8.0         180.          2.           JCC,7,(1986),230
+X -O2-C -OP          8.0         180.          2.           JCC,7,(1986),230
+X -OP-C -OP          8.0         180.          2.           JCC,7,(1986),230
+CA-CA-C -OR          9.0         180.          2.
+OR-H1-CT-H1          4.8         180.          2.
+
+NONB
+  OP       1.7493  0.2100
+  OR       1.7718  0.1700
+

@@ -1,0 +1,65 @@
+PARM99 + frcmod.ff99SB + frcmod.parmbsc0 + OL3 for RNA (synthetic test file)
+C  12.01         0.852               sp2 C carbonyl group
+CA 12.01         0.976               sp2 C pure aromatic
+CB 12.01         0.988               sp2 aromatic C, 5&6 membered ring junction
+CI 12.01         1.695               parmbsc0
+CK 12.01         0.320               sp2 C 5 memb.ring in purines
+CM 12.01         1.877               sp2 C  pyrimidines in pos. 5 & 6
+CQ 12.01         0.227               sp2 C in 5 mem.ring of purines between 2 N
+CT 12.01         1.738               sp3 aliphatic C
+H  1.008         1.485               H bonded to nitrogen atoms
+HA 1.008         1.619               H arom. bond. to C without elctrwd.
+HO 1.008         1.956               hydroxyl group
+H1 1.008         1.109               H aliph. bond. to C with 1 electrwd. group
+H2 1.008         0.774               H aliph. bond. to C with 2 electrwd. groups
+H4 1.008         1.860               H arom. bond. to C
+H5 1.008         0.633               H arom.at C with 2 elctrwd. gr,+HCOO group
+N  14.01         1.384               sp2 nitrogen in amide
+NA 14.01         0.906               sp2 N in 5 memb.ring w.H atom
+NB 14.01         1.896               sp2 N in 5 memb.ring w/LP
+NC 14.01         0.124               sp2 N in 6 memb.ring w/LP
+N* 14.01         1.734               sp2 N
+N2 14.01         1.941               sp2 N in amino groups
+O  16.00         0.228               carbonyl group oxygen
+O2 16.00         1.031               carboxyl and phosphate group oxygen
+OH 16.00         1.444               oxygen in hydroxyl group
+OS 16.00         0.900               ether and ester oxygen (5 Å)
+P  30.97         1.903               phosphate
+EP 0.00          1.759               extra point
+
+C   H   HO  N   NA  NB  NC  N2  NT  N2  N3  N*  O   OH  OS  P   O2
+C -CA  295.6    0.994
+C -O2  401.0    1.258       JCC,7,(1986),230; GLU,ASP
+C -OS  640.1    1.696
+CA-CB  523.7    1.414
+CI-CT  599.0    0.940       parmbsc0
+CT-OS  631.1    0.925       NUCLEIC ACIDS
+O2-P   539.4    0.942
+OS-P   220.5    1.212
+HO-OS  513.1    1.664       NUCLEOTIDE ENDS
+EP-OS  541.7    0.979       or 0.35
+OS-CI  394.9    1.544       parmbsc0
+OS-OS  639.3    1.063       peroxide
+CT-N*  448.4    1.638
+HO-OH  410.0    1.515
+
+CA-C -OS   119.4      106.49
+CT-C -O2   141.3      106.25
+O2-C -O2    87.1      125.47    AA GLU (SCH JPC 79,2379)
+H1-CT-OS    51.1      111.57
+CT-CT-OS    72.9      114.64
+OS-CT-OS   155.3      128.66
+OS-CT-N*    76.8      114.70
+CT-OS-CT   150.3       97.52
+CT-OS-P    130.6       99.55
+P -OS-P    134.5       98.08
+O2-P -O2    95.0       95.48
+O2-P -OS    64.9      120.39
+OS-P -O2    84.3      127.10    the reverse of O2-P-OS
+OS-P -OS   158.8      119.87
+OH-P -OS    61.6      123.83
+CT-OS-EP   145.6      106.33
+CT-CT-N*    74.8      116.74
+OS-CI-CT   108.6      106.87
+CI-OS-P    129.2      120.37
+

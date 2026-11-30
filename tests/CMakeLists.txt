@@ -39,6 +39,8 @@ gtest_discover_tests(mdbridge_core_tests DISCOVERY_MODE PRE_TEST)
 
 # io: topologies, trajectories, PDB files and tables read and written as MDATK does
 add_executable(mdbridge_io_tests
+    io/amber_cases.hpp
+    io/test_amber_files.cpp
     io/test_cif.cpp
     io/test_external.cpp
     io/test_loader.cpp
@@ -50,7 +52,8 @@ add_executable(mdbridge_io_tests
     io/test_trajectory.cpp)
 target_include_directories(mdbridge_io_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
 target_link_libraries(mdbridge_io_tests PRIVATE mdbridge::io GTest::gtest_main)
-target_compile_definitions(mdbridge_io_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+target_compile_definitions(mdbridge_io_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
+                           MDBRIDGE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")  # data/sources/nbfix (the Amber helpers)
 mdbridge_target_warnings(mdbridge_io_tests)
 gtest_discover_tests(mdbridge_io_tests DISCOVERY_MODE PRE_TEST)
 
@@ -221,11 +224,11 @@ gtest_discover_tests(mdbridge_analysis_tests DISCOVERY_MODE PRE_TEST TEST_SUFFIX
 # app/commands: MDATK's demo, init, info, list, clean, analyze, export-pdb, density info and workflow
 # commands, run in-process against what MDATK printed and wrote (data/cli, tests/parity/cli_parity.py), the
 # demo, cleaning, process runner and citations on their own (cli/test_cleaning.cpp) and the workflow
-# commands beyond the recorded cases (cli/test_workflow_commands.cpp), pdb prep (cli/test_pdb_prep.cpp); no
-# Qt needed
+# commands beyond the recorded cases (cli/test_workflow_commands.cpp), pdb prep (cli/test_pdb_prep.cpp), the
+# amber commands on the cases of data/amber (cli/test_amber_commands.cpp, milestone 8); no Qt needed
 add_executable(mdbridge_cli_tests cli/test_commands.cpp cli/test_cleaning.cpp cli/test_workflow_commands.cpp
                                   cli/test_restraints_command.cpp  # milestone 8 W0-B: tests/data/restraints
-                                  cli/test_pdb_prep.cpp)
+                                  cli/test_pdb_prep.cpp cli/test_amber_commands.cpp)
 target_include_directories(mdbridge_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
 target_link_libraries(mdbridge_cli_tests PRIVATE mdbridge::commands GTest::gtest_main)
 target_compile_definitions(mdbridge_cli_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"

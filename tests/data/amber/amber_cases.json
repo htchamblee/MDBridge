@@ -1,0 +1,662 @@
+{
+ "pol_table": [
+  {
+   "input": "O2    0.569    x\nOS    0.637    y\n",
+   "output": "O2    0.569    x\nOS    0.637    y\nOP    0.569    CP type, value of O2\nOR    0.637    CP type, value of OS\n"
+  },
+  {
+   "input": "",
+   "output": "\n\n"
+  },
+  {
+   "input": "\n",
+   "output": "\n\n"
+  },
+  {
+   "input": "\n\n\n",
+   "output": "\n\n"
+  },
+  {
+   "input": "O2 0.5",
+   "output": "O2 0.5\nOP    0.5    CP type, value of O2\n"
+  },
+  {
+   "input": "OS\t0.6\tcomment\nO2 0.5 a\nO2 0.7 later\n",
+   "output": "OS\t0.6\tcomment\nO2 0.5 a\nO2 0.7 later\nOP    0.7    CP type, value of O2\nOR    0.6    CP type, value of OS\n"
+  },
+  {
+   "input": "O2\nOS 1.0\n",
+   "output": "O2\nOS 1.0\nOR    1.0    CP type, value of OS\n"
+  },
+  {
+   "input": "H 0.3\nC 0.4\n",
+   "output": "H 0.3\nC 0.4\n\n"
+  },
+  {
+   "input": "OP 0.569\nO2 0.569\n",
+   "output": "OP 0.569\nO2 0.569\nOP    0.569    CP type, value of O2\n"
+  },
+  {
+   "input": "O2 0.5\r\nOS 0.6\r\n",
+   "output": "O2 0.5\r\nOS 0.6\r\nOP    0.5    CP type, value of O2\nOR    0.6    CP type, value of OS\n"
+  },
+  {
+   "input": "  O2   0.123456789  \n",
+   "output": "  O2   0.123456789  \nOP    0.123456789    CP type, value of O2\n"
+  },
+  {
+   "input": "OS 1 2 3\n",
+   "output": "OS 1 2 3\nOR    1    CP type, value of OS\n"
+  }
+ ],
+ "cases": [
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:full",
+   "args": [
+    "{FIXTURES}/full",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: RNA_CP.lib (20 OP, 20 OR atoms) and frcmod.cp written\n",
+   "files": {
+    "out/RNA_CP.lib": "fd8c7e00a55b2f19065b44fee51d88cd3342c82db7a4fcc4676d5ffb7b8f59bc",
+    "out/frcmod.cp": "02e0f46fbde6cc4893c10f9bcedad0b9f73897885cc804562c29827b8f25ed57",
+    "out/lj_1264_pol_cp.dat": "35d5a0c19e0d77d222960af729f8e812b749258cbd568392eeb1edc9a046c766"
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:nopol",
+   "args": [
+    "{FIXTURES}/nopol",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: RNA_CP.lib (8 OP, 6 OR atoms) and frcmod.cp written\n",
+   "files": {
+    "out/RNA_CP.lib": "6bb9283e6d538b4c7f151f93f96086e3ccaeedf3d604a21b8705391c619762a4",
+    "out/frcmod.cp": "02e0f46fbde6cc4893c10f9bcedad0b9f73897885cc804562c29827b8f25ed57"
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:crlf",
+   "args": [
+    "{FIXTURES}/crlf",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: RNA_CP.lib (20 OP, 20 OR atoms) and frcmod.cp written\n",
+   "files": {
+    "out/RNA_CP.lib": "fd8c7e00a55b2f19065b44fee51d88cd3342c82db7a4fcc4676d5ffb7b8f59bc",
+    "out/frcmod.cp": "02e0f46fbde6cc4893c10f9bcedad0b9f73897885cc804562c29827b8f25ed57",
+    "out/lj_1264_pol_cp.dat": "35d5a0c19e0d77d222960af729f8e812b749258cbd568392eeb1edc9a046c766"
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:breaks",
+   "args": [
+    "{FIXTURES}/breaks",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: RNA_CP.lib (20 OP, 20 OR atoms) and frcmod.cp written\n",
+   "files": {
+    "out/RNA_CP.lib": "dad27d4e35a7dbb69c6f7179d041073550cea56e8e59ffde26340d7bd3d0c223",
+    "out/frcmod.cp": "02e0f46fbde6cc4893c10f9bcedad0b9f73897885cc804562c29827b8f25ed57",
+    "out/lj_1264_pol_cp.dat": "35d5a0c19e0d77d222960af729f8e812b749258cbd568392eeb1edc9a046c766"
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:polnone",
+   "args": [
+    "{FIXTURES}/polnone",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: RNA_CP.lib (8 OP, 6 OR atoms) and frcmod.cp written\n",
+   "files": {
+    "out/RNA_CP.lib": "6bb9283e6d538b4c7f151f93f96086e3ccaeedf3d604a21b8705391c619762a4",
+    "out/frcmod.cp": "02e0f46fbde6cc4893c10f9bcedad0b9f73897885cc804562c29827b8f25ed57",
+    "out/lj_1264_pol_cp.dat": "7bee4a5d5b979f74e3da6f678fae4271050556ac2d21a3156c53a352f4d54701"
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:poldir",
+   "args": [
+    "{FIXTURES}/poldir",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: RNA_CP.lib (8 OP, 6 OR atoms) and frcmod.cp written\n",
+   "files": {
+    "out/RNA_CP.lib": "6bb9283e6d538b4c7f151f93f96086e3ccaeedf3d604a21b8705391c619762a4",
+    "out/frcmod.cp": "02e0f46fbde6cc4893c10f9bcedad0b9f73897885cc804562c29827b8f25ed57"
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:shortparm",
+   "args": [
+    "{FIXTURES}/shortparm",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: parm10.dat: 3 of the blocks MASS, BOND, ANGLE, DIHE and IMPROPER (separated by blank lines) found; not an Amber parm*.dat file\n",
+   "files": {},
+   "mdatk": {
+    "status": 1,
+    "stderr": "ERROR: list index out of range\n",
+    "files": {}
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:fourblocks",
+   "args": [
+    "{FIXTURES}/fourblocks",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: RNA_CP.lib (8 OP, 6 OR atoms) and frcmod.cp written\n",
+   "files": {
+    "out/RNA_CP.lib": "6bb9283e6d538b4c7f151f93f96086e3ccaeedf3d604a21b8705391c619762a4",
+    "out/frcmod.cp": "f2f9b362f24334031498ccb943ff805144cc835a869f31210595b345b89ad295"
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:nophos",
+   "args": [
+    "{FIXTURES}/nophos",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: RNA.lib has no O2 / OS phosphate oxygens to retype ({'OP': 0, 'OR': 0})\n",
+   "files": {}
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:onlyop",
+   "args": [
+    "{FIXTURES}/onlyop",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: RNA.lib has no O2 / OS phosphate oxygens to retype ({'OP': 8, 'OR': 0})\n",
+   "files": {}
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:badutf8",
+   "args": [
+    "{FIXTURES}/badutf8",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: 'utf-8' codec can't decode byte 0xff in position 33: invalid start byte\n",
+   "files": {}
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:nolib",
+   "args": [
+    "{FIXTURES}/nolib/",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: [Errno 2] No such file or directory: '{FIXTURES}/nolib/dat/leap/lib/RNA.lib'\n",
+   "files": {}
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:noparm",
+   "args": [
+    "{FIXTURES}/noparm",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: [Errno 2] No such file or directory: '{FIXTURES}/noparm/dat/leap/parm/parm10.dat'\n",
+   "files": {}
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:libdir",
+   "args": [
+    "{FIXTURES}/libdir",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: [Errno 21] Is a directory: '{FIXTURES}/libdir/dat/leap/lib/RNA.lib'\n",
+   "files": {}
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:nohome",
+   "args": [
+    "{FIXTURES}/does-not-exist",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: [Errno 2] No such file or directory: '{FIXTURES}/does-not-exist/dat/leap/lib/RNA.lib'\n",
+   "files": {}
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:out-is-file",
+   "args": [
+    "{FIXTURES}/full",
+    "{TMP}/blocker"
+   ],
+   "setup": [
+    "blocker"
+   ],
+   "status": 1,
+   "stderr": "ERROR: [Errno 17] File exists: '{TMP}/blocker'\n",
+   "files": {
+    "blocker": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:out-under-file",
+   "args": [
+    "{FIXTURES}/full",
+    "{TMP}/blocker/out"
+   ],
+   "setup": [
+    "blocker"
+   ],
+   "status": 1,
+   "stderr": "ERROR: [Errno 20] Not a directory: '{TMP}/blocker/out'\n",
+   "files": {
+    "blocker": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:out-nested",
+   "args": [
+    "{FIXTURES}/full",
+    "{TMP}/a/b/c/"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/a/b/c/: RNA_CP.lib (20 OP, 20 OR atoms) and frcmod.cp written\n",
+   "files": {
+    "a/b/c/RNA_CP.lib": "fd8c7e00a55b2f19065b44fee51d88cd3342c82db7a4fcc4676d5ffb7b8f59bc",
+    "a/b/c/frcmod.cp": "02e0f46fbde6cc4893c10f9bcedad0b9f73897885cc804562c29827b8f25ed57",
+    "a/b/c/lj_1264_pol_cp.dat": "35d5a0c19e0d77d222960af729f8e812b749258cbd568392eeb1edc9a046c766"
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:out-exists",
+   "args": [
+    "{FIXTURES}/nopol",
+    "{TMP}/out"
+   ],
+   "setup": [
+    "out/",
+    "out/RNA_CP.lib"
+   ],
+   "status": 0,
+   "stderr": "{TMP}/out: RNA_CP.lib (8 OP, 6 OR atoms) and frcmod.cp written\n",
+   "files": {
+    "out/RNA_CP.lib": "6bb9283e6d538b4c7f151f93f96086e3ccaeedf3d604a21b8705391c619762a4",
+    "out/frcmod.cp": "02e0f46fbde6cc4893c10f9bcedad0b9f73897885cc804562c29827b8f25ed57"
+   }
+  },
+  {
+   "command": "cp-lib",
+   "name": "cp-lib:out-file-is-dir",
+   "args": [
+    "{FIXTURES}/full",
+    "{TMP}/out"
+   ],
+   "setup": [
+    "out/",
+    "out/RNA_CP.lib/"
+   ],
+   "status": 1,
+   "stderr": "ERROR: [Errno 21] Is a directory: '{TMP}/out/RNA_CP.lib'\n",
+   "files": {}
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:home",
+   "args": [
+    "{FIXTURES}/full",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: tip4p2005box.off (TIP4P2005BOX, TIP4P2005) and frcmod.tip4p2005 written from {FIXTURES}/full/dat/leap/lib/tip4pewbox.off\n",
+   "files": {
+    "out/frcmod.tip4p2005": "c7391761bca209b45b874d976710cf797d6b05d66f2bb78a178802230f4dbcf5",
+    "out/tip4p2005box.off": "73dbea1786f2f48f4584843e48770a4fc6c447f203dc01dbce0c44e315156a42"
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:file",
+   "args": [
+    "{FIXTURES}/full/dat/leap/lib/tip4pewbox.off",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: tip4p2005box.off (TIP4P2005BOX, TIP4P2005) and frcmod.tip4p2005 written from {FIXTURES}/full/dat/leap/lib/tip4pewbox.off\n",
+   "files": {
+    "out/frcmod.tip4p2005": "c7391761bca209b45b874d976710cf797d6b05d66f2bb78a178802230f4dbcf5",
+    "out/tip4p2005box.off": "73dbea1786f2f48f4584843e48770a4fc6c447f203dc01dbce0c44e315156a42"
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:crlf",
+   "args": [
+    "{FIXTURES}/crlf",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: tip4p2005box.off (TIP4P2005BOX, TIP4P2005) and frcmod.tip4p2005 written from {FIXTURES}/crlf/dat/leap/lib/tip4pewbox.off\n",
+   "files": {
+    "out/frcmod.tip4p2005": "c7391761bca209b45b874d976710cf797d6b05d66f2bb78a178802230f4dbcf5",
+    "out/tip4p2005box.off": "73dbea1786f2f48f4584843e48770a4fc6c447f203dc01dbce0c44e315156a42"
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:many",
+   "args": [
+    "{FIXTURES}/boxmany",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: tip4p2005box.off (TIP4P2005BOX, TIP4P2005) and frcmod.tip4p2005 written from {FIXTURES}/boxmany/dat/leap/lib/tip4pewbox.off\n",
+   "files": {
+    "out/frcmod.tip4p2005": "c7391761bca209b45b874d976710cf797d6b05d66f2bb78a178802230f4dbcf5",
+    "out/tip4p2005box.off": "a4e88e7fac0285a1f519d06637085dd43083bdb4323bbe76f61b45a72cf4a151"
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:prefix",
+   "args": [
+    "{FIXTURES}/boxprefix",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: tip4p2005box.off (TIP4P2005BOX, TIP4P2005) and frcmod.tip4p2005 written from {FIXTURES}/boxprefix/dat/leap/lib/tip4pewbox.off\n",
+   "files": {
+    "out/frcmod.tip4p2005": "c7391761bca209b45b874d976710cf797d6b05d66f2bb78a178802230f4dbcf5",
+    "out/tip4p2005box.off": "800a13323964018aa99f9c9ae105cbafcc8bb5d923e9af746cd100fe7b99c838"
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:trailing",
+   "args": [
+    "{FIXTURES}/boxtrailing",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: tip4p2005box.off (TIP4P2005BOX, TIP4P2005) and frcmod.tip4p2005 written from {FIXTURES}/boxtrailing/dat/leap/lib/tip4pewbox.off\n",
+   "files": {
+    "out/frcmod.tip4p2005": "c7391761bca209b45b874d976710cf797d6b05d66f2bb78a178802230f4dbcf5",
+    "out/tip4p2005box.off": "5623f761097cb4b6c62c844a3b6929609f94c7e83c51b4636cdf3c1f8660497b"
+   },
+   "mdatk": {
+    "status": 0,
+    "stderr": "{TMP}/out: tip4p2005box.off (TIP4P2005BOX, TIP4P2005) and frcmod.tip4p2005 written from {FIXTURES}/boxtrailing/dat/leap/lib/tip4pewbox.off\n",
+    "files": {
+     "out/frcmod.tip4p2005": "c7391761bca209b45b874d976710cf797d6b05d66f2bb78a178802230f4dbcf5",
+     "out/tip4p2005box.off": "0fca9913d19850e8f899fdd2a7af61cd4cb53e122fc7b7b31e1092acf7c96fa8"
+    }
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:twounits",
+   "args": [
+    "{FIXTURES}/boxtwounits",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: not AmberTools' tip4pewbox.off (expected the single unit TIP4PEWBOX)\n",
+   "files": {}
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:wrongunit",
+   "args": [
+    "{FIXTURES}/boxwrongunit",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: not AmberTools' tip4pewbox.off (expected the single unit TIP4PEWBOX)\n",
+   "files": {}
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:order",
+   "args": [
+    "{FIXTURES}/boxorder",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: unexpected atom order in TIP4PEWBOX (want O, H1, H2, EPW per water)\n",
+   "files": {}
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:count",
+   "args": [
+    "{FIXTURES}/boxcount",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: TIP4PEWBOX atom and position counts differ\n",
+   "files": {}
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:noatoms",
+   "args": [
+    "{FIXTURES}/boxnoatoms",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: TIP4PEWBOX has no atoms table\n",
+   "files": {},
+   "mdatk": {
+    "status": 1,
+    "stderr": "",
+    "files": {},
+    "exception": "KeyError: 'atoms'"
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:nopositions",
+   "args": [
+    "{FIXTURES}/boxnopositions",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: TIP4PEWBOX has no positions table\n",
+   "files": {},
+   "mdatk": {
+    "status": 1,
+    "stderr": "",
+    "files": {},
+    "exception": "KeyError: 'positions'"
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:blankatom",
+   "args": [
+    "{FIXTURES}/boxblankatom",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: TIP4PEWBOX atoms table: line 3 is empty\n",
+   "files": {},
+   "mdatk": {
+    "status": 1,
+    "stderr": "",
+    "files": {},
+    "exception": "IndexError: list index out of range"
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:shortpos",
+   "args": [
+    "{FIXTURES}/boxshortpos",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: TIP4PEWBOX positions table: line 2 has 2 numbers, expected x y z\n",
+   "files": {},
+   "mdatk": {
+    "status": 1,
+    "stderr": "ERROR: not enough values to unpack (expected 3, got 2)\n",
+    "files": {}
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:badfloat",
+   "args": [
+    "{FIXTURES}/boxbadfloat",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: could not convert string to float: 'x'\n",
+   "files": {}
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:degenerate",
+   "args": [
+    "{FIXTURES}/boxdegenerate",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: TIP4PEWBOX water 1: an O-H vector or the H-O-H bisector has zero length, so the M site cannot be placed\n",
+   "files": {},
+   "mdatk": {
+    "status": 1,
+    "stderr": "",
+    "files": {},
+    "exception": "ZeroDivisionError: float division by zero"
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:nan",
+   "args": [
+    "{FIXTURES}/boxnan",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: tip4p2005box.off (TIP4P2005BOX, TIP4P2005) and frcmod.tip4p2005 written from {FIXTURES}/boxnan/dat/leap/lib/tip4pewbox.off\n",
+   "files": {
+    "out/frcmod.tip4p2005": "c7391761bca209b45b874d976710cf797d6b05d66f2bb78a178802230f4dbcf5",
+    "out/tip4p2005box.off": "3d5fe0880fba778f812ecc27aa5212961ddf91ec35b8b48e4f7ad331b7c440ee"
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:precise",
+   "args": [
+    "{FIXTURES}/boxprecise",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 0,
+   "stderr": "{TMP}/out: tip4p2005box.off (TIP4P2005BOX, TIP4P2005) and frcmod.tip4p2005 written from {FIXTURES}/boxprecise/dat/leap/lib/tip4pewbox.off\n",
+   "files": {
+    "out/frcmod.tip4p2005": "c7391761bca209b45b874d976710cf797d6b05d66f2bb78a178802230f4dbcf5",
+    "out/tip4p2005box.off": "0e945ba9cd5fda7ce9dac64564c334d72fb8f5376dd578cbd4eaf3908a07cc3a"
+   }
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:nobox",
+   "args": [
+    "{FIXTURES}/nopol",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: [Errno 2] No such file or directory: '{FIXTURES}/nopol/dat/leap/lib/tip4pewbox.off'\n",
+   "files": {}
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:nofile",
+   "args": [
+    "{FIXTURES}/nothing.off",
+    "{TMP}/out"
+   ],
+   "setup": [],
+   "status": 1,
+   "stderr": "ERROR: [Errno 2] No such file or directory: '{FIXTURES}/nothing.off'\n",
+   "files": {}
+  },
+  {
+   "command": "tip4p2005",
+   "name": "tip4p2005:out-is-file",
+   "args": [
+    "{FIXTURES}/full",
+    "{TMP}/blocker"
+   ],
+   "setup": [
+    "blocker"
+   ],
+   "status": 1,
+   "stderr": "ERROR: [Errno 17] File exists: '{TMP}/blocker'\n",
+   "files": {
+    "blocker": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   }
+  }
+ ]
+}
