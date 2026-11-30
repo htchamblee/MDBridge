@@ -24,8 +24,11 @@ No partial row is left; 7 rows wait for the AmberTools CI job (W1-B), listed in 
 ## Notes for wave 1
 
 - W1-A: a Lua binding for `restraints::pairsFileText` (e.g. `mdb.restraints.pairs_file`); the
-  farfar2-amber template's restraints step has no pairs and one recorded case has a bad window: with
-  WG-24 `--pairs` exits 1 there, so the step must handle a plan without pairs before the switch;
+  farfar2-amber template's restraints step reads the secondary structure the user typed into the
+  FARFAR2 step (its secstruct port passes that file on; FARFAR2 derives none), and the recorded
+  template case has it empty: an amber-restraints step whose secondary structure has no pairs
+  becomes a plan error ("nothing to restrain: the secondary structure has no base pairs"), as
+  `--pairs` exits 1 there (WG-24); one recorded case also has a bad window;
   `improvements_workflow.py`'s solute-residue count should take WG-25's wider water list; the
   amber-build option for 0.0.12's `drop_virtual`.
 - W1-D: AmberTools files for a cluster stage can be packed under their AMBERHOME-relative paths
