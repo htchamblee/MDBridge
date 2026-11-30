@@ -1294,6 +1294,8 @@ CASES = [
     case("analyze_invalid", ["analyze", *DEMO_RUN, "-s", "analyses.contacts.cutoff=-1", "-s",
                              "layout.preset=bogus"], DEMO),
     case("analyze_no_topology", ["analyze"]),
+    # test_cli.py test_cli_errors: render without a project or a topology
+    case("render_no_topology", ["render", "-q", "-o", "out"], render=True),
     case("analyze_missing_trajectory", ["analyze", "--top", "demo_dry.parm7", "--traj", "missing.nc"], DEMO),
     case("analyze_no_trajectory", ["analyze", "--top", "demo_dry.parm7", "--only", "rmsd"], DEMO),
     case("analyze_options_twice", ["analyze", "--top", "missing.parm7", "--top", "demo_dry.parm7", "--traj",

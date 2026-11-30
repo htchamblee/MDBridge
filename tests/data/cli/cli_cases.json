@@ -18145,6 +18145,28 @@
    "posix_only": false
   },
   {
+   "name": "render_no_topology",
+   "argv": [
+    "render",
+    "-q",
+    "-o",
+    "out"
+   ],
+   "inputs": {},
+   "setup": {},
+   "exit_only": false,
+   "before": [],
+   "env": {},
+   "executable": [],
+   "render": true,
+   "exit": 1,
+   "stdout": "",
+   "stderr": "error: Invalid parameters:\n  - No topology file selected.\n  - No trajectory file selected.\n",
+   "written": {},
+   "before_exits": [],
+   "posix_only": false
+  },
+  {
    "name": "analyze_missing_trajectory",
    "argv": [
     "analyze",
