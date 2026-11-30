@@ -25,6 +25,7 @@
 #include "mdbridge/chem/helix.hpp"
 #include "mdbridge/chem/mutate.hpp"
 #include "mdbridge/chem/pdbtools.hpp"
+#include "mdbridge/chem/prep.hpp"
 #include "mdbridge/core/citations.hpp"
 #include "mdbridge/core/errors.hpp"
 #include "mdbridge/core/json.hpp"
@@ -58,6 +59,7 @@ struct ChemCommands::Arguments {
     CLI::App* check = nullptr;
     CLI::App* toLrna = nullptr;
     CLI::App* annotate = nullptr;
+    CLI::App* prep = nullptr;
     std::string pdbProject;
     std::string input;
     std::string output;
@@ -73,6 +75,8 @@ struct ChemCommands::Arguments {
     std::string toLrnaScheme = "amber";
     bool noPairs = false, noStacking = false, noDotbracket = false;
     std::string engine = "auto";
+    std::string prepInput, prepOutput;  // pdb prep (WG-25)
+    bool keep5p = false, noGapTer = false, keepWater = false, keepVirtual = false, keepH = false, noRename = false;
 
     // build
     CLI::App* build = nullptr;
@@ -270,7 +274,54 @@ fs::path projectFile(const std::string& params) { return params.empty() ? fs::pa
 
 // ---- pdb ----------------------------------------------------------------------------------------
 
+// pdb prep: MDATK's prep.py (prep_pdb.main) as a command (m8-plan D7; DIFFERENCES WG-25): its
+// messages on stderr, "ERROR: ..." and status 1 for an unreadable input, no atoms or (h) an output
+// that cannot be written; no step log (the amber-build script runs it)
+int prepRun(const ChemCommands::Arguments& a, Console& console) {
+    std::string bytes;
+    {
+        const fs::path in = core::pathFromUtf8(a.prepInput);
+        errno = 0;
+        std::ifstream file(in, std::ios::binary);
+        const int openError = errno;
+        std::error_code ec;
+        const bool directory = fs::is_directory(in, ec);
+        if (directory || !file) {
+            const std::error_code code = directory ? std::make_error_code(std::errc::is_a_directory)
+                                                   : std::error_code(openError != 0 ? openError : ENOENT,
+                                                                     std::generic_category());
+            console.err << "ERROR: " << core::pythonOsErrorText(code, in) << '\n';
+            return 1;
+        }
+        bytes.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    }
+    chem::PrepOptions options;
+    options.stripH = !a.keepH;
+    options.strip5p = !a.keep5p;
+    options.gapTer = !a.noGapTer;
+    options.stripWater = !a.keepWater;
+    options.rename = !a.noRename;
+    options.dropVirtual = !a.keepVirtual;
+    const chem::PrepResult result = chem::prepareForTleap(bytes, options);
+    if (const std::optional<std::string> error = chem::prepError(a.prepInput, result)) {
+        console.err << "ERROR: " << *error << '\n';
+        return 1;
+    }
+    try {
+        writeText(a.prepOutput, chem::prepText(result));
+    } catch (const fs::filesystem_error& e) {
+        console.err << "ERROR: " << core::pythonOsErrorText(e) << '\n';
+        return 1;
+    }
+    console.err << chem::prepSummary(a.prepOutput, result.stats) << '\n';
+    console.err.flush();
+    return 0;
+}
+
 int pdbRun(ChemCommands::Arguments& a, Console& console, const std::vector<std::string>& arguments) {
+    if (a.prep->parsed()) {
+        return prepRun(a, console);
+    }
     if (a.check->parsed()) {  // pdbtools.run: no step log
         const Value info = chem::check(pdbFile(a.input), rangesOrNone(a.lRanges));
         console.out << core::toJsonAscii(info, 2) << '\n';
@@ -741,6 +792,18 @@ ChemCommands::ChemCommands(CLI::App& app, CLI::App& density, const NetworkBacken
            toStrings(chem::kAnnotationEngines));
     lastWins(a.annotate->add_option("--project,-p,--params", a.pdbProject,
                                     "project file whose step log records the annotation"));
+    // pdb prep: the Amber build's PDB preparation (MDATK's prep.py; the defaults are the step's)
+    a.prep = a.pdb->add_subcommand(
+        "prep", "prepare a PDB for tleap: first model, no waters, hydrogens or Rosetta virtual residues, TER at "
+                "chain breaks, no 5'-phosphate on each chain's first nucleotide, A C G U names");
+    a.prep->add_option("input", a.prepInput, "PDB file")->required();
+    a.prep->add_option("output", a.prepOutput, "output PDB")->required();
+    a.prep->add_flag("--keep-5p", a.keep5p, "keep the 5'-phosphate of each chain's first nucleotide");
+    a.prep->add_flag("--no-gap-ter", a.noGapTer, "no TER at residue-number gaps");
+    a.prep->add_flag("--keep-water", a.keepWater, "keep waters");
+    a.prep->add_flag("--keep-virtual", a.keepVirtual, "keep Rosetta's virtual residues (VRT / XXX)");
+    a.prep->add_flag("--keep-h", a.keepH, "keep hydrogens");
+    a.prep->add_flag("--no-rename", a.noRename, "keep residue names such as RA, ADE, A5 (renamed A C G U)");
 
     // ---- build (builder.add_commands)
     a.build = app.add_subcommand("build", "starting structures: ideal A-form helices (D / L), base mutations, "

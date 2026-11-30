@@ -1417,6 +1417,26 @@ It reads `workflow/` of the same tree (run it after `make_workflow_cases.py`), r
 with its own interpreter (`-I -B`), and needs MDATK's dependencies (`mdatk.cli` imports MDAnalysis). The
 output is reproducible.
 
+## chem/prep_cases.json: the Amber build's PDB preparation (milestone 8, W0-C)
+
+`tests/parity/make_prep_cases.py` runs MDATK v0.0.4.1's `prep_pdb.prepare` and `main`
+(`mdatk/workflows/scripts/prep_pdb.py`, the `prep.py` of amber-build scripts) with WG-25's patches
+(`tests/parity/improvements_prep.py`: MDATK 0.0.13's phosphate-only residues, 0.0.12's Rosetta
+virtual residues and empty-slot message, MDBridge's water names, residue-decided elements, first
+alternate location, "no atoms" messages and unwritable output; docs/DIFFERENCES.md WG-25), on the
+amber-build fixtures of `workflow/fixtures/` (written by `make_workflow_cases.py`, so it runs after
+it), MDATK's builder helices with hydrogens and 5'-phosphates (kernels pinned as there), the PDB of
+MDATK's `test_prep_pdb_script`, a fixture per WG-25 point, edge cases of the line-based reading and
+fixed-seed random texts. MDATK's own cases must come out as 0.0.4.1 makes them (the generator stops
+otherwise); where a WG-25 point changes a result, 0.0.4.1's is kept under `mdatk`. Read by
+`tests/chem/test_prep.cpp` (`chem::prepareForTleap`, every `prepare` case byte for byte) and
+`tests/cli/test_pdb_prep.cpp` (`mdbridge pdb prep`, every `main` case: status, stderr, the file
+written). The layout is in the generator's docstring.
+
+```bash
+/opt/mdbridge-venv/bin/python -I -B tests/parity/make_prep_cases.py /tmp/mdatk tests/data/workflow/fixtures tests/data/chem
+```
+
 ## Checking that the data is reproducible
 
 `tests/parity/regenerate_all.py` runs every generator above (and `tools/gen_*.py`) in this order

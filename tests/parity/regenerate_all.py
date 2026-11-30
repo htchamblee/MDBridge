@@ -427,6 +427,10 @@ STEPS = [
     # the helix restraints of `workflow restraints` (milestone 8 W0-B): MDATK's helix_dist on RNA, DNA and
     # L-DNA fixtures (WG-23, WG-24), the pairs file of --pairs, the helper texts of the workflow cases above
     case_step("restraints", "make_restraints_cases.py", "restraints"),
+    # milestone 8 W0-C: the Amber build's PDB preparation (`pdb prep`, WG-25): MDATK's prep_pdb with
+    # improvements_prep.py on the workflow fixtures above and fixtures of its own
+    Step("prep", "tests/parity/make_prep_cases.py",
+         lambda ctx: [M(ctx), d(ctx, "workflow/fixtures"), d(ctx, "chem")], [f"{DATA}/chem/prep_cases.json"]),
     # the commands of the command line on files the steps above wrote (demo system, loader, export
     # and map files, the parameter log of projects/, the chem steps' maps and dictionaries, the workflow
     # fixtures)

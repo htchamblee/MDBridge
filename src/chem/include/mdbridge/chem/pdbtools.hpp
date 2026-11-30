@@ -67,6 +67,9 @@ std::optional<io::ResidueName> nucleotide(const io::PdbResidue& residue);
 bool isPolymer(const io::PdbResidue& residue);
 // _is_solvent: not a polymer residue, and water (HOH, WAT, TIP3 ...) or a single atom (an ion)
 bool isSolvent(const io::PdbResidue& residue);
+// _WATER: whether an upper-case residue name is one of the PDB tools' water names (HOH, WAT, TIP3,
+// SPC, OPC ...; also read by the PDB preparation, chem/prep.hpp)
+bool isWaterName(std::string_view upperName);
 // _code: the one-letter code (base, amino acid) or 'X'
 char residueCode(const io::PdbResidue& residue);
 // _chirality: the assigned chirality, else the name's ("D" / "L"); nullopt for other residues

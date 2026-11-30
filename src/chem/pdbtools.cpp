@@ -446,6 +446,8 @@ bool isPolymer(const PdbResidue& residue) {
     return nucleotide(residue).has_value() || isAmino(residue);
 }
 
+bool isWaterName(std::string_view upperName) { return contains(kWater, upperName); }
+
 bool isSolvent(const PdbResidue& residue) {
     return !isPolymer(residue) && (contains(kWater, io::pythonUpper(residue.name)) || residue.atoms.size() == 1);
 }
