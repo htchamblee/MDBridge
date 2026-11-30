@@ -586,7 +586,7 @@ TEST(AmberMdatkTests, AmberBuildErrors) {
     const std::vector<std::pair<Table, std::string>> cases{
         {Table{{"rna_ff", Value("ol3")}}, "NBfix19 / 0BPh masks assume the OL3 + CP"},
         {Table{{"water", Value("tip4pd")}, {"mg_model", Value("1264")}, {"mg_count", Value(2)}}, "no 12-6-4 ion parameters"},
-        {Table{{"lrna_ranges", Value("45-x")}}, "L ranges: "},
+        {Table{{"lrna_ranges", Value("45-x")}}, "L ranges: cannot read residue range"},
     };
     for (const auto& [settings, expected] : cases) {
         const wf::Plan plan = step("amber-build", settings, kStructure);

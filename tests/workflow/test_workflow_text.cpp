@@ -3,13 +3,16 @@
 // helpers, the Mg2+ texts of mg_params.py and the helper scripts as embed writes them (MDATK v0.0.4.1 with
 // D11; tests/parity/make_lua_api_cases.py). The Lua API (mdb.text) calls these functions.
 
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -203,6 +206,112 @@ TEST(WorkflowText, MgTextsAsMdatk) {
     }
     EXPECT_EQ(sets, 28);
     EXPECT_THROW(tables::mgFrcmodText("micro", "none", "none"), std::out_of_range);
+}
+
+// test_mg_parameter_table_is_internally_consistent, recomputed on MDBridge's own table (built from
+// data/sources/mg): each set scales the Lorentz-Berthelot pair of every RNA type by one (lambda_sigma,
+// lambda_eps), so a transcription error in any number breaks it. OL3_LJ: the parmbsc0chiOL3 types as the
+// authors' ff_Mg*.itp files list them (sigma nm, epsilon kJ/mol; MDATK's test constants).
+TEST(WorkflowText, MgParameterTableIsInternallyConsistent) {
+    const std::map<std::string, std::pair<double, double>> ol3{
+        {"C", {0.339967, 0.359824}},  {"C4", {0.339967, 0.359824}}, {"C5", {0.339967, 0.359824}},
+        {"CA", {0.339967, 0.359824}}, {"CB", {0.339967, 0.359824}}, {"CI", {0.339967, 0.45773}},
+        {"CP", {0.339967, 0.359824}}, {"CQ", {0.339967, 0.359824}}, {"CS", {0.339967, 0.359824}},
+        {"CT", {0.339967, 0.45773}},  {"H", {0.106908, 0.0656888}}, {"H1", {0.247135, 0.0656888}},
+        {"H2", {0.229317, 0.0656888}}, {"H4", {0.251055, 0.06276}}, {"H5", {0.242146, 0.06276}},
+        {"HA", {0.259964, 0.06276}},  {"HO", {0.0, 0.0}},           {"N*", {0.325, 0.71128}},
+        {"N2", {0.325, 0.71128}},     {"NA", {0.325, 0.71128}},     {"NB", {0.325, 0.71128}},
+        {"NC", {0.325, 0.71128}},     {"O", {0.295992, 0.87864}},   {"O2", {0.295992, 0.87864}},
+        {"OH", {0.306647, 0.880314}}, {"OS", {0.300001, 0.71128}},  {"P", {0.374177, 0.8368}}};
+    const auto round4 = [](double x) { return std::round(x * 1e4) / 1e4; };
+    const auto rna = [](const tables::MgSet& s) {
+        std::map<std::string, std::pair<double, double>> out;
+        for (const tables::MgPair& p : tables::mgRnaPairs(s)) {
+            out[std::string(p.rna_type)] = {p.sigma_nm, p.epsilon_kj};
+        }
+        return out;
+    };
+    const auto mgSet = [](std::string_view model, std::string_view water) -> const tables::MgSet& {
+        const tables::MgSet* s = tables::findMgSet(model, water);
+        if (s == nullptr) {
+            throw std::out_of_range("no set");
+        }
+        return *s;
+    };
+    std::set<std::pair<std::string, std::string>> keys;
+    for (const tables::MgSet& s : tables::mgSets()) {
+        keys.emplace(std::string(s.model), std::string(s.water));
+    }
+    std::set<std::pair<std::string, std::string>> expected;
+    for (const char* m : {"micro", "nano"}) {
+        for (const char* w : {"tip3p", "spce", "opc", "fb3", "tip4pew", "tip4pd", "tip4p2005"}) {
+            expected.emplace(m, w);
+        }
+    }
+    EXPECT_EQ(keys, expected);
+    // the values confirmed by the authors (the papers' tables differ)
+    EXPECT_EQ(round4(rna(mgSet("micro", "tip4pd")).at("O2").first), 0.2598);
+    EXPECT_EQ(round4(rna(mgSet("nano", "tip3p")).at("O2").first), 0.2279);
+    EXPECT_EQ(round4(mgSet("micro", "opc").mg_cl_sigma_nm), 0.4318);
+    for (const tables::MgSet& s : tables::mgSets()) {
+        SCOPED_TRACE(std::string(s.model) + " / " + std::string(s.water));
+        const auto pairs = rna(s);
+        std::set<std::string> types;
+        for (const auto& kv : pairs) {
+            types.insert(kv.first);
+        }
+        std::set<std::string> ol3Types;
+        for (const auto& kv : ol3) {
+            ol3Types.insert(kv.first);
+        }
+        EXPECT_EQ(types, ol3Types);
+        std::set<double> lamS, lamE;
+        for (const auto& [ty, se] : pairs) {
+            const auto [s0, e0] = ol3.at(ty);
+            lamS.insert(round4(se.first / ((s.ion_sigma_nm + s0) / 2)));
+            if (e0 != 0.0) {
+                lamE.insert(round4(se.second / std::sqrt(s.ion_epsilon_kj * e0)));
+            } else {
+                EXPECT_EQ(se.second, 0.0);
+            }
+        }
+        ASSERT_EQ(lamS.size(), 1u);
+        ASSERT_EQ(lamE.size(), 1u);
+        EXPECT_GT(*lamS.begin(), 1.09);
+        EXPECT_LT(*lamS.begin(), 1.33);  // 1.3255: TIP4P-D microMg
+        EXPECT_GT(*lamE.begin(), 0.2);
+        EXPECT_LT(*lamE.begin(), 0.5);
+    }
+    // published scalings quoted in the papers (TIP4P-D microMg: lambda_sigma 1.3255, confirmed by N. Schwierz)
+    const tables::MgSet& td = mgSet("micro", "tip4pd");
+    EXPECT_NEAR(rna(td).at("O2").first / ((td.ion_sigma_nm + 0.295992) / 2), 1.3255, 1e-4);
+    const tables::MgSet& t3 = mgSet("micro", "tip3p");
+    EXPECT_NEAR(rna(t3).at("O2").first / ((t3.ion_sigma_nm + 0.295992) / 2), 1.1375, 1e-4);
+    // micro OPC is micro SPC/E but for its source
+    const tables::MgSet& opc = mgSet("micro", "opc");
+    const tables::MgSet& spce = mgSet("micro", "spce");
+    EXPECT_EQ(opc.ion_sigma_nm, spce.ion_sigma_nm);
+    EXPECT_EQ(opc.ion_epsilon_kj, spce.ion_epsilon_kj);
+    EXPECT_EQ(opc.chloride, spce.chloride);
+    EXPECT_EQ(opc.chloride_sigma_nm, spce.chloride_sigma_nm);
+    EXPECT_EQ(opc.chloride_epsilon_kj, spce.chloride_epsilon_kj);
+    EXPECT_EQ(opc.mg_cl_sigma_nm, spce.mg_cl_sigma_nm);
+    EXPECT_EQ(opc.mg_cl_epsilon_kj, spce.mg_cl_epsilon_kj);
+    EXPECT_EQ(rna(opc), rna(spce));
+    EXPECT_NE(opc.source, spce.source);
+    EXPECT_NEAR(tables::mgRminHalf(t3), 0.572085, 1e-6);
+    EXPECT_NEAR(tables::mgEpsKcal(t3), 56.35856, 1e-5);
+    // TIP4P/2005 (Grotz & Schwierz 2022, Table 1): lambda_RNA 1.1484 / 0.2648 (micro), 1.1345 / 0.2923 (nano);
+    // the table's nanoMg Mg-OP pair repeats the microMg value, the lambdas and the authors' file do not
+    for (const auto& [model, lam] : std::vector<std::pair<std::string, std::pair<double, double>>>{
+             {"micro", {1.1484, 0.2648}}, {"nano", {1.1345, 0.2923}}}) {
+        const tables::MgSet& p = mgSet(model, "tip4p2005");
+        const auto [s0, e0] = ol3.at("O2");
+        const auto o2 = rna(p).at("O2");
+        EXPECT_NEAR(o2.first / ((p.ion_sigma_nm + s0) / 2), lam.first, 1e-4) << model;
+        EXPECT_NEAR(o2.second / std::sqrt(p.ion_epsilon_kj * e0), lam.second, 1e-4) << model;
+    }
+    EXPECT_EQ(rna(mgSet("nano", "tip4p2005")).at("O2"), (std::pair<double, double>{0.2196970595, 7.62567188774}));
 }
 
 TEST(WorkflowText, HelpersAsEmbedWritesThem) {

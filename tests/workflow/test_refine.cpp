@@ -34,6 +34,7 @@
 #endif
 
 #include "../core/test_support.hpp"
+#include "mdbridge/chem/dictionaries.hpp"
 #include "mdbridge/core/json.hpp"
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/project.hpp"
@@ -680,8 +681,14 @@ TEST_P(CootVersions, test_coot_scripts_for_both_versions) {
     EXPECT_EQ(contains(sh.content, "--no-guano"), version == "0.9");
     EXPECT_TRUE(contains(sh.content, "# Coot batch real-space refinement (Coot " + version + ")"));
     const std::string& text = py.content;
-    EXPECT_EQ(text.substr(0, text.find("from __future__")).size(), text.find("from __future__"));
-    EXPECT_TRUE(contains(text, "\nfrom __future__ import print_function\n"));
+    std::vector<std::string> pyLines;  // text.splitlines()[3]
+    for (std::size_t at = 0; at < text.size();) {
+        const std::size_t end = std::min(text.find('\n', at), text.size());
+        pyLines.push_back(text.substr(at, end - at));
+        at = end + 1;
+    }
+    ASSERT_GT(pyLines.size(), 3u);
+    EXPECT_EQ(pyLines[3], "from __future__ import print_function");
     EXPECT_TRUE(contains(text, "DICTIONARIES = ['/d/0G5.cif', '/d/0A3.cif']"));
     EXPECT_TRUE(contains(text, "WEIGHT_MODE = 'fixed'") && contains(text, "WEIGHT = 45.0") && contains(text, "TORSIONS = True"));
     EXPECT_TRUE(contains(text, "    ('A', 1, 10),\n    ('A', 8, 17),\n    ('A', 15, 24),\n]"));
@@ -778,16 +785,23 @@ with open('calls.json', 'w') as fh:
     json.dump({'code': code, 'calls': calls}, fh)
 )py";
 
-core::Value runFakeCoot(const fs::path& dir, const std::string& style, const std::string& script, std::string* output = nullptr) {
+// output: what the script printed (stdout and stderr together, or stdout alone with `errors`);
+// errors: its stderr
+core::Value runFakeCoot(const fs::path& dir, const std::string& style, const std::string& script, std::string* output = nullptr,
+                        std::string* errors = nullptr) {
     const std::string driver = write(dir, "fake_coot.py", kFakeCoot);
     const std::string path = write(dir, "coot.py", script);
     const std::string log = pathText(dir / "coot.log");
+    const std::string err = pathText(dir / "coot.err");
     const int rc = std::system(("cd " + shq(pathText(dir)) + " && python3 -I " + shq(driver) + " " + style + " " + shq(path) +
-                 " > " + shq(log) + " 2>&1")
-                    .c_str());
+                                " > " + shq(log) + (errors != nullptr ? " 2> " + shq(err) : std::string(" 2>&1")))
+                                   .c_str());
     (void)rc;  // the driver records the script's exit status
     if (output != nullptr) {
         *output = readFile(log);
+    }
+    if (errors != nullptr) {
+        *errors = readFile(err);
     }
     return core::parseJson(readFile(dir / "calls.json"), "calls.json");
 }
@@ -835,7 +849,14 @@ TEST_P(CootStyles, test_coot_script_runs_with_a_fake_coot) {
     EXPECT_EQ(calls[1], "read_pdb");
     const std::string all = core::toJson(*result.find("calls"), -1);
     EXPECT_TRUE(contains(all, "[\"set_matrix\", 50.0]") || contains(all, "[\"set_matrix\",50.0]")) << all;
-    EXPECT_TRUE(contains(all, "set_refine_with_torsion_restraints"));
+    const auto called = [&result](const std::string& call) {  // the call with exactly these arguments
+        const Value want = core::parseJson(call, "call");
+        const core::Array& made = *result.find("calls")->get<core::Array>();
+        return std::find(made.begin(), made.end(), want) != made.end();
+    };
+    EXPECT_TRUE(called(R"(["set_refine_with_torsion_restraints", 1])")) << all;
+    EXPECT_TRUE(called(R"(["write_pdb_file", 0, "apt1_01_refined_20261015-1432.pdb"])")) << all;
+    EXPECT_EQ(result.find("calls")->get<core::Array>()->back(), core::parseJson(R"(["coot_real_exit", 0])", "call"));
     std::vector<std::string> want;
     for (int k = 0; k < 2; ++k) {
         for (const char* z : {"[\"A\", 1, 4]", "[\"A\", 4, 7]", "[\"A\", 5, 8]"}) {
@@ -865,10 +886,11 @@ TEST(RefineMdatk, test_coot_script_reports_missing_functions) {
     const std::string script = cootScript(tmp.path(), {{"zone_size", Value(5)}, {"overlap", Value(1)}, {"cycles", Value(1)}},
                                           "m.pdb", "m.map");
     std::string out;
-    const core::Value result = runFakeCoot(tmp.path(), "missing", script, &out);
+    std::string err;
+    const core::Value result = runFakeCoot(tmp.path(), "missing", script, &out, &err);
     EXPECT_EQ(core::toJson(*result.find("code"), -1), "1");
-    EXPECT_TRUE(contains(out, "Coot functions not found: handle_read_ccp4_map")) << out;
-    EXPECT_TRUE(contains(out, "ERROR: Coot refinement failed"));
+    EXPECT_TRUE(contains(err, "Coot functions not found: handle_read_ccp4_map")) << err;  // on stderr
+    EXPECT_TRUE(contains(out, "ERROR: Coot refinement failed")) << out;                  // on stdout
 }
 
 TEST(RefineMdatk, test_coot_zones_and_ranges) {
@@ -1204,6 +1226,9 @@ TEST(DictionariesMdatk, test_step_pubchem_used_or_refused_when_writing) {
     EXPECT_TRUE(contains(sh, "SMILES from the PubChem 101")) << sh;
     EXPECT_TRUE(contains(sh, "WARNING: PubChem 102 for 0G5 not used"));
     EXPECT_TRUE(contains(files.at("apt1_04_0G5_20261015-1432.smi").description, "(MDBridge table)"));  // RF-01
+    // the refused answer leaves the table's SMILES in the file
+    EXPECT_EQ(files.at("apt1_04_0G5_20261015-1432.smi").content, mdbridge::chem::getComponent("0G5").smiles + "\n");
+    EXPECT_NE(mdbridge::chem::getComponent("0G5").smiles, kDAdenosine);
 }
 
 class DictPrograms : public testing::TestWithParam<std::string> {};
