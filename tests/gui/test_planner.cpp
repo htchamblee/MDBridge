@@ -286,17 +286,59 @@ core::Value withPlaceholders(const core::Value& v, const fs::path& caseDir) {
     return v;
 }
 
+// WG-17's warning (a Windows path in a script for Linux / WSL) is Windows-only, and MDATK's cases
+// were recorded on Linux, where the case directory's paths are no Windows paths: the planner's
+// status without the `count` of them in its warnings ...
+std::string withoutWindowsPathWarnings(std::string status, int count) {
+    if (count == 0) return status;
+    const std::string tail = " warnings · ";
+    const std::size_t end = status.find(tail);
+    if (end == std::string::npos) return status;
+    std::size_t start = end;
+    while (start > 0 && status[start - 1] >= '0' && status[start - 1] <= '9') --start;
+    const int warnings = std::stoi(status.substr(start, end - start));
+    return status.replace(start, end - start, std::to_string(warnings - count));
+}
+
+// ... and a plan file without them: their lines in a step's "Checks:", and the "Checks:" that has
+// nothing else (with the blank line after it)
+std::string withoutWindowsPathWarnings(const std::string& text) {
+    std::vector<std::string> lines;
+    std::size_t start = 0;
+    while (start <= text.size()) {
+        const std::size_t end = text.find('\n', start);
+        const std::string line = text.substr(start, end == std::string::npos ? std::string::npos : end - start);
+        if (line.find(workflow::kWindowsPathWarning) == std::string::npos) lines.push_back(line);
+        if (end == std::string::npos) break;
+        start = end + 1;
+    }
+    std::string out;
+    for (std::size_t i = 0; i < lines.size(); ++i) {
+        if (lines[i] == "Checks:" && i + 1 < lines.size() && lines[i + 1].empty()) {
+            ++i;  // and its blank line
+            continue;
+        }
+        out += lines[i];
+        if (i + 1 < lines.size()) out += '\n';
+    }
+    return out;
+}
+
 // MDATK's wf_snapshot of the planner (make_gui_cases.py)
 core::Value plannerSnapshot(const PlannerWidget& p) {
     const core::WorkflowParams& wf = p.workflow();
     core::Array nodes, edges, issues;
+    int windowsPathWarnings = 0;
     for (const core::PlanNode& n : wf.nodes) {
         nodes.emplace_back(core::Array{n.id, n.tool, n.step, n.title, n.x, n.y});
     }
     for (const core::PlanEdge& e : wf.edges) edges.emplace_back(core::Array{e.source, e.output, e.target, e.input});
     if (const workflow::Plan* plan = p.plan()) {
         for (const auto& [id, issue] : plan->allIssues()) {
-            if (issue.message.find(workflow::kWindowsPathWarning) != std::string::npos) continue;  // WG-17's Windows-only warning: MDATK's cases were recorded on Linux
+            if (issue.message.find(workflow::kWindowsPathWarning) != std::string::npos) {  // WG-17's Windows-only warning: MDATK's cases were recorded on Linux
+                ++windowsPathWarnings;
+                continue;
+            }
             const workflow::ResolvedStep* step = id.empty() ? nullptr : plan->step(id);
             issues.emplace_back(core::Array{step ? step->label : std::string("plan"), issue.level, issue.message});
         }
@@ -311,7 +353,7 @@ core::Value plannerSnapshot(const PlannerWidget& p) {
                                {"use_stamp", wf.use_stamp},
                                {"step_dirs", wf.step_dirs},
                                {"shown", p.stampText().toStdString()}}},
-        {"status", p.statusText().toStdString()}});
+        {"status", withoutWindowsPathWarnings(p.statusText().toStdString(), windowsPathWarnings)}});
 }
 
 // A project file as compared: the lines `saved = ...` and `time = ...` masked (the clock's readings,
@@ -515,7 +557,7 @@ struct Replay {
                 actual = maskTimes(actual);
                 expected = maskTimes(expected);
             } else {
-                actual = workflow::maskVersionAndDates(actual);
+                actual = withoutWindowsPathWarnings(workflow::maskVersionAndDates(actual));
             }
             if (const std::string d = guitest::compareText(actual, expected); !d.empty()) problems += name + ": " + d + "\n";
         }

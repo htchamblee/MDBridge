@@ -484,8 +484,11 @@ TEST(PlanResolve, AWindowsPathInAScriptForLinuxIsAWarning) {
         }
         EXPECT_EQ(count, 1) << windowsPaths[static_cast<std::size_t>(n)];  // once per input
     }
+#ifdef _WIN32
+    // "/data/sys.parm7" is drive-relative on Windows: the plan makes it "D:/data/sys.parm7", a drive path
+    EXPECT_TRUE(anyContains(messages(plan.at("posix"), wf::kWarning), std::string(wf::kWindowsPathWarning)));
+#else
     EXPECT_FALSE(anyContains(messages(plan.at("posix"), wf::kWarning), std::string(wf::kWindowsPathWarning)));
-#ifndef _WIN32
     // relative on Linux: a file "C:/data/sys.parm7" below the current directory
     EXPECT_FALSE(anyContains(messages(plan.at("rel"), wf::kWarning), std::string(wf::kWindowsPathWarning)));
 #endif
