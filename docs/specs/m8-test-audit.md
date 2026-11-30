@@ -8,6 +8,14 @@ Three parts, by MDATK test file. Status: **covered** (a counterpart asserts the 
 behaves otherwise, DIFFERENCES id, and tests its own behaviour), **n/a**. Milestone 8 is done when no
 row is partial or missing (m8-plan section 6); the rows are updated as the work lands.
 
+**State after wave 0** (counted from the rows; the per-file count tables below are the audit's, at
+d33ce9c): part 1, 107 covered, 7 different, 6 missing; part 2, 114 covered, 18 different, 1 n/a,
+1 missing; part 3, 109 covered, 2 different, 2 n/a. No row is partial. The 7 missing rows all need
+real AmberTools, GROMACS, cpptraj or tleap and wait for the AmberTools CI job (W1-B):
+test_workflow_integration (test_amber_chain_runs, test_optimised_mg_pairs_reach_gromacs [nano-spce] and
+[micro-tip3p], test_amber_build_cp_library_tip4p2005_nanomg, test_amber_build_1264_with_cp_library),
+test_cleaning::test_real_cpptraj_strips_solvent, test_builder::test_tleap_finds_no_close_contacts.
+
 ## Milestone 8 parity audit, part 1: MDATK v0.0.4.1 tests and their MDBridge counterparts
 
 Files audited: `tests/test_workflows.py`, `tests/test_pdbtools.py`, `tests/test_dictionaries.py`,
