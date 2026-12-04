@@ -61,6 +61,11 @@ struct PrepResult {
     std::string emptySlot;  // c: the note of the first "REMARK 951 ... empty slot" line, "" if none
 };
 
+// Whether the preparation removes a residue of this name (upper case, columns 18-20 stripped) as
+// water: prep_pdb.WATERS and (d) the PDB tools' and the independent table's water names. The
+// amber-build step's solute-residue count (WG-06) skips the same names (mdb.chem.is_water).
+bool isPrepWater(std::string_view upperName);
+
 // prepare(open(path, encoding="utf-8", errors="replace"), ...) of a file's bytes.
 PrepResult prepareForTleap(std::string_view bytes, const PrepOptions& options = {});
 

@@ -181,6 +181,8 @@ bool isHydrogen(U32View line, std::string_view upperResname) {
 
 }  // namespace
 
+bool isPrepWater(std::string_view upperName) { return isWater(upperName); }
+
 PrepResult prepareForTleap(std::string_view bytes, const PrepOptions& options) {
     const std::vector<U32> lines = readLines(bytes);
     const std::set<U32> nucleotides = nucleotideKeys(lines);

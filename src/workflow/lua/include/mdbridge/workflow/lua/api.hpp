@@ -20,14 +20,17 @@
 //   mdb.rna                      rna.py (workflow/rna.hpp)
 //   mdb.chem                     chem/generator_api.hpp; files as ctx.existing handles; and
 //                                parse_mutations (chem/mutate.hpp), parse_residue_name
-//                                (io::parseResidueName, nil for other names)
+//                                (io::parseResidueName, nil for other names), is_water(name) (whether
+//                                `pdb prep` removes the residue name as water: chem::isPrepWater)
 //   mdb.read_text(handle)        a file's text (UTF-8, errors replaced, universal newlines)
 //   mdb.hand_picked_path(path)   os.path.abspath(os.path.expanduser(path)), as the plan resolves
 //                                hand-picked files (an existing-file step's path)
 //   mdb.file_kinds               FILE_KINDS (core::fileKinds): ordered id -> {label, extensions}
 //   mdb.selections.parse_residue_ranges, mdb.mg, mdb.amber, mdb.citations.has
 //   mdb.restraints               pairs(model, s), window(s), disang(topology, pairs, window, offset):
-//                                MDATK's restraint_pairs / restraint_window / helix_dist (restraints.hpp)
+//                                MDATK's restraint_pairs / restraint_window / helix_dist (restraints.hpp);
+//                                pairs_file(pairs, s, source): the pairs file `mdbridge workflow
+//                                restraints --pairs FILE` reads (restraints::pairsFileText; milestone 8 D7)
 //   mdb.require(name)            the bundled module steps/<name>.lua (module = name), run once per
 //                                state; its table is shared by every caller in the state
 //   mdb.pubchem(id, timeout)     the program's PubChem lookup (LUA-18): only while the files are

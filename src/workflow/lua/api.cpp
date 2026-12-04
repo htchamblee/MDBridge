@@ -26,6 +26,7 @@
 #include "host_internal.hpp"
 #include "mdbridge/chem/generator_api.hpp"
 #include "mdbridge/chem/mutate.hpp"
+#include "mdbridge/chem/prep.hpp"
 #include "mdbridge/core/citations.hpp"
 #include "mdbridge/core/errors.hpp"
 #include "mdbridge/core/json.hpp"
@@ -34,6 +35,7 @@
 #include "mdbridge/core/selections.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/core/text.hpp"
+#include "mdbridge/io/pdb.hpp"
 #include "mdbridge/version.hpp"
 #include "mdbridge/workflow/lua/convert.hpp"
 #include "mdbridge/workflow/lua/step.hpp"
@@ -1311,6 +1313,14 @@ int chemParseResidueName(lua_State* L) {
     return 1;
 }
 
+// is_water(name): whether `pdb prep` removes a residue of this name as water (chem::isPrepWater: MDATK's
+// prep_pdb.WATERS and WG-25 d's names) after Python's name.strip().upper()
+int chemIsWater(lua_State* L) {
+    const std::string name = io::pythonUpper(core::pythonStrip(argString(L, 1)));
+    lua_pushboolean(L, chem::isPrepWater(name) ? 1 : 0);
+    return 1;
+}
+
 // parse_smiles(smiles): raises for a SMILES MDATK cannot read; the number of heavy atoms
 int chemParseSmiles(lua_State* L) {
     const std::string smiles = argString(L, 1);
@@ -1445,6 +1455,19 @@ int restraintsDisang(lua_State* L) {
     return api(L, [&] {
         const restraints::Parm7Names names = restraints::readParm7Names(path);
         pushString(L, restraints::restraintText(names, pairs, window, static_cast<std::int64_t>(offset)));
+        return 1;
+    });
+}
+
+// pairs_file(pairs, s, source): restraints::pairsFileText, the pairs file of `workflow restraints --pairs`
+// (milestone 8 D7) for these pairs and the window / offset of the settings `s` (ValueError for a number
+// the file cannot hold)
+int restraintsPairsFile(lua_State* L) {
+    const std::vector<rna::TypedPair> pairs = typedPairsArg(L, 1);
+    const restraints::Settings settings = restraintSettings(L, 2);
+    const std::string source = optString(L, 3);
+    return api(L, [&] {
+        pushString(L, restraints::pairsFileText(pairs, settings, source));
         return 1;
     });
 }
@@ -2170,7 +2193,7 @@ void install(lua_State* L, ApiServices services) {
                      {"resolve_third", chemResolveThird}, {"components", chemComponents},
                      {"check_smiles", chemCheckSmiles}, {"parse_smiles", chemParseSmiles},
                      {"parse_mutations", chemParseMutations},
-                     {"parse_residue_name", chemParseResidueName}});
+                     {"parse_residue_name", chemParseResidueName}, {"is_water", chemIsWater}});
     for (const auto& [name, value] : {std::pair<const char*, int>{"WATSON_CRICK", chem::kWatsonCrick},
                                       {"WOBBLE", chem::kWobble},
                                       {"OTHER", chem::kOther}}) {
@@ -2189,8 +2212,9 @@ void install(lua_State* L, ApiServices services) {
     setFunctions(L, {{"has", citationsHas}});
     lua_setfield(L, mdb, "citations");
 
-    lua_createtable(L, 0, 3);  // mdb.restraints
-    setFunctions(L, {{"pairs", restraintsPairs}, {"window", restraintsWindow}, {"disang", restraintsDisang}});
+    lua_createtable(L, 0, 4);  // mdb.restraints
+    setFunctions(L, {{"pairs", restraintsPairs}, {"window", restraintsWindow}, {"disang", restraintsDisang},
+                     {"pairs_file", restraintsPairsFile}});
     lua_setfield(L, mdb, "restraints");
 
     lua_createtable(L, 0, 12);  // mdb.mg
