@@ -8,8 +8,9 @@ Three parts, by MDATK test file. Status: **covered** (a counterpart asserts the 
 behaves otherwise, DIFFERENCES id, and tests its own behaviour), **n/a**. Milestone 8 is done when no
 row is partial or missing (m8-plan section 6); the rows are updated as the work lands.
 
-**State after wave 0** (counted from the rows; the per-file count tables below are the audit's, at
-d33ce9c): part 1, 107 covered, 7 different, 6 missing; part 2, 114 covered, 18 different, 1 n/a,
+**State after wave 1 W1-A** (counted from the rows; the per-file count tables below are the audit's, at
+d33ce9c): part 1, 106 covered, 8 different, 6 missing (W1-A: test_amber_build_cp_library_and_tip4p2005
+became different, WG-29); part 2, 114 covered, 18 different, 1 n/a,
 1 missing; part 3, 109 covered, 2 different, 2 n/a. No row is partial. The 7 missing rows all need
 real AmberTools, GROMACS, cpptraj or tleap and wait for the AmberTools CI job (W1-B):
 test_workflow_integration (test_amber_chain_runs, test_optimised_mg_pairs_reach_gromacs [nano-spce] and
@@ -58,7 +59,7 @@ A function's status is the worst of its parameters (missing > partial > differen
 | test_workflows.py::test_fortran_float_format | covered | tests/workflow/test_workflow_text.cpp:WorkflowText.BaseHelpersAsMdatk | text_cases.json fortran_float (10.0, 0.002, 1e-6, 0.0, -300, 1e-5, 1.25e-5 ...); LUA-09 for non-finite |
 | test_workflows.py::test_amber_stage_files_reproduce_the_reference_protocol | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.StageFilesReproduceTheReferenceProtocol | USER_HEAT / USER_EQ_FREE / USER_MIN1 byte for byte through the generator (mask via posres_mask), ramp, MC barostat |
 | test_workflows.py::test_amber_plan_chains_file_names | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.PlanChainsFileNames; tests/workflow/test_plan.cpp:PlanResolve.AmberPlanChainsFileNames | |
-| test_workflows.py::test_amber_build_files | different (D3, D9) | tests/workflow/test_amber.cpp:AmberMdatkTests.AmberBuildFiles | D3: `"$MDBRIDGE" pdb clean` instead of the embedded pdbtools.py (asserts no pdbtools.py written instead of `def main(`); D9: split_types default. All other assertions (leap lines, ion order, dry leap, ParmEd lines, script order, port data) checked |
+| test_workflows.py::test_amber_build_files | different (D3, D9, WG-29) | tests/workflow/test_amber.cpp:AmberMdatkTests.AmberBuildFiles | D3: `"$MDBRIDGE" pdb clean` instead of the embedded pdbtools.py (asserts no pdbtools.py written instead of `def main(`); WG-29 (M8 W1-A): `"$MDBRIDGE" pdb prep` instead of prep.py (no prep.py, no python3 in the script); D9: split_types default. All other assertions (leap lines, ion order, dry leap, ParmEd lines, script order, port data) checked |
 | test_workflows.py::test_amber_build_errors[rna_ff=ol3] | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.AmberBuildErrors | |
 | test_workflows.py::test_amber_build_errors[tip4pd+1264] | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.AmberBuildErrors | |
 | test_workflows.py::test_amber_build_errors[lrna_ranges=45-x] | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.AmberBuildErrors | W0-F: the whole text "L ranges: cannot read residue range" is asserted |
@@ -69,15 +70,15 @@ A function's status is the worst of its parameters (missing > partial > differen
 | test_workflows.py::test_gromacs_keeps_optimised_mg_pairs | covered | tests/workflow/test_gromacs_vmd.cpp:Gromacs.KeepsOptimisedMgPairs | the build is a stub registry giving mg_pairs=microMg; the real build's port data is AmberBuildOptimisedMgFiles |
 | test_workflows.py::test_amber_md_checks | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.AmberMdChecks | |
 | test_workflows.py::test_amber_md_segments_and_engines | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.AmberMdSegmentsAndEngines | |
-| test_workflows.py::test_restraints_from_topology_and_generated_script | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.RestraintsFromTopologyAndGeneratedScript, AmberRestraintsCore.RestraintsFromTopology; tests/cli/test_restraints_command.cpp:RestraintsCases.* (W0-B) | helper run needs python3 (skipped on Windows); W0-B: the helper texts of the recorded steps and of RNA / DNA / L-DNA fixtures run by the generator (tests/data/restraints), their output compared with `workflow restraints --pairs` on every platform (WG-23, WG-24, D7) |
+| test_workflows.py::test_restraints_from_topology_and_generated_script | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.RestraintsFromTopologyAndGeneratedScript, AmberRestraintsCore.RestraintsFromTopology; tests/cli/test_restraints_command.cpp:RestraintsCases.* (W0-B) | M8 W1-A (WG-28): the step writes a pairs file and runs `workflow restraints --pairs`; the test reads the step's pairs file back and writes the DISANG text from the topology as the command does, equal to the plan-time file, on every platform; MDATK's helper texts (WG-23) run by the generator on RNA / DNA / L-DNA fixtures and on every recorded pairs file (tests/data/restraints), their output compared with `workflow restraints --pairs` (WG-23, WG-24, D7) |
 | test_workflows.py::test_prep_pdb_script | covered | tests/chem/test_prep.cpp:PrepPdb.MdatkTestPrepPdbScript, PrepPdb.EveryCaseAsMdatkPreparesIt; tests/cli/test_pdb_prep.cpp:PdbPrepCommand.EveryCaseAsMdatkRunsIt | milestone 8 W0-C: `prepare()` runs as `chem::prepareForTleap` / `mdbridge pdb prep` on MDATK's PDB (kept atom names, 3 TER + END, rG renamed, the five stats) and on every case of tests/data/chem/prep_cases.json (make_prep_cases.py: MDATK's prepare() and main(), WG-25 patched in) |
 | test_workflows.py::test_farfar2_files_and_flags | covered | tests/workflow/test_modelling.cpp:Farfar2.FilesAndFlags | |
 | test_workflows.py::test_farfar2_models_script_runs_with_fake_rosetta | covered | tests/workflow/test_modelling.cpp:Farfar2Models.ScriptRunsWithFakeRosetta | plus WG-09 (earlier models removed) |
 | test_workflows.py::test_simrna_files | covered | tests/workflow/test_modelling.cpp:SimRna.Files | plus MO-02 |
 | test_workflows.py::test_rnamake_commands | covered | tests/workflow/test_modelling.cpp:Rnamake.Commands | plus MO-02 |
 | test_workflows.py::test_gromacs_mdp_scripts_and_checks | covered | tests/workflow/test_gromacs_vmd.cpp:Gromacs.MdpScriptsAndChecks | the acpype/OPC part uses a stub build with nbfix facts |
-| test_workflows.py::test_amber2gmx_pair_transfer | covered | tests/workflow/test_gromacs_vmd.cpp:GromacsHelpers.Amber2gmxPairTransfer | MDATK's assertions run with python3 on the written convert.py |
-| test_workflows.py::test_gmx_posre_insertion | covered | tests/workflow/test_gromacs_vmd.cpp:GromacsHelpers.GmxPosreInsertion | on the written posre.py (WG-21 also PosreRestrainsLDna) |
+| test_workflows.py::test_amber2gmx_pair_transfer | covered | tests/workflow/test_gromacs_vmd.cpp:GromacsHelpers.Amber2gmxPairTransfer | MDATK's assertions run with python3 on the written convert.py (WG-27, M8 W1-A: ConvertWithoutParmedGivesAdvice) |
+| test_workflows.py::test_gmx_posre_insertion | covered | tests/workflow/test_gromacs_vmd.cpp:GromacsHelpers.GmxPosreInsertion | on the written posre.py (WG-21 also PosreRestrainsLDna; WG-26, M8 W1-A: the .itp names MDBridge, CH and the L-nucleotides restrained) |
 | test_workflows.py::test_vmd_script_uses_groups | covered | tests/workflow/test_gromacs_vmd.cpp:Vmd.ScriptUsesGroups, Vmd.ResidueSelectionsOfGroups | `residue_selection("1-12, 20, A:30-40")` differs deliberately: chain qualifier kept (GV-02, MDATK 0.0.10), tested in ResidueSelectionsOfGroups |
 | test_workflows.py::test_connect_validation_and_order | covered | tests/workflow/test_plan.cpp:PlanGraph.ConnectValidationAndOrder | |
 | test_workflows.py::test_plan_collisions_cycles_and_unknown_tools | covered | tests/workflow/test_plan.cpp:PlanResolve.CollisionsCyclesAndUnknownTools | "same folder" -> "same directory" (TERM-01) |
@@ -86,7 +87,7 @@ A function's status is the worst of its parameters (missing > partial > differen
 | test_workflows.py::test_workflow_saved_in_project | covered | tests/workflow/test_plan.cpp:PlanGraph.WorkflowSavedInProject | |
 | test_workflows.py::test_cli_workflow | covered | tests/cli/test_workflow_commands.cpp:WorkflowCommandsMdatk.test_cli_workflow | WC-01: the hint names `mdbridge workflow tools` |
 | test_workflows.py::test_mg_pairs_cover_cp_types_and_warn | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.MgPairsCoverCpTypesAndWarn | plus AM-03 |
-| test_workflows.py::test_amber_build_cp_library_and_tip4p2005 | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.CpLibraryAndTip4p2005 | compile() of the helpers needs python3 |
+| test_workflows.py::test_amber_build_cp_library_and_tip4p2005 | different (WG-29) | tests/workflow/test_amber.cpp:AmberMdatkTests.CpLibraryAndTip4p2005 | M8 W1-A: the script runs `"$MDBRIDGE" amber cp-lib` / `amber tip4p2005` (asserted in order, no helper files written) instead of compiling the helpers; the commands' output is AmberCommands.MatchMdatk's (W0-D) |
 | test_workflows.py::test_cp_retype_helper_on_ambertools | covered | tests/io/test_amber_files.cpp:AmberToolsFiles.CpRetypeHelperOnAmberTools (MDATK's assertions on `amber cp-lib`'s io function), AmberHelpers.MatchMdatk (cp_retype's `main` on synthetic AmberTools files, tests/data/amber) | M8 W0-D: as MDATK's, skipped without AmberTools (MDBRIDGE_TEST_AMBERHOME or MDATK_TEST_AMBERHOME); run locally on AmberTools 26's files (byte-identical to the helper's); the AmberTools job (W1-B) runs it |
 | test_workflows.py::test_amber_1264_with_cp_library_and_two_pass_ranges | covered | tests/workflow/test_amber.cpp:AmberMdatkTests.Amber1264WithCpLibraryAndTwoPassRanges; tests/io/test_amber_files.cpp:AmberHelpers.PolTableAsMdatk | M8 W0-D: MDATK's `pol_table` input and 11 more (tests/data/amber pol_table) against `amber::cp::polTable`; polfile line, two-pass `--no-detect`, no cpptraj resource checked |
 | test_workflows.py::test_builder_and_cryoem_templates_write_valid_plans | covered | tests/workflow/test_modelling.cpp:Templates.BuilderAndCryoemRefineWriteValidPlans | W0-F: both templates in one plan with a built L helix GGCAUC (CCD names) as the model and a map simulated from it at 6 Å: no errors, >= 7 scripts, a .dist and a .secstruct written, every script `bash -n` |
@@ -187,7 +188,7 @@ The GUI cases are MDATK's scenarios recorded from its GTK windows by tests/parit
 | test_workflow_integration.py::test_amber_chain_runs | missing | - | MDATK skips without MDATK_TEST_AMBERHOME; m7-plan 1.10 "optional job (risk 3)", which docs/specs/m7-status.md lists as not existing |
 | test_workflow_integration.py::test_optimised_mg_pairs_reach_gromacs[nano-spce] | missing | - | as above (also amber2gmx in process on a real parm7) |
 | test_workflow_integration.py::test_optimised_mg_pairs_reach_gromacs[micro-tip3p] | missing | - | as above |
-| test_workflow_integration.py::test_amber_build_cp_library_tip4p2005_nanomg | missing | - | as above (cp-lib.py and tip4p2005.py run on real AmberTools data) |
+| test_workflow_integration.py::test_amber_build_cp_library_tip4p2005_nanomg | missing | - | as above (the script's `amber cp-lib` and `amber tip4p2005`, M8 W1-A, run on real AmberTools data) |
 | test_workflow_integration.py::test_amber_build_1264_with_cp_library | missing | - | as above |
 
 ### tests/test_cleaning.py (4)

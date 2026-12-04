@@ -86,6 +86,14 @@ return {
 - `mdb.text` writes numbers and quotes text the way the built-in steps do (`mdb.text.format("d", n)`,
   `shell_quote`, `script_header` ...); see `src/workflow/lua/include/mdbridge/workflow/lua/api.hpp`
   for the whole API.
+- A script that runs MDBridge's own commands, as the built-in Amber steps do (`"$MDBRIDGE" pdb prep`,
+  `amber cp-lib`, `amber tip4p2005`, `workflow restraints --pairs`), starts with the lines of
+  `mdb.text.mdbridge_lines(ctx)`, and the plan summary then names the MDBridge it starts. The helix
+  restraints' pairs file is `mdb.restraints.pairs_file(pairs, s, source)` (the pairs of
+  `mdb.restraints.pairs`, the window and `res_offset` of the settings `s`); `mdb.chem.is_water(name)`
+  says whether `pdb prep` removes a residue name as water. `mdb.helper(name, ...)` still embeds
+  MDATK's helper scripts (`helix`, `prep`, `cp-lib`, `tip4p2005`, `convert`, `posre`) for steps that
+  want a Python text.
 
 ## What a step may do
 

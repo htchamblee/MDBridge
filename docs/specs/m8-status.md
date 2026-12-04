@@ -21,6 +21,34 @@ audit: `docs/specs/m8-test-audit.md`.
 
 No partial row is left; 7 rows wait for the AmberTools CI job (W1-B), listed in the audit.
 
+## Wave 1
+
+- **W1-A the scripts call the subcommands: done.** amber-restraints writes a pairs file next to its
+  `.dist` (`mdb.restraints.pairs_file`) and runs `"$MDBRIDGE" workflow restraints --pairs` (WG-28);
+  nothing to restrain is a plan error ("nothing to restrain: the secondary structure has no base
+  pairs", or "... contains no restrainable base pairs"), which the farfar2-amber template shows until
+  the user types a secondary structure with pairs. amber-build runs `"$MDBRIDGE" pdb prep` (with the
+  step's options as flags), `amber cp-lib` and `amber tip4p2005` (WG-29), with MDATK 0.0.12's
+  `drop_virtual` option (schema via `apply_schema_defaults`), its virtual-residue info / warning, and
+  the solute residue count without the removed virtual residues and with WG-25's waters
+  (`mdb.chem.is_water`). The GROMACS helpers stay Python: WG-26 (posre's `.itp` says MDBridge; CH and the
+  L-nucleotides of `data/sources/ccd` restrained), WG-27 (convert's ParmEd advice). `mdb.helper` and all
+  six texts stay compiled in (D6). DIFFERENCES has the departure from MDATK 0.1.2's "python3 anywhere"
+  rule (section "Workflow: the scripts call MDBridge's commands"). Not done here: D3's version check in
+  the scripts (`"$MDBRIDGE" --version` logged, a warning when it differs from the writing version).
+- **Windows / MSVC risks of W1-A** (checked on Linux / GCC 11 only; CI unavailable): the new
+  `AmberMdatkTests.AmberBuildPrepAndVirtualResidues` hand-picks a PDB in a temporary directory (a drive
+  path `C:/...` in the plan; WG-17 adds a warning there, the test checks only infos and the named
+  warnings) and writes it with `std::snprintf`; `RestraintsFromTopologyAndGeneratedScript` now expects
+  the topology path in the script line as `onDrive` gives it (the plan's generic absolute path, which
+  `shell_quote` leaves alone: ':' and '/' are safe characters); `RestraintsCases.PairsFileOfTheRecordedStepsGivesTheHelpersText`
+  reads the recorded pairs files from `tests/data/workflow/texts` (checked out byte for byte, `-text`);
+  `mdb.chem.is_water` upper-cases with `io::pythonUpper` (no locale); the GUI planner case
+  `planner_template_connect_write` now writes a `.pairs` file and no helper `.py` files, and its plan
+  has the restraints step's error; `GromacsHelpers.ConvertWithoutParmedGivesAdvice` is skipped on
+  Windows (no python3, as the other helper tests). No new MSVC-specific code: the new C++ is two Lua
+  bindings and `chem::isPrepWater`.
+
 ## Notes for wave 1
 
 - W1-A: a Lua binding for `restraints::pairsFileText` (e.g. `mdb.restraints.pairs_file`); the

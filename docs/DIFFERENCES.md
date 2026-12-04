@@ -2132,6 +2132,7 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | NU-01 ... NU-03 | Numerics | 01 pair search order and negative radii, 02 least_squares without LAPACK (iterates to rounding), 03 the exact subproblem with a structured Jacobian (dense from the sparsity, a faster SVD of tall matrices) |
 | WG-01 ... WG-22 | Workflow (milestone 7; docs/specs/m7-plan.md section 5): the plan engine (02, 03, 14, 15, 17), the runner (02, 13, 16), the Amber steps (01, 04 ... 06, 11, 12, 22), the modelling steps (01, 07 ... 10, 18 ... 20), the GROMACS and VMD steps (01, 09, 21) | 01 hand-picked paths quoted (0.1.0), 02 the master and `run` leave out readers of a step with errors (0.1.0, extended to the master), 03 two steps writing one output an error (0.1.2), 04 a stage in segments ramps once (0.1.0), 05 a stage named like a segment run an error (0.1.0), 06 residues counted as tleap reads them (0.1.0), 07 runs that all fail fail the step (0.1.0), 08 SimRNA's first frame without a silent exit (0.1.0), 09 earlier outputs removed first (0.1.0), 10 a secondary-structure file without a sequence (0.1.0), 11 non-finite numbers refused (D13), 12 an integer given as infinity a message, 13 scripts written with other settings not run (D14), 14 plan files written as project files (0.1.2's helper), 15 a new stamp never the current one, 16 a run ends with the last program its script started (0.1.0), 17 Windows paths in scripts for Linux (open), 18 the builder's script runs MDBridge (D6), 19 every FARFAR2 model annotated (0.1.0), 20 SimRNA without clustering writes its trajectory (0.1.0), 21 L-DNA position restraints (0.1.0), 22 TIP4P-D cites the CHARMM22 ions (MDBridge's own) |
 | WG-23, WG-24, D7 (milestone 8 W0-B) | Workflow: the helix restraints (src/workflow/restraints.cpp, `workflow restraints`) | 23 DNA and L-DNA topologies (0.0.16), 24 status 1 and no file on an error or without pairs, D7 `--pairs FILE` |
+| WG-26 ... WG-29 (milestone 8 W1-A) | Workflow: the scripts call MDBridge's commands | 26 posre names MDBridge and restrains CH / L-nucleotides, 27 convert's ParmEd advice, 28 amber-restraints runs `workflow restraints --pairs`, nothing to restrain an error, 29 amber-build runs `pdb prep` / `amber cp-lib` / `amber tip4p2005`, `drop_virtual` (0.0.12) |
 | WG-25 (milestone 8) | Workflow: the PDB preparation, `mdbridge pdb prep` (W0-C) | a phosphate-only residues keep their atoms (0.0.13), b Rosetta's VRT / XXX removed (0.0.12), c an empty slot named (0.0.12), d other water names, e an HG ion without an element column no hydrogen, f the first alternate location (D5), g "no atoms found" only when there were none, h an unwritable output an error |
 | D3, D6, D9 (milestone 7) | Workflow: the refinement steps (D3), the modelling steps (D6, with WG-18), the Amber steps (D9) | D3 `mdbridge dict finish` / `pdb clean` instead of copied helpers, D6 the scripts start MDBridge by its path or from PATH, D9 the Amber physics fixes of 0.0.5 ... 0.0.11 |
 | WP-01 ... WP-05 | Workflow: the plan engine | 01 a failing generator fails its own step only, 02 the summary names the MDBridge the scripts start (D3, D6), 03 Windows plan paths with '/', 04 generated files stay in their step directory, 05 plan writes never follow a symbolic link |
@@ -4648,9 +4649,9 @@ sequence WG-10 (implemented in `secstruct.lua`).
   as `DG`. Every R / L / D prefix now goes (`LDG5` -> G) and a topology's T matches the U of the
   secondary structure; RNA names give the letters they gave. The same change is in
   `workflow::restraints` (the plan-time DISANG file, the step's topology check, `workflow restraints`)
-  and in the helper text the step still writes (`tools/extract_workflow_helpers.py` PATCHES, the lines
-  of MDATK 0.0.16: the patched body equals later MDATK's `helix_dist.py` body byte for byte), so both
-  write the same file until W1-A makes the step call `workflow restraints --pairs`. *Tested:*
+  and in the helper text (`tools/extract_workflow_helpers.py` PATCHES, the lines of MDATK 0.0.16: the
+  patched body equals later MDATK's `helix_dist.py` body byte for byte; since WG-28 the step runs
+  `workflow restraints --pairs` and the text stays for `mdb.helper`, D6). *Tested:*
   restraints/cases.json (`command`: the DNA, L-DNA (both namings), L-RNA and hybrid cases, MDATK
   0.0.4.1's refusal under `mdatk`; `pairs`: the WG-23 helper text run on each fixture);
   `RestraintsWg23.*`; the helper text of every amber-restraints case (workflow cases, lua-api
@@ -4723,8 +4724,8 @@ are byte-identical in MDATK 0.1.0-1 and 0.1.2 (checked: `diff` empty, no CHANGEL
 follows 0.0.4.1, which is also 0.1.2's design; MDATK never made them commands (0.1.2 still embeds them
 under its rule that helpers run "anywhere python3 exists"). MDBridge departs from that rule for the
 reasons of m8-plan section 2 (MDBridge ships no Python; the default Amber build already runs MDBridge, D3;
-one implementation instead of a C++ one and a frozen text). Until milestone 8 W1-A switches amber-build
-to the commands, its scripts keep the Python texts (D4). The published numbers come from
+one implementation instead of a C++ one and a frozen text). amber-build's scripts run the commands since
+milestone 8 W1-A (WG-29). The published numbers come from
 `data/sources/nbfix/cp_types.tsv` and `tip4p2005.tsv` (the latter now also records the gas constant the
 helper converts epsilon/k with, `R_KCAL` = 1.987204e-3 kcal/(mol K), which `tools/extract_workflow_helpers.py`
 checks too); no AmberTools file is bundled or copied. `amberFiles()` names the AmberTools files each
@@ -5101,13 +5102,13 @@ runs them in-process, `tests/cli/test_workflow_commands.cpp` holds the counterpa
   restrainable pair it printed a warning and wrote an empty file with status 0, which a script then
   took for success or reported as "did not write". Both now end with status 1 and write nothing (an
   existing file stays as it was); the issues are printed as before, the no-pairs one as `ERROR: the
-  secondary structure contains no restrainable base pairs` (the planner keeps it a warning: the step
-  is still written). The same holds for a pairs file. *Tested:* cli_cases.json (workflow_restraints_order,
+  secondary structure contains no restrainable base pairs` (the planner makes it an error of the
+  amber-restraints step, WG-28). The same holds for a pairs file. *Tested:* cli_cases.json (workflow_restraints_order,
   workflow_restraints_nothing); restraints/cases.json (`r-order`, `nothing-*`, MDATK's under `mdatk`;
   the recorded farfar2-amber helper without pairs); `RestraintsCommand.RefusalsExitWith1AndLeaveTheFileAlone`.
 - **D7 (milestone 8): `workflow restraints --pairs FILE`** (owner decision D7; MDBridge's own). The
-  amber-restraints step's helper receives the plan's pairs, window and offset as constants; the
-  command reads the same from a pairs file the step will write next to its `.dist` (W1-A), so the
+  amber-restraints step's helper received the plan's pairs, window and offset as constants; the
+  command reads the same from a pairs file the step writes next to its `.dist` (WG-28), so the
   script's line stays short and `--pairs` writes what the helper writes, byte for byte. The format is
   line based and documented in `restraints.hpp`: `format 1`, `r R1 R2 R3 R4`, `rk RK2 RK3`, `offset N`,
   one `pair I J TYPE` per base pair (in writing order), `#` comments; numbers are written as Python's
@@ -5115,8 +5116,8 @@ runs them in-process, `tests/cli/test_workflow_commands.cpp` holds the counterpa
   `--r`, `--rk` and `--offset` (giving one of them with it is a usage error, status 2, as is giving
   neither `--pairs` nor both of `--sequence` and `--dotbracket`); a malformed file is `error:
   <file>:<line>: <problem>`, status 1. *Tested:* restraints/cases.json (`pairs`: every fixture case;
-  `recorded`: every helper text of the workflow cases, its constants as a pairs file and the helper's
-  output on a topology made for it); `RestraintsCases.*`, `RestraintsPairsFile.*`,
+  `recorded`: every pairs file of the workflow cases and what MDATK's helper wrote from the same pairs,
+  window and offset on a topology made for it); `RestraintsCases.*`, `RestraintsPairsFile.*`,
   `RestraintsCommand.UsageErrorsExitWith2`, `RestraintsCommand.PairsFileProblemsExitWith1`.
 
 ## Workflow: user step types (src/workflow/lua/user_steps.cpp, src/workflow/outside_paths.cpp, src/core/step_types.cpp; milestone 7 W3-D)
@@ -5430,7 +5431,7 @@ The amber-build step (option `prep`, on by default) writes MDATK's `prep.py` (`p
 [--no-rename]`, whose defaults are the step's (MDATK's `main` has `drop_virtual=False`; its step passes
 the option, on by default). MDATK 0.1.2 still embeds the helper ("runs anywhere python3 exists"); MDBridge
 departs from that because it ships no Python, the default Amber build already runs `mdbridge pdb clean`
-(D3) and a frozen text would keep these fixes out (D4). The scripts switch to the command in W1-A.
+(D3) and a frozen text would keep these fixes out (D4). The scripts run the command since W1-A (WG-29).
 `chem::prepareForTleap` is a line-based port of `prep_pdb.prepare`, not `chem::pdbtools` (whose reader
 and writer give other bytes; m8-plan risk 4): the file is read as `prep.py` reads it (UTF-8 with an
 undecodable sequence as one U+FFFD, as CPython replaces its maximal subpart; universal newlines),
@@ -5498,6 +5499,97 @@ file written); `PrepPdb.MdatkTestPrepPdbScript` is MDATK's test.
     `ERROR: [Errno 2] No such file or directory: 'nodir/out.pdb'` (Python's OSError text) and exits 1,
     as for an unreadable input. *Tested:* main cases `output_missing_directory`, `output_directory`;
     `PdbPrepCommand.UnwritableOutputIsAnError`.
+
+## Workflow: the scripts call MDBridge's commands (src/workflow/lua/steps/amber-build.lua, amber-restraints.lua; milestone 8 W1-A)
+
+MDATK writes six small Python helpers into the scripts of its Amber and GROMACS steps and runs them
+with the simulation machine's `python3`; MDATK 0.1.2 still does, under its rule that a helper "runs
+anywhere python3 exists, no MDATK needed", and never made one a command. MDBridge departs from that rule
+for the four helpers whose work it does itself (docs/specs/m8-plan.md section 2, owner decisions D2,
+D5, D7): MDBridge ships no Python interpreter; the default Amber build already runs MDBridge (`pdb
+clean` for the L-RNA names, D3), so its machine needs `mdbridge` anyway; `helix` existed twice (C++ and
+the Python text) and the two could drift; and an embedded text froze its code with the plan, so D4 kept
+the later fixes (WG-23, WG-25, AM-04, AM-05) out of it. With the switch no Amber preparation script
+needs a `python3` of its own (AmberTools' `parmed` is a Python program of AmberTools'), and the plan
+summary names the MDBridge the scripts start (WP-02, after the step's `Type:` line). The GROMACS
+conversion (`convert.py`, which needs ParmEd and NumPy anyway) and the position restraints (`posre.py`,
+which runs next to it on the node that runs `mdrun`) stay Python texts, with WG-26 and WG-27.
+`mdb.helper` and all six texts stay compiled in for user steps written against the Lua API v1 (D6).
+The test side wraps MDATK's generators the D3 way (`tests/parity/improvements_workflow.py`
+`_patch_subcommands`: the helper file removed, its `python3` line replaced by the `"$MDBRIDGE"` call
+and its check, the MDBRIDGE lines inserted), so every recorded case of `tests/data/workflow` (and the
+planner GUI case, the project goldens) was regenerated with the scripts as MDBridge writes them.
+Scripts may now run a newer or older `mdbridge` than the one that wrote the plan (D3's version skew;
+the version check of the scripts is not part of this change).
+
+- **WG-28: amber-restraints runs `workflow restraints --pairs`** (milestone 8 D2 / D7; MDBridge's own:
+  MDATK 0.1.2 writes `helix.py`). The step writes `<project>_<NN>_helix_<stamp>.pairs` (role input: the
+  restrained pairs in order, the window r1 ... r4, rk2, rk3 and the offset, the `Pairs come from` source
+  as a comment; `mdb.restraints.pairs_file`, which is `restraints::pairsFileText`) instead of the helper
+  `<project>_<NN>_helix_<stamp>.py`, and its script runs
+  `"$MDBRIDGE" workflow restraints --top TOPOLOGY --pairs PAIRS -o DIST` (the topology a hand-picked
+  path through `shell_quote` as before, WG-01) and checks `ERROR: mdbridge workflow restraints did not
+  write DIST`; the DISANG file is the helper's byte for byte (D7's tests). The *Setup commands*
+  placeholder of the step says `export PATH=$HOME/bin:$PATH   (only mdbridge is needed)` instead of
+  `module load python   (only python3 is needed)`. Nothing to restrain is now an error of the step,
+  since the command refuses it (WG-24) and the script would stop there: `nothing to restrain: the
+  secondary structure has no base pairs` when the secondary structure has none, `nothing to restrain:
+  the secondary structure contains no restrainable base pairs` when it has pairs that are all skipped
+  (the info before it names them and, for G·U pairs, the *Restrain G·U wobble pairs* option); MDATK
+  warned and wrote a helper that wrote an empty file. The user learns it when the plan is checked:
+  the farfar2-amber template's restraints read the secondary structure typed into the FARFAR2 step,
+  which is empty until the user types it, so a fresh template shows this error, and the master script
+  does not run the MD step that reads the restraints (WG-02) until there are pairs. A window out of
+  order stays the error it was (`restraint distances must satisfy r1 ≤ r2 ≤ r3 ≤ r4`; the recorded
+  case `tool:amber-restraints:r-order` writes its pairs file, which the command refuses). *Tested:*
+  every amber-restraints, plan and template case of `tests/data/workflow` (the pairs file, the script,
+  the issues; `template:farfar2-amber` with the no-pairs error), the planner GUI case
+  `planner_template_connect_write`; restraints/cases.json `recorded` (every recorded pairs file:
+  `--pairs` writes what MDATK's helper wrote from the same pairs, window and offset, or refuses as
+  WG-24 says); `AmberMdatkTests.RestraintsFromTopologyAndGeneratedScript`,
+  `AmberMdatkTests.RestraintsWithoutPairsAreAnError`, `AmberRestraintsCore.LuaBinding`.
+- **WG-29: amber-build runs `pdb prep`, `amber cp-lib` and `amber tip4p2005`, with 0.0.12's
+  `drop_virtual`** (milestone 8 D2 / D5 / D7; the option as MDATK 0.0.12 has it, unchanged in 0.1.2). The
+  script runs `"$MDBRIDGE" pdb prep IN OUT` (with `--keep-5p`, `--no-gap-ter`, `--keep-water`,
+  `--keep-virtual` for the step's options that are off) and checks `ERROR: mdbridge pdb prep did not
+  write OUT`, `"$MDBRIDGE" amber cp-lib "$AMBERHOME" .` and `"$MDBRIDGE" amber tip4p2005 "$AMBERHOME" .`
+  with their checks (`... mdbridge amber cp-lib did not write RNA_CP.lib`, `... mdbridge amber
+  tip4p2005 did not write tip4p2005box.off`), instead of writing and running `prep.py`, `cp-lib.py` and
+  `tip4p2005.py`; the commands are WG-25, AM-04 and AM-05's. The section *Input structure* gets MDATK
+  0.0.12's option *Remove Rosetta virtual residues (VRT/XXX)* (`drop_virtual`, on by default, requires
+  `prep`; its tooltip is 0.0.12's), added to the schema as D9's default is
+  (`improvements_workflow.apply_schema_defaults`, `tools/gen_step_types.py`), so `pdb prep` removes
+  them unless it is off (0.0.4.1's `prep.py` kept them and tleap failed); a project without the key
+  gets the default. With an existing input PDB the step reports them as 0.0.12 does, after the L-RNA
+  checks: `<file>: N Rosetta virtual residue(s) (VRT / XXX) are removed before tleap` (info) or, with
+  the option or the preparation off, `<file> has N Rosetta virtual residue(s) (VRT / XXX): tleap cannot
+  type their atoms; tick 'Remove Rosetta virtual residues'` (warning). The solute residue count behind
+  the default restraint mask (WG-06) leaves out the virtual residues the preparation removes (MDATK
+  0.1.0's `count_solute_residues(path, drop_virtual)`) and counts as water every name `pdb prep`
+  removes as water (WG-25 d: SPC, OPC, T3P ...; `mdb.chem.is_water`, `chem::isPrepWater`), where it
+  counted them as solute residues. With the defaults (`prep`, `lrna`, the cp library) the script needs
+  `mdbridge` and no `python3`. *Tested:* every amber-build, amber-md, plan and template case of
+  `tests/data/workflow` (scripts, helper files gone, issues, the counts), the step-type cases and
+  project goldens with the new option, the planner GUI case; `AmberMdatkTests.AmberBuildFiles`,
+  `...CpLibraryAndTip4p2005`, `...AmberBuildPrepAndVirtualResidues`, `AmberRestraintsCore.LuaIsWater`.
+- **WG-26: the GROMACS position restraints name MDBridge and restrain the nucleotides it knows**
+  (milestone 8; MDBridge's own, MDATK 0.1.2's `gmx_posre` is 0.1.0's). The `.itp` the helper writes
+  started with `; position restraints on nucleic-acid heavy atoms (written by MDATK)` on the user's
+  machine, against D11; it says `(written by MDBridge)`. `is_nucleic` knew A C G U T with Amber's
+  prefixes and suffixes only, so a modified nucleotide got no restraints; it also takes the nucleotides
+  of `data/sources/ccd` beyond those (`OTHER_NUCLEOTIDES`: CH, the N3-protonated cytidine of the
+  builder's C+; the L-ribonucleotides 0A 0C 0G 0U; the L-deoxyribonucleotides 0DA 0DC 0DG 0DT; with
+  terminal digits and N, as the others), written into the helper by `tools/extract_workflow_helpers.py`
+  from the extracts (no PSU or other modification has a source extract yet). *Tested:* every gromacs
+  case with position restraints (the helper text), lua-api embed_cases.json,
+  `GromacsHelpers.PosreRestrainsLDna` (the names, the `.itp`'s first line).
+- **WG-27: the GROMACS conversion says how to install ParmEd** (milestone 8; MDBridge's own, MDATK
+  0.1.2's `amber2gmx` is 0.0.4.1's). Without an importable ParmEd `convert.py` ended in a
+  `ModuleNotFoundError` traceback; it prints `ERROR: the conversion needs ParmEd, which <python3> cannot
+  import (<reason>): install it (pip install parmed) or run this script in the AmberTools environment`
+  and exits 1 (the script stops there). *Tested:* every gromacs case converting with ParmEd (the helper
+  text), lua-api embed_cases.json, `GromacsHelpers.ConvertWithoutParmedGivesAdvice` (ParmEd hidden from
+  the import).
 
 ## Terminology: directory, not folder (owner decisions of 2026-11-29)
 
