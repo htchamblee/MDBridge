@@ -122,7 +122,13 @@ def main(argv, allow_nbfix_loss=False):
     if len(argv) != 4 or argv[0] in ("-h", "--help"):
         print("usage: python3 THIS_SCRIPT TOPOLOGY.parm7 COORDINATES.rst7 OUT.top OUT.gro", file=sys.stderr)
         return 2
-    import parmed as pmd
+    try:
+        import parmed as pmd
+    except ImportError as exc:  # WG-27: the install advice instead of a traceback
+        print(f"ERROR: the conversion needs ParmEd, which {sys.executable or 'python3'} cannot "
+              f"import ({exc}): install it (pip install parmed) or run this script in the "
+              "AmberTools environment", file=sys.stderr)
+        return 1
 
     top, crd, out_top, out_gro = argv
     parm = pmd.load_file(top, xyz=crd)

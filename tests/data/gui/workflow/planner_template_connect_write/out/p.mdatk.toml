@@ -514,6 +514,11 @@ strip_5p = true
 gap_ter = true
 # Remove waters from the input: Crystal waters are dropped; the solvent box is built by tleap.
 strip_water = true
+# Remove Rosetta virtual residues (VRT/XXX): Drop the virtual residues Rosetta writes into density-
+# scored models (VRT: the root of the fold tree, atoms ORIG / X / Y; XXX). They are no atoms of the
+# molecule, and tleap has no unit for them: it cannot type their atoms and fails to save the
+# topology.
+drop_virtual = true
 # RNA force field: leaprc file for RNA. 'OL3 + CP' adds the phosphate oxygen vdW correction of
 # Steinbrecher et al. (JCTC 2012) from the frcmod below; NBfix19 / 0BPh assume it. Choices: ol3cp,
 # ol3, ljbb, roc, yil, shaw.
@@ -1199,12 +1204,10 @@ duration_s = 0.0
 folder = "{case_dir}/plans/apt1_workflow"
 # Files written by the step.
 files = [
-    "{case_dir}/plans/apt1_workflow/01_amber-build/apt1_01_cp-lib_20261125-1200.py",
-    "{case_dir}/plans/apt1_workflow/01_amber-build/apt1_01_prep_20261125-1200.py",
     "{case_dir}/plans/apt1_workflow/01_amber-build/apt1_01_tleap_20261125-1200.leap",
     "{case_dir}/plans/apt1_workflow/01_amber-build/apt1_01_parmed_20261125-1200.in",
     "{case_dir}/plans/apt1_workflow/01_amber-build/apt1_01_amber-build_20261125-1200.sh",
-    "{case_dir}/plans/apt1_workflow/02_amber-restraints/apt1_02_helix_20261125-1200.py",
+    "{case_dir}/plans/apt1_workflow/02_amber-restraints/apt1_02_helix_20261125-1200.pairs",
     "{case_dir}/plans/apt1_workflow/02_amber-restraints/apt1_02_amber-restraints_20261125-1200.sh",
     "{case_dir}/plans/apt1_workflow/03_amber-md/apt1_03_min1_20261125-1200.in",
     "{case_dir}/plans/apt1_workflow/03_amber-md/apt1_03_min2_20261125-1200.in",
@@ -1220,4 +1223,4 @@ files = [
     "{case_dir}/plans/apt1_workflow/apt1_00_plan_20261125-1200.md",
 ]
 # Result in a few lines.
-summary = "19 file(s) written, 0 step(s) skipped"
+summary = "17 file(s) written, 0 step(s) skipped"

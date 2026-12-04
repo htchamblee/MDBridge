@@ -14,6 +14,10 @@
 --   AM-03  an own CP frcmod with NBfix19: a warning that the HO-OS pair reaches the ribose O4'
 --   AM-01  relative file names of the settings (an own CP frcmod, extra libraries) are looked up in
 --          the plan directory and the step directory
+--   WG-29  (milestone 8 D2 / D5 / D7) the script runs "$MDBRIDGE" pdb prep, amber cp-lib and amber
+--          tip4p2005 instead of MDATK's helpers prep.py, cp-lib.py and tip4p2005.py; MDATK 0.0.12's
+--          drop_virtual option (the schema) with its check of the input PDB, and the solute residue
+--          count without the virtual residues it removes (MDATK 0.1.0) and without WG-25's waters
 
 local common = mdb.require("amber_common")
 local text = mdb.text
@@ -422,6 +426,49 @@ end
 
 -- ---- checks -------------------------------------------------------------------------------------------
 
+-- WG-29 (MDATK 0.0.12 AmberBuildTool._check_input_backbone, its first part): Rosetta's virtual
+-- residues (VRT / XXX) in an existing input PDB, removed by the preparation or a warning
+local VIRTUAL = {VRT = true, XXX = true}  -- prep_pdb.VIRTUAL
+
+local function virtual_residue(line)
+    return (line:sub(1, 4) == "ATOM" or line:sub(1, 6) == "HETATM")
+        and VIRTUAL[strip(text.utf8.slice(line, 17, 20)):upper()] == true
+end
+
+local function check_virtual(s, ctx)
+    local out = {}
+    local handle = ctx.existing("structure")
+    if not handle then
+        return out
+    end
+    local ok, content = try(mdb.read_text, handle)
+    if not ok then
+        return out
+    end
+    local seen, count = {}, 0
+    for _, line in ipairs(text.splitlines(content)) do
+        if virtual_residue(line) then
+            local key = text.utf8.slice(line, 21, 22) .. "\0" .. text.utf8.slice(line, 22, 27)
+            if not seen[key] then
+                seen[key] = true
+                count = count + 1
+            end
+        end
+    end
+    if count == 0 then
+        return out
+    end
+    local name = common.basename(handle.path)
+    if s.prep and s.drop_virtual then
+        issue(out, "info", name .. ": " .. text.str(count) .. " Rosetta virtual residue(s) (VRT / XXX) are "
+            .. "removed before tleap", {"drop_virtual"})
+    else
+        issue(out, "warning", name .. " has " .. text.str(count) .. " Rosetta virtual residue(s) (VRT / XXX): "
+            .. "tleap cannot type their atoms; tick 'Remove Rosetta virtual residues'", {"drop_virtual", "prep"})
+    end
+    return out
+end
+
 local function check_lrna(s, ctx)
     local out = {}
     if not s.lrna then
@@ -745,6 +792,7 @@ local function check(s, ctx)
             .. "dry intermediate files", {"two_pass"})
     end
     extend(out, check_lrna(s, ctx))
+    extend(out, check_virtual(s, ctx))
     local structure = ctx.value("structure")
     if not s.prep and structure ~= nil and structure.source ~= "" then
         issue(out, "info", "the PDB from " .. structure.source_label .. " is used as is; models from Rosetta usually "
@@ -763,14 +811,15 @@ end
 -- ---- output values ---------------------------------------------------------------------------------
 
 local SKIP = {}
-for _, name in ipairs({"HOH", "WAT", "SOL", "NA", "NA+", "CL", "CL-", "K", "K+", "MG", "MG2", "ZN", "CA",
-                       "H2O", "TIP", "TIP3", "DOD"}) do  -- and prep_pdb.WATERS
+for _, name in ipairs({"HOH", "WAT", "SOL", "NA", "NA+", "CL", "CL-", "K", "K+", "MG", "MG2", "ZN", "CA"}) do
     SKIP[name] = true
 end
 
 -- WG-06 (MDATK 0.1.0 count_solute_residues): residues as tleap reads them (a new residue wherever the
--- name, chain or number changes or a TER intervenes), without water and ions; nil when unreadable
-local function count_solute_residues(handle)
+-- name, chain or number changes or a TER intervenes), without water and ions; nil when unreadable.
+-- WG-29: water is what `pdb prep` removes as water (mdb.chem.is_water: prep_pdb.WATERS and WG-25's
+-- names), and with drop_virtual (MDATK 0.1.0) the virtual residues the preparation removes do not count
+local function count_solute_residues(handle, drop_virtual)
     local ok, content = try(mdb.read_text, handle)
     if not ok then
         return nil
@@ -791,7 +840,8 @@ local function count_solute_residues(handle)
         elseif (line:sub(1, 6) == "ATOM  " or line:sub(1, 6) == "HETATM")
                 and text.utf8.len(line) + (ended and 1 or 0) >= 26 then
             local name = strip(slice(line, 17, 21)):upper()
-            if not SKIP[name] then
+            if not (SKIP[name] or mdb.chem.is_water(name)
+                    or (drop_virtual and VIRTUAL[strip(slice(line, 17, 20)):upper()] == true)) then
                 local key = name .. "\0" .. slice(line, 21, 22) .. "\0" .. slice(line, 22, 27)
                 if key ~= last then
                     count = count + 1
@@ -810,7 +860,7 @@ local function output_values(s, ctx)
     local nres = nil
     local handle = ctx.existing("structure")
     if handle then
-        nres = count_solute_residues(handle)
+        nres = count_solute_residues(handle, s.prep and s.drop_virtual)
     end
     local function data(more)
         local d = mdb.dict{{"nbfix", s.nbfix19 or s.bph0}, {"hmr", s.hmr},
@@ -1078,38 +1128,34 @@ local function generate(s, ctx)
                     '[ -f "$AMBERHOME/dat/leap/lib/RNA.lib" ] || { echo "ERROR: AmberTools data not found under '
                     .. '$AMBERHOME; set AMBERHOME" >&2; exit 1; }', ""})
     end
-    if cp_lib(s) then
-        local cp_py = n("cp-lib", "py")
-        files[#files + 1] = mdb.file(cp_py, mdb.helper("cp-lib", mdb.dict(), "main(sys.argv[1:])",
-            "OL3 + CP library and parameters - written by " .. mdb.program .. " " .. mdb.version .. ".\n\n"
-            .. "Usage: python3 THIS_SCRIPT AMBERHOME OUTPUT_DIR"), "helper",
-            "writes RNA_CP.lib and frcmod.cp from AmberTools' RNA.lib / parm10.dat")
-        extend(sh, {"# CP phosphate oxygen types (Steinbrecher et al. 2012): RNA_CP.lib + frcmod.cp",
-                    "python3 " .. cp_py .. ' "$AMBERHOME" .', text.require_file("RNA_CP.lib", "the CP helper"), ""})
-    end
-    if solvated(s) and s.water == "tip4p2005" then
-        local w_py = n("tip4p2005", "py")
-        files[#files + 1] = mdb.file(w_py, mdb.helper("tip4p2005", mdb.dict(), "main(sys.argv[1:])",
-            "TIP4P/2005 water files for tleap - written by " .. mdb.program .. " " .. mdb.version .. ".\n\n"
-            .. "Usage: python3 THIS_SCRIPT AMBERHOME OUTPUT_DIR"), "helper",
-            "writes frcmod.tip4p2005 and tip4p2005box.off from AmberTools' TIP4P-Ew files")
-        extend(sh, {"# TIP4P/2005 water (Abascal & Vega 2005), derived from AmberTools' TIP4P-Ew box",
-                    "python3 " .. w_py .. ' "$AMBERHOME" .',
-                    text.require_file("tip4p2005box.off", "the TIP4P/2005 helper"), ""})
-    end
-    if s.prep then
-        local prep_py, prep_pdb = n("prep", "py"), n("prep", "pdb")
-        local py = function(b) return b and "True" or "False" end
-        files[#files + 1] = mdb.file(prep_py, mdb.helper("prep", mdb.dict(),
-            "main(sys.argv[1:], strip_h=True, strip_5p=" .. py(s.strip_5p) .. ", gap_ter=" .. py(s.gap_ter)
-            .. ", strip_water=" .. py(s.strip_water) .. ")",
-            "Prepare an RNA PDB for tleap - written by " .. mdb.program .. " " .. mdb.version .. ".\n\n"
-            .. "Usage: python3 THIS_SCRIPT INPUT.pdb OUTPUT.pdb"), "helper", "cleans the starting PDB for tleap")
-        extend(sh, {"# Prepare the starting structure for tleap (hydrogens, 5'-phosphates, TER records)",
-                    "python3 " .. prep_py .. " " .. word(pdb_in, pdb_chosen) .. " " .. prep_pdb, ""})
-        pdb_in, pdb_chosen = prep_pdb, false
-    end
     local uses_mdbridge = false
+    if cp_lib(s) then  -- WG-29: "$MDBRIDGE" amber cp-lib instead of MDATK's cp-lib.py
+        extend(sh, {"# CP phosphate oxygen types (Steinbrecher et al. 2012): RNA_CP.lib + frcmod.cp",
+                    '"$MDBRIDGE" amber cp-lib "$AMBERHOME" .', text.require_file("RNA_CP.lib", "mdbridge amber cp-lib"),
+                    ""})
+        uses_mdbridge = true
+    end
+    if solvated(s) and s.water == "tip4p2005" then  -- WG-29: "$MDBRIDGE" amber tip4p2005 (tip4p2005.py)
+        extend(sh, {"# TIP4P/2005 water (Abascal & Vega 2005), derived from AmberTools' TIP4P-Ew box",
+                    '"$MDBRIDGE" amber tip4p2005 "$AMBERHOME" .',
+                    text.require_file("tip4p2005box.off", "mdbridge amber tip4p2005"), ""})
+        uses_mdbridge = true
+    end
+    if s.prep then  -- WG-29: "$MDBRIDGE" pdb prep instead of MDATK's prep.py, the options as flags
+        local prep_pdb = n("prep", "pdb")
+        local flags = ""
+        for _, f in ipairs({{not s.strip_5p, "--keep-5p"}, {not s.gap_ter, "--no-gap-ter"},
+                            {not s.strip_water, "--keep-water"}, {not s.drop_virtual, "--keep-virtual"}}) do
+            if f[1] then
+                flags = flags .. " " .. f[2]
+            end
+        end
+        extend(sh, {"# Prepare the starting structure for tleap (hydrogens, 5'-phosphates, TER records)",
+                    '"$MDBRIDGE" pdb prep ' .. word(pdb_in, pdb_chosen) .. " " .. prep_pdb .. flags,
+                    text.require_file(prep_pdb, "mdbridge pdb prep"), ""})
+        pdb_in, pdb_chosen = prep_pdb, false
+        uses_mdbridge = true
+    end
     if s.lrna then  -- D3: "$MDBRIDGE" pdb clean instead of MDATK's embedded pdbtools.py
         local named = n("lrna", "pdb")
         extend(sh, {"# L-RNA residue names from the sugar chirality (C1'/C3'/C4'): LA/LC/LG/LU, LA5/LA3 ...",

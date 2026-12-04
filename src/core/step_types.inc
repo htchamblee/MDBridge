@@ -63,6 +63,18 @@ StepType stepTypeAmberBuild() {
                         .tooltip = "Crystal waters are dropped; the solvent box is built by tleap.",
                         .requirements = {{"prep", Value(true)}},
                     },
+                    Option{
+                        .key = "drop_virtual",
+                        .label = "Remove Rosetta virtual residues (VRT/XXX)",
+                        .kind = OptionKind::Bool,
+                        .defaultValue = Value(true),
+                        .tooltip =
+                            "Drop the virtual residues Rosetta writes into density-scored models "
+                            "(VRT: the root of the fold tree, atoms ORIG / X / Y; XXX). They are "
+                            "no atoms of the molecule, and tleap has no unit for them: it cannot "
+                            "type their atoms and fails to save the topology.",
+                        .requirements = {{"prep", Value(true)}},
+                    },
                 },
             },
             Section{
@@ -775,7 +787,7 @@ StepType stepTypeAmberRestraints() {
                         .tooltip =
                             "Shell lines run before any program, e.g. 'module load ...' on a "
                             "cluster or 'source /opt/amber26/amber.sh' on a workstation.",
-                        .placeholder = "module load python   (only python3 is needed)",
+                        .placeholder = "export PATH=$HOME/bin:$PATH   (only mdbridge is needed)",
                     },
                 },
             },

@@ -15,8 +15,8 @@ tree's workflow/ (make_workflow_cases.py writes them first). It writes:
                        end names and with R names, L-RNA, DNA, L-DNA with MDATK 0.0.x's names (LDG5 ...
                        LDC3) and with 0.1.x's (LDG ... at every position), an RNA·DNA hybrid, and DNA
                        with a missing or a doubled atom
-  recorded/*.parm7     one topology per helper text of the recorded amber-restraints steps, built from
-                       its PAIRS and OFFSET (each paired residue with its base, every other one A)
+  recorded/*.parm7     one topology per pairs file of the recorded amber-restraints steps (WG-28), built
+                       from its pairs and offset (each paired residue with its base, every other one A)
   cases.json           "command": `workflow restraints --top top.parm7 --sequence S --dotbracket D
                        [options] -o out.dist` run by MDATK's cli.main in a fresh directory, as MDBridge
                        runs it (improvements_workflow.apply_cli: WG-23 in helix_dist's functions, WG-24's
@@ -26,10 +26,10 @@ tree's workflow/ (make_workflow_cases.py writes them first). It writes:
                        settings (pairs_file_text below) and what the helper text amber-restraints
                        writes for them (amber.helix_script with WG-23) writes when run with this
                        interpreter on the topology: `workflow restraints --pairs` must write the same;
-                       "recorded": every helper text of tests/data/workflow (its id, the cases that
-                       write it, its constants as a pairs file) and what it writes when run on its
-                       recorded/ topology, with what `--pairs` must give (WG-24 refuses the window of
-                       the r-order case).
+                       "recorded": every pairs file of tests/data/workflow (its text id, the cases that
+                       write it, what it holds) and what MDATK's helper text wrote from the same pairs,
+                       window and offset when run on its recorded/ topology, with what `--pairs` must
+                       give (WG-24 refuses the window of the r-order case and the plans without pairs).
 
 The pairs file is MDBridge's own format (src/workflow/include/mdbridge/workflow/restraints.hpp; milestone 8
 D7); pairs_file_text is its writer on the test side. MDATK's code only otherwise; the output is
@@ -38,7 +38,6 @@ reproducible.
 
 from __future__ import annotations
 
-import ast
 import contextlib
 import glob
 import io
@@ -66,19 +65,29 @@ from mdatk.workflows import amber, rna  # noqa: E402
 
 # ---- the pairs file (restraints.hpp; written as restraints::pairsFileText writes it) -------------------
 
-PAIRS_HEADER = "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist"
+pairs_file_text = improvements_workflow.pairs_file_text  # the writer the amber-restraints cases use too
 
 
-def pairs_file_text(pairs, s, source=""):
-    out = [PAIRS_HEADER]
-    if source:
-        out.append("# Pairs come from: " + source.replace("\n", " ").replace("\r", " "))
-    r = [float(s[k]) for k in ("r1", "r2", "r3", "r4")]
-    rk = [float(s[k]) for k in ("rk2", "rk3")]
-    out += ["format 1", "r " + " ".join(repr(x) for x in r), "rk " + " ".join(repr(x) for x in rk),
-            f"offset {int(s.get('res_offset', 0))}"]
-    out += [f"pair {i} {j} {t}" for i, j, t in pairs]
-    return "\n".join(out) + "\n"
+def read_pairs_file(text):
+    """The pairs, settings and source of a pairs file as pairs_file_text writes it (the recorded steps')."""
+    pairs, s, source = [], {}, ""
+    for line in text.splitlines():
+        if line.startswith("# Pairs come from: "):
+            source = line[len("# Pairs come from: "):]
+        fields = line.split()
+        if not fields or fields[0].startswith("#"):
+            continue
+        if fields[0] == "r":
+            s.update(zip(("r1", "r2", "r3", "r4"), (float(v) for v in fields[1:])))
+        elif fields[0] == "rk":
+            s.update(zip(("rk2", "rk3"), (float(v) for v in fields[1:])))
+        elif fields[0] == "offset":
+            s["res_offset"] = int(fields[1])
+        elif fields[0] == "pair":
+            pairs.append((int(fields[1]), int(fields[2]), fields[3]))
+    if pairs_file_text(pairs, s, source) != text:
+        raise AssertionError(f"the pairs file does not read back: {text!r}")
+    return pairs, s, source
 
 
 # ---- topologies ---------------------------------------------------------------------------------------------
@@ -279,14 +288,15 @@ def run_helper(text, topology):
 
 # ---- the recorded amber-restraints steps ----------------------------------------------------------------------
 
-def recorded_helpers():
-    """[(text id, [case names])] of every helper text the recorded workflow cases write, by first case."""
+def recorded_pairs_files():
+    """[(text id, [case names])] of every pairs file the recorded amber-restraints steps write (WG-28), by
+    first case."""
     found = {}
 
     def walk(value, case):
         if isinstance(value, dict):
             for key, item in value.items():
-                if re.search(r"_helix_[^/]*\.py$", key) and isinstance(item, dict) and "text" in item:
+                if re.search(r"_helix_[^/]*\.pairs$", key) and isinstance(item, dict) and "text" in item:
                     found.setdefault(item["text"], [])
                     if case not in found[item["text"]]:
                         found[item["text"]].append(case)
@@ -300,26 +310,6 @@ def recorded_helpers():
             for case in json.load(fh)["cases"]:
                 walk(case["result"], case["name"])
     return sorted(found.items(), key=lambda item: item[1][0])
-
-
-def constants(text):
-    """PAIRS, WINDOW, OFFSET and the "Pairs come from" source of a helper text."""
-    tail = text[text.index("# --- settings written by MDBridge ---"):]
-    values = {}
-    for line in tail.splitlines()[1:]:
-        m = re.match(r"([A-Z]+) = (.*)$", line)
-        if m:
-            values[m.group(1)] = ast.literal_eval(m.group(2))
-    source = re.search(r"Pairs come from: (.*)\.  Usage:", text).group(1)
-    return values["PAIRS"], values["WINDOW"], values["OFFSET"], source
-
-
-def window_settings(window, offset):
-    m = re.fullmatch(r"r1=(\S+), r2=(\S+), r3=(\S+), r4=(\S+), rk2=(\S+), rk3=(\S+),", window)
-    s = dict(zip(("r1", "r2", "r3", "r4", "rk2", "rk3"), (float(v) for v in m.groups())), res_offset=offset)
-    if amber.restraint_window(s) != window:
-        raise AssertionError(f"the window {window!r} does not read back")
-    return s
 
 
 def topology_for(pairs, offset):
@@ -386,21 +376,21 @@ def main():
                             "offset": s["res_offset"], "source": source, "pairs_file": pairs_file_text(pairs, s, source),
                             "helper": helper, "command": expected})
     recorded = []
-    for k, (text_id, cases) in enumerate(recorded_helpers(), start=1):
+    for k, (text_id, cases) in enumerate(recorded_pairs_files(), start=1):
         with open(os.path.join(WORKFLOW, "texts", f"{text_id}.txt"), encoding="utf-8", newline="") as fh:
             text = fh.read()
-        pairs, window, offset, source = constants(text)
-        s = window_settings(window, offset)
+        pairs, s, source = read_pairs_file(text)
         top = os.path.join(OUT, "recorded", f"step_{k:02d}.parm7")
-        write_topology(top, topology_for(pairs, offset), f"MDBridge restraint fixture for {cases[0]}")
-        helper = run_helper(text, top)
+        write_topology(top, topology_for(pairs, s["res_offset"]), f"MDBridge restraint fixture for {cases[0]}")
+        # what MDATK's helper (WG-23) wrote from the same pairs, window and offset before WG-28
+        helper = run_helper(amber.helix_script(pairs, s, source), top)
         expected = command_result(pairs, s, top)
         if expected["exit"] == 0 and (helper["exit"] != 0 or helper["dist"] != expected["dist"]):
-            raise AssertionError(f"{cases[0]}: the recorded helper's output differs from helix_dist's")
-        recorded.append({"helper_text": text_id, "cases": cases, "topology": f"recorded/step_{k:02d}.parm7",
+            raise AssertionError(f"{cases[0]}: the helper's output differs from helix_dist's")
+        recorded.append({"pairs_text": text_id, "cases": cases, "topology": f"recorded/step_{k:02d}.parm7",
                          "pairs": [list(p) for p in pairs], "r": [s[k2] for k2 in ("r1", "r2", "r3", "r4")],
-                         "rk": [s["rk2"], s["rk3"]], "offset": offset, "source": source,
-                         "pairs_file": pairs_file_text(pairs, s, source), "helper": helper, "command": expected})
+                         "rk": [s["rk2"], s["rk3"]], "offset": s["res_offset"], "source": source,
+                         "pairs_file": text, "helper": helper, "command": expected})
     with open(os.path.join(OUT, "cases.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump({"command": command, "pairs": pairs_cases, "recorded": recorded}, fh, indent=1, ensure_ascii=False)
         fh.write("\n")

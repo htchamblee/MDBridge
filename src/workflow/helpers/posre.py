@@ -2,6 +2,10 @@ import re
 import sys
 
 
+# WG-26: nucleotides MDBridge knows besides A C G U T (data/sources/ccd: modified, L-RNA, L-DNA)
+OTHER_NUCLEOTIDES = ("0A", "0C", "0DA", "0DC", "0DG", "0DT", "0G", "0U", "CH")
+
+
 def is_nucleic(resname):
     core = resname.strip().upper().rstrip("0123456789")
     if core.endswith("N") and len(core) > 1:
@@ -10,7 +14,7 @@ def is_nucleic(resname):
         core = core[2:]
     elif len(core) > 1 and core[0] in "RDL":
         core = core[1:]
-    return core in ("A", "C", "G", "U", "T")
+    return core in ("A", "C", "G", "U", "T") or core in OTHER_NUCLEOTIDES
 
 
 def add_posres(top_text, itp_pattern, force=1000.0):
@@ -26,7 +30,7 @@ def add_posres(top_text, itp_pattern, force=1000.0):
         if mol is None or not atoms:
             return
         name = itp_pattern.format(mol=re.sub(r"[^A-Za-z0-9-]+", "-", mol).strip("-") or "mol")
-        body = ["; position restraints on nucleic-acid heavy atoms (written by MDATK)",
+        body = ["; position restraints on nucleic-acid heavy atoms (written by MDBridge)",
                 "[ position_restraints ]", ";  ai  funct    fcx    fcy    fcz"]
         body += [f"{a:6d}     1 {force:7.1f} {force:7.1f} {force:7.1f}" for a in atoms]
         itps[name] = "\n".join(body) + "\n"

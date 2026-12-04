@@ -1,7 +1,7 @@
 %VERSION  VERSION_STAMP = V0001.000  DATE = 01/01/26  00:00:00
 %FLAG TITLE
 %FORMAT(20a4)
-MDBridge restraint fixture for tool:amber-restraints:fixture:demo-topology      
+MDBridge restraint fixture for tool:amber-restraints:fixture:demo-topology-windo
 %FLAG POINTERS
 %FORMAT(10I8)
      769       0       0       0       0       0       0       0       0       0

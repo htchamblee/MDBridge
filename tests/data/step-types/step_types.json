@@ -274,6 +274,33 @@
          }
         ]
        ]
+      },
+      {
+       "key": "drop_virtual",
+       "label": "Remove Rosetta virtual residues (VRT/XXX)",
+       "kind": "bool",
+       "default": {
+        "t": "bool",
+        "v": true
+       },
+       "tooltip": "Drop the virtual residues Rosetta writes into density-scored models (VRT: the root of the fold tree, atoms ORIG / X / Y; XXX). They are no atoms of the molecule, and tleap has no unit for them: it cannot type their atoms and fails to save the topology.",
+       "choices": [],
+       "minimum": null,
+       "maximum": null,
+       "step": null,
+       "digits": 0,
+       "optional": false,
+       "placeholder": "",
+       "unit": "",
+       "requires": [
+        [
+         "prep",
+         {
+          "t": "bool",
+          "v": true
+         }
+        ]
+       ]
       }
      ],
      "templates": [],
@@ -1798,7 +1825,7 @@
        "step": null,
        "digits": 0,
        "optional": false,
-       "placeholder": "module load python   (only python3 is needed)",
+       "placeholder": "export PATH=$HOME/bin:$PATH   (only mdbridge is needed)",
        "unit": "",
        "requires": []
       }

@@ -226,6 +226,7 @@ def apply_mdatk():
     _patch_refine_names()
     _patch_plan()
     _patch_helix()
+    _patch_subcommands()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -278,13 +279,32 @@ def apply_schema_defaults():
     is on by default. RF-06 (owner decision of 2026-11-28): the analysis step (key mdatk) is labelled
     "MDBridge analysis"."""
     from mdatk.workflows import amber, misc
+    from mdatk.workflows.schema import Option
 
     for section in amber.AmberBuildTool.sections:
         for opt in section.options:
             if opt.key == "split_types":
                 opt.default = True
+        keys = [o.key for o in section.options]
+        if "strip_water" in keys and "drop_virtual" not in keys:  # WG-29 (MDATK 0.0.12's option)
+            section.options.insert(keys.index("strip_water") + 1, Option(*DROP_VIRTUAL[:4], DROP_VIRTUAL[4],
+                                                                        requires={"prep": True}))
+    for section in amber.AmberRestraintsTool.sections:  # WG-28: the script runs mdbridge, not python3
+        for opt in section.options:
+            if opt.key == "env_setup" and opt.placeholder == RESTRAINTS_ENV_OLD:
+                opt.placeholder = RESTRAINTS_ENV_NEW
     misc.AnalysisTool.label = "MDBridge analysis"  # RF-06
     _schema_terms()
+
+
+# WG-29: MDATK 0.0.12's amber-build option (amber.py of 0.0.12, unchanged in 0.1.2): key, label, kind,
+# default, tooltip; it requires prep
+DROP_VIRTUAL = ("drop_virtual", "Remove Rosetta virtual residues (VRT/XXX)", "bool", True,
+                "Drop the virtual residues Rosetta writes into density-scored models (VRT: the root of "
+                "the fold tree, atoms ORIG / X / Y; XXX). They are no atoms of the molecule, and tleap "
+                "has no unit for them: it cannot type their atoms and fails to save the topology.")
+RESTRAINTS_ENV_OLD = "module load python   (only python3 is needed)"
+RESTRAINTS_ENV_NEW = "export PATH=$HOME/bin:$PATH   (only mdbridge is needed)"
 
 
 def _schema_terms():
@@ -404,11 +424,31 @@ CP_ALIASES = {"OP": "O2", "OR": "OS"}
 ION_TYPES = ("Mg2+", "MG")
 
 
-def count_solute_residues(pdb_path):
-    """WG-06 (MDATK 0.1.0, without its later virtual-residue option)."""
-    from mdatk.workflows.scripts import prep_pdb
+_PREP_WATERS = None
 
-    skip = {"HOH", "WAT", "SOL", "NA", "NA+", "CL", "CL-", "K", "K+", "MG", "MG2", "ZN", "CA"} | prep_pdb.WATERS
+
+def prep_waters():
+    """The names `mdbridge pdb prep` removes as water (WG-25 d; chem::isPrepWater): prep_pdb.WATERS, the PDB
+    tools' water names and the independent table's (tools/gen_data_tables.py water_residues), as
+    make_prep_cases.py gives them to its patched prep_pdb."""
+    global _PREP_WATERS
+    if _PREP_WATERS is None:
+        import independent_tables
+        from mdatk import pdbtools
+        from mdatk.workflows.scripts import prep_pdb
+
+        _PREP_WATERS = frozenset(prep_pdb.WATERS | set(pdbtools._WATER)
+                                 | set(independent_tables.load_generator().water_residues()))
+    return _PREP_WATERS
+
+
+VIRTUAL = frozenset({"VRT", "XXX"})  # prep_pdb.VIRTUAL of MDATK 0.0.12
+
+
+def count_solute_residues(pdb_path, drop_virtual=False):
+    """WG-06 (MDATK 0.1.0 count_solute_residues, with its drop_virtual: WG-29); water is what `pdb prep`
+    removes as water (WG-25 d, WG-29)."""
+    skip = {"HOH", "WAT", "SOL", "NA", "NA+", "CL", "CL-", "K", "K+", "MG", "MG2", "ZN", "CA"} | prep_waters()
     count, last = 0, None
     try:
         with open(pdb_path, "r", encoding="utf-8", errors="replace") as fh:
@@ -419,7 +459,7 @@ def count_solute_residues(pdb_path):
                     last = None
                 elif line.startswith(("ATOM  ", "HETATM")) and len(line) >= 26:
                     name = line[17:21].strip().upper()
-                    if name in skip:
+                    if name in skip or (drop_virtual and line[17:20].strip().upper() in VIRTUAL):
                         continue
                     key = (name, line[21], line[22:27])
                     if key != last:
@@ -1085,6 +1125,55 @@ POSRE_NEW = """    if len(core) > 2 and core.startswith("LD"):  # L-DNA: LDA LDC
 """
 
 
+def _other_nucleotides():
+    """WG-26: the nucleotides of data/sources/ccd beyond A C G U T (CH; 0A 0C 0G 0U; 0DA 0DC 0DG 0DT), read from
+    the extracts as tools/extract_workflow_helpers.py reads them."""
+    import csv
+
+    ccd = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data",
+                       "sources", "ccd")
+
+    def rows(name):
+        with open(os.path.join(ccd, name), encoding="utf-8", newline="") as fh:
+            return list(csv.DictReader(fh, delimiter="\t"))
+
+    names = {r["comp_id"] for r in rows("protonated_cytidine_components.tsv")
+             if r["release_status"] == "REL" and r["type"] == "RNA LINKING"}
+    names |= {r["comp_id"] for r in rows("ribonucleotide_components.tsv")} - {"A", "C", "G", "U"}
+    names |= {r["comp_id"] for r in rows("l_deoxyribonucleotide_atoms.tsv")}
+    return sorted(names)
+
+
+# WG-26 (milestone 8; MDBridge's own): the texts of tools/extract_workflow_helpers.py POSRE_WG26
+POSRE_WG26 = [
+    ('        body = ["; position restraints on nucleic-acid heavy atoms (written by MDATK)",\n',
+     '        body = ["; position restraints on nucleic-acid heavy atoms (written by MDBridge)",\n'),
+    ("\n\ndef is_nucleic(resname):\n",
+     "\n\n# WG-26: nucleotides MDBridge knows besides A C G U T (data/sources/ccd: modified, L-RNA, L-DNA)\n"
+     "OTHER_NUCLEOTIDES = (" + ", ".join(f'"{n}"' for n in _other_nucleotides()) + ")\n"
+     "\n\ndef is_nucleic(resname):\n"),
+    ('    return core in ("A", "C", "G", "U", "T")\n',
+     '    return core in ("A", "C", "G", "U", "T") or core in OTHER_NUCLEOTIDES\n'),
+]
+# WG-27 (milestone 8; MDBridge's own): tools/extract_workflow_helpers.py PATCHES["convert"]
+CONVERT_WG27 = ("    import parmed as pmd\n",
+                "    try:\n"
+                "        import parmed as pmd\n"
+                "    except ImportError as exc:  # WG-27: the install advice instead of a traceback\n"
+                "        print(f\"ERROR: the conversion needs ParmEd, which {sys.executable or 'python3'} cannot \"\n"
+                "              f\"import ({exc}): install it (pip install parmed) or run this script in the \"\n"
+                "              \"AmberTools environment\", file=sys.stderr)\n"
+                "        return 1\n")
+
+
+def posre_text(text: str) -> str:
+    """The posre helper text with WG-21 and WG-26."""
+    text = _sub(text, POSRE_OLD, POSRE_NEW)
+    for old, new in POSRE_WG26:
+        text = _sub(text, old, new)
+    return text
+
+
 # WG-23 (milestone 8; MDATK 0.0.16 helix_dist, unchanged in 0.1.2): the same texts as
 # PATCHES["helix"] of tools/extract_workflow_helpers.py, which writes src/workflow/helpers/helix.py
 HELIX_PATCHES = [
@@ -1173,6 +1262,148 @@ def _patch_restraints_command(cli):  # WG-24
     cli.cmd_workflow_restraints = cmd_workflow_restraints
 
 
+# ---------------------------------------------------------------------------------------------
+# WG-28 / WG-29 (milestone 8 W1-A): the scripts call MDBridge's commands instead of MDATK's helpers
+
+# the pairs file of `workflow restraints --pairs` (restraints::pairsFileText; make_restraints_cases.py
+# records the same writer's output)
+PAIRS_HEADER = "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist"
+
+
+def pairs_file_text(pairs, s, source=""):
+    out = [PAIRS_HEADER]
+    if source:
+        out.append("# Pairs come from: " + source.replace("\n", " ").replace("\r", " "))
+    r = [float(s[k]) for k in ("r1", "r2", "r3", "r4")]
+    rk = [float(s[k]) for k in ("rk2", "rk3")]
+    out += ["format 1", "r " + " ".join(repr(x) for x in r), "rk " + " ".join(repr(x) for x in rk),
+            f"offset {int(s.get('res_offset', 0))}"]
+    out += [f"pair {i} {j} {t}" for i, j, t in pairs]
+    return "\n".join(out) + "\n"
+
+
+NOTHING_TO_RESTRAIN = "nothing to restrain: the secondary structure has no base pairs"
+
+
+def _virtual_issues(s, ctx):
+    """WG-29 (MDATK 0.0.12 AmberBuildTool._check_input_backbone, its virtual-residue part)."""
+    from mdatk.workflows.schema import Issue
+
+    path = ctx.existing("structure")
+    if not path:
+        return []
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return []
+    virtual = {(ln[21:22], ln[22:27]) for ln in lines if ln.startswith(("ATOM", "HETATM"))
+               and ln[17:20].strip().upper() in VIRTUAL}
+    if not virtual:
+        return []
+    name = os.path.basename(path)
+    if s["prep"] and s["drop_virtual"]:
+        return [Issue("info", f"{name}: {len(virtual)} Rosetta virtual residue(s) (VRT / XXX) are removed before "
+                              "tleap", ("drop_virtual",))]
+    return [Issue("warning", f"{name} has {len(virtual)} Rosetta virtual residue(s) (VRT / XXX): tleap cannot "
+                             "type their atoms; tick 'Remove Rosetta virtual residues'", ("drop_virtual", "prep"))]
+
+
+def _patch_subcommands():
+    from mdatk.workflows import amber
+    from mdatk.workflows.base import require_file
+    from mdatk.workflows.schema import GeneratedFile, Issue
+
+    # amber-build (WG-29)
+    A = amber.AmberBuildTool
+    check_lrna = A._check_lrna
+
+    def _check_lrna_wg29(self, s, ctx):  # the virtual residues right after the L-RNA checks, as 0.0.12
+        return check_lrna(self, s, ctx) + _virtual_issues(s, ctx)
+
+    A._check_lrna = _check_lrna_wg29
+    output_values = A.output_values
+
+    def output_values_wg29(self, s, ctx):
+        drop = bool(s["prep"] and s["drop_virtual"])
+        amber.count_solute_residues = lambda path: count_solute_residues(path, drop)
+        try:
+            return output_values(self, s, ctx)
+        finally:
+            amber.count_solute_residues = count_solute_residues
+
+    A.output_values = output_values_wg29
+    generate = A.generate
+
+    def generate_wg29(self, s, ctx):
+        files = generate(self, s, ctx)
+        n = ctx.name
+        script = n(self.tag, "sh")
+        text = next(f.content for f in files if f.name == script)
+        helpers = []
+        if self._cp_lib(s):
+            helpers.append(n("cp-lib", "py"))
+            text = _sub(text, f'python3 {helpers[-1]} "$AMBERHOME" .', f'{MDBRIDGE_WORD} amber cp-lib "$AMBERHOME" .')
+            text = _sub(text, require_file("RNA_CP.lib", "the CP helper"),
+                        require_file("RNA_CP.lib", "mdbridge amber cp-lib"))
+        if self._solvated(s) and s["water"] == "tip4p2005":
+            helpers.append(n("tip4p2005", "py"))
+            text = _sub(text, f'python3 {helpers[-1]} "$AMBERHOME" .', f'{MDBRIDGE_WORD} amber tip4p2005 "$AMBERHOME" .')
+            text = _sub(text, require_file("tip4p2005box.off", "the TIP4P/2005 helper"),
+                        require_file("tip4p2005box.off", "mdbridge amber tip4p2005"))
+        if s["prep"]:
+            prep_py, prep_pdb = n("prep", "py"), n("prep", "pdb")
+            helpers.append(prep_py)
+            line = re.search(rf"^python3 {re.escape(prep_py)} (.*) {re.escape(prep_pdb)}$", text, re.MULTILINE)
+            flags = "".join(f" {flag}" for key, flag in (("strip_5p", "--keep-5p"), ("gap_ter", "--no-gap-ter"),
+                                                         ("strip_water", "--keep-water"),
+                                                         ("drop_virtual", "--keep-virtual")) if not s[key])
+            text = _sub(text, line.group(0), f"{MDBRIDGE_WORD} pdb prep {line.group(1)} {prep_pdb}{flags}\n"
+                        + require_file(prep_pdb, "mdbridge pdb prep"))
+        if not helpers:
+            return files
+        if MDBRIDGE_LINES[1] not in text:
+            text = _insert_mdbridge(text)
+        return _replace_file([f for f in files if f.name not in helpers], script, text)
+
+    A.generate = generate_wg29
+
+    # amber-restraints (WG-28)
+    R = amber.AmberRestraintsTool
+    check_r = R.check
+
+    def check_wg28(self, s, ctx):
+        out = check_r(self, s, ctx)
+        if not any(i.level == "warning" and i.message == NO_RESTRAINABLE_PAIRS for i in out):
+            return out
+        model = amber.secondary_structure(s, ctx)[0]
+        message = NOTHING_TO_RESTRAIN if not model.pairs else "nothing to restrain: " + NO_RESTRAINABLE_PAIRS
+        return [Issue("error", message, i.keys) if i.level == "warning" and i.message == NO_RESTRAINABLE_PAIRS
+                else i for i in out]
+
+    R.check = check_wg28
+    generate_r = R.generate
+
+    def generate_wg28(self, s, ctx):
+        files = generate_r(self, s, ctx)
+        model, source, _ = amber.secondary_structure(s, ctx)
+        pairs, _ = amber.restraint_pairs(model, s)
+        n = ctx.name
+        helix_py, pairs_name, dist = n("helix", "py"), n("helix", "pairs"), n("helix", "dist")
+        script = n(self.tag, "sh")
+        text = next(f.content for f in files if f.name == script)
+        line = re.search(rf"^python3 {re.escape(helix_py)} (.*) {re.escape(dist)}$", text, re.MULTILINE)
+        text = _sub(text, line.group(0),
+                    f"{MDBRIDGE_WORD} workflow restraints --top {line.group(1)} --pairs {pairs_name} -o {dist}")
+        text = _sub(text, require_file(dist, "the restraint script"), require_file(dist, "mdbridge workflow restraints"))
+        pairs_file = GeneratedFile(pairs_name, pairs_file_text(pairs, s, source), "input",
+                                   "base pairs and window for mdbridge workflow restraints")
+        files = [pairs_file if f.name == helix_py else f for f in files]
+        return _replace_file(files, script, _insert_mdbridge(text))
+
+    R.generate = generate_wg28
+
+
 def _patch_modelling():
     from mdatk.workflows import farfar2, gromacs, rnamake, simrna, vmd
 
@@ -1180,10 +1411,11 @@ def _patch_modelling():
         v for v in vars(gromacs).values() if isinstance(v, type) and getattr(v, "name", "") == "gromacs")
     generate_g = G.generate
 
-    def generate_gromacs(self, s, ctx):  # WG-21 (MDATK 0.1.0)
+    def generate_gromacs(self, s, ctx):  # WG-21 (MDATK 0.1.0), WG-26, WG-27
         files = generate_g(self, s, ctx)
-        helper = ctx.name("posre", "py")
-        return [_replace_file([f], helper, _sub(f.content, POSRE_OLD, POSRE_NEW))[0] if f.name == helper else f
+        posre, convert = ctx.name("posre", "py"), ctx.name("convert", "py")
+        files = [_replace_file([f], posre, posre_text(f.content))[0] if f.name == posre else f for f in files]
+        return [_replace_file([f], convert, _sub(f.content, *CONVERT_WG27))[0] if f.name == convert else f
                 for f in files]
 
     G.generate = generate_gromacs

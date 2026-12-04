@@ -6,7 +6,7 @@
 
 #include <algorithm>
 #include <array>
-#include <cstdlib>
+#include <cstdio>
 #include <filesystem>
 #include <initializer_list>
 #include <fstream>
@@ -318,6 +318,30 @@ TEST(AmberRestraintsCore, LuaBinding) {
     EXPECT_EQ(*r.find("first"), Value("(1, 14, 'GC')"));
     EXPECT_EQ(*r.find("level"), Value("info"));
     EXPECT_EQ(*r.find("keys"), Value(Array{Value("wobble")}));
+    // pairs_file (WG-28): restraints::pairsFileText of the pairs, window and offset of the settings
+    rs::Settings settings;
+    settings.r1 = 2.0, settings.r2 = 2.5, settings.r4 = 4.25, settings.rk3 = 7.5, settings.offset = 3;
+    const std::vector<wf::rna::TypedPair> pairs{{1, 14, "GC"}, {2, 13, "GU"}};
+    EXPECT_EQ(api.eval(R"lua(
+        return mdb.restraints.pairs_file({mdb.tuple(1, 14, "GC"), mdb.tuple(2, 13, "GU")},
+                                         {r1 = 2.0, r2 = 2.5, r3 = 3.2, r4 = 4.25, rk2 = 10.0, rk3 = 7.5, res_offset = 3},
+                                         "typed\nsecondary structure")
+    )lua"),
+              Value(rs::pairsFileText(pairs, settings, "typed\nsecondary structure")));
+    EXPECT_EQ(api.eval("return mdb.restraints.pairs_file({}, {})"), Value(rs::pairsFileText({}, rs::Settings{})));
+    EXPECT_EQ(api.eval("local ok, e = pcall(mdb.restraints.pairs_file, {{1, 2, 'GA'}}, {}) return e.type"),
+              Value("ValueError"));
+}
+
+// is_water (WG-29): the names `pdb prep` removes as water (chem::isPrepWater), after strip / upper
+TEST(AmberRestraintsCore, LuaIsWater) {
+    Api api;
+    for (const char* name : {"HOH", "wat", " SPC ", "T3P", "TIP3", "DOD", "OPC"}) {
+        EXPECT_EQ(api.eval(std::string("return mdb.chem.is_water('") + name + "')"), Value(true)) << name;
+    }
+    for (const char* name : {"G", "MG", "NA", "VRT", ""}) {
+        EXPECT_EQ(api.eval(std::string("return mdb.chem.is_water('") + name + "')"), Value(false)) << name;
+    }
 }
 
 
@@ -556,10 +580,12 @@ TEST(AmberMdatkTests, AmberBuildFiles) {
     EXPECT_TRUE(contains(pm, "changeLJPair @%H4 @%OS 2.9308 0.0505") && contains(pm, "add12_6_4 :MG watermodel OPC"));
     EXPECT_TRUE(contains(pm, "HMassRepartition") && contains(pm, "outparm apt1_01_parmed_20261015-1432.parm7\n"));
     EXPECT_FALSE(contains(content(files, "apt1_01_parmed-dry_20261015-1432.in"), "HMassRepartition"));
-    // D3: MDBridge's pdb clean instead of the embedded pdbtools.py
+    // D3: MDBridge's pdb clean instead of the embedded pdbtools.py; WG-29: pdb prep instead of prep.py
     const std::string& sh = content(files, "apt1_01_amber-build_20261015-1432.sh");
     std::vector<std::size_t> order;
-    for (const char* part : {"python3 apt1_01_prep", "\"$MDBRIDGE\" pdb clean apt1_01_prep", "tleap -f apt1_01_tleap-dry",
+    for (const char* part : {"\"$MDBRIDGE\" pdb prep /data/model.pdb apt1_01_prep_20261015-1432.pdb\n",
+                             "ERROR: mdbridge pdb prep did not write apt1_01_prep_20261015-1432.pdb",
+                             "\"$MDBRIDGE\" pdb clean apt1_01_prep", "tleap -f apt1_01_tleap-dry",
                              "parmed -O apt1_01_tleap-dry", "ambpdb -p apt1_01_parmed-dry",
                              "\"$MDBRIDGE\" pdb clean apt1_01_ambpdb", "tleap -f apt1_01_tleap_", "parmed -O apt1_01_tleap_"}) {
         order.push_back(sh.find(part));
@@ -570,6 +596,8 @@ TEST(AmberMdatkTests, AmberBuildFiles) {
                              "--no-detect"));
     EXPECT_TRUE(contains(sh, "MDBRIDGE=\"${MDBRIDGE:-mdbridge}\""));
     EXPECT_EQ(files.count("apt1_01_pdbtools_20261015-1432.py"), 0u);
+    EXPECT_EQ(files.count("apt1_01_prep_20261015-1432.py"), 0u);
+    EXPECT_FALSE(contains(sh, "python3"));
     const wf::PortValue* top = wf::findPort(plan.at("x").outputs, "topology");
     ASSERT_NE(top, nullptr);
     const Value data(top->data);
@@ -604,6 +632,57 @@ TEST(AmberMdatkTests, AmberBuildWarnings) {
     EXPECT_FALSE(anyContains(messages(step("amber-build", {}, kStructure)), "HO the same Lennard-Jones type"));
     const wf::Plan merged = step("amber-build", Table{{"split_types", Value(false)}}, kStructure);
     EXPECT_TRUE(anyContains(messages(merged, "warning"), "HO the same Lennard-Jones type as water HW"));
+}
+
+// WG-29: the preparation's settings as `pdb prep` flags; MDATK 0.0.12's drop_virtual (on by default) with
+// its check of an existing input; the solute residue count without WG-25's waters and the virtual residues
+TEST(AmberMdatkTests, AmberBuildPrepAndVirtualResidues) {
+    const auto prepLine = [](wf::Plan plan) {
+        for (const std::string& line : lines(content(generated(plan), "apt1_01_amber-build_20261015-1432.sh"))) {
+            if (line.rfind("\"$MDBRIDGE\" pdb prep ", 0) == 0) {
+                return line;
+            }
+        }
+        return std::string("<none>");
+    };
+    EXPECT_EQ(prepLine(step("amber-build", {}, kStructure)),
+              "\"$MDBRIDGE\" pdb prep " + onDrive("/x.pdb") + " apt1_01_prep_20261015-1432.pdb");
+    EXPECT_EQ(prepLine(step("amber-build", Table{{"strip_5p", Value(false)}, {"gap_ter", Value(false)},
+                                                 {"strip_water", Value(false)}, {"drop_virtual", Value(false)}},
+                            kStructure)),
+              "\"$MDBRIDGE\" pdb prep " + onDrive("/x.pdb") +
+                  " apt1_01_prep_20261015-1432.pdb --keep-5p --no-gap-ter --keep-water --keep-virtual");
+    // without the preparation, the cp library and the L-RNA naming the script runs no MDBridge
+    wf::Plan barePlan = step("amber-build", Table{{"prep", Value(false)}, {"lrna", Value(false)}, {"cp_source", Value("frcmod")},
+                                                  {"cp_frcmod", Value("/x.frcmod")}},
+                             kStructure);
+    const std::string bare = content(generated(barePlan), "apt1_01_amber-build_20261015-1432.sh");
+    EXPECT_FALSE(contains(bare, "MDBRIDGE"));
+    EXPECT_FALSE(contains(bare, "python3"));
+
+    TempDir tmp;
+    const fs::path pdb = tmp.path() / "model.pdb";
+    const auto atom = [](int serial, const char* name, const char* res, char chain, int number) {
+        char line[81];
+        std::snprintf(line, sizeof line, "ATOM  %5d %-4s %-3s %c%4d    %8.3f%8.3f%8.3f  1.00  0.00\n", serial, name, res,
+                      chain, number, 1.0 * serial, 0.0, 0.0);
+        return std::string(line);
+    };
+    mdbridge::test::writeFile(pdb, atom(1, "P", "G", 'A', 1) + atom(2, "C1'", "G", 'A', 1) + atom(3, "C1'", "C", 'A', 2) +
+                                       atom(4, "O", "SPC", 'W', 1) + atom(5, "O", "T3P", 'W', 2) +
+                                       atom(6, "ORIG", "VRT", 'Z', 1) + atom(7, "X", "VRT", 'Z', 1) +
+                                       atom(8, "Y", "XXX", 'Z', 2) + "END\n");
+    const Table input{{"structure", Value(fs::absolute(pdb).generic_string())}};
+    wf::Plan dropped = step("amber-build", {}, input);
+    EXPECT_TRUE(anyContains(messages(dropped, "info"), "model.pdb: 2 Rosetta virtual residue(s) (VRT / XXX) are removed "
+                                                       "before tleap"));
+    EXPECT_EQ(*Value(wf::findPort(dropped.at("x").outputs, "topology")->data).find("solute_residues"), Value(2));
+    wf::Plan kept = step("amber-build", Table{{"drop_virtual", Value(false)}}, input);
+    EXPECT_TRUE(anyContains(messages(kept, "warning"), "model.pdb has 2 Rosetta virtual residue(s) (VRT / XXX): tleap "
+                                                       "cannot type their atoms; tick 'Remove Rosetta virtual residues'"));
+    EXPECT_EQ(*Value(wf::findPort(kept.at("x").outputs, "topology")->data).find("solute_residues"), Value(4));
+    wf::Plan raw = step("amber-build", Table{{"prep", Value(false)}}, input);
+    EXPECT_TRUE(anyContains(messages(raw, "warning"), "model.pdb has 2 Rosetta virtual residue(s)"));
 }
 
 TEST(AmberMdatkTests, AmberBuildOptimisedMgFiles) {
@@ -719,17 +798,9 @@ TEST(AmberMdatkTests, AmberMdSegmentsAndEngines) {
     EXPECT_EQ(wf::findPort(plan.at("x").outputs, "trajectory")->paths, want);
 }
 
-bool havePython() {
-#ifdef _WIN32
-    return false;
-#else
-    static const bool have = std::system("python3 -c pass > /dev/null 2>&1") == 0;
-    return have;
-#endif
-}
-
 // test_restraints_from_topology_and_generated_script: the plan-time DISANG file equals what the
-// generated helper writes from the topology
+// script writes from the topology (WG-28: `workflow restraints --pairs` on the step's pairs file, whose
+// reading and writing are restraints.hpp's: tests/cli/test_restraints_command.cpp runs the command)
 TEST(AmberMdatkTests, RestraintsFromTopologyAndGeneratedScript) {
     const std::string topology = (kData / "topology" / "demo_dry.parm7").string();
     const Table s{{"sequence", Value("GCAUGGCAUCGA UCGAUGCCAUGC")}, {"dotbracket", Value("(((((((((((( ))))))))))))")}};
@@ -743,15 +814,19 @@ TEST(AmberMdatkTests, RestraintsFromTopologyAndGeneratedScript) {
     }
     EXPECT_EQ(count, 31u);  // 7 G-C pairs x 3 + 5 A-U pairs x 2
     EXPECT_EQ(direct.rfind("# 1 O6 -- 24 N4\n&rst\n iat=", 0), 0u);
-    if (havePython()) {
-        TempDir tmp;
-        const fs::path script = tmp.path() / "helix.py";
-        std::ofstream(script, std::ios::binary) << content(files, "apt1_01_helix_20261015-1432.py");
-        const fs::path out = tmp.path() / "out.dist";
-        const std::string command = "python3 -I '" + script.string() + "' '" + topology + "' '" + out.string() + "' 2> /dev/null";
-        ASSERT_EQ(std::system(command.c_str()), 0);
-        EXPECT_EQ(mdbridge::test::readFile(out), direct);
-    }
+    EXPECT_EQ(files.count("apt1_01_helix_20261015-1432.py"), 0u);
+    const rs::PairsFile pairs = rs::parsePairsFile(content(files, "apt1_01_helix_20261015-1432.pairs"), "p.pairs");
+    EXPECT_EQ(pairs.pairs.size(), 12u);
+    EXPECT_EQ(rs::restraintText(rs::readParm7Names(topology), pairs.pairs, rs::restraintWindow(pairs.settings),
+                                pairs.settings.offset),
+              direct);
+    const std::string& sh = content(files, "apt1_01_amber-restraints_20261015-1432.sh");
+    EXPECT_TRUE(contains(sh, "\nMDBRIDGE=\"${MDBRIDGE:-mdbridge}\"\n"));
+    EXPECT_TRUE(contains(sh, "\n# 12 base pairs from the typed secondary structure\n\"$MDBRIDGE\" workflow restraints --top " +
+                                 onDrive(topology) + " --pairs apt1_01_helix_20261015-1432.pairs -o "
+                                 "apt1_01_helix_20261015-1432.dist\n[ -s \"apt1_01_helix_20261015-1432.dist\" ] || { echo "
+                                 "\"ERROR: mdbridge workflow restraints did not write apt1_01_helix_20261015-1432.dist\""))
+        << sh;
     Table shifted = s;
     shifted.emplace_back("res_offset", Value(1));
     const std::vector<std::string> bad = messages(step("amber-restraints", shifted, Table{{"topology", Value(topology)}}), "error");
@@ -759,6 +834,23 @@ TEST(AmberMdatkTests, RestraintsFromTopologyAndGeneratedScript) {
     const wf::Plan wob = step("amber-restraints", Table{{"sequence", Value("GGGG UCCC")}, {"dotbracket", Value("(((( ))))")}},
                               Table{{"topology", Value("/nonexistent.parm7")}});
     EXPECT_TRUE(anyContains(messages(wob, "info"), "G·U"));
+}
+
+// WG-28: nothing to restrain is an error of the step (the command refuses it, WG-24), worded by why
+TEST(AmberMdatkTests, RestraintsWithoutPairsAreAnError) {
+    const Table top{{"topology", Value("/x.parm7")}};
+    const wf::Plan none = step("amber-restraints", Table{{"sequence", Value("GGGGAAAACCCC")}, {"dotbracket", Value("............")}},
+                               top);
+    EXPECT_EQ(messages(none, "error"), std::vector<std::string>{"nothing to restrain: the secondary structure has no base pairs"});
+    EXPECT_FALSE(anyContains(messages(none, "warning"), "restrainable"));
+    const wf::Plan wobble = step("amber-restraints", Table{{"sequence", Value("GGUU")}, {"dotbracket", Value("(())")}}, top);
+    EXPECT_EQ(messages(wobble, "error"),
+              std::vector<std::string>{"nothing to restrain: the secondary structure contains no restrainable base pairs"});
+    EXPECT_TRUE(anyContains(messages(wobble, "info"), "G·U"));
+    const wf::Plan ok = step("amber-restraints", Table{{"sequence", Value("GGUU")}, {"dotbracket", Value("(())")},
+                                                       {"wobble", Value(true)}},
+                             top);
+    EXPECT_TRUE(messages(ok, "error").empty());
 }
 
 TEST(AmberMdatkTests, MgPairsCoverCpTypesAndWarn) {
@@ -831,21 +923,20 @@ TEST(AmberMdatkTests, CpLibraryAndTip4p2005) {
     EXPECT_TRUE(!contains(pm, "changeLJPair @%HO @%OS") && !contains(pm, "addLJType @%O2"));
     const std::string& sh = content(files, "apt1_01_amber-build_20261015-1432.sh");
     std::vector<std::size_t> order;
-    for (const char* part : {"AMBERHOME=\"${AMBERHOME:-", "python3 apt1_01_cp-lib_20261015-1432.py \"$AMBERHOME\" .",
-                             "python3 apt1_01_tip4p2005_20261015-1432.py \"$AMBERHOME\" .", "tleap -f"}) {
+    // WG-29: MDBridge's amber cp-lib / amber tip4p2005 instead of MDATK's helpers (no helper file, no python3)
+    for (const char* part : {"\nMDBRIDGE=\"${MDBRIDGE:-mdbridge}\"\n", "AMBERHOME=\"${AMBERHOME:-",
+                             "\n\"$MDBRIDGE\" amber cp-lib \"$AMBERHOME\" .\n",
+                             "ERROR: mdbridge amber cp-lib did not write RNA_CP.lib",
+                             "\n\"$MDBRIDGE\" amber tip4p2005 \"$AMBERHOME\" .\n",
+                             "ERROR: mdbridge amber tip4p2005 did not write tip4p2005box.off", "\"$MDBRIDGE\" pdb prep",
+                             "tleap -f"}) {
         order.push_back(sh.find(part));
         EXPECT_NE(order.back(), std::string::npos) << part;
     }
     EXPECT_TRUE(std::is_sorted(order.begin(), order.end()));
-    if (havePython()) {
-        for (const char* name : {"apt1_01_cp-lib_20261015-1432.py", "apt1_01_tip4p2005_20261015-1432.py"}) {
-            TempDir tmp;
-            const fs::path py = tmp.path() / name;
-            std::ofstream(py, std::ios::binary) << content(files, name);
-            const std::string command = "python3 -I -c \"import sys; compile(open(sys.argv[1]).read(), sys.argv[1], 'exec')\" '" +
-                                        py.string() + "'";
-            EXPECT_EQ(std::system(command.c_str()), 0) << name;
-        }
+    EXPECT_FALSE(contains(sh, "python3"));
+    for (const char* name : {"apt1_01_cp-lib_20261015-1432.py", "apt1_01_tip4p2005_20261015-1432.py"}) {
+        EXPECT_EQ(files.count(name), 0u) << name;
     }
     const std::vector<std::string> warn =
         messages(step("amber-build", Table{{"mg_count", Value(2)}, {"water", Value("tip4p2005")}}, kStructure), "warning");

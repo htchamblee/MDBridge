@@ -5,11 +5,27 @@
 -- restraints`), the secondary structure from secstruct.lua. MDBridge's changes (docs/DIFFERENCES.md):
 --   WG-01  (MDATK 0.1.0) a hand-picked topology path in the script through shell_quote
 --   WG-10  (MDATK 0.1.0) a secondary-structure file without a sequence line is an error that says so
+--   WG-28  (milestone 8 D2 / D7) the script runs "$MDBRIDGE" workflow restraints --pairs FILE on the pairs
+--          file the step writes next to its .dist (mdb.restraints.pairs_file) instead of MDATK's helper
+--          helix.py; nothing to restrain (no base pairs, or none restrainable) is an error of the step,
+--          as the command refuses it (WG-24)
 
 local secstruct = mdb.require("secstruct")
+local common = mdb.require("amber_common")
 local text = mdb.text
 
 local TAG = "amber-restraints"
+
+-- restraint_pairs' warning when no pair is restrainable (restraints::kNoRestrainablePairs)
+local NO_RESTRAINABLE = "the secondary structure contains no restrainable base pairs"
+
+-- WG-28: the warning becomes an error that says why nothing is restrained
+local function nothing_to_restrain(model)
+    if secstruct.pair_count(model) == 0 then
+        return mdb.issue("error", "nothing to restrain: the secondary structure has no base pairs", {"dotbracket"})
+    end
+    return mdb.issue("error", "nothing to restrain: " .. NO_RESTRAINABLE, {"dotbracket"})
+end
 
 local function check(s, ctx)
     local model, _, out = secstruct.secondary_structure(s, ctx)
@@ -22,6 +38,9 @@ local function check(s, ctx)
     end
     local pairs_, more = secstruct.restraint_pairs(model, s)
     for _, i in ipairs(more) do
+        if i.level == "warning" and i.message == NO_RESTRAINABLE then
+            i = nothing_to_restrain(model)
+        end
         out[#out + 1] = i
     end
     local topology = ctx.existing("topology")
@@ -64,33 +83,10 @@ local function generate(s, ctx)
     local model, source = secstruct.secondary_structure(s, ctx)
     local pairs_ = secstruct.restraint_pairs(model, s)
     local n = ctx.name
-    local helix_py = n("helix", "py")
-    -- helix_script: the helper with the pairs, the hydrogen bonds of their types, the window, the offset
-    local bonds = mdb.dict()
-    for _, kind in ipairs({"GC", "CG", "AU", "UA", "GU", "UG"}) do  -- rna.HBOND_ATOMS' order
-        local used = false
-        for _, p in ipairs(pairs_) do
-            if p[3] == kind then
-                used = true
-            end
-        end
-        if used and mdb.rna.HBOND_ATOMS[kind] ~= nil then
-            bonds[kind] = mdb.rna.HBOND_ATOMS[kind]
-        end
-    end
-    local tuples = {}
-    for _, p in ipairs(pairs_) do
-        tuples[#tuples + 1] = mdb.tuple(p[1], p[2], p[3])
-    end
-    local constants = mdb.dict{{"PAIRS", tuples}, {"BONDS", bonds}, {"WINDOW", secstruct.restraint_window(s)},
-                               {"OFFSET", s.res_offset}}
-    local doc = "Helix-preserving distance restraints (Amber DISANG) - written by " .. mdb.program .. " "
-        .. mdb.version .. ".\n\nPairs come from: " .. source .. ".  Usage:\n"
-        .. "    python3 THIS_SCRIPT TOPOLOGY.parm7 OUTPUT.dist\n"
-        .. "Needs only Python 3 (no ParmEd).  Atom indices are looked up by residue number and atom "
-        .. "name, so run it on the final topology (after solvation / ParmEd)."
-    local files = {mdb.file(helix_py, mdb.helper("helix", constants, "main(sys.argv[1:], PAIRS, BONDS, WINDOW, OFFSET)", doc),
-                            "helper", "writes the DISANG file from the topology")}
+    -- WG-28: the pairs, window and offset as the pairs file of `workflow restraints --pairs`
+    local pairs_file = n("helix", "pairs")
+    local files = {mdb.file(pairs_file, mdb.restraints.pairs_file(pairs_, s, source), "input",
+                            "base pairs and window for mdbridge workflow restraints")}
     local top = ctx.inp("topology")
     local value = ctx.value("topology")
     if value ~= nil and value.source == "" then  -- WG-01: a hand-picked path as a word of the shell line
@@ -106,10 +102,11 @@ local function generate(s, ctx)
     local script_name = n(TAG, "sh")
     local sh = text.script_header("Helix-preserving distance restraints (DISANG)", ctx, s, script_name)
     sh[#sh + 1] = "# " .. text.str(#pairs_) .. " base pairs from the " .. source
-    sh[#sh + 1] = "python3 " .. helix_py .. " " .. top .. " " .. dist
-    sh[#sh + 1] = text.require_file(dist, "the restraint script")
+    sh[#sh + 1] = '"$MDBRIDGE" workflow restraints --top ' .. top .. " --pairs " .. pairs_file .. " -o " .. dist
+    sh[#sh + 1] = text.require_file(dist, "mdbridge workflow restraints")
     sh[#sh + 1] = ""
-    files[#files + 1] = mdb.file(script_name, table.concat(sh, "\n"), "run", "writes the DISANG file")
+    local script = common.insert_mdbridge(table.concat(sh, "\n"), ctx)
+    files[#files + 1] = mdb.file(script_name, script, "run", "writes the DISANG file")
     return files
 end
 

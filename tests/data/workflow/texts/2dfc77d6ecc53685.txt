@@ -1,0 +1,12 @@
+# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist
+# Pairs come from: 01 · Rosetta · FARFAR2 (rna_denovo)
+format 1
+r 2.3 2.7 3.2 3.7
+rk 10.0 10.0
+offset 0
+pair 1 12 GC
+pair 2 11 GC
+pair 3 10 GC
+pair 4 9 CG
+pair 5 8 AU
+pair 6 7 CG

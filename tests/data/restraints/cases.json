@@ -2008,7 +2008,7 @@
  ],
  "recorded": [
   {
-   "helper_text": "512f133e9dda5176",
+   "pairs_text": "2ceb4361654d9b42",
    "cases": [
     "template:amber:written"
    ],
@@ -2072,42 +2072,11 @@
    }
   },
   {
-   "helper_text": "4d20bb40b59d8c33",
-   "cases": [
-    "template:farfar2-amber"
-   ],
-   "topology": "recorded/step_02.parm7",
-   "pairs": [],
-   "r": [
-    2.3,
-    2.7,
-    3.2,
-    3.7
-   ],
-   "rk": [
-    10.0,
-    10.0
-   ],
-   "offset": 0,
-   "source": "01 · Rosetta · FARFAR2 (rna_denovo)",
-   "pairs_file": "# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist\n# Pairs come from: 01 · Rosetta · FARFAR2 (rna_denovo)\nformat 1\nr 2.3 2.7 3.2 3.7\nrk 10.0 10.0\noffset 0\n",
-   "helper": {
-    "exit": 0,
-    "stderr": "wrote 0 restraints for 0 base pairs to out.dist from top.parm7\n",
-    "dist": ""
-   },
-   "command": {
-    "exit": 1,
-    "stderr": "ERROR: the secondary structure contains no restrainable base pairs\n",
-    "dist": null
-   }
-  },
-  {
-   "helper_text": "5dcc2310a90ec094",
+   "pairs_text": "2dfc77d6ecc53685",
    "cases": [
     "template:farfar2-amber:bash-syntax-check"
    ],
-   "topology": "recorded/step_03.parm7",
+   "topology": "recorded/step_02.parm7",
    "pairs": [
     [
      1,
@@ -2167,11 +2136,11 @@
    }
   },
   {
-   "helper_text": "68aa69293596aa0d",
+   "pairs_text": "f65d02dd593d97cb",
    "cases": [
     "tool:amber-restraints:fixture:demo-topology"
    ],
-   "topology": "recorded/step_04.parm7",
+   "topology": "recorded/step_03.parm7",
    "pairs": [
     [
      1,
@@ -2261,11 +2230,11 @@
    }
   },
   {
-   "helper_text": "1dcd9bd6af5339e6",
+   "pairs_text": "328e82fb1903afaa",
    "cases": [
     "tool:amber-restraints:fixture:demo-topology-window"
    ],
-   "topology": "recorded/step_05.parm7",
+   "topology": "recorded/step_04.parm7",
    "pairs": [
     [
      1,
@@ -2355,11 +2324,11 @@
    }
   },
   {
-   "helper_text": "ae1cc1dc078763b3",
+   "pairs_text": "f49cc4bd0815ba13",
    "cases": [
     "tool:amber-restraints:fixture:hairpin"
    ],
-   "topology": "recorded/step_06.parm7",
+   "topology": "recorded/step_05.parm7",
    "pairs": [
     [
      1,
@@ -2404,11 +2373,11 @@
    }
   },
   {
-   "helper_text": "de75322421171026",
+   "pairs_text": "8fa317aa98da9581",
    "cases": [
     "tool:amber-restraints:fixture:hairpin_no_sequence+typed"
    ],
-   "topology": "recorded/step_07.parm7",
+   "topology": "recorded/step_06.parm7",
    "pairs": [
     [
      1,
@@ -2453,14 +2422,14 @@
    }
   },
   {
-   "helper_text": "4c0381f8447fa3ea",
+   "pairs_text": "1ef39e733e39cefe",
    "cases": [
     "tool:amber-restraints:typed-ss",
     "plan:shared-number",
     "plan:order-by-position",
     "plan:errors-upstream"
    ],
-   "topology": "recorded/step_08.parm7",
+   "topology": "recorded/step_07.parm7",
    "pairs": [
     [
      1,
@@ -2505,11 +2474,11 @@
    }
   },
   {
-   "helper_text": "9867eb63d54fe4ee",
+   "pairs_text": "fd054d85f04419e7",
    "cases": [
     "tool:amber-restraints:typed-ss+wobble"
    ],
-   "topology": "recorded/step_09.parm7",
+   "topology": "recorded/step_08.parm7",
    "pairs": [
     [
      1,

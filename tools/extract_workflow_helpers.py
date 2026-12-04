@@ -29,7 +29,13 @@ Then the WG items of docs/specs/m7-plan.md section 5 that change a helper are ap
 (PATCHES below; D4: "each changed only by a WG item"), each naming the MDATK version whose text it
 takes: WG-21, posre's `is_nucleic` takes the L-DNA names (MDATK 0.1.0's lines, unchanged in 0.1.2);
 WG-23 (milestone 8), helix's `base_letter` reads DNA and L-DNA names and `same_base` matches T with U
-(MDATK 0.0.16's lines, unchanged in 0.1.2).
+(MDATK 0.0.16's lines, unchanged in 0.1.2); WG-26 (milestone 8, MDBridge's own), posre's .itp says
+MDBridge and the nucleotides of data/sources/ccd beyond A C G U T are restrained; WG-27 (milestone 8,
+MDBridge's own), convert says how to install ParmEd when it cannot import it.
+
+Milestone 8 (W1-A): the built-in steps no longer write helix, prep, cp-lib and tip4p2005 (their scripts
+run `mdbridge workflow restraints`, `pdb prep`, `amber cp-lib`, `amber tip4p2005`); their texts stay
+extracted and compiled in for `mdb.helper` of the Lua API v1 (owner decision D6).
 A patch whose MDATK text is not found exactly once stops the tool. helpers.sha256 holds the sums of
 the bodies as written, patches applied.
 
@@ -62,8 +68,42 @@ HELPERS = {
     "posre": ("gmx_posre", {"ITP_PATTERN": "demo_04_posre-{mol}_20261127-1200.itp", "FORCE": 1000.0},
               "main(sys.argv[1:], ITP_PATTERN, FORCE)"),
 }
+CCD = os.path.join(ROOT, "data", "sources", "ccd")
+
+
+def other_nucleotides() -> list[str]:
+    """WG-26: the nucleotides of the CCD extracts in data/sources/ccd that MDBridge knows besides A C G U T: the
+    modified ribonucleotides (protonated_cytidine_components.tsv: CH, released and RNA-linking), the
+    L-ribonucleotides (ribonucleotide_components.tsv: 0A 0C 0G 0U) and the L-deoxyribonucleotides
+    (l_deoxyribonucleotide_atoms.tsv: 0DA 0DC 0DG 0DT), sorted."""
+    def rows(name):
+        with open(os.path.join(CCD, name), encoding="utf-8", newline="") as fh:
+            return list(csv.DictReader(fh, delimiter="\t"))
+
+    names = {r["comp_id"] for r in rows("protonated_cytidine_components.tsv")
+             if r["release_status"] == "REL" and r["type"] == "RNA LINKING"}
+    names |= {r["comp_id"] for r in rows("ribonucleotide_components.tsv")} - {"A", "C", "G", "U"}
+    names |= {r["comp_id"] for r in rows("l_deoxyribonucleotide_atoms.tsv")}
+    return sorted(names)
+
+
+# WG-26 (milestone 8; MDBridge's own, MDATK 0.1.2 unchanged): the .itp names MDBridge (owner decision D11 of
+# milestone 8) and the nucleotides above are restrained as nucleic acid
+POSRE_WG26 = [("WG-26 (MDBridge: the .itp's program)",
+               "        body = [\"; position restraints on nucleic-acid heavy atoms (written by MDATK)\",\n",
+               "        body = [\"; position restraints on nucleic-acid heavy atoms (written by MDBridge)\",\n"),
+              ("WG-26 (MDBridge: the nucleotides of data/sources/ccd)",
+               "\n\ndef is_nucleic(resname):\n",
+               "\n\n# WG-26: nucleotides MDBridge knows besides A C G U T (data/sources/ccd: modified, L-RNA, L-DNA)\n"
+               "OTHER_NUCLEOTIDES = (" + ", ".join(f'"{n}"' for n in other_nucleotides()) + ")\n"
+               "\n\ndef is_nucleic(resname):\n"),
+              ("WG-26 (MDBridge: is_nucleic)",
+               '    return core in ("A", "C", "G", "U", "T")\n',
+               '    return core in ("A", "C", "G", "U", "T") or core in OTHER_NUCLEOTIDES\n')]
+
 # helper -> [(item, MDATK 0.0.4.1's lines, the lines MDBridge writes)]; improvements_workflow.py
-# (POSRE_OLD / POSRE_NEW) applies WG-21 to MDATK's output on the test side with the same texts
+# (POSRE_OLD / POSRE_NEW, POSRE_WG26, CONVERT_WG27) applies them to MDATK's output on the test side with the
+# same texts
 PATCHES = {
     "posre": [("WG-21 (MDATK 0.1.0 gmx_posre.is_nucleic)",
                """    if len(core) > 1 and core[0] in "RDL":
@@ -73,7 +113,18 @@ PATCHES = {
         core = core[2:]
     elif len(core) > 1 and core[0] in "RDL":
         core = core[1:]
-""")],
+""")] + POSRE_WG26,
+    # WG-27 (milestone 8; MDBridge's own, MDATK 0.1.2 unchanged): ParmEd missing is the docstring's advice,
+    # not a traceback
+    "convert": [("WG-27 (MDBridge: ParmEd missing)",
+                 "    import parmed as pmd\n",
+                 "    try:\n"
+                 "        import parmed as pmd\n"
+                 "    except ImportError as exc:  # WG-27: the install advice instead of a traceback\n"
+                 "        print(f\"ERROR: the conversion needs ParmEd, which {sys.executable or 'python3'} cannot \"\n"
+                 "              f\"import ({exc}): install it (pip install parmed) or run this script in the \"\n"
+                 "              \"AmberTools environment\", file=sys.stderr)\n"
+                 "        return 1\n")],
     # the same texts as improvements_workflow.HELIX_PATCHES (the test side) and src/workflow/restraints.cpp
     "helix": [("WG-23 (MDATK 0.0.16 helix_dist.base_letter, same_base)",
                '''def base_letter(label):

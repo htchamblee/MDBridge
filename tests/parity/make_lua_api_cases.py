@@ -15,8 +15,9 @@ OUT_DIR is tests/data/lua-api. It writes (tests/data/README.md, section "lua-api
                      classify_pairs, fasta_text, secstruct_text, RNAModel.split / ranges / pair_type
   mg_cases.json      mg_params.py frcmod_text and parmed_lines of every set (with and without Cl-)
   embed_cases.json   scripts.embed of each helper with constants as MDATK's steps give them (posre with
-                     WG-21's is_nucleic, improvements_workflow.POSRE_NEW; helix with WG-23's base_letter
-                     and same_base, improvements_workflow.helix_text)
+                     WG-21's is_nucleic and WG-26, improvements_workflow.posre_text; convert with WG-27,
+                     improvements_workflow.CONVERT_WG27; helix with WG-23's base_letter and same_base,
+                     improvements_workflow.helix_text)
 
 Values are tagged where JSON cannot hold them: {"float": float.hex()} for every float, {"tuple": [...]}
 for a tuple, {"dict": [[key, value], ...]} for a dict (keys in order). An error is {"error": message}.
@@ -350,8 +351,10 @@ def embed_cases():
     cases = []
     for name, module, constants, call, doc, imports in specs:
         text = scripts.embed(module, constants, call, doc, imports)
-        if name == "posre":  # WG-21 (MDATK 0.1.0): the helper as MDBridge writes it
-            text = improvements_workflow._sub(text, improvements_workflow.POSRE_OLD, improvements_workflow.POSRE_NEW)
+        if name == "posre":  # WG-21 (MDATK 0.1.0) and WG-26: the helper as MDBridge writes it
+            text = improvements_workflow.posre_text(text)
+        if name == "convert":  # WG-27: the helper as MDBridge writes it
+            text = improvements_workflow._sub(text, *improvements_workflow.CONVERT_WG27)
         if name == "helix":  # WG-23 (MDATK 0.0.16): the helper as MDBridge writes it
             text = improvements_workflow.helix_text(text)
         cases.append({"helper": name, "constants": tag(constants), "call": call, "doc": doc, "imports": list(imports),

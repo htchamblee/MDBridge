@@ -512,6 +512,11 @@ strip_5p = true
 gap_ter = true
 # Remove waters from the input: Crystal waters are dropped; the solvent box is built by tleap.
 strip_water = true
+# Remove Rosetta virtual residues (VRT/XXX): Drop the virtual residues Rosetta writes into density-
+# scored models (VRT: the root of the fold tree, atoms ORIG / X / Y; XXX). They are no atoms of the
+# molecule, and tleap has no unit for them: it cannot type their atoms and fails to save the
+# topology.
+drop_virtual = true
 # RNA force field: leaprc file for RNA. 'OL3 + CP' adds the phosphate oxygen vdW correction of
 # Steinbrecher et al. (JCTC 2012) from the frcmod below; NBfix19 / 0BPh assume it. Choices: ol3cp,
 # ol3, ljbb, roc, yil, shaw.

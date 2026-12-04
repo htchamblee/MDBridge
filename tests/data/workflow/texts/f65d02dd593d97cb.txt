@@ -1,0 +1,18 @@
+# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist
+# Pairs come from: typed secondary structure
+format 1
+r 2.3 2.7 3.2 3.7
+rk 10.0 10.0
+offset 0
+pair 1 24 GC
+pair 2 23 CG
+pair 3 22 AU
+pair 4 21 UA
+pair 5 20 GC
+pair 6 19 GC
+pair 7 18 CG
+pair 8 17 AU
+pair 9 16 UA
+pair 10 15 CG
+pair 11 14 GC
+pair 12 13 AU

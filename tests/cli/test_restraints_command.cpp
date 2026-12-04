@@ -178,9 +178,10 @@ TEST(RestraintsCases, PairsFileGivesTheHelpersText) {
     }
 }
 
-// Every helper text the recorded amber-restraints steps write (tests/data/workflow): its constants are
-// the case's pairs file, and `--pairs` writes the file the helper wrote (WG-24 refuses the plans whose
-// window is out of order or that have no pair; the helper wrote their file).
+// Every pairs file the recorded amber-restraints steps write (tests/data/workflow; WG-28): it is the
+// writer's text for its pairs and settings, and `--pairs` writes the file MDATK's helper text wrote from
+// the same pairs, window and offset (WG-24 refuses the plans whose window is out of order or that have no
+// pair; the helper wrote their file).
 TEST(RestraintsCases, PairsFileOfTheRecordedStepsGivesTheHelpersText) {
     const Array& recorded = list(cases(), "recorded");
     EXPECT_GE(recorded.size(), 8u);
@@ -188,16 +189,8 @@ TEST(RestraintsCases, PairsFileOfTheRecordedStepsGivesTheHelpersText) {
         const std::string name = list(c, "cases").at(0).stringOr();
         const std::vector<workflow::rna::TypedPair> pairs = pairsOf(c);
         const rs::Settings s = settingsOf(c);
-        // the constants of the recorded helper text, as embed writes them
-        const std::string helper = test::readFile(kData / "workflow" / "texts" / (text(c, "helper_text") + ".txt"));
-        std::string tuples;
-        for (const workflow::rna::TypedPair& p : pairs) {
-            tuples += (tuples.empty() ? "" : ", ") + ("(" + std::to_string(p.i) + ", " + std::to_string(p.j) + ", '" + p.type + "')");
-        }
-        EXPECT_NE(helper.find("\nPAIRS = [" + tuples + "]\n"), std::string::npos) << name;
-        EXPECT_NE(helper.find("\nWINDOW = '" + rs::restraintWindow(s) + "'\n"), std::string::npos) << name;
-        EXPECT_NE(helper.find("\nOFFSET = " + std::to_string(s.offset) + "\n"), std::string::npos) << name;
-        EXPECT_NE(helper.find("Pairs come from: " + text(c, "source") + ".  Usage:"), std::string::npos) << name;
+        const std::string written = test::readFile(kData / "workflow" / "texts" / (text(c, "pairs_text") + ".txt"));
+        EXPECT_EQ(written, text(c, "pairs_file")) << name;
         EXPECT_EQ(rs::pairsFileText(pairs, s, text(c, "source")), text(c, "pairs_file")) << name;
         test::TempDir work;
         copyTopology(c, work.path());

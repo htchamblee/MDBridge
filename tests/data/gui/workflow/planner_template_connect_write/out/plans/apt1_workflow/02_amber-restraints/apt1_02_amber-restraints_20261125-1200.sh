@@ -10,6 +10,9 @@
 set -eo pipefail
 cd "$(dirname "$0")"
 
+# MDBridge: the mdbridge program on PATH, unless MDBRIDGE names another
+MDBRIDGE="${MDBRIDGE:-mdbridge}"
+
 # 6 base pairs from the typed secondary structure
-python3 apt1_02_helix_20261125-1200.py ../01_amber-build/apt1_01_parmed_20261125-1200.parm7 apt1_02_helix_20261125-1200.dist
-[ -s "apt1_02_helix_20261125-1200.dist" ] || { echo "ERROR: the restraint script did not write apt1_02_helix_20261125-1200.dist" >&2; exit 1; }
+"$MDBRIDGE" workflow restraints --top ../01_amber-build/apt1_01_parmed_20261125-1200.parm7 --pairs apt1_02_helix_20261125-1200.pairs -o apt1_02_helix_20261125-1200.dist
+[ -s "apt1_02_helix_20261125-1200.dist" ] || { echo "ERROR: mdbridge workflow restraints did not write apt1_02_helix_20261125-1200.dist" >&2; exit 1; }

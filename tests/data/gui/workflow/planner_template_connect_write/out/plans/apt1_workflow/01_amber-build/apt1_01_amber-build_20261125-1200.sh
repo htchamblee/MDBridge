@@ -42,11 +42,12 @@ AMBERHOME="${AMBERHOME:-$(dirname "$(dirname "$(readlink -f "$(command -v tleap)
 [ -f "$AMBERHOME/dat/leap/lib/RNA.lib" ] || { echo "ERROR: AmberTools data not found under $AMBERHOME; set AMBERHOME" >&2; exit 1; }
 
 # CP phosphate oxygen types (Steinbrecher et al. 2012): RNA_CP.lib + frcmod.cp
-python3 apt1_01_cp-lib_20261125-1200.py "$AMBERHOME" .
-[ -s "RNA_CP.lib" ] || { echo "ERROR: the CP helper did not write RNA_CP.lib" >&2; exit 1; }
+"$MDBRIDGE" amber cp-lib "$AMBERHOME" .
+[ -s "RNA_CP.lib" ] || { echo "ERROR: mdbridge amber cp-lib did not write RNA_CP.lib" >&2; exit 1; }
 
 # Prepare the starting structure for tleap (hydrogens, 5'-phosphates, TER records)
-python3 apt1_01_prep_20261125-1200.py {case_dir}/model.pdb apt1_01_prep_20261125-1200.pdb
+"$MDBRIDGE" pdb prep {case_dir}/model.pdb apt1_01_prep_20261125-1200.pdb
+[ -s "apt1_01_prep_20261125-1200.pdb" ] || { echo "ERROR: mdbridge pdb prep did not write apt1_01_prep_20261125-1200.pdb" >&2; exit 1; }
 
 # L-RNA residue names from the sugar chirality (C1'/C3'/C4'): LA/LC/LG/LU, LA5/LA3 ...
 "$MDBRIDGE" pdb clean apt1_01_prep_20261125-1200.pdb -o apt1_01_lrna_20261125-1200.pdb --scheme amber

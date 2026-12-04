@@ -1,0 +1,9 @@
+# Helix restraint pairs: mdbridge workflow restraints --top TOPOLOGY --pairs THIS_FILE -o OUTPUT.dist
+# Pairs come from: hairpin_no_sequence.secstruct
+format 1
+r 2.3 2.7 3.2 3.7
+rk 10.0 10.0
+offset 0
+pair 1 14 GC
+pair 3 12 CG
+pair 5 10 CG

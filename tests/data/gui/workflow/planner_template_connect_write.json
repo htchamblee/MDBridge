@@ -157,12 +157,10 @@
   "plans/apt1_workflow/apt1_00_plan_20261125-1200.md": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/apt1_00_plan_20261125-1200.md",
   "plans/apt1_workflow/apt1_00_plan_20261125-1200.sh": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/apt1_00_plan_20261125-1200.sh",
   "plans/apt1_workflow/01_amber-build/apt1_01_amber-build_20261125-1200.sh": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/01_amber-build/apt1_01_amber-build_20261125-1200.sh",
-  "plans/apt1_workflow/01_amber-build/apt1_01_cp-lib_20261125-1200.py": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/01_amber-build/apt1_01_cp-lib_20261125-1200.py",
   "plans/apt1_workflow/01_amber-build/apt1_01_parmed_20261125-1200.in": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/01_amber-build/apt1_01_parmed_20261125-1200.in",
-  "plans/apt1_workflow/01_amber-build/apt1_01_prep_20261125-1200.py": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/01_amber-build/apt1_01_prep_20261125-1200.py",
   "plans/apt1_workflow/01_amber-build/apt1_01_tleap_20261125-1200.leap": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/01_amber-build/apt1_01_tleap_20261125-1200.leap",
   "plans/apt1_workflow/02_amber-restraints/apt1_02_amber-restraints_20261125-1200.sh": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/02_amber-restraints/apt1_02_amber-restraints_20261125-1200.sh",
-  "plans/apt1_workflow/02_amber-restraints/apt1_02_helix_20261125-1200.py": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/02_amber-restraints/apt1_02_helix_20261125-1200.py",
+  "plans/apt1_workflow/02_amber-restraints/apt1_02_helix_20261125-1200.pairs": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/02_amber-restraints/apt1_02_helix_20261125-1200.pairs",
   "plans/apt1_workflow/03_amber-md/apt1_03_amber-md_20261125-1200.sh": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/03_amber-md/apt1_03_amber-md_20261125-1200.sh",
   "plans/apt1_workflow/03_amber-md/apt1_03_amber-prod_20261125-1200.sh": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/03_amber-md/apt1_03_amber-prod_20261125-1200.sh",
   "plans/apt1_workflow/03_amber-md/apt1_03_eq-free_20261125-1200.in": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/03_amber-md/apt1_03_eq-free_20261125-1200.in",
@@ -175,7 +173,7 @@
   "plans/apt1_workflow/04_vmd/apt1_04_vmd_20261125-1200.tcl": "gui/workflow/planner_template_connect_write/out/plans/apt1_workflow/04_vmd/apt1_04_vmd_20261125-1200.tcl"
  },
  "log": [
-  "Project Planner: Wrote 19 files to {case_dir}/plans/apt1_workflow",
+  "Project Planner: Wrote 17 files to {case_dir}/plans/apt1_workflow",
   "Master script: {case_dir}/plans/apt1_workflow/apt1_00_plan_20261125-1200.sh",
   "Analysis inputs from the plan: {case_dir}/plans/apt1_workflow/01_amber-build/apt1_01_parmed_20261125-1200.parm7 + 1 trajectory file(s) (not created yet - run the plan's scripts first)",
   "Saved project {case_dir}/p.mdatk.toml"
@@ -695,7 +693,7 @@
        "step_dirs": true,
        "shown": "20261125-1200"
       },
-      "status": "Wrote 19 files to {case_dir}/plans/apt1_workflow"
+      "status": "Wrote 17 files to {case_dir}/plans/apt1_workflow"
      }
     }
    },
@@ -884,6 +882,7 @@
    "plans/apt1_workflow/01_amber-build/apt1_01_prep_20261125-1200.py": "gui/workflow/planner_template_connect_write/mdatk/plans/apt1_workflow/01_amber-build/apt1_01_prep_20261125-1200.py",
    "plans/apt1_workflow/01_amber-build/apt1_01_tleap_20261125-1200.leap": "gui/workflow/planner_template_connect_write/mdatk/plans/apt1_workflow/01_amber-build/apt1_01_tleap_20261125-1200.leap",
    "plans/apt1_workflow/02_amber-restraints/apt1_02_amber-restraints_20261125-1200.sh": "gui/workflow/planner_template_connect_write/mdatk/plans/apt1_workflow/02_amber-restraints/apt1_02_amber-restraints_20261125-1200.sh",
+   "plans/apt1_workflow/02_amber-restraints/apt1_02_helix_20261125-1200.pairs": null,
    "plans/apt1_workflow/02_amber-restraints/apt1_02_helix_20261125-1200.py": "gui/workflow/planner_template_connect_write/mdatk/plans/apt1_workflow/02_amber-restraints/apt1_02_helix_20261125-1200.py",
    "plans/apt1_workflow/03_amber-md/apt1_03_amber-md_20261125-1200.sh": "gui/workflow/planner_template_connect_write/mdatk/plans/apt1_workflow/03_amber-md/apt1_03_amber-md_20261125-1200.sh",
    "plans/apt1_workflow/03_amber-md/apt1_03_amber-prod_20261125-1200.sh": "gui/workflow/planner_template_connect_write/mdatk/plans/apt1_workflow/03_amber-md/apt1_03_amber-prod_20261125-1200.sh",

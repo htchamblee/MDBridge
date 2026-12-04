@@ -366,6 +366,32 @@ print("ok")
     EXPECT_EQ(ran.output, "ok\n");
 }
 
+// WG-27: without ParmEd the conversion says how to install it (MDATK: an ImportError traceback)
+TEST(GromacsHelpers, ConvertWithoutParmedGivesAdvice) {
+    if (!program("python3")) {
+        GTEST_SKIP() << "no python3 on PATH";
+    }
+    Resolved r = step("gromacs", {}, Table{{"topology", Value("/x.parm7")}, {"coordinates", Value("/x.rst7")}});
+    const std::string helper = generated(*r.plan)["apt1_01_convert_20261015-1432.py"];
+    ASSERT_FALSE(helper.empty());
+    const std::string driver = R"py(import importlib.util
+import sys
+
+sys.modules["parmed"] = None  # import parmed raises ImportError, as on a machine without ParmEd
+spec = importlib.util.spec_from_file_location("helper", sys.argv[1])
+helper = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(helper)
+sys.exit(helper.main(["a.parm7", "a.rst7", "a.top", "a.gro"]))
+)py";
+    const Ran ran = runPython(TempDir(), driver, helper, "convert.py");
+    EXPECT_EQ(ran.exitCode, 1) << ran.output;
+    EXPECT_EQ(ran.output.rfind("ERROR: the conversion needs ParmEd, which ", 0), 0u) << ran.output;
+    EXPECT_NE(ran.output.find("install it (pip install parmed) or run this script in the AmberTools environment\n"),
+              std::string::npos)
+        << ran.output;
+    EXPECT_EQ(ran.output.find("Traceback"), std::string::npos) << ran.output;
+}
+
 TEST(GromacsHelpers, GmxPosreInsertion) {  // test_gmx_posre_insertion
     if (!program("python3")) {
         GTEST_SKIP() << "no python3 on PATH";
@@ -420,7 +446,8 @@ TEST(GromacsHelpers, PosreRestrainsLDna) {
     const std::string helper = generated(*r.plan)["apt1_01_posre_20261015-1432.py"];
     const std::string driver = std::string(kImportHelper) + R"py(
 nucleic = ["A", "G5", "C3", "UN", "RA", "RG5", "DA", "DT3", "DCN", "LA", "LU5", "LC3", "LGN",
-           "LDA", "LDC", "LDG", "LDT", "LDA5", "LDT3", "LDCN", "LDG3", "lda", " LDT "]
+           "LDA", "LDC", "LDG", "LDT", "LDA5", "LDT3", "LDCN", "LDG3", "lda", " LDT ",
+           "CH", "CH5", "CHN", "0A", "0U3", "0DA", "0DT"]  # WG-26: data/sources/ccd's other nucleotides
 other = ["WAT", "HOH", "MG", "Na+", "LYS", "LEU", "LD", "LDX", "DX", "L", "D", "N", "ALA", "GLY"]
 bad = [n for n in nucleic if not helper.is_nucleic(n)] + [n for n in other if helper.is_nucleic(n)]
 assert not bad, bad
@@ -443,6 +470,8 @@ print("ok")
     const std::string itp = readFile(tmp / "apt1_01_posre-LDNA_20261015-1432.itp");
     EXPECT_TRUE(contains(itp, "     1     1  1000.0  1000.0  1000.0\n     3     1  1000.0  1000.0  1000.0\n")) << itp;
     EXPECT_TRUE(contains(readFile(tmp / "sys.top"), "#ifdef POSRES\n#include \"apt1_01_posre-LDNA_20261015-1432.itp\"\n"));
+    // WG-26: the .itp names MDBridge
+    EXPECT_EQ(itp.rfind("; position restraints on nucleic-acid heavy atoms (written by MDBridge)\n", 0), 0u) << itp;
 }
 
 // ---- VMD --------------------------------------------------------------------------------------------------
