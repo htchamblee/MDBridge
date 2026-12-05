@@ -3,7 +3,9 @@
 By default the scripts of a plan run MDBridge's own commands (`"$MDBRIDGE" pdb prep`, `amber cp-lib`,
 `workflow restraints`, `dict finish`, `build ...`), so `mdbridge` must be installed on the machine that
 runs them. Each such script logs the MDBridge it runs (`mdbridge --version`) and warns when it is not
-the version that wrote the plan; it stops with `ERROR: MDBridge cannot be run` when there is none.
+the version that wrote the plan; it stops with `ERROR: MDBridge cannot be run` when there is none
+([installing.md](installing.md) says how the scripts find MDBridge and the other programs, and how to run
+them in the default mode).
 
 **Cluster mode** is for clusters without MDBridge. Turn it on with *Cluster mode* in the planner's
 naming bar (RNAdo), or in the project file:

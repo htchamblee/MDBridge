@@ -265,6 +265,22 @@ On Windows the installer adds MDBridge (`mdbridge-gui.exe`) and RNAdo (`rnado-gu
 Start menu; `mdbridge.exe` is the command line. Builds of every push are attached to its CI run; tagged versions (`v*`) are
 published as GitHub releases.
 
+Installing, the programs of other projects that cleaning and the workflow scripts need, where the
+scripts run (this machine, WSL, a cluster with or without MDBridge) and their error messages:
+[docs/installing.md](docs/installing.md).
+
+## Documentation
+
+| Page | For |
+|---|---|
+| [docs/installing.md](docs/installing.md) | installing MDBridge; AmberTools, GROMACS, Rosetta and the other programs the scripts run, and how the scripts find them (`PATH`, `AMBERHOME`, `MDBRIDGE`, the version check); running the scripts here, in WSL or on a cluster; troubleshooting |
+| [docs/cluster-mode.md](docs/cluster-mode.md) | plans whose scripts run on a cluster without MDBridge: write-time runs, stops, the return and upload tarballs, `mdbridge workflow continue` |
+| [docs/user-steps.md](docs/user-steps.md) | step types of your own for the workflow planner (Lua) |
+| [docs/GENERIC_LJ.md](docs/GENERIC_LJ.md) | the Lennard-Jones parameters of the interaction-energy analysis without a parm7 topology |
+| [docs/BUILDING.md](docs/BUILDING.md) | building from source, the tests (including the checks with real AmberTools and GROMACS) |
+| [docs/DIFFERENCES.md](docs/DIFFERENCES.md) | every deliberate difference from MDATK v0.0.4.1, with its reason and test |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | the plan: modules, libraries, migration order |
+
 ## Building
 
 See [docs/BUILDING.md](docs/BUILDING.md). In short, with Qt 6.5 or newer (built with Vulkan

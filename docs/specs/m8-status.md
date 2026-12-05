@@ -95,6 +95,28 @@ No partial row is left; the 7 rows that needed real MD programs are closed by W1
   every helper inside `#ifndef _WIN32` so /W4 sees no unreferenced functions, but this was compiled
   with GCC only. The CI job is Linux only.
 
+- **W1-C deployment docs (D1, D4, D12): done.** `docs/installing.md`: the downloads (Linux AppImage with a
+  link named `mdbridge` on PATH, Windows installer / zip, no macOS); the programs of other projects that
+  cleaning (cpptraj) and each step type's script need, and which step types call MDBridge; how the
+  scripts find them (the steps' *Conda environment* / *Setup commands*, PATH and program options,
+  `AMBERHOME`, `MDBRIDGE` and WG-30's version check, RNAdo's interactive-shell environment); where the
+  scripts run (this machine, WSL, a cluster in the default mode with MDBridge installed there, cluster
+  mode A / D in short with a link to `docs/cluster-mode.md`); the md-tools checks (a link to BUILDING.md);
+  troubleshooting from the scripts', the runner's, `workflow continue`'s and cleaning's own messages.
+  README has a documentation index; `docs/cluster-mode.md` links the new page. Structure after MDATK
+  0.1.2's README (*Stand-alone downloads*, *What you still install yourself*, *Optional: cpptraj*).
+  Every command shown was run on this commit's build (a plan written in both modes, a stand-in cluster
+  round trip with the synthetic AmberTools fixtures, the error paths) or checked against `--help` and the
+  AppImage's `AppRun`, except running the AppImage itself (no AppImage built) and FUSE-less use (left to
+  the AppImage documentation). Found while writing it (not fixed; generator texts, so each would change
+  recorded cases): without `AMBERHOME` and `tleap` amber-build stops with `ERROR: AmberTools data not found
+  under .; set AMBERHOME` (the `.` is the empty lookup's result); the amber-build check `the CP library and
+  parameters are generated from AmberTools' RNA.lib and parm10.dat when the script runs (AMBERHOME or tleap
+  on PATH)` is also shown in cluster mode, where `continue` or the plan write makes them; MDATK names in
+  texts users read (the structure builder's label *Structure builder (MDATK)*, its `python` option's
+  tooltip *Interpreter that can import MDATK ...*, restraint-dicts' *MDATK then renames the atoms*,
+  phenix-rsr's `'mdatk pdb annotate'`, the project-file comments `see 'mdatk workflow tools'`).
+
 ## Notes for wave 1
 
 - W1-A: a Lua binding for `restraints::pairsFileText` (e.g. `mdb.restraints.pairs_file`); the
