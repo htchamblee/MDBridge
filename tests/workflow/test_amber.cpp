@@ -11,6 +11,8 @@
 #include <initializer_list>
 #include <fstream>
 #include <map>
+#include <regex>
+#include <sstream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -22,6 +24,7 @@
 #include <lua.h>
 
 #include "../core/test_support.hpp"
+#include "mdbridge/core/citations.hpp"
 #include "mdbridge/core/errors.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/core/value.hpp"
@@ -33,6 +36,7 @@
 #include "mdbridge/workflow/plan.hpp"
 #include "mdbridge/workflow/restraints.hpp"
 #include "mdbridge/workflow/rna.hpp"
+#include "mdbridge/workflow/tables.hpp"
 
 namespace {
 
@@ -1022,6 +1026,135 @@ TEST(AmberMdatkTests, Tip4pdCitesTheCharmm22Ions) {
     const std::vector<std::string> none =
         resourcesOf(Table{{"water", Value("tip4pd")}, {"neutralize", Value(false)}});
     EXPECT_EQ(std::count(none.begin(), none.end(), "ions_charmm22"), 0);
+}
+
+// CH-24 (MDATK 0.1.3 AmberBuildTool._check_protonated): the CCD's N3-protonated cytidine CH in the input or in the
+// helix the structure builder plans (its port data) is an error unless an own library has a CH unit or
+// addPdbResMap maps the name; the structure builder cites the RNA triple helices of its Hoogsteen kinds (CH-23)
+TEST(AmberMdatkTests, AmberBuildChecksProtonatedCytidines) {
+    TempDir tmp;
+    const fs::path pdb = tmp.path() / "model.pdb";
+    const auto atom = [](int serial, const char* res, char chain, int number) {
+        char line[81];
+        std::snprintf(line, sizeof line, "ATOM  %5d %-4s %-3s %c%4d    %8.3f%8.3f%8.3f  1.00  0.00\n", serial, "C1'", res,
+                      chain, number, 1.5 * serial, 0.0, 0.0);
+        return std::string(line);
+    };
+    mdbridge::test::writeFile(pdb, atom(1, "G", 'A', 1) + atom(2, "CH", 'B', 1) + atom(3, "CH", 'B', 2) +
+                                       atom(4, "CH", 'B', 4) + "END\n");
+    const Table input{{"structure", Value(fs::absolute(pdb).generic_string())}};
+    const std::string where = "model.pdb has 3 N3-protonated cytidine(s) CH (B:1-2, B:4)";
+    EXPECT_TRUE(anyContains(messages(step("amber-build", {}, input), "error"),
+                            where + ": AmberTools' RNA libraries (OL3 and the others) have no CH unit, so tleap cannot "
+                                    "build them: list a library with a CH unit under Force field (or map CH onto one "
+                                    "of your units with addPdbResMap under 'Leap commands before loadpdb')"));
+    const fs::path lib = tmp.path() / "ch.lib";
+    mdbridge::test::writeFile(lib, "!!index array str\n \"CH\"\n!entry.CH.unit.atoms table  str name\n");
+    wf::Plan own = step("amber-build", Table{{"extra_libs", Value(fs::absolute(lib).generic_string())}}, input);
+    EXPECT_TRUE(anyContains(messages(own, "info"), where + ": built from the CH unit of your own files"));
+    EXPECT_FALSE(anyContains(messages(own, "error"), "N3-protonated"));
+    wf::Plan mapped = step("amber-build", Table{{"leap_before_load", Value("addPdbResMap { { \"CH\" \"CP\" } }")}}, input);
+    EXPECT_TRUE(anyContains(messages(mapped, "info"), where + ": built from the CH unit of your own files"));
+    wf::Plan unread = step("amber-build", Table{{"extra_libs", Value("/tmp/missing/ch.lib")}}, input);
+    EXPECT_TRUE(anyContains(messages(unread, "warning"), where + ": AmberTools' RNA libraries (OL3 and the others) "
+                                                                 "have no CH unit; cannot check /tmp/missing/ch.lib"));
+    EXPECT_FALSE(anyContains(messages(step("amber-build", {}, kStructure)), "N3-protonated"));
+
+    // a planned Hoogsteen helix: the structure builder's port data counts its CH (D only)
+    const auto planned = [](const std::string& sequence, const std::string& chirality, const std::string& pairing) {
+        auto w = workflowOf({nodeOf("s", "structure-builder", 1,
+                                    Table{{"sequence", Value(sequence)}, {"pairing", Value(pairing)},
+                                          {"chirality", Value(chirality)}},
+                                    {}),
+                             nodeOf("x", "amber-build", 2, {}, {})});
+        mdbridge::core::PlanEdge e;
+        e.source = "s";
+        e.output = "pdb";
+        e.target = "x";
+        e.input = "structure";
+        w.edges.push_back(e);
+        return planOf(std::move(w));
+    };
+    wf::Plan hoogsteen = planned("GAGG", "D", "hoogsteen");
+    EXPECT_EQ(*Value(wf::findPort(hoogsteen.at("s").outputs, "pdb")->data).find("protonated_c"), Value(3));
+    EXPECT_TRUE(anyContains(messages(hoogsteen, "error"), "the structure from the earlier step has 3 N3-protonated "
+                                                          "cytidine(s) CH (the C+ of G·C+ Hoogsteen pairs): AmberTools'"));
+    EXPECT_EQ(hoogsteen.stepResources("s"), (std::vector<std::string>{"arnott-arna", "pdb-4jrd", "pdb-triplexes"}));
+    wf::Plan mirror = planned("GAGG", "L", "hoogsteen");
+    EXPECT_EQ(Value(wf::findPort(mirror.at("s").outputs, "pdb")->data).find("protonated_c"), nullptr);
+    EXPECT_FALSE(anyContains(messages(mirror), "N3-protonated"));
+    wf::Plan wc = planned("GAGG", "D", "wc");
+    EXPECT_EQ(Value(wf::findPort(wc.at("s").outputs, "pdb")->data).find("protonated_c"), nullptr);
+    EXPECT_EQ(wc.stepResources("s"), (std::vector<std::string>{"arnott-arna"}));
+}
+
+// AM-06 (MDATK 0.1.3 tests/test_nbfix19.py): docs/NBFIX19.md records where the NBfix19 pair values come from
+// (Mlynsky et al., JCTC 2026). Its table, the ParmEd lines the Amber build writes (with the CP library's OP /
+// OR) and the citations say the same.
+TEST(AmberTables, Nbfix19IsTheDocumentedSource) {
+    std::ifstream in(fs::path(MDBRIDGE_SOURCE_DIR) / "docs" / "NBFIX19.md", std::ios::binary);
+    ASSERT_TRUE(in) << "docs/NBFIX19.md";
+    std::stringstream buffer;
+    buffer << in.rdbuf();
+    const std::string doc = buffer.str();
+    // | `H` – `NB`, `NC` | ... | 2.1 | 0.63 | ... (type, partner types joined by ',', Rmin, epsilon)
+    std::map<std::pair<std::string, std::string>, std::pair<std::string, std::string>> documented;
+    const std::regex row("\\| `(\\w+)` \xE2\x80\x93 `(\\w+)`(?:, `(\\w+)`)?[^|]*\\|[^|]*\\| ([\\d.]+) \\| ([\\d.]+) \\|");
+    std::istringstream lines(doc);
+    for (std::string line; std::getline(lines, line);) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();  // a checkout with CR LF
+        std::smatch m;
+        if (std::regex_search(line, m, row) && m.position(0) == 0) {
+            const std::string partners = m[3].matched ? m[2].str() + "," + m[3].str() : m[2].str();
+            documented[{m[1].str(), partners}] = {m[4].str(), m[5].str()};
+        }
+    }
+    ASSERT_EQ(documented.size(), 3U);
+    EXPECT_EQ(documented.at({"H", "NB,NC"}), std::make_pair(std::string("2.1"), std::string("0.63")));
+    EXPECT_EQ(documented.at({"HO", "OR"}), std::make_pair(std::string("3.03"), std::string("0.01")));
+    EXPECT_EQ(documented.at({"HO", "OP"}), std::make_pair(std::string("2.73"), std::string("0.01")));
+
+    // the written lines, with the CP library's names of the phosphate oxygens (O2 -> OP, OS -> OR)
+    std::map<std::pair<std::string, std::string>, std::pair<std::string, std::string>> written;
+    std::string header;
+    bool addLjType = false;
+    const std::regex pair("changeLJPair @%(\\S+) @%(\\S+) (\\S+) (\\S+)");
+    for (const std::string_view l : wf::tables::nbfix19Lines()) {
+        const std::string text(l);
+        std::smatch m;
+        if (std::regex_match(text, m, pair)) {
+            const std::string b = m[2].str() == "O2" ? "OP" : m[2].str() == "OS" ? "OR" : m[2].str();
+            // the documented order: hydrogen type first
+            const bool hFirst = m[1].str() == "H" || m[1].str() == "HO";
+            written[hFirst ? std::make_pair(m[1].str(), b) : std::make_pair(b, m[1].str())] = {m[3].str(), m[4].str()};
+        } else if (text == "addLJType @%NB,NC") {
+            addLjType = true;
+        } else {
+            header += text + "\n";
+        }
+    }
+    EXPECT_TRUE(addLjType);
+    EXPECT_EQ(written, documented);
+    // the comment names the paper of the values, and the document its source and the 2019 paper
+    EXPECT_NE(header.find("JCTC 2026, 22,"), std::string::npos) << header;
+    EXPECT_NE(header.find("doi:10.1021/acs.jctc.6c00924"), std::string::npos) << header;
+    for (const char* text : {"10.1021/acs.jctc.6c00924", "CC-BY 4.0", "10.1021/acs.jctc.8b00955", "parmed_NBfix19.in",
+                             "R = 2.1 \xC3\x85 and \xCE\xB5 = 0.63 kcal/mol", "R = 3.03 \xC3\x85", "R = 2.73 \xC3\x85",
+                             "0.01 kcal/mol"}) {
+        EXPECT_NE(doc.find(text), std::string::npos) << text;
+    }
+    // the paper the values come from is cited first
+    namespace cit = mdbridge::core::citations;
+    const cit::Resource* resource = cit::findResource("nbfix19");
+    ASSERT_NE(resource, nullptr);
+    ASSERT_EQ(resource->keys.size(), 2U);
+    EXPECT_EQ(resource->keys[0], "mlynsky2026");
+    EXPECT_EQ(resource->keys[1], "kuhrova2019");
+    EXPECT_NE(resource->note.find("docs/NBFIX19.md"), std::string_view::npos);
+    const cit::Reference* paper = cit::findReference("mlynsky2026");
+    ASSERT_NE(paper, nullptr);
+    EXPECT_EQ(paper->doi, "10.1021/acs.jctc.6c00924");
+    EXPECT_NE(paper->text.find("2026, 22, 9154-9166"), std::string_view::npos);
 }
 
 }  // namespace

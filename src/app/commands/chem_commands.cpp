@@ -314,6 +314,9 @@ int prepRun(const ChemCommands::Arguments& a, Console& console) {
         return 1;
     }
     console.err << chem::prepSummary(a.prepOutput, result.stats) << '\n';
+    if (const std::optional<std::string> warning = chem::prepProtonatedWarning(result)) {  // CH-24
+        console.err << *warning << '\n';
+    }
     console.err.flush();
     return 0;
 }
@@ -456,13 +459,8 @@ int buildRun(ChemCommands::Arguments& a, Console& console, const std::vector<std
         printNotes(console, "build", notes);
         entry.files = {a.buildOutput};
         entry.summary = joined(notes);
-        if (a.helix->parsed()) {  // the template sources
-            const bool other = a.pairing != "wc" || !(a.triplex.empty() || a.triplex == "none");
-            // D19: the Hoogsteen duplex and the pyrimidine-motif triplex also cite their RNA triple helices
-            const bool triplexes = a.pairing == "hoogsteen" || (a.pairing == "wc" && a.triplex == "hoogsteen");
-            entry.citations = triplexes ? keysFor({"arnott-arna", "pdb-4jrd", "pdb-triplexes"})
-                              : other   ? keysFor({"arnott-arna", "pdb-4jrd"})
-                                        : keysFor({"arnott-arna"});
+        if (a.helix->parsed()) {  // the template sources (MDATK 0.1.3: chosen in one place)
+            entry.citations = core::citations::keysFor(core::citations::helixResources(a.pairing, a.triplex));
         }
     });
     if (cc) {

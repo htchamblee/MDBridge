@@ -277,3 +277,18 @@ TEST(Citations, MethodsByTheirOriginators) {
     const Ids ids = cit::pipelineResources(b);
     EXPECT_EQ(std::find(ids.begin(), ids.end(), "barnaba"), ids.end());
 }
+
+// CH-23 (MDATK 0.1.3 citations.helix_resources): the sources of a structure-builder helix, chosen in one place
+// for the command line, the builder window and the planner step
+TEST(Citations, HelixResources) {
+    using V = std::vector<std::string>;
+    EXPECT_EQ(cit::helixResources("wc", ""), (V{"arnott-arna"}));
+    EXPECT_EQ(cit::helixResources("wc", "none"), (V{"arnott-arna"}));
+    EXPECT_EQ(cit::helixResources("hh", ""), (V{"arnott-arna", "pdb-4jrd"}));
+    EXPECT_EQ(cit::helixResources("hoogsteen", ""), (V{"arnott-arna", "pdb-4jrd", "pdb-triplexes"}));
+    EXPECT_EQ(cit::helixResources("wc", "hoogsteen"), (V{"arnott-arna", "pdb-4jrd", "pdb-triplexes"}));
+    EXPECT_EQ(cit::helixResources("wc", "reverse-hoogsteen"), (V{"arnott-arna", "pdb-4jrd"}));
+    for (const std::string& id : cit::helixResources("hoogsteen", "")) {
+        EXPECT_NE(cit::findResource(id), nullptr) << id;
+    }
+}

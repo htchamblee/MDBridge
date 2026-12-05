@@ -145,8 +145,15 @@ Notes assignChirality(io::PdbStructure& structure, bool detect = true, const Ran
 
 // convert_names: RNA nucleotides renamed to `scheme` (only those in `only` when given); terminals
 // false: chain ends get the internal names. Uses the assigned chirality (else the name's).
+// CH-24 (MDATK 0.1.3): with the amber scheme, D residues kept as the CCD's N3-protonated cytidine CH
+// (CH-22) add protonatedAmberWarning: AmberTools' RNA libraries have no CH unit.
 Notes convertNames(io::PdbStructure& structure, std::string_view scheme, const RangeSpec& only = {},
                    bool terminals = true);
+
+// "WARNING: N N3-protonated cytidine(s) (A:3-5, B:7) keep the CCD name CH (C+, with the N3 hydrogen HN3):
+// AmberTools' RNA libraries (OL3 and the others) have no CH unit and tleap cannot build one; load a
+// library with a CH unit (or map CH onto one with addPdbResMap)" (CH-24)
+std::string protonatedAmberWarning(const std::vector<const io::PdbResidue*>& residues);
 
 // set_records: "keep", "rosetta" (polymer residues ATOM) or "pdb" (names other than the standard
 // ones HETATM). Throws io::PdbError("unknown record policy 'x' (choose from keep, rosetta, pdb)").

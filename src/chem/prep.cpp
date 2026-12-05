@@ -1,5 +1,6 @@
 #include "mdbridge/chem/prep.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <optional>
@@ -10,6 +11,7 @@
 #include <vector>
 
 #include "mdbridge/chem/pdbtools.hpp"
+#include "mdbridge/chem/reference_tables.hpp"
 #include "mdbridge/core/detail/data_tables.hpp"
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/text.hpp"
@@ -264,6 +266,13 @@ PrepResult prepareForTleap(std::string_view bytes, const PrepOptions& options) {
             }
         }
         if (!blankAlt) line[16] = U' ';  // f
+        if (upperResname == reference::protonatedCytidine().code) {  // i: kept as CH, reported
+            const std::string chainText = stripped(line.substr(21, 1));
+            const std::string where = (chainText.empty() ? "_" : chainText) + ":" + stripped(line.substr(22, 5));
+            if (std::find(result.protonated.begin(), result.protonated.end(), where) == result.protonated.end()) {
+                result.protonated.push_back(where);
+            }
+        }
         out.push_back(core::pythonRstrip(utf8(line)));
         ++stats.atoms;
     }
@@ -296,6 +305,18 @@ std::string removedCounts(const PrepStats& s) {
 std::string prepSummary(std::string_view output, const PrepStats& stats) {
     return std::string(output) + ": " + std::to_string(stats.atoms) + " atoms in " + std::to_string(stats.chains) +
            " chain(s); removed " + removedCounts(stats);
+}
+
+std::optional<std::string> prepProtonatedWarning(const PrepResult& result) {
+    if (result.protonated.empty()) return std::nullopt;
+    const std::string code(reference::protonatedCytidine().code);
+    std::string where;
+    for (std::size_t k = 0; k < result.protonated.size() && k < 8; ++k) {
+        where += (k ? ", " : "") + result.protonated[k];
+    }
+    return "WARNING: kept " + std::to_string(result.protonated.size()) + " N3-protonated cytidine(s) " + code +
+           " (C+): " + where + (result.protonated.size() > 8 ? " ..." : "") + "; tleap needs a unit named " + code +
+           " (AmberTools' RNA libraries have none)";
 }
 
 std::optional<std::string> prepError(std::string_view input, const PrepResult& result) {

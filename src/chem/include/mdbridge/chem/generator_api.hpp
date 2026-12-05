@@ -119,6 +119,7 @@ using chem::helixKind;
 using chem::HelixMessage;
 using chem::pairTypes;
 using chem::parseSequence;
+using chem::protonatedCytidines;  // MDATK 0.1.3 protonated_cytosines (CH-24: the step's port data)
 using chem::resolvePartner;
 using chem::ResolvedPartner;
 using chem::resolveThird;

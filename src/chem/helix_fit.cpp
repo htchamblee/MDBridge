@@ -3105,6 +3105,33 @@ std::vector<Contact> closeContacts(
     return out;
 }
 
+std::optional<std::string> strainedLinkNote(const std::vector<LinkAngles>& links) {
+    std::vector<std::string> strained;
+    for (const LinkAngles& l : links) {
+        std::string what;
+        if (!(kC3O3PLow <= l.c3o3p && l.c3o3p <= kC3O3PHigh)) {
+            what = "C3'-O3'-P " + fixed(l.c3o3p, 1) + "°";
+        }
+        if (!(kO3PO5Low <= l.o3po5 && l.o3po5 <= kO3PO5High)) {
+            what += (what.empty() ? "" : ", ") + std::string("O3'-P-O5' ") + fixed(l.o3po5, 1) + "°";
+        }
+        if (!what.empty()) {
+            strained.push_back(l.where + " " + what);
+        }
+    }
+    if (strained.empty()) {
+        return std::nullopt;
+    }
+    std::string text;
+    for (std::size_t k = 0; k < std::min<std::size_t>(8, strained.size()); ++k) {
+        text += (k ? "; " : "") + strained[k];
+    }
+    return "WARNING: " + std::to_string(strained.size()) + " O3'-P link(s) with a strained angle (C3'-O3'-P outside " +
+           fixed(kC3O3PLow, 0) + "-" + fixed(kC3O3PHigh, 0) + "°, O3'-P-O5' outside " + fixed(kO3PO5Low, 0) + "-" +
+           fixed(kO3PO5High, 0) + "°; RNA crystal structures 119.7 ± 1.1° and 103.1 ± 1.1°; minimise before use): " +
+           text + (strained.size() > 8 ? " ..." : "");
+}
+
 // _geometry_notes
 std::vector<std::string> geometryNotes(const std::vector<std::string>& labels, const std::vector<ResAtoms>& resAtoms,
                                        const std::vector<std::vector<std::size_t>>& segments,
@@ -3146,29 +3173,12 @@ std::vector<std::string> geometryNotes(const std::vector<std::string>& labels, c
         out.push_back("O3'-P links: " + fixed(lo, 2) + "-" + fixed(hi, 2) + " Å over " + std::to_string(links.size()) +
                       " links (ideal " + fixed(kLink, 2) + " Å); angles C3'-O3'-P " + fixed(a1, 1) + "-" +
                       fixed(b1, 1) + "°, O3'-P-O5' " + fixed(a2, 1) + "-" + fixed(b2, 1) + "°");
-        std::vector<std::string> strained;  // D19: outside the RNA crystal structures' range
+        std::vector<LinkAngles> angles;  // D19: outside the RNA crystal structures' range
         for (const Link& l : links) {
-            std::string what;
-            if (!(kC3O3PLow <= l.c3o3p && l.c3o3p <= kC3O3PHigh)) {
-                what = "C3'-O3'-P " + fixed(l.c3o3p, 1) + "°";
-            }
-            if (!(kO3PO5Low <= l.o3po5 && l.o3po5 <= kO3PO5High)) {
-                what += (what.empty() ? "" : ", ") + std::string("O3'-P-O5' ") + fixed(l.o3po5, 1) + "°";
-            }
-            if (!what.empty()) {
-                strained.push_back(labels[l.a] + "-" + labels[l.b] + " " + what);
-            }
+            angles.push_back({labels[l.a] + "-" + labels[l.b], l.c3o3p, l.o3po5});
         }
-        if (!strained.empty()) {
-            std::string text;
-            for (std::size_t k = 0; k < std::min<std::size_t>(8, strained.size()); ++k) {
-                text += (k ? "; " : "") + strained[k];
-            }
-            out.push_back("WARNING: " + std::to_string(strained.size()) +
-                          " O3'-P link(s) with a strained angle (C3'-O3'-P outside " + fixed(kC3O3PLow, 0) + "-" +
-                          fixed(kC3O3PHigh, 0) + "°, O3'-P-O5' outside " + fixed(kO3PO5Low, 0) + "-" +
-                          fixed(kO3PO5High, 0) + "°; RNA crystal structures 119.7 ± 1.1° and 103.1 ± 1.1°; minimise "
-                          "before use): " + text + (strained.size() > 8 ? " ..." : ""));
+        if (std::optional<std::string> note = strainedLinkNote(angles)) {
+            out.push_back(std::move(*note));
         }
         std::vector<std::string> gaps;
         for (const Link& l : links) {

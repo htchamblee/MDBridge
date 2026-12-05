@@ -67,6 +67,14 @@ std::vector<std::string> unique(std::span<const std::string> items);
 // step_citations(step) of MDATK is keysFor(<the step's resources>).
 std::vector<std::string> keysFor(std::span<const std::string> resourceIds);
 
+// The resources of an ideal helix of the structure builder, in order of use (MDATK 0.1.3
+// citations.helix_resources, the one place the command line, the builder window and the planner step
+// take them from; MDBridge's resources): the Arnott A-RNA fibre model ("arnott-arna"), for the other
+// pairings and the triplexes also PDB 4JRD ("pdb-4jrd"), for the Hoogsteen duplex and the
+// pyrimidine-motif triplex also their RNA triple helices ("pdb-triplexes", D19). `triplex` "" or
+// "none": a duplex or single strand.
+std::vector<std::string> helixResources(std::string_view pairing, std::string_view triplex);
+
 // The references of the keys (unique, unknown keys dropped).
 std::vector<Reference> references(std::span<const std::string> keys);
 

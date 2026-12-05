@@ -650,10 +650,10 @@
    "id": "nbfix19",
    "name": "gHBfix19 / NBfix modifications",
    "keys": [
-    "kuhrova2019",
-    "mlynsky2026"
+    "mlynsky2026",
+    "kuhrova2019"
    ],
-   "note": "A correction to this paper appeared in J. Chem. Theory Comput. 2020, 16, 818-819."
+   "note": "The pair values are those of Mlýnský et al. 2026 (docs/NBFIX19.md); gHBfix19, which they replace, is from Kührová et al. 2019 (correction: J. Chem. Theory Comput. 2020, 16, 818-819)."
   },
   {
    "id": "bph0",
@@ -3289,8 +3289,8 @@
     "aytenfisu2017",
     "yildirim2010",
     "tan2018",
-    "kuhrova2019",
     "mlynsky2026",
+    "kuhrova2019",
     "mlynsky2023",
     "hopkins2015",
     "jorgensen1983",
@@ -3449,8 +3449,8 @@
     "berendsen1987",
     "hopkins2015",
     "mlynsky2023",
-    "kuhrova2019",
     "mlynsky2026",
+    "kuhrova2019",
     "tan2018",
     "yildirim2010",
     "aytenfisu2017",
@@ -3599,8 +3599,8 @@
     "aytenfisu2017",
     "yildirim2010",
     "tan2018",
-    "kuhrova2019",
     "mlynsky2026",
+    "kuhrova2019",
     "mlynsky2023",
     "hopkins2015",
     "jorgensen1983",
@@ -3797,8 +3797,8 @@
     "nbfix19"
    ],
    "out": [
-    "kuhrova2019",
-    "mlynsky2026"
+    "mlynsky2026",
+    "kuhrova2019"
    ]
   },
   {
@@ -4285,8 +4285,8 @@
    ],
    "out": [
     "tan2018",
-    "kuhrova2019",
-    "mlynsky2026"
+    "mlynsky2026",
+    "kuhrova2019"
    ]
   },
   {
@@ -4295,8 +4295,8 @@
     "bph0"
    ],
    "out": [
-    "kuhrova2019",
     "mlynsky2026",
+    "kuhrova2019",
     "mlynsky2023"
    ]
   },
@@ -5010,8 +5010,8 @@
     "roc"
    ],
    "out": [
-    "kuhrova2019",
     "mlynsky2026",
+    "kuhrova2019",
     "piana2015",
     "horn2004",
     "aytenfisu2017"
@@ -5085,8 +5085,8 @@
    "out": [
     "yildirim2010",
     "piana2015",
-    "kuhrova2019",
-    "mlynsky2026"
+    "mlynsky2026",
+    "kuhrova2019"
    ]
   },
   {
@@ -5191,8 +5191,8 @@
     "parmed"
    ],
    "out": [
-    "kuhrova2019",
     "mlynsky2026",
+    "kuhrova2019",
     "berendsen1987",
     "moriarty2009elbow",
     "liebschner2019phenix",
@@ -9798,8 +9798,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ],
     [
@@ -10397,8 +10397,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ],
     [
@@ -10686,8 +10686,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ],
     [
@@ -11198,8 +11198,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ]
    ]
@@ -12026,8 +12026,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ]
    ]
@@ -12041,8 +12041,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ],
     [
@@ -13158,8 +13158,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ],
     [
@@ -13574,8 +13574,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ]
    ]
@@ -13626,8 +13626,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ],
     [
@@ -13669,8 +13669,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ],
     [
@@ -13794,8 +13794,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ],
     [
@@ -14302,8 +14302,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ],
     [
@@ -14394,8 +14394,8 @@
     [
      "nbfix19",
      [
-      "kuhrova2019",
-      "mlynsky2026"
+      "mlynsky2026",
+      "kuhrova2019"
      ]
     ],
     [
@@ -15079,10 +15079,10 @@
     "#     2010, 6, 1520-1531. doi:10.1021/ct900604a",
     "#   - Tan D., Piana S., Dirks R. M., Shaw D. E. Proc. Natl. Acad. Sci. U.S.A. 2018, 115,",
     "#     E1346-E1355. doi:10.1073/pnas.1713027115",
-    "#   - Kührová P., Mlýnský V., Zgarbová M., Krepl M., Bussi G., Best R. B., Otyepka M., Šponer J.,",
-    "#     Banáš P. J. Chem. Theory Comput. 2019, 15, 3288-3305. doi:10.1021/acs.jctc.8b00955",
     "#   - Mlýnský V., Kührová P., Bussi G., Otyepka M., Šponer J., Banáš P. J. Chem. Theory Comput.",
     "#     2026, 22, 9154-9166. doi:10.1021/acs.jctc.6c00924",
+    "#   - Kührová P., Mlýnský V., Zgarbová M., Krepl M., Bussi G., Best R. B., Otyepka M., Šponer J.,",
+    "#     Banáš P. J. Chem. Theory Comput. 2019, 15, 3288-3305. doi:10.1021/acs.jctc.8b00955",
     "#   - Mlýnský V., Kührová P., Stadlbauer P., Krepl M., Otyepka M., Banáš P., Šponer J. J. Chem.",
     "#     Theory Comput. 2023, 19, 8423-8433. doi:10.1021/acs.jctc.3c00990",
     "#   - Hopkins C. W., Le Grand S., Walker R. C., Roitberg A. E. J. Chem. Theory Comput. 2015, 11,",
@@ -15268,10 +15268,10 @@
     "#     2733-2748. doi:10.1021/ct400146w",
     "#   - Piana S., Donchev A. G., Robustelli P., Shaw D. E. J. Phys. Chem. B 2015, 119, 5113-5123.",
     "#     doi:10.1021/jp508971m",
-    "#   - Kührová P., Mlýnský V., Zgarbová M., Krepl M., Bussi G., Best R. B., Otyepka M., Šponer J.,",
-    "#     Banáš P. J. Chem. Theory Comput. 2019, 15, 3288-3305. doi:10.1021/acs.jctc.8b00955",
     "#   - Mlýnský V., Kührová P., Bussi G., Otyepka M., Šponer J., Banáš P. J. Chem. Theory Comput.",
-    "#     2026, 22, 9154-9166. doi:10.1021/acs.jctc.6c00924"
+    "#     2026, 22, 9154-9166. doi:10.1021/acs.jctc.6c00924",
+    "#   - Kührová P., Mlýnský V., Zgarbová M., Krepl M., Bussi G., Best R. B., Otyepka M., Šponer J.,",
+    "#     Banáš P. J. Chem. Theory Comput. 2019, 15, 3288-3305. doi:10.1021/acs.jctc.8b00955"
    ]
   },
   {

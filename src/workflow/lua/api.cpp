@@ -1192,6 +1192,21 @@ int chemCheckHelix(lua_State* L) {
     });
 }
 
+// mdb.chem.protonated_cytidines(sequence, partner, pairing, triplex, third, chirality): CH-24
+int chemProtonatedCytidines(lua_State* L) {
+    const std::string sequence = argString(L, 1);
+    const std::optional<std::string> partner = isAbsent(L, 2) ? std::optional<std::string>("auto") : maybeString(L, 2);
+    const std::optional<std::string> pairing = isAbsent(L, 3) ? std::optional<std::string>("wc") : maybeString(L, 3);
+    const std::optional<std::string> triplex = maybeString(L, 4);
+    const std::optional<std::string> third = isAbsent(L, 5) ? std::optional<std::string>("auto") : maybeString(L, 5);
+    const std::string chirality = optString(L, 6, "D");
+    return api(L, [&] {
+        lua_pushinteger(L, chem::generator::protonatedCytidines(sequence, view(partner), view(pairing), view(triplex),
+                                                                view(third), chirality));
+        return 1;
+    });
+}
+
 int chemComplement(lua_State* L) {
     const std::string sequence = argString(L, 1);
     return api(L, [&] {
@@ -1531,6 +1546,12 @@ int mdbRequire(lua_State* L) {
 
 int citationsHas(lua_State* L) {
     lua_pushboolean(L, core::citations::findResource(argString(L, 1)) != nullptr ? 1 : 0);
+    return 1;
+}
+
+// mdb.citations.helix_resources(pairing, triplex): core::citations::helixResources (triplex nil: none)
+int citationsHelixResources(lua_State* L) {
+    pushValue(L, strings(core::citations::helixResources(argString(L, 1), optString(L, 2))));
     return 1;
 }
 
@@ -2184,7 +2205,7 @@ void install(lua_State* L, ApiServices services) {
     pushRnaTables(L, lua_gettop(L));
     lua_setfield(L, mdb, "rna");
 
-    lua_createtable(L, 0, 24);  // mdb.chem
+    lua_createtable(L, 0, 25);  // mdb.chem
     setFunctions(L, {{"parse_ranges", chemParseRanges}, {"read_model", chemReadModel},
                      {"codes_in_model", chemCodesInModel}, {"read_annotation", chemReadAnnotation},
                      {"lw_kind", chemLwKind}, {"check_helix", chemCheckHelix}, {"complement", chemComplement},
@@ -2193,7 +2214,8 @@ void install(lua_State* L, ApiServices services) {
                      {"resolve_third", chemResolveThird}, {"components", chemComponents},
                      {"check_smiles", chemCheckSmiles}, {"parse_smiles", chemParseSmiles},
                      {"parse_mutations", chemParseMutations},
-                     {"parse_residue_name", chemParseResidueName}, {"is_water", chemIsWater}});
+                     {"parse_residue_name", chemParseResidueName}, {"is_water", chemIsWater},
+                     {"protonated_cytidines", chemProtonatedCytidines}});
     for (const auto& [name, value] : {std::pair<const char*, int>{"WATSON_CRICK", chem::kWatsonCrick},
                                       {"WOBBLE", chem::kWobble},
                                       {"OTHER", chem::kOther}}) {
@@ -2208,8 +2230,8 @@ void install(lua_State* L, ApiServices services) {
     setFunctions(L, {{"parse_residue_ranges", selectionsParseResidueRanges}});
     lua_setfield(L, mdb, "selections");
 
-    lua_createtable(L, 0, 1);
-    setFunctions(L, {{"has", citationsHas}});
+    lua_createtable(L, 0, 2);
+    setFunctions(L, {{"has", citationsHas}, {"helix_resources", citationsHelixResources}});
     lua_setfield(L, mdb, "citations");
 
     lua_createtable(L, 0, 4);  // mdb.restraints

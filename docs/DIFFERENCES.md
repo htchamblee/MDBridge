@@ -2126,20 +2126,20 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | WF-01 ... WF-03 | the density fit in the window (milestone 6 W3-A) | 01 one undo step, nothing on Cancel, 02 a map changed during the fit, 03 the reference frame reloaded only for new cleaned files |
 | LE-01 ... LE-10 | the canvas and the Layout & panels page | 01 the structure panel as the 3D view, 02 no drawing on the interface thread, 03 one drag one undo step, 04 MDATK's angles, 05 AP-07 ... AP-10 on the page, 06 data labels, 07 titles follow renames, 08 no frame announcement, 09 MDATK's pointer positions, 10 wheel bursts |
 | FONT-01 ... FONT-03 | Rendering: fonts and text | IBM Plex Serif in the interface and figures, Plex Math fallback, Plex Mono |
-| CH-01 ... CH-22, D7, D13 | Chemistry: PDB tools, annotation, builder, dictionaries, density fit (expected data; D-numbers of docs/specs/m6-plan.md) | 01 residue numbers below -999, 02 wrapped numbers reported, 03 one-character `--combine-into`, 04 CONECT records that cannot be remapped, 05 2'-deoxy residues with RNA names (0.1.0), 06 chain ends bonded to unknown residues (0.1.0), 07 three-character SEQRES names (0.0.17), 08 mutation specs without a chain (0.1.0), 09 hydrogens of mutated bases (D11), 10 unusable resolutions and spacings, 11 non-finite voxels, 12 `density fit --save` keeps paths, 13 missing input files named, 14 no Barnaba (D9), 15 reversed ranges, 16 the non-WC closure by continuation (D17), 17 a continuous backbone torsion term in the closure, 18 realistic non-WC geometry and the kinds RNA does not form refused (D18), 19 pyrimidines on the Hoogsteen strand and non-A hh levels refused (D19), 20 statistics over independent structures and crystal against solution, 21 C+ as the CCD's CH (D19), 22 the tools read CH; D7 PubChem root, D13 program name in records, automatic density fit before rendering |
+| CH-01 ... CH-25, D7, D13 | Chemistry: PDB tools, annotation, builder, dictionaries, density fit (expected data; D-numbers of docs/specs/m6-plan.md) | 01 residue numbers below -999, 02 wrapped numbers reported, 03 one-character `--combine-into`, 04 CONECT records that cannot be remapped, 05 2'-deoxy residues with RNA names (0.1.0), 06 chain ends bonded to unknown residues (0.1.0), 07 three-character SEQRES names (0.0.17), 08 mutation specs without a chain (0.1.0), 09 hydrogens of mutated bases (D11), 10 unusable resolutions and spacings, 11 non-finite voxels, 12 `density fit --save` keeps paths, 13 missing input files named, 14 no Barnaba (D9), 15 reversed ranges, 16 the non-WC closure by continuation (D17), 17 a continuous backbone torsion term in the closure, 18 realistic non-WC geometry and the kinds RNA does not form refused (D18), 19 pyrimidines on the Hoogsteen strand and non-A hh levels refused (D19), 20 statistics over independent structures and crystal against solution, 21 C+ as the CCD's CH (D19), 22 the tools read CH, 23 the helix's sources chosen in one place (0.1.3), 24 the Amber path reports CH (0.1.3), 25 strained link angles of every build (0.1.3); D7 PubChem root, D13 program name in records, automatic density fit before rendering |
 | CHD-01, CHD-02 | Chemistry reference data | 01 guanine's H21 / H22 as the CCD (owner decision D15), 02 the fitted 4JRD screw frame, hh TWIST 41.7 (D16) |
 | DIC-01, DIC-02 | Chemistry: restraint dictionaries | 01 charges that are no finite number, 02 unbounded integers and full Unicode upper case; MDATK's SMILES checked against the CCD |
 | NU-01 ... NU-03 | Numerics | 01 pair search order and negative radii, 02 least_squares without LAPACK (iterates to rounding), 03 the exact subproblem with a structured Jacobian (dense from the sparsity, a faster SVD of tall matrices) |
 | WG-01 ... WG-22 | Workflow (milestone 7; docs/specs/m7-plan.md section 5): the plan engine (02, 03, 14, 15, 17), the runner (02, 13, 16), the Amber steps (01, 04 ... 06, 11, 12, 22), the modelling steps (01, 07 ... 10, 18 ... 20), the GROMACS and VMD steps (01, 09, 21) | 01 hand-picked paths quoted (0.1.0), 02 the master and `run` leave out readers of a step with errors (0.1.0, extended to the master), 03 two steps writing one output an error (0.1.2), 04 a stage in segments ramps once (0.1.0), 05 a stage named like a segment run an error (0.1.0), 06 residues counted as tleap reads them (0.1.0), 07 runs that all fail fail the step (0.1.0), 08 SimRNA's first frame without a silent exit (0.1.0), 09 earlier outputs removed first (0.1.0), 10 a secondary-structure file without a sequence (0.1.0), 11 non-finite numbers refused (D13), 12 an integer given as infinity a message, 13 scripts written with other settings not run (D14), 14 plan files written as project files (0.1.2's helper), 15 a new stamp never the current one, 16 a run ends with the last program its script started (0.1.0), 17 Windows paths in scripts for Linux (open), 18 the builder's script runs MDBridge (D6), 19 every FARFAR2 model annotated (0.1.0), 20 SimRNA without clustering writes its trajectory (0.1.0), 21 L-DNA position restraints (0.1.0), 22 TIP4P-D cites the CHARMM22 ions (MDBridge's own) |
 | WG-23, WG-24, D7 (milestone 8 W0-B) | Workflow: the helix restraints (src/workflow/restraints.cpp, `workflow restraints`) | 23 DNA and L-DNA topologies (0.0.16), 24 status 1 and no file on an error or without pairs, D7 `--pairs FILE` |
 | WG-26 ... WG-29 (milestone 8 W1-A) | Workflow: the scripts call MDBridge's commands | 26 posre names MDBridge and restrains CH / L-nucleotides, 27 convert's ParmEd advice, 28 amber-restraints runs `workflow restraints --pairs`, nothing to restrain an error, 29 amber-build runs `pdb prep` / `amber cp-lib` / `amber tip4p2005`, `drop_virtual` (0.0.12) |
-| WG-25 (milestone 8) | Workflow: the PDB preparation, `mdbridge pdb prep` (W0-C) | a phosphate-only residues keep their atoms (0.0.13), b Rosetta's VRT / XXX removed (0.0.12), c an empty slot named (0.0.12), d other water names, e an HG ion without an element column no hydrogen, f the first alternate location (D5), g "no atoms found" only when there were none, h an unwritable output an error |
+| WG-25 (milestone 8) | Workflow: the PDB preparation, `mdbridge pdb prep` (W0-C) | a phosphate-only residues keep their atoms (0.0.13), b Rosetta's VRT / XXX removed (0.0.12), c an empty slot named (0.0.12), d other water names, e an HG ion without an element column no hydrogen, f the first alternate location (D5), g "no atoms found" only when there were none, h an unwritable output an error, i CH kept and reported (0.1.3, CH-24) |
 | D3, D6, D9 (milestone 7) | Workflow: the refinement steps (D3), the modelling steps (D6, with WG-18), the Amber steps (D9) | D3 `mdbridge dict finish` / `pdb clean` instead of copied helpers, D6 the scripts start MDBridge by its path or from PATH, D9 the Amber physics fixes of 0.0.5 ... 0.0.11 |
 | WP-01 ... WP-05 | Workflow: the plan engine | 01 a failing generator fails its own step only, 02 the summary names the MDBridge the scripts start (D3, D6), 03 Windows plan paths with '/', 04 generated files stay in their step directory, 05 plan writes never follow a symbolic link |
 | LUA-01 ... LUA-21 | Workflow: the Lua host and its sandbox | 01 time and memory budgets, 02 output without hash order, 03 patterns within the budget, 04 empty tables as the API expects, 05 MDATK's key order (`mdb.dict`), 06 a fixed hash seed, 07 `print` to the log, 08 the raw functions and read-only views, 09 `fortran_float` of NaN named, 10 work in C counted, 11 a deadline, Cancel and a limit per plan, 12 C++ memory counted, 13 no exception across the interpreter, 14 text made safe to show, 15 sorting without the locale or the clock, 16 `pcall` cannot swallow running out of memory, 17 `ctx.existing_path` inside the plan directory only, 18 `mdb.pubchem` as the plan specifies it, 19 two small bugs, 20 a user step's outputs inside the plan, 21 built-in steps read their settings' files anywhere |
 | RNA-01 ... RNA-03 | Workflow: RNA sequences and secondary structures | 01 other characters named as typed, 02 chains named A-Z, a-z, 0-9, 03 a residue outside the sequence an error |
 | WR-01 ... WR-06 | Workflow: the runner | 01 readers of a step with errors outside the selection not started, 02 a session of their own and no inherited descriptor, 03 the shell's set-up for a desktop launch (0.0.14), 04 conda found off PATH (0.0.13), 05 no script started after a cancel, 06 the Windows message names MDBridge (D12) |
-| AM-01 ... AM-05 | Workflow: the Amber steps (01 ... 03); Amber files: the CP library and TIP4P/2005 (04, 05; milestone 8) | 01 relative file names looked up in the plan, 02 NBfix19 cites its own paper (2026), 03 an own CP frcmod warns that NBfix19 reaches O4', 04 a parm10.dat without its five blocks named, 05 a broken TIP4P-Ew box refused with a message, its charges always replaced |
+| AM-01 ... AM-06 | Workflow: the Amber steps (01 ... 03, 06); Amber files: the CP library and TIP4P/2005 (04, 05; milestone 8) | 01 relative file names looked up in the plan, 02 NBfix19 cites its own paper (2026), 03 an own CP frcmod warns that NBfix19 reaches O4', 04 a parm10.dat without its five blocks named, 05 a broken TIP4P-Ew box refused with a message, its charges always replaced, 06 NBfix19's paper cited first, its reference in the ParmEd input, docs/NBFIX19.md (0.1.3) |
 | MO-01 ... MO-04 | Workflow: the modelling steps | 01 FARFAR2's existing FASTA / secstruct not read at plan time, 02 base pairs and keywords read in ASCII, 03 the planner step refuses what the builder refuses, 04 absolute Windows paths stay absolute |
 | RF-01 ... RF-06 | Workflow: the refinement and planning steps | 01 MDBridge's SMILES table, 02 MDBridge's commands named, 03 where STACK records come from, 04 an existing-file step given a directory warns, 05 the L-DNA names (0.1.2), 06 "MDBridge analysis" (owner) |
 | GV-01, GV-02 | Workflow: the GROMACS and VMD steps | 01 colours that are not `#rrggbb` drawn grey, 02 chain qualifiers in VMD selections (0.0.10) |
@@ -3784,6 +3784,58 @@ make them reproducible within D10 on any kernel.
   RCH ... in the generated cases, improvements_nucleotides.py `parse_residue_name`),
   `AtomSelection.ProtonatedCytidineIsNucleic`, `MoleculeGeometry.NamesAndLetters`,
   `Shading.OneLetterNeedsABackbone`.
+- **CH-23 The sources of a helix are chosen in one place** (follows MDATK 0.1.3, `citations.helix_resources`;
+  milestone 8). *What:* the command line and the builder window cited the RNA triple helices of PDB 3P22,
+  4PLX, 6SVS and 7JNH (`pdb-triplexes`, D19) for a Hoogsteen duplex or a pyrimidine-motif triplex, but the
+  planner's structure-builder step cited only the Arnott A-RNA fibre and PDB 4JRD (its own copy of the rule,
+  written before D19). Now all three take the resources from `core::citations::helixResources(pairing,
+  triplex)` (Lua `mdb.citations.helix_resources`): `arnott-arna`; with another pairing or a triplex also
+  `pdb-4jrd`; with the Hoogsteen duplex or the pyrimidine-motif triplex also `pdb-triplexes`. MDATK 0.1.3
+  names its resource `rna-triplex-crystal`; MDBridge keeps `pdb-triplexes` (same four references), which
+  project step logs already hold. Its `arna-crystal` resource (the 13 crystal structures of its new
+  Watson-Crick unit) is not added: MDBridge does not use that unit (docs/specs/mdatk-0.1.3-audit.md, item
+  115, an owner decision). *Why:* a step that builds from the triple helices must cite them wherever it runs.
+  *Tested:* `Citations.HelixResources`, `AmberMdatkTests.AmberBuildChecksProtonatedCytidines` (the step's
+  resources), the workflow cases (`tool:structure-builder:pairing=hoogsteen`; improvements_workflow.py
+  `resources_ch23`).
+- **CH-24 The Amber path reports the CH it cannot build** (follows MDATK 0.1.3, MDATK-BUG-114; milestone 8).
+  *What:* MDBridge writes the C+ of G·C+ Hoogsteen pairs as the CCD's CH (CH-21) and reads it (CH-22), but
+  AmberTools' RNA libraries have no CH unit, so tleap fails on such a model or, with a renamed residue,
+  builds a neutral cytidine. MDATK 0.1.3 reports it at every step of the Amber path; MDBridge now does too:
+  - `pdb clean --scheme amber` (`chem::convertNames`) and `build helix --scheme amber` keep CH and warn:
+    "WARNING: 4 N3-protonated cytidine(s) (B:1-4) keep the CCD name CH (C+, with the N3 hydrogen HN3):
+    AmberTools' RNA libraries (OL3 and the others) have no CH unit and tleap cannot build one; load a library
+    with a CH unit (or map CH onto one with addPdbResMap)". The other schemes say nothing: CH is their own
+    name for the component (MDATK 0.1.3 adds an info for them too).
+  - `pdb prep` keeps CH (never renamed to C, which would drop the charge unnoticed; WG-25 i) and prints
+    after its summary "WARNING: kept 11 N3-protonated cytidine(s) CH (C+): B:1, ... B:8 ...; tleap needs a
+    unit named CH (AmberTools' RNA libraries have none)".
+  - The amber-build step checks its structure, the input file or the helix the structure-builder step
+    plans (its port data now carries `protonated_c`, the count of `chem::protonatedCytidines`, Lua
+    `mdb.chem.protonated_cytidines`): an error "model.pdb has 3 N3-protonated cytidine(s) CH (B:1-2, B:4):
+    AmberTools' RNA libraries (OL3 and the others) have no CH unit, so tleap cannot build them: list a
+    library with a CH unit under Force field (or map CH onto one of your units with addPdbResMap under 'Leap
+    commands before loadpdb')" (keys extra_libs, leap_before_load); an info when an own library has a CH
+    unit or the leap commands map CH; a warning when a listed library cannot be read yet.
+  MDATK 0.1.3 writes CH only with hydrogens and suggests building without them; MDBridge writes CH with and
+  without hydrogens (CH-21, the owner's decision), so its messages ask for a library. MDATK 0.1.3's warning
+  for L residues named CH does not apply: MDBridge gives an L CH 0C's names (CH-22). *Why:* a model the
+  Amber build cannot build should be said so before the script runs. *Tested:*
+  `BuilderGeometry.ProtonatedCytidinesAreReportedForAmber`, `PrepPdb.ProtonatedCytidinesAreKeptAndReported`,
+  `AmberMdatkTests.AmberBuildChecksProtonatedCytidines` (file, own library, addPdbResMap, unread library,
+  the planned helix D and L); the expected data apply the same patches (improvements_chem.py
+  `protonated_amber_warning`, improvements_workflow.py `protonated_cytidines`, `_protonated_issues`).
+- **CH-25 Strained link angles are reported for every build** (follows MDATK 0.1.3 `_link_angle_notes`,
+  MDATK-BUG-111; milestone 8). *What:* D19's warning of O3'-P links with a strained angle (C3'-O3'-P outside
+  115-124°, O3'-P-O5' outside 99-108°) was part of the rebuilt helices' geometry notes only; the
+  Watson-Crick helices and single strands now get it too, before the closing "Built ..." note
+  (`helix_detail::strainedLinkNote`, one function for both). MDBridge keeps its own limits (the RNA crystal
+  structures' extremes, D19) where MDATK 0.1.3 warns outside 119.7 ± 5° and 104.0 ± 5°, and its own
+  wording. The Arnott helices (C3'-O3'-P 119.4°, O3'-P-O5' 102.0°) give none, so no expected data change.
+  MDATK 0.1.3's other new warning of 111, base pairs without a base-base H-bond, MDBridge has had since
+  CH-18 (for every build with a partner; MDATK 0.1.3 adds the closest distance in brackets, MDBridge names
+  the pairs only). *Tested:* `BuilderGeometry.StrainedLinkAnglesOfEveryBuild` (the message, the limits,
+  Watson-Crick duplex, wobble and single strand without it).
 - **W1-A: the PDB tools in C++** (`src/chem/pdbtools.cpp`, `chem/pdbtools.hpp`; milestone 6 W1-A).
   Every function of MDATK's `pdbtools.py` (section 1.1 of the plan) with CH-01, CH-03 ... CH-07,
   CH-13 and CH-15; byte for byte with every case of `pdbtools_cases.json`
@@ -4692,7 +4744,8 @@ sequence WG-10 (implemented in `secstruct.lua`).
   V., ... 2026"). The resource now cites both, Kührová et al. 2019 then Mlýnský et al. 2026
   (Crossref-verified; `RESOURCE_KEYS` of `tests/parity/improvements_citations.py`, applied by
   `tools/gen_citation_data.py`), so the "Please cite" block of every NBfix19 build and the project's
-  citations name it. MDBridge's own (MDATK 0.1.2's `nbfix19` still cites `kuhrova2019` alone).
+  citations name it. MDBridge's own (MDATK 0.1.2's `nbfix19` still cites `kuhrova2019` alone; MDATK 0.1.3
+  cites both, the 2026 paper first, which MDBridge follows since AM-06).
   *Tested:* citation_cases.json, the amber-build cases' scripts.
 - **AM-03: an own CP frcmod warns that NBfix19 reaches the ribose O4'.** (kept as recommended: owner decision of 2026-11-29) With *CP parameters: Own
   frcmod file* the NBfix19 masks stay `@%O2` / `@%OS` (MDATK), and in Amber's RNA.lib OS types the
@@ -4707,6 +4760,24 @@ sequence WG-10 (implemented in `secstruct.lua`).
   about O4' only for DNA. *Tested:* `tool:amber-build:cp_source=frcmod`,
   `tool:amber-build:fixture:cp_frcmod-new-types`, `AmberMdatkTests.MgPairsCoverCpTypesAndWarn`.
 
+- **AM-06: NBfix19's paper is cited first and recorded** (follows MDATK 0.1.3; milestone 8). *What:* the
+  resource `nbfix19` cites Mlýnský et al. 2026, the paper the pair values come from, before Kührová et al.
+  2019 (AM-02 had 2019 first), and its note says which is which ("The pair values are those of Mlýnský et
+  al. 2026 (docs/NBFIX19.md); gHBfix19, which they replace, is from Kührová et al. 2019 (correction: ...)");
+  so every NBfix19 build script's *Please cite* block and the project's citation list name it first. The
+  ParmEd input's comment gives its full reference (MDATK 0.1.3's three lines: "... of Mlynsky V., Kuehrova
+  P., Bussi G., Otyepka M., Sponer J., and Banas P., JCTC 2026, 22, / # 9154-9166,
+  doi:10.1021/acs.jctc.6c00924; the pair values below are that paper's"), and the option's help names both
+  papers and the new docs/NBFIX19.md (the values, the Supporting Information's ParmEd file they were checked
+  against, the main text's sentences as MDATK 0.1.3 quotes them, how MDBridge applies the masks). The values
+  are unchanged. tools/gen_workflow_tables.py applies the comment (`nbfix19_header`, a DOCUMENTED difference)
+  and the expected data the same lines and help (improvements_workflow.py `_nbfix19_texts`,
+  improvements_citations.py `RESOURCE_KEYS`, `RESOURCE_NOTES`). *Why:* the citation and the record should
+  name the source of the numbers MDBridge writes; MDBridge's record checks them against the Supporting
+  Information itself, which MDATK 0.1.3 could not read. *Tested:* `AmberTables.Nbfix19IsTheDocumentedSource`
+  (the document's table, the written ParmEd pairs with the CP library's names, the comment, the citation
+  order: MDATK 0.1.3's tests/test_nbfix19.py), citation_cases.json, the amber-build cases' scripts and
+  ParmEd inputs, step_types.json.
 ## Amber files: the CP library and TIP4P/2005 (src/io/amber_*.cpp, src/app/commands/amber_commands.cpp; milestone 8 W0-D)
 
 amber-build's two helper scripts that read AmberTools' own files, `cp-lib.py` (MDATK's
@@ -5499,6 +5570,11 @@ file written); `PrepPdb.MdatkTestPrepPdbScript` is MDATK's test.
     `ERROR: [Errno 2] No such file or directory: 'nodir/out.pdb'` (Python's OSError text) and exits 1,
     as for an unreadable input. *Tested:* main cases `output_missing_directory`, `output_directory`;
     `PdbPrepCommand.UnwritableOutputIsAnError`.
+  - *i, the CCD's CH kept and reported* (MDATK 0.1.3 `prep_pdb`, MDATK-BUG-114; CH-24). The N3-protonated
+    cytidine CH (the C+ the structure builder writes) is not renamed to C, which would drop its charge
+    unnoticed; after the summary: `WARNING: kept N N3-protonated cytidine(s) CH (C+): A:5, ... (eight at
+    most, then " ..."); tleap needs a unit named CH (AmberTools' RNA libraries have none)`. *Tested:*
+    `PrepPdb.ProtonatedCytidinesAreKeptAndReported`.
 
 ## Workflow: the scripts call MDBridge's commands (src/workflow/lua/steps/amber-build.lua, amber-restraints.lua; milestone 8 W1-A)
 

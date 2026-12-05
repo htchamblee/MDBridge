@@ -19,6 +19,7 @@
 #include <utility>
 #include <vector>
 
+#include "mdbridge/chem/reference_tables.hpp"
 #include "mdbridge/core/json.hpp"
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/python.hpp"
@@ -701,6 +702,7 @@ Notes convertNames(PdbStructure& structure, std::string_view scheme, const Range
     std::vector<std::string> phosphate;
     std::vector<std::string> singleL;
     std::vector<std::string> keptPhosphate;
+    std::vector<const PdbResidue*> protonated;  // CH-24: the CCD's CH kept (D)
     for (auto& segment : structure.segments) {
         const std::vector<std::string> terms = segmentTerminals(segment);
         for (std::size_t k = 0; k < segment.size(); ++k) {
@@ -722,6 +724,9 @@ Notes convertNames(PdbStructure& structure, std::string_view scheme, const Range
             // the CCD has no L form, an L one takes its parent's name)
             const std::string name =
                 !nt->component.empty() && chir == 'D' ? nt->component : schemeName(nt->base, chir, term, scheme);
+            if (!nt->component.empty() && chir == 'D') {
+                protonated.push_back(&res);
+            }
             const bool singleLUnit = segTerm == "N" && chir == 'L' && nt->terminal == "5";  // LA5 for LAN
             if (terminals && !nt->terminal.empty() && nt->terminal != segTerm && !singleLUnit) {
                 termMismatch.push_back(res.label());  // the old name shows the misplaced terminal
@@ -766,7 +771,19 @@ Notes convertNames(PdbStructure& structure, std::string_view scheme, const Range
         notes.push_back("nucleic12_LRNA.lib has no unit for a single-residue L segment; wrote the 5' unit "
                         "(its O3' lacks a hydrogen): " + listing(singleL));
     }
+    if (scheme == "amber" && !protonated.empty()) {  // CH-24 (MDATK 0.1.3 convert_names)
+        notes.push_back(protonatedAmberWarning(protonated));
+    }
     return notes;
+}
+
+std::string protonatedAmberWarning(const std::vector<const PdbResidue*>& residues) {
+    const std::string ch(reference::protonatedCytidine().code);
+    return "WARNING: " + std::to_string(residues.size()) + " N3-protonated cytidine(s) (" + residueRanges(residues) +
+           ") keep the CCD name " + ch + " (C+, with the N3 hydrogen " +
+           std::string(reference::protonatedCytidine().proton) + "): AmberTools' RNA libraries (OL3 and the others) "
+           "have no " + ch + " unit and tleap cannot build one; load a library with a " + ch + " unit (or map " + ch +
+           " onto one with addPdbResMap)";
 }
 
 Notes setRecords(PdbStructure& structure, std::string_view policy) {

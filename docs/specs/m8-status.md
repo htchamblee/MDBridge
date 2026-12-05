@@ -117,6 +117,34 @@ No partial row is left; the 7 rows that needed real MD programs are closed by W1
   tooltip *Interpreter that can import MDATK ...*, restraint-dicts' *MDATK then renames the atoms*,
   phenix-rsr's `'mdatk pdb annotate'`, the project-file comments `see 'mdatk workflow tools'`).
 
+## MDATK 0.1.3 (the structure-builder geometry and the NBfix19 source)
+
+- **Audit and ports: done.** `docs/specs/mdatk-0.1.3-audit.md`: every 0.1.3 change against MDBridge, with the
+  geometry measured on the same builds. Ported: AM-06 (NBfix19's 2026 paper cited first, its reference in
+  the ParmEd input, the option's help, `docs/NBFIX19.md` and its test), CH-23 (a helix's sources chosen in
+  one place; the planner step now cites the RNA triple helices), CH-24 (the Amber path reports CH: the amber
+  scheme, `pdb prep` (WG-25 i), the amber-build check with the structure builder's `protonated_c`), CH-25
+  (strained link angles of every build). Already in MDBridge: the refusals 108 / 112 / 113 (CH-18, CH-19),
+  the H-bond warning of 111 (CH-18), CH (CH-21, CH-22), 109 / 110 (CH-16 ... CH-18).
+- **Owner decision open: 0.1.3's crystal-derived Watson-Crick A-RNA unit (MDATK-BUG-115).** Measured against
+  MDATK's 13 crystal structures it is closer on 21 of 26 measures (H2'...H6/H8 2.18 / 2.33 Å against
+  MDBridge's 1.57-1.70 Å, no close contacts against 22 in a 12-bp duplex), MDBridge's Arnott unit on two
+  within 1.1 SD (G N1-C N3, the pair plane angle) and on the mean step rise; by the standing rule it was not
+  ported. Recommendation: port it (audit, item 115). 0.1.3's Hoogsteen / triplex geometry was measured too
+  and is not better (MDBridge closer on rise, stacking, link angles): MDBridge's stays.
+- **Windows / MSVC risks** (Linux / GCC 11 only; CI unavailable): `AmberTables.Nbfix19IsTheDocumentedSource`
+  reads `docs/NBFIX19.md` through `MDBRIDGE_SOURCE_DIR` (added to mdbridge_workflow_tests), strips a CR
+  before matching (a CR LF checkout) and matches UTF-8 bytes (en dash, Å, ε) with `std::regex` on `char`,
+  which MSVC's regex handles as single bytes too; the test writes PDB lines with `std::snprintf` into fixed
+  buffers (no `%zu`, ints and doubles only); the amber-build CH test hand-picks a file in a temporary
+  directory (a drive path, `generic_string()`, as the virtual-residue test) and names `/tmp/missing/ch.lib`
+  as an unreadable library (the message is matched on that name as given, which Windows keeps as typed).
+  New C++: `chem::protonatedCytidines` (`std::count_if` into `int` with an explicit cast),
+  `helix_detail::strainedLinkNote`, the Watson-Crick link loop (`std::map<std::string, Vec3>`, a local
+  lambda named `bondAngle`, no shadowing of `angle`), `chem::protonatedAmberWarning`,
+  `chem::prepProtonatedWarning`, `core::citations::helixResources`: no narrowing or shadowing seen by GCC's
+  `-Wshadow -Wconversion` set; not compiled with MSVC.
+
 ## Notes for wave 1
 
 - W1-A: a Lua binding for `restraints::pairsFileText` (e.g. `mdb.restraints.pairs_file`); the

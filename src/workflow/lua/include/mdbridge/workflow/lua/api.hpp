@@ -21,12 +21,15 @@
 //   mdb.chem                     chem/generator_api.hpp; files as ctx.existing handles; and
 //                                parse_mutations (chem/mutate.hpp), parse_residue_name
 //                                (io::parseResidueName, nil for other names), is_water(name) (whether
-//                                `pdb prep` removes the residue name as water: chem::isPrepWater)
+//                                `pdb prep` removes the residue name as water: chem::isPrepWater),
+//                                protonated_cytidines(sequence, partner, pairing, triplex, third,
+//                                chirality) (chem::protonatedCytidines: the CH a helix build writes)
 //   mdb.read_text(handle)        a file's text (UTF-8, errors replaced, universal newlines)
 //   mdb.hand_picked_path(path)   os.path.abspath(os.path.expanduser(path)), as the plan resolves
 //                                hand-picked files (an existing-file step's path)
 //   mdb.file_kinds               FILE_KINDS (core::fileKinds): ordered id -> {label, extensions}
-//   mdb.selections.parse_residue_ranges, mdb.mg, mdb.amber, mdb.citations.has
+//   mdb.selections.parse_residue_ranges, mdb.mg, mdb.amber, mdb.citations.has,
+//   mdb.citations.helix_resources(pairing, triplex) (core::citations::helixResources; triplex nil: none)
 //   mdb.restraints               pairs(model, s), window(s), disang(topology, pairs, window, offset):
 //                                MDATK's restraint_pairs / restraint_window / helix_dist (restraints.hpp);
 //                                pairs_file(pairs, s, source): the pairs file `mdbridge workflow

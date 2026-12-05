@@ -20,7 +20,7 @@ inline constexpr std::string_view kResourceKeys9[] = {"bergonzo2015"};
 inline constexpr std::string_view kResourceKeys10[] = {"aytenfisu2017"};
 inline constexpr std::string_view kResourceKeys11[] = {"yildirim2010"};
 inline constexpr std::string_view kResourceKeys12[] = {"tan2018"};
-inline constexpr std::string_view kResourceKeys13[] = {"kuhrova2019", "mlynsky2026"};
+inline constexpr std::string_view kResourceKeys13[] = {"mlynsky2026", "kuhrova2019"};
 inline constexpr std::string_view kResourceKeys14[] = {"mlynsky2023"};
 inline constexpr std::string_view kResourceKeys15[] = {"hopkins2015"};
 inline constexpr std::string_view kResourceKeys16[] = {"jorgensen1983"};
@@ -1272,7 +1272,10 @@ inline constexpr Resource kResources[] = {
         .id = "nbfix19",
         .name = "gHBfix19 / NBfix modifications",
         .keys = kResourceKeys13,
-        .note = "A correction to this paper appeared in J. Chem. Theory Comput. 2020, 16, 818-819.",
+        .note =
+            "The pair values are those of Ml\303\275nsk\303\275 et al. 2026 (docs/NBFIX19.md); "
+            "gHBfix19, which they replace, is from K\303\274hrov\303\241 et al. 2019 (correction: "
+            "J. Chem. Theory Comput. 2020, 16, 818-819).",
     },
     Resource{
         .id = "bph0",

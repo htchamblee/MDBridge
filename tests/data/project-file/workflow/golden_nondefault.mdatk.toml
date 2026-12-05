@@ -585,8 +585,8 @@ mg_model = "nano"
 # contacts.
 mg_cl_pair = false
 # NBfix19 (gHBfix19 as LJ pairs): Off-diagonal Lennard-Jones terms for -NH...N- and
-# -OH...O(phosphate) pairs (Kuehrova & Mlynsky JCTC 2019; Mlynsky et al. 2026). The masks assume OL3
-# + CP.
+# -OH...O(phosphate) pairs with the pair values of Mlýnský et al., JCTC 2026, replacing gHBfix19
+# (Kührová et al., JCTC 2019); see docs/NBFIX19.md. The masks assume OL3 + CP.
 nbfix19 = false
 # 0BPh pairs: Extra H5/H4 – O5' Lennard-Jones pairs of the 0BPh modification (Mlýnský et al. 2023):
 # masks @%OR with the CP library, @%OS otherwise.
@@ -2400,8 +2400,8 @@ mg_model = "nano"
 # contacts.
 mg_cl_pair = false
 # NBfix19 (gHBfix19 as LJ pairs): Off-diagonal Lennard-Jones terms for -NH...N- and
-# -OH...O(phosphate) pairs (Kuehrova & Mlynsky JCTC 2019; Mlynsky et al. 2026). The masks assume OL3
-# + CP.
+# -OH...O(phosphate) pairs with the pair values of Mlýnský et al., JCTC 2026, replacing gHBfix19
+# (Kührová et al., JCTC 2019); see docs/NBFIX19.md. The masks assume OL3 + CP.
 nbfix19 = false
 # 0BPh pairs: Extra H5/H4 – O5' Lennard-Jones pairs of the 0BPh modification (Mlýnský et al. 2023):
 # masks @%OR with the CP library, @%OS otherwise.

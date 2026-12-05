@@ -1206,7 +1206,7 @@
         "t": "bool",
         "v": true
        },
-       "tooltip": "Off-diagonal Lennard-Jones terms for -NH...N- and -OH...O(phosphate) pairs (Kuehrova & Mlynsky JCTC 2019; Mlynsky et al. 2026). The masks assume OL3 + CP.",
+       "tooltip": "Off-diagonal Lennard-Jones terms for -NH...N- and -OH...O(phosphate) pairs with the pair values of Mlýnský et al., JCTC 2026, replacing gHBfix19 (Kührová et al., JCTC 2019); see docs/NBFIX19.md. The masks assume OL3 + CP.",
        "choices": [],
        "minimum": null,
        "maximum": null,

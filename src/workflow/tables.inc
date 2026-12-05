@@ -54,12 +54,13 @@ inline constexpr LjPair kNbfixPairs[] = {
     {"0bph", "H4", "OS", "2.9308", "0.0505"},
 };
 
-// ParmEd input lines of nbfix19 for OL3 (amber.py NBFIX19_LINES; MDATK's comment lines)
+// ParmEd input lines of nbfix19 for OL3 (amber.py NBFIX19_LINES; MDATK 0.1.3's comment lines, AM-06)
 inline constexpr std::string_view kNbfix19Lines[] = {
     "#",
     "# Off-diagonal Lennard-Jones parameters replacing the external gHBfix19 H-bond correction",
-    "# potential (Kuehrova & Mlynsky et al., JCTC 2019) with the NBfix19 modification;",
-    "# for details, see Mlynsky V., Kuehrova P., Bussi G., Otyepka M., Sponer J., and Banas P., 2026",
+    "# potential (Kuehrova, Mlynsky et al., JCTC 2019, 15, 3288-3305) with the NBfix19 modification",
+    "# of Mlynsky V., Kuehrova P., Bussi G., Otyepka M., Sponer J., and Banas P., JCTC 2026, 22,",
+    "# 9154-9166, doi:10.1021/acs.jctc.6c00924; the pair values below are that paper's",
     "#",
     "# IMPORTANT: this assumes that the topology was built with the OL3 RNA force field (Zgarbova et al.,",
     "# JCTC 2011) further adjusted by the phosphate oxygen van der Waals correction (CP) by Steinbrecher",

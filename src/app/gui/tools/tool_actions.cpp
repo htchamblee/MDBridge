@@ -74,11 +74,6 @@ bool isSeparator(char c) {
 #endif
 }
 
-std::vector<std::string> keysFor(std::initializer_list<std::string> resources) {
-    const std::vector<std::string> ids(resources);
-    return core::citations::keysFor(ids);
-}
-
 const Value* member(const Value& table, std::string_view key) {
     const Value* v = table.find(key);
     return v;
@@ -312,11 +307,8 @@ ToolResult buildHelix(const HelixRequest& r, const fs::path& project, const core
         writeText(r.output, text);
         entry.files = {r.output};
         entry.summary = joined(notes);
-        // D19: the Hoogsteen duplex and the pyrimidine-motif triplex also cite their RNA triple helices
-        const bool triplexes = r.pairing == "hoogsteen" || (r.pairing == "wc" && r.triplex == "hoogsteen");
-        entry.citations = triplexes                ? keysFor({"arnott-arna", "pdb-4jrd", "pdb-triplexes"})
-                          : helixInBackground(r) ? keysFor({"arnott-arna", "pdb-4jrd"})
-                                                 : keysFor({"arnott-arna"});
+        // the template sources (MDATK 0.1.3: chosen in one place, core::citations::helixResources)
+        entry.citations = core::citations::keysFor(core::citations::helixResources(r.pairing, r.triplex));
         result.notes = std::move(notes);
     });
     return result;

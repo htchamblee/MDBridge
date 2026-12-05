@@ -40,7 +40,25 @@ INC = os.path.join(ROOT, "src", "workflow", "tables.inc")
 WIDTH = 110
 
 # Differences from MDATK 0.0.4.1 that MDBridge makes on purpose (docs/DIFFERENCES.md): key -> entry id.
-DOCUMENTED: dict[str, str] = {}
+DOCUMENTED: dict[str, str] = {"NBFIX19_LINES": "AM-06"}
+
+# AM-06 (MDATK 0.1.3's comment, amber.py NBFIX19_LINES): the ParmEd input names the paper NBfix19's pair values
+# come from in full. MDATK 0.0.4.1's two comment lines (old) and 0.1.3's three (new); the same patch is applied to
+# MDATK on the test side (tests/parity/improvements_workflow.py NBFIX19_HEADER_OLD / _NEW).
+NBFIX19_HEADER_OLD = ("# potential (Kuehrova & Mlynsky et al., JCTC 2019) with the NBfix19 modification;",
+                      "# for details, see Mlynsky V., Kuehrova P., Bussi G., Otyepka M., Sponer J., and Banas P., 2026")
+NBFIX19_HEADER_NEW = ("# potential (Kuehrova, Mlynsky et al., JCTC 2019, 15, 3288-3305) with the NBfix19 modification",
+                      "# of Mlynsky V., Kuehrova P., Bussi G., Otyepka M., Sponer J., and Banas P., JCTC 2026, 22,",
+                      "# 9154-9166, doi:10.1021/acs.jctc.6c00924; the pair values below are that paper's")
+
+
+def nbfix19_header(lines):
+    """AM-06: MDATK 0.0.4.1's NBFIX19_LINES with 0.1.3's comment naming the paper of the values."""
+    lines = list(lines)
+    k = lines.index(NBFIX19_HEADER_OLD[0])
+    if tuple(lines[k:k + 2]) != NBFIX19_HEADER_OLD:
+        raise SystemExit("NBFIX19_LINES: MDATK's comment is not the expected one")
+    return lines[:k] + list(NBFIX19_HEADER_NEW) + lines[k + 2:]
 
 MG_REPOSITORIES = {  # tools/extract_mg_params.py REPOSITORIES
     "Magnesium-FFs": "e71379d1a88b54221018af53ca54d3c18066ba05",
@@ -249,7 +267,7 @@ def main(argv=None) -> int:
         """MDATK's lines with every changeLJPair line rebuilt from the TSV (in its order)."""
         rows = [p for p in pairs if p["modification"] == modification]
         built, k = [], 0
-        for line in lines:
+        for line in (nbfix19_header(lines) if name == "NBFIX19_LINES" else lines):
             if line.startswith("changeLJPair"):
                 if k >= len(rows):
                     raise SystemExit(f"{name}: more changeLJPair lines than {modification} pairs")
@@ -265,7 +283,8 @@ def main(argv=None) -> int:
     for cname, mod, what in (("kNbfix19Lines", "nbfix19", "NBFIX19_LINES"),
                              ("kBph0Lines", "0bph", "BPH0_LINES")):
         built = rebuild(what, lit[what], mod)
-        out += [f"// ParmEd input lines of {mod} for OL3 (amber.py {what}; MDATK's comment lines)",
+        out += [f"// ParmEd input lines of {mod} for OL3 (amber.py {what}; MDATK"
+                + (" 0.1.3's comment lines, AM-06)" if mod == "nbfix19" else "'s comment lines)"),
                 f"inline constexpr std::string_view {cname}[] = {{"]
         out += [f"    {cpp_string(line)}," for line in built] + ["};", ""]
     out += ["// note written when L-RNA pairs are left out (amber.py LRNA_NOTE)",
@@ -314,7 +333,7 @@ def main(argv=None) -> int:
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(out).rstrip("\n") + "\n")
-    print(f"wrote {args.out}; the tables equal MDATK 0.0.4.1's")
+    print(f"wrote {args.out}; the tables equal MDATK 0.0.4.1's" + (" but for the documented differences" if seen else ""))
     return 0
 
 

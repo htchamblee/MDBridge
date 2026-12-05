@@ -178,7 +178,15 @@ function step.output_ports(s)
 end
 
 function step.output_values(s, ctx)
-    local data = s.mode == "helix" and mdb.dict { { "chirality", s.chirality } } or mdb.dict()
+    local data = mdb.dict()
+    if s.mode == "helix" then
+        -- CH-24 (MDATK 0.1.3): a helix with N3-protonated cytidines (CH, the C+ of G·C+ Hoogsteen pairs) says how
+        -- many, so that the Amber build can check for a CH unit before the model exists
+        local plus = mdb.chem.protonated_cytidines(s.sequence, partner_of(s), used_pairing(s), triplex_of(s),
+            third_of(s), s.chirality)
+        data = plus > 0 and mdb.dict { { "chirality", s.chirality }, { "protonated_c", plus } }
+            or mdb.dict { { "chirality", s.chirality } }
+    end
     local out = { pdb = mdb.port({ ctx.own(out_tag(s), "pdb") }, "pdb", data) }
     local model = ss_model(s)
     if model ~= nil then
@@ -191,12 +199,10 @@ function step.resources(s)
     if s.mode ~= "helix" then
         return {}
     end
-    local used = { "arnott-arna" }
-    if used_pairing(s) ~= "wc" or triplex_of(s) ~= nil then
-        used[#used + 1] = "pdb-4jrd"
-    end
+    -- the template sources, chosen where the command line and the builder window choose them (MDATK 0.1.3
+    -- citations.helix_resources): with the RNA triple helices of the Hoogsteen kinds, which the step left out
     local out = {}
-    for _, resource in ipairs(used) do
+    for _, resource in ipairs(mdb.citations.helix_resources(used_pairing(s), triplex_of(s))) do
         if mdb.citations.has(resource) then
             out[#out + 1] = resource
         end

@@ -56,6 +56,18 @@ std::vector<std::string> unique(std::span<const std::string> items) {
     return out;
 }
 
+std::vector<std::string> helixResources(std::string_view pairing, std::string_view triplex) {
+    const bool third = !triplex.empty() && triplex != "none";
+    std::vector<std::string> out{"arnott-arna"};
+    if (pairing != "wc" || third) {
+        out.emplace_back("pdb-4jrd");
+    }
+    if (pairing == "hoogsteen" || triplex == "hoogsteen") {
+        out.emplace_back("pdb-triplexes");
+    }
+    return out;
+}
+
 std::vector<std::string> keysFor(std::span<const std::string> resourceIds) {
     std::vector<std::string> out;
     for (const std::string& id : resourceIds) {

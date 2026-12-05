@@ -894,6 +894,34 @@ std::optional<std::string> sequenceRefusal(std::string_view pairing, std::option
     return text;
 }
 
+int protonatedCytidines(std::string_view sequence, std::optional<std::string_view> partner,
+                        std::optional<std::string_view> pairingName, std::optional<std::string_view> triplex,
+                        std::optional<std::string_view> third, std::string_view chirality) {
+    if (core::pythonStrip(std::string(chirality)) != "D" && core::pythonStrip(std::string(chirality)) != "d") {
+        return 0;  // the CCD has no N3-protonated L-cytidine (CH-21)
+    }
+    try {
+        const std::string pairing = checkPairing(pairingName);
+        const std::optional<std::string> motif = checkTriplex(triplex);
+        const ResolvedPartner resolved = resolvePartner(sequence, partner, pairing);
+        if (!resolved.partner || (motif && pairing != "wc") || rnaRefusal(pairing, motif) ||
+            sequenceRefusal(pairing, motif, resolved.sequence, *resolved.partner)) {
+            return 0;
+        }
+        std::vector<PairKind> kinds;
+        if (pairing == "hoogsteen") {
+            kinds = pairingKinds(resolved.sequence, *resolved.partner, pairing);
+        } else if (motif && *motif == "hoogsteen") {
+            kinds = triplexKinds(resolved.sequence, resolveThird(resolved.sequence, third, *motif).sequence, *motif);
+        }
+        return static_cast<int>(std::count_if(kinds.begin(), kinds.end(), [](const PairKind& k) {
+            return k.first == 'G' && k.partner == 'C' && k.kind == "canonical";
+        }));
+    } catch (const io::PdbError&) {  // BuildError too: a sequence or setting the build refuses
+        return 0;
+    }
+}
+
 std::vector<HelixMessage> checkHelix(std::string_view sequence, std::optional<std::string_view> partner,
                                      std::optional<std::string_view> pairingName,
                                      std::optional<std::string_view> triplex, std::optional<std::string_view> third) {
@@ -1343,14 +1371,19 @@ std::string buildHelix(std::string_view sequence, const HelixOptions& options, s
                    std::string(hand == 'D' ? "A, C, G, U" : "0A, 0C, 0G, 0U (the CCD L-ribonucleotides)") +
                    ", ATOM records"};
     }
+    std::vector<const io::PdbResidue*> protonated;
     if (rebuilt) {  // D19 / CH-21: the C+ of the G·C+ Hoogsteen pairs, the CCD's N3-protonated cytidine
         for (std::size_t strand = 0; strand < fit.strands.size(); ++strand) {
             for (std::size_t j = 0; j < fit.strands[strand].size(); ++j) {
                 if (fit.strands[strand][j].protonated) {
                     s.segments[strand][j].name = std::string(reference::protonatedCytidine().code);
+                    protonated.push_back(&s.segments[strand][j]);
                 }
             }
         }
+    }
+    if (scheme == "amber" && !protonated.empty()) {  // CH-24 (MDATK 0.1.3): tleap has no CH unit
+        renamed.push_back(protonatedAmberWarning(protonated));
     }
     out.insert(out.end(), renamed.begin(), renamed.end());
     if (scheme == "pdb") {
@@ -1435,7 +1468,37 @@ std::string buildHelix(std::string_view sequence, const HelixOptions& options, s
             out.push_back(std::move(*note));
         }
     }
-    if (!rebuilt) {
+    if (!rebuilt) {  // CH-25 (MDATK 0.1.3 _link_angle_notes): strained link angles of every build
+        const auto bondAngle = [](const Vec3& x, const Vec3& y, const Vec3& z) {  // degrees
+            const Vec3 u = x - y;
+            const Vec3 v = z - y;
+            const double cosine = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (norm(u) * norm(v));
+            return std::acos(std::clamp(cosine, -1.0, 1.0)) / kDegToRad;
+        };
+        std::vector<LinkAngles> links;
+        for (const auto& seg : s.segments) {
+            for (std::size_t k = 0; k + 1 < seg.size(); ++k) {
+                std::map<std::string, Vec3> a, b;
+                for (const io::PdbAtom& x : seg[k].atoms) {
+                    const std::array<double, 3> p = x.xyz();
+                    a[x.name] = Vec3{p[0], p[1], p[2]};
+                }
+                for (const io::PdbAtom& x : seg[k + 1].atoms) {
+                    const std::array<double, 3> p = x.xyz();
+                    b[x.name] = Vec3{p[0], p[1], p[2]};
+                }
+                if (!a.count("C3'") || !a.count("O3'") || !b.count("P") || !b.count("O5'")) {
+                    continue;
+                }
+                links.push_back({seg[k].chain + ":" + std::to_string(seg[k].resseq) + "-" + seg[k + 1].chain + ":" +
+                                     std::to_string(seg[k + 1].resseq),
+                                 bondAngle(a.at("C3'"), a.at("O3'"), b.at("P")),
+                                 bondAngle(a.at("O3'"), b.at("P"), b.at("O5'"))});
+            }
+        }
+        if (std::optional<std::string> note = strainedLinkNote(links)) {
+            out.push_back(std::move(*note));
+        }
         out.push_back("Built an ideal A-form RNA " + what + " (" + handText + "): " + atomsNote);
     } else {
         const std::string kindText = motif ? "with a " + *motif + " third strand"

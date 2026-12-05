@@ -1518,6 +1518,63 @@ TEST(BuilderGeometry, ProtonatedCytidinesReadBackAsC) {
     EXPECT_EQ(coordsOf(mutated.segments[1][1]).count("HN3"), 0u);
 }
 
+// CH-24 (MDATK 0.1.3): the amber scheme keeps the CCD's CH and warns that AmberTools has no CH unit; the
+// planner step's port data counts the CH a build writes (chem::protonatedCytidines)
+TEST(BuilderGeometry, ProtonatedCytidinesAreReportedForAmber) {
+    const Built built = buildOne("GGGG", fitted("hoogsteen", std::nullopt, true));  // uniform: no closure
+    io::PdbStructure named = io::readPdbText(built.text);
+    const Notes notes = convertNames(named, "amber");
+    ASSERT_FALSE(notes.empty());
+    EXPECT_EQ(notes.back(), "WARNING: 4 N3-protonated cytidine(s) (B:1-4) keep the CCD name CH (C+, with the N3 "
+                            "hydrogen HN3): AmberTools' RNA libraries (OL3 and the others) have no CH unit and tleap "
+                            "cannot build one; load a library with a CH unit (or map CH onto one with addPdbResMap)");
+    for (const char* scheme : {"ccd", "pdb", "rosetta"}) {  // the CCD's own name there: no note
+        io::PdbStructure other = io::readPdbText(built.text);
+        for (const std::string& n : convertNames(other, scheme)) {
+            EXPECT_EQ(n.find("N3-protonated"), std::string::npos) << scheme << ": " << n;
+        }
+    }
+    // a build with the amber scheme has the warning among its notes
+    HelixOptions amber = fitted("hoogsteen", std::nullopt, true);
+    amber.scheme = "amber";
+    const Built withScheme = buildOne("GGGG", amber);
+    EXPECT_EQ(std::count_if(withScheme.notes.begin(), withScheme.notes.end(),
+                            [](const std::string& n) { return n.find("N3-protonated cytidine(s) (B:1-4)") != std::string::npos; }),
+              1);
+    // the count the planner step passes on: D builds of the Hoogsteen kinds, canonical G·C+ only
+    EXPECT_EQ(protonatedCytidines("AGGA", "auto", "hoogsteen"), 2);
+    EXPECT_EQ(protonatedCytidines("AGGA", "auto", "hoogsteen", std::nullopt, "auto", "L"), 0);
+    EXPECT_EQ(protonatedCytidines("AGGA", "UUUU", "hoogsteen"), 0);  // G·U: mismatches
+    EXPECT_EQ(protonatedCytidines("GAGG", "auto", "wc", "hoogsteen"), 3);
+    EXPECT_EQ(protonatedCytidines("GAGG", "auto", "wc"), 0);
+    EXPECT_EQ(protonatedCytidines("GAGG", "none", "hoogsteen"), 0);
+    EXPECT_EQ(protonatedCytidines("GUGG", "auto", "hoogsteen"), 0);  // refused (CH-19)
+    EXPECT_EQ(protonatedCytidines("", "auto", "hoogsteen"), 0);
+    EXPECT_EQ(protonatedCytidines("GXG", "auto", "hoogsteen"), 0);
+}
+
+// CH-25 (MDATK 0.1.3 _link_angle_notes): every build reports strained O3'-P link angles; the Watson-Crick
+// helices and single strands have none (Arnott: C3'-O3'-P 119.4°, O3'-P-O5' 102.0°)
+TEST(BuilderGeometry, StrainedLinkAnglesOfEveryBuild) {
+    using helix_detail::LinkAngles;
+    EXPECT_EQ(helix_detail::strainedLinkNote({{"A:1-A:2", 119.4, 102.0}, {"A:2-A:3", 115.0, 108.0}}), std::nullopt);
+    EXPECT_EQ(helix_detail::strainedLinkNote({{"A:1-A:2", 125.3, 102.0}, {"A:2-A:3", 119.0, 98.4},
+                                             {"B:4-B:5", 114.9, 108.1}}),
+              "WARNING: 3 O3'-P link(s) with a strained angle (C3'-O3'-P outside 115-124°, O3'-P-O5' outside "
+              "99-108°; RNA crystal structures 119.7 ± 1.1° and 103.1 ± 1.1°; minimise before use): A:1-A:2 "
+              "C3'-O3'-P 125.3°; A:2-A:3 O3'-P-O5' 98.4°; B:4-B:5 C3'-O3'-P 114.9°, O3'-P-O5' 108.1°");
+    for (const auto& [partner, wobble] : {std::pair<std::string, bool>{"auto", false}, {"none", false},
+                                          {"GGUAGCUACU", true}}) {
+        HelixOptions o;
+        o.partner = partner;
+        o.hydrogens = wobble;
+        const Built built = buildOne("GGUAGCUACC", o);
+        for (const std::string& n : built.notes) {
+            EXPECT_EQ(n.find("strained angle"), std::string::npos) << partner << ": " << n;
+        }
+    }
+}
+
 // CH-18: a built pair whose bases have no N/O donor-acceptor pair within 3.5 Å is reported (MDATK
 // reports only the mismatch, not that it has no H-bond); hh's U·U and C·C levels are refused (D19), the
 // case is a Hoogsteen G·A mismatch

@@ -441,8 +441,9 @@ StepType stepTypeAmberBuild() {
                         .defaultValue = Value(true),
                         .tooltip =
                             "Off-diagonal Lennard-Jones terms for -NH...N- and -OH...O(phosphate) "
-                            "pairs (Kuehrova & Mlynsky JCTC 2019; Mlynsky et al. 2026). The masks "
-                            "assume OL3 + CP.",
+                            "pairs with the pair values of Ml\303\275nsk\303\275 et al., JCTC "
+                            "2026, replacing gHBfix19 (K\303\274hrov\303\241 et al., JCTC 2019); "
+                            "see docs/NBFIX19.md. The masks assume OL3 + CP.",
                     },
                     Option{
                         .key = "bph0",

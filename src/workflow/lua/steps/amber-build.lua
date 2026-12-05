@@ -18,6 +18,8 @@
 --          tip4p2005 instead of MDATK's helpers prep.py, cp-lib.py and tip4p2005.py; MDATK 0.0.12's
 --          drop_virtual option (the schema) with its check of the input PDB, and the solute residue
 --          count without the virtual residues it removes (MDATK 0.1.0) and without WG-25's waters
+--   CH-24  (MDATK 0.1.3) a structure with N3-protonated cytidines (CH, the CCD's C+): an error unless an own
+--          library has a CH unit or addPdbResMap maps the name (AmberTools' RNA libraries have none)
 
 local common = mdb.require("amber_common")
 local text = mdb.text
@@ -469,6 +471,79 @@ local function check_virtual(s, ctx)
     return out
 end
 
+-- CH-24 (MDATK 0.1.3 AmberBuildTool._check_protonated): N3-protonated cytidines (CH, the CCD's C+ that the
+-- structure builder writes for the G·C+ Hoogsteen pairs and C+·G-C triples of a D build): AmberTools' RNA
+-- libraries have no CH unit, so tleap cannot build them unless an own library defines one or the leap commands
+-- map the name (addPdbResMap). MDBridge writes CH with and without hydrogens (CH-21), so the fix is a library.
+local PROTONATED_C = "CH"
+
+-- pdbtools._residue_ranges: "A:3-5, B:7" (consecutive numbers merged per chain, "_" for a blank chain)
+local function residue_ranges(residues)
+    local parts = {}
+    for _, r in ipairs(residues) do
+        local last = parts[#parts]
+        if last ~= nil and last[1] == r.chain and r.number == last[3] + 1 then
+            last[3] = r.number
+        else
+            parts[#parts + 1] = {r.chain, r.number, r.number}
+        end
+    end
+    local out = {}
+    for _, p in ipairs(parts) do
+        out[#out + 1] = (p[1] ~= "" and p[1] or "_") .. ":" .. text.str(p[2])
+            .. (p[3] ~= p[2] and "-" .. text.str(p[3]) or "")
+    end
+    return join(out, ", ")
+end
+
+local function check_protonated(s, ctx)
+    local where
+    local handle = ctx.existing("structure")
+    if handle then
+        local ok, model = try(mdb.chem.read_model, handle, {assign = false})
+        if not ok then
+            return {}
+        end
+        local found = {}
+        for _, r in ipairs(model.residues) do
+            if strip(r.name):upper() == PROTONATED_C then
+                found[#found + 1] = r
+            end
+        end
+        if #found == 0 then
+            return {}
+        end
+        where = common.basename(handle.path) .. " has " .. text.str(#found) .. " N3-protonated cytidine(s) "
+            .. PROTONATED_C .. " (" .. residue_ranges(found) .. ")"
+    else
+        local count = ctx.data("structure").protonated_c
+        if count == nil or count == mdb.null or count == 0 then
+            return {}
+        end
+        where = "the structure from the earlier step has " .. text.str(count) .. " N3-protonated cytidine(s) "
+            .. PROTONATED_C .. " (the C+ of G·C+ Hoogsteen pairs)"
+    end
+    local leap = s.leap_before_params .. "\n" .. s.leap_before_load
+    local units, unread = lib_units(own_libs(s), ctx)
+    local _, _, _, assigned = leap_sources(leap)
+    for name in mdb.sorted_pairs(assigned) do
+        units[name] = true
+    end
+    if units[PROTONATED_C] or pdb_res_maps(leap)[PROTONATED_C] then
+        return {mdb.issue("info", where .. ": built from the " .. PROTONATED_C .. " unit of your own files",
+            {"extra_libs"})}
+    end
+    local fix = "list a library with a " .. PROTONATED_C .. " unit under Force field (or map " .. PROTONATED_C
+        .. " onto one of your units with addPdbResMap under 'Leap commands before loadpdb')"
+    if #unread > 0 then
+        return {mdb.issue("warning", where .. ": AmberTools' RNA libraries (OL3 and the others) have no "
+            .. PROTONATED_C .. " unit; cannot check " .. join(unread, ", ") .. " for one until the file can be read. "
+            .. "Otherwise " .. fix, {"extra_libs"})}
+    end
+    return {mdb.issue("error", where .. ": AmberTools' RNA libraries (OL3 and the others) have no " .. PROTONATED_C
+        .. " unit, so tleap cannot build them: " .. fix, {"extra_libs", "leap_before_load"})}
+end
+
 local function check_lrna(s, ctx)
     local out = {}
     if not s.lrna then
@@ -793,6 +868,7 @@ local function check(s, ctx)
     end
     extend(out, check_lrna(s, ctx))
     extend(out, check_virtual(s, ctx))
+    extend(out, check_protonated(s, ctx))  -- CH-24
     local structure = ctx.value("structure")
     if not s.prep and structure ~= nil and structure.source ~= "" then
         issue(out, "info", "the PDB from " .. structure.source_label .. " is used as is; models from Rosetta usually "

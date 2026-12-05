@@ -95,6 +95,8 @@ child of cli_parity.py calls both). Each patch is listed with its id:
          scores contacts over CONTACT_LEVELS levels (MDATK: 2); a build with a partner notes the pairs
          without a base-base H-bond (hbond_note); REMARK 951 / the build note name the triplex
          structures; 0.1.1 has MDATK's builder
+  CH-24  (MDATK 0.1.3 convert_names) a build with the amber scheme whose C+ are the CCD's CH warns that
+         AmberTools' RNA libraries have no CH unit (protonated_amber_warning, after the scheme's notes)
   D7     dict pubchem asks MDBRIDGE_PUBCHEM_URL (the PUG REST root, default MDATK's PUBCHEM_REST) when
          that variable is set: the local stand-in server of cli_parity.py
   D9(M4) retired: `render` / `preview` fit a shown map without a placement again when auto_fit is on
@@ -1617,6 +1619,18 @@ def reference_pose(kind, strand):
     return B._pair_fit(spec[strand].rule, spec[0].base, spec[strand].base)
 
 
+def protonated_amber_warning(residues):
+    """CH-24 (MDATK 0.1.3 convert_names, MDBridge's wording: chem::protonatedAmberWarning): the amber scheme keeps
+    the CCD's CH, for which AmberTools' RNA libraries have no unit."""
+    from mdatk import pdbtools
+
+    code, _base, proton, _parent = chem_tables().protonated_cytidine()
+    return (f"WARNING: {len(residues)} N3-protonated cytidine(s) ({pdbtools._residue_ranges(residues)}) keep the CCD "
+            f"name {code} (C+, with the N3 hydrogen {proton}): AmberTools' RNA libraries (OL3 and the others) have no "
+            f"{code} unit and tleap cannot build one; load a library with a {code} unit (or map {code} onto one with "
+            "addPdbResMap)")
+
+
 def _patch_ch18():
     import numpy as np
     from mdatk import builder as B
@@ -1819,8 +1833,11 @@ def _patch_ch18():
 
     def convert_names_ch(s, scheme, *args, **kwargs):  # after the scheme's names: the C+ are CH
         out = convert_names(s, scheme, *args, **kwargs)
-        for si, j in CLOSURE_CONTEXT.get("plus", ()):
+        plus = sorted(CLOSURE_CONTEXT.get("plus", ()))
+        for si, j in plus:
             s.segments[si][j].name = chem_tables().protonated_cytidine()[0]
+        if plus and scheme == "amber":  # CH-24 (MDATK 0.1.3 convert_names): tleap has no CH unit
+            out.append(protonated_amber_warning([s.segments[si][j] for si, j in plus]))
         return out
 
     B.pdbtools.convert_names = convert_names_ch

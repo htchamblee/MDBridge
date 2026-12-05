@@ -5,6 +5,7 @@
 // own. The command (`mdbridge pdb prep`, its messages and status) is tests/cli/test_pdb_prep.cpp.
 
 #include <cstdint>
+#include <cstdio>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -208,4 +209,33 @@ TEST(PrepPdb, FirstAlternateLocation) {
     EXPECT_EQ(out.find("4.500"), std::string::npos);
     EXPECT_NE(out.find("ATOM     12  O5'   C A   2"), std::string::npos);
     EXPECT_EQ(out.find("ATOM     14"), std::string::npos);  // a B location without an A one
+}
+
+// i (MDATK 0.1.3, CH-24): the CCD's N3-protonated cytidine CH is kept, not renamed to C, and reported
+TEST(PrepPdb, ProtonatedCytidinesAreKeptAndReported) {
+    std::string pdb;
+    int serial = 0;
+    const auto atom = [&](const char* name, const char* res, char chain, int number, const char* element) {
+        char line[96];
+        ++serial;
+        std::snprintf(line, sizeof line, "ATOM  %5d %-4s %3s %c%4d    %8.3f%8.3f%8.3f  1.00  0.00          %2s\n",
+                      serial, name, res, chain, number, 1.0 * serial, 0.0, 0.0, element);
+        pdb += line;
+    };
+    atom(" C1'", "G", 'A', 1, "C");
+    for (int k = 1; k <= 10; ++k) {
+        atom(" C1'", "CH", 'B', k, "C");
+        atom(" HN3", "CH", 'B', k, "H");
+    }
+    atom(" C1'", "CH", ' ', 3, "C");
+    const chem::PrepResult r = chem::prepareForTleap(pdb);
+    EXPECT_EQ(r.protonated.size(), 11u);
+    EXPECT_EQ(r.protonated.front(), "B:1");
+    EXPECT_EQ(r.protonated.back(), "_:3");
+    EXPECT_NE(joined(r).find(" C1'  CH B   1"), std::string::npos);  // not renamed
+    EXPECT_EQ(r.stats.hydrogens, 10);
+    EXPECT_EQ(chem::prepProtonatedWarning(r),
+              "WARNING: kept 11 N3-protonated cytidine(s) CH (C+): B:1, B:2, B:3, B:4, B:5, B:6, B:7, B:8 ...; tleap "
+              "needs a unit named CH (AmberTools' RNA libraries have none)");
+    EXPECT_FALSE(chem::prepProtonatedWarning(prepareInput("waters")).has_value());
 }

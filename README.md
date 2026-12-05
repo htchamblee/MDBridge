@@ -276,6 +276,7 @@ scripts run (this machine, WSL, a cluster with or without MDBridge) and their er
 | [docs/installing.md](docs/installing.md) | installing MDBridge; AmberTools, GROMACS, Rosetta and the other programs the scripts run, and how the scripts find them (`PATH`, `AMBERHOME`, `MDBRIDGE`, the version check); running the scripts here, in WSL or on a cluster; troubleshooting |
 | [docs/cluster-mode.md](docs/cluster-mode.md) | plans whose scripts run on a cluster without MDBridge: write-time runs, stops, the return and upload tarballs, `mdbridge workflow continue` |
 | [docs/user-steps.md](docs/user-steps.md) | step types of your own for the workflow planner (Lua) |
+| [docs/NBFIX19.md](docs/NBFIX19.md) | the source of the NBfix19 Lennard-Jones pair values the Amber build writes, and how they are applied |
 | [docs/GENERIC_LJ.md](docs/GENERIC_LJ.md) | the Lennard-Jones parameters of the interaction-energy analysis without a parm7 topology |
 | [docs/BUILDING.md](docs/BUILDING.md) | building from source, the tests (including the checks with real AmberTools and GROMACS) |
 | [docs/DIFFERENCES.md](docs/DIFFERENCES.md) | every deliberate difference from MDATK v0.0.4.1, with its reason and test |

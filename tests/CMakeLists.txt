@@ -108,7 +108,8 @@ add_executable(mdbridge_workflow_tests workflow/test_plan.cpp workflow/test_plan
                                        workflow/test_plan_security.cpp
                                        workflow/test_restraints.cpp)  # milestone 8 W0-B: WG-23, the pairs file
 target_link_libraries(mdbridge_workflow_tests PRIVATE mdbridge::workflow mdbridge::lua_api GTest::gtest_main)
-target_compile_definitions(mdbridge_workflow_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+target_compile_definitions(mdbridge_workflow_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
+                           MDBRIDGE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")  # docs/NBFIX19.md (AM-06)
 mdbridge_target_warnings(mdbridge_workflow_tests)
 gtest_discover_tests(mdbridge_workflow_tests DISCOVERY_MODE PRE_TEST)
 

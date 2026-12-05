@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -275,6 +276,17 @@ struct NotePair {
     std::span<const PairHbond> bonds;
     std::string what;
 };
+// D19 / CH-25: the warning of O3'-P links whose C3'-O3'-P or O3'-P-O5' angle is outside 115-124° /
+// 99-108° ("WARNING: N O3'-P link(s) with a strained angle ..."; `where` "A:3-A:4"); nullopt when none is.
+// Every build with links gives it (MDATK 0.1.3 _link_angle_notes): the rebuilt helices in their geometry
+// notes, the Watson-Crick helices and single strands after the base-pair note.
+struct LinkAngles {
+    std::string where;
+    double c3o3p = 0.0;  // degrees (0: an atom missing)
+    double o3po5 = 0.0;
+};
+std::optional<std::string> strainedLinkNote(const std::vector<LinkAngles>& links);
+
 // _geometry_notes(labels, res_atoms, segments, pairs, bases)
 std::vector<std::string> geometryNotes(const std::vector<std::string>& labels, const std::vector<ResAtoms>& resAtoms,
                                        const std::vector<std::vector<std::size_t>>& segments,

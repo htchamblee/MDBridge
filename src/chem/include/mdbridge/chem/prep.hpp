@@ -26,6 +26,9 @@
 //   g (MDBridge) "no atoms found" only when the first model has no atom records; when all were
 //     removed, the error says so and counts them
 //   h (MDBridge) an output that cannot be written is an error message (prep.py: a traceback)
+//   i (MDATK 0.1.3, docs/DIFFERENCES.md CH-24) the CCD's N3-protonated cytidine CH (the C+ the structure
+//     builder writes) is kept as it is, not renamed to C (which would drop its charge unnoticed), and
+//     reported (prepProtonatedWarning): AmberTools' RNA libraries have no CH unit
 
 #include <cstdint>
 #include <optional>
@@ -59,6 +62,7 @@ struct PrepResult {
     std::vector<std::string> lines;  // UTF-8, no newlines; the last two are TER and END
     PrepStats stats;
     std::string emptySlot;  // c: the note of the first "REMARK 951 ... empty slot" line, "" if none
+    std::vector<std::string> protonated;  // i: "A:5" ("_:5" without a chain) of each CH residue written
 };
 
 // Whether the preparation removes a residue of this name (upper case, columns 18-20 stripped) as
@@ -76,6 +80,11 @@ std::string prepText(const PrepResult& result);
 // "OUT: 5 atoms in 3 chain(s); removed 1 hydrogens, 3 5'-phosphate atoms, 1 water atoms" (b and f
 // append ", N atoms of Rosetta virtual residues" / ", N alternate-location atoms" when not zero).
 std::string prepSummary(std::string_view output, const PrepStats& stats);
+
+// i: "WARNING: kept N N3-protonated cytidine(s) CH (C+): A:5, B:3 ...; tleap needs a unit named CH
+// (AmberTools' RNA libraries have none)" (eight residues at most), printed after the summary; nullopt
+// without CH residues
+std::optional<std::string> prepProtonatedWarning(const PrepResult& result);
 
 // The error of a result with no atoms, without "ERROR: " (nullopt when there are atoms): "INPUT is
 // an empty slot of a model check (NOTE): no model to build" (c), "no atoms found in INPUT", or (g)

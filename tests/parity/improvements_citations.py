@@ -26,7 +26,8 @@ apply_mdatk() alone.
           (_patch_run_citations); Cordero et al. 2008 joins the table.
   RN-16   (kept here too) VTK is never cited: "vtk" means MDBridge's Vulkan renderer.
   AM-02   (milestone 7 W2-A) NBfix19 (resource nbfix19) cites its own paper, Mlynsky et al. 2026
-          (doi:10.1021/acs.jctc.6c00924), after Kuhrova et al. 2019 (RESOURCE_KEYS)
+          (doi:10.1021/acs.jctc.6c00924); since AM-06 (MDATK 0.1.3's order) before Kuhrova et al. 2019,
+          with the resource note saying which paper is which (RESOURCE_KEYS, RESOURCE_NOTES)
   WG-22   (milestone 7 W2-A) the CHARMM22 ions of TIP4P-D water (resource ions_charmm22, Beglov &
           Roux 1994) join the table; the Amber build cites them (improvements_workflow.py)
 
@@ -253,9 +254,15 @@ ADDED_RESOURCES = [
 ]
 
 # AM-02 (milestone 7 W2-A): resources whose references MDBridge extends, id -> the keys in order. NBfix19
-# cites its own paper (Mlynsky et al. 2026) beside the gHBfix19 paper MDATK cites.
+# cites its own paper (Mlynsky et al. 2026) beside the gHBfix19 paper MDATK cites; AM-06 (MDATK 0.1.3's
+# order and note): the paper the pair values come from first.
 RESOURCE_KEYS = {
-    "nbfix19": ["kuhrova2019", "mlynsky2026"],
+    "nbfix19": ["mlynsky2026", "kuhrova2019"],
+}
+# AM-06 (MDATK 0.1.3's note, with MDBridge's document): resources whose note MDBridge replaces, id -> note
+RESOURCE_NOTES = {
+    "nbfix19": "The pair values are those of Mlýnský et al. 2026 (docs/NBFIX19.md); gHBfix19, which they replace, "
+               "is from Kührová et al. 2019 (correction: J. Chem. Theory Comput. 2020, 16, 818-819).",
 }
 
 
@@ -263,8 +270,9 @@ def patch_data(references, resources):
     """MDATK's REFERENCE_DATA / RESOURCE_DATA as MDBridge has them: new lists, MDATK's order with
     CIT-01's removals and AM-02's references of a resource, the additions at the end."""
     refs = [dict(r) for r in references if r["key"] not in REMOVED_REFERENCES]
-    res = [dict(r, keys=list(RESOURCE_KEYS.get(r["id"], r["keys"]))) for r in resources
-           if r["id"] not in REMOVED_RESOURCES]
+    res = [dict(r, keys=list(RESOURCE_KEYS.get(r["id"], r["keys"])),
+                **({"note": RESOURCE_NOTES[r["id"]]} if r["id"] in RESOURCE_NOTES else {}))
+           for r in resources if r["id"] not in REMOVED_RESOURCES]
     refs += [dict(r) for r in ADDED_REFERENCES]
     res += [dict(r) for r in ADDED_RESOURCES]
     return refs, res

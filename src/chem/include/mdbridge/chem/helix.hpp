@@ -149,6 +149,14 @@ std::vector<HelixMessage> checkHelix(std::string_view sequence, std::optional<st
                                      std::optional<std::string_view> triplex = {},
                                      std::optional<std::string_view> third = "auto");
 
+// How many N3-protonated cytidines (CH, docs/DIFFERENCES.md CH-21) buildHelix writes for these settings
+// (MDATK 0.1.3 protonated_cytosines; MDBridge writes CH with and without hydrogens): the cytidines of the
+// canonical G·C+ Hoogsteen pairs (hoogsteen duplex) and C+·G-C triples (hoogsteen triplex) of a D build;
+// 0 for every other build and for settings the build refuses (CH-24: the planner step's port data).
+int protonatedCytidines(std::string_view sequence, std::optional<std::string_view> partner = "auto",
+                        std::optional<std::string_view> pairing = "wc", std::optional<std::string_view> triplex = {},
+                        std::optional<std::string_view> third = "auto", std::string_view chirality = "D");
+
 // _parse_ids(value, count, str / int): "A,B" -> {A, B}, "A" -> {A, A}; a triplex's missing third
 // value is the next free chain id (C, D ...) / residue 1. Throws BuildError.
 std::vector<std::string> parseChainIds(std::string_view value, int count);

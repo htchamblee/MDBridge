@@ -428,10 +428,16 @@ TEST(LuaApiTables, AmberTablesAreReadOnlyInMdatksOrder) {
               "ol3cp ol3 ljbb roc yil shaw");
     EXPECT_EQ(api.str("return mdb.amber.waters.opc.box .. ' ' .. table.concat(mdb.amber.four_site_waters, ',')"),
               "OPCBOX opc,tip4pew,tip4pd,tip4p2005");
-    EXPECT_EQ(api.str("return mdb.amber.nbfix19_lines[15]"), "addLJType @%NB,NC");
+    EXPECT_EQ(api.str("return mdb.amber.nbfix19_lines[16]"), "addLJType @%NB,NC");  // AM-06: a third comment line
     EXPECT_EQ(api.error("mdb.amber.waters.opc.box = 'x'").message(), "attempt to modify a read-only table");
     EXPECT_EQ(api.eval1("return mdb.citations.has('ambertools'), mdb.citations.has('no such')"), Value(true));
     EXPECT_EQ(api.eval("return mdb.citations.has('no such')").at(0), Value(false));
+    EXPECT_EQ(api.str("return table.concat(mdb.citations.helix_resources('wc', 'hoogsteen'), ' ')"),
+              "arnott-arna pdb-4jrd pdb-triplexes");  // CH-23
+    EXPECT_EQ(api.str("return table.concat(mdb.citations.helix_resources('wc'), ' ')"), "arnott-arna");
+    EXPECT_EQ(api.eval1("return mdb.chem.protonated_cytidines('GAGG', 'auto', 'hoogsteen')"), Value(3));  // CH-24
+    EXPECT_EQ(api.eval1("return mdb.chem.protonated_cytidines('GAGG', 'auto', 'hoogsteen', nil, 'auto', 'L')"),
+              Value(0));
     EXPECT_EQ(api.eval1("return mdb.selections.parse_residue_ranges('1-40, A:50-60')"),
               Value(Array{Value(Table{{"chain", Value()}, {"first", Value(1)}, {"last", Value(40)}}),
                           Value(Table{{"chain", Value("A")}, {"first", Value(50)}, {"last", Value(60)}})}));
@@ -851,7 +857,7 @@ TEST(LuaSandboxRaw, RawFunctionsWorkAndKeepViewsReadOnly) {
               Value("x!3"));
     EXPECT_EQ(api.error("rawset(mdb.amber.waters, 'x', 1)").message(), "attempt to modify a read-only table");
     EXPECT_EQ(api.eval1("return rawget(mdb.amber.waters.opc, 'box')"), Value("OPCBOX"));
-    EXPECT_EQ(api.eval1("return rawlen(mdb.amber.nbfix19_lines)"), Value(23));
+    EXPECT_EQ(api.eval1("return rawlen(mdb.amber.nbfix19_lines)"), Value(24));  // AM-06: a third comment line
     EXPECT_EQ(api.eval1("return next(mdb.amber.waters) ~= nil, next({}) == nil"), Value(true));
     EXPECT_EQ(api.eval1("local d = mdb.dict() rawset(d, 'b', 1) rawset(d, 'a', 2) return d"),
               Value(Table{{"b", Value(1)}, {"a", Value(2)}}));

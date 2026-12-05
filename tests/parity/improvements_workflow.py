@@ -129,6 +129,14 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
          added with the 12-6 model); no MDATK version has it (MDBridge's own)
   AM-03  amber-build with an own CP frcmod and NBfix19: a warning after the CP checks that the HO-OS pair
          also acts on the ribose O4' (OS), which the published NBfix19 pairs leave out (MDBridge's own)
+  CH-23  (MDATK 0.1.3 citations.helix_resources) the structure-builder step cites the RNA triple helices
+         (pdb-triplexes) for the Hoogsteen duplex and the pyrimidine-motif triplex, as the command line does
+  CH-24  (MDATK 0.1.3) the structure-builder step's port data counts the CH a helix build writes
+         (protonated_c); amber-build checks the structure for CH (after the virtual residues): an error
+         unless an own library has a CH unit or addPdbResMap maps it (_protonated_issues)
+  AM-06  (MDATK 0.1.3) the ParmEd input's NBfix19 comment gives the full reference of the paper the pair
+         values come from (Mlynsky et al., JCTC 2026, doi:10.1021/acs.jctc.6c00924) and the option's help
+         names both papers and docs/NBFIX19.md (apply_schema_defaults: amber.NBFIX19_LINES, the tooltip)
   WC-01  `workflow generate --set` of an unknown setting names MDBridge's command: "vmd has no setting 'x'
          (see: mdbridge workflow tools vmd)" (apply_cli)
   WC-03  (MDATK 0.1.2 projectfile.edit_workflow) `workflow template` and the stamp `workflow write` saves
@@ -301,7 +309,36 @@ def apply_schema_defaults():
             if opt.key == "env_setup" and opt.placeholder == RESTRAINTS_ENV_OLD:
                 opt.placeholder = RESTRAINTS_ENV_NEW
     misc.AnalysisTool.label = "MDBridge analysis"  # RF-06
+    _nbfix19_texts()  # AM-06
     _schema_terms()
+
+
+# AM-06 (MDATK 0.1.3, amber.py): the NBfix19 option's help and the ParmEd comment name the paper of the pair values
+NBFIX19_TOOLTIP_OLD = ("Off-diagonal Lennard-Jones terms for -NH...N- and -OH...O(phosphate) pairs "
+                       "(Kuehrova & Mlynsky JCTC 2019; Mlynsky et al. 2026). The masks assume OL3 + CP.")
+NBFIX19_TOOLTIP_NEW = ("Off-diagonal Lennard-Jones terms for -NH...N- and -OH...O(phosphate) pairs with the pair "
+                       "values of Mlýnský et al., JCTC 2026, replacing gHBfix19 (Kührová et al., JCTC 2019); see "
+                       "docs/NBFIX19.md. The masks assume OL3 + CP.")
+
+
+def _nbfix19_texts():
+    """AM-06: amber.NBFIX19_LINES (in place, so every module holding the list sees it) with MDATK 0.1.3's comment
+    (tools/gen_workflow_tables.py nbfix19_header, the same lines) and the nbfix19 option's 0.1.3 help (MDBridge's
+    document named). Idempotent."""
+    import importlib.util
+    from mdatk.workflows import amber
+
+    spec = importlib.util.spec_from_file_location(
+        "_gen_workflow_tables", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
+            __file__)))), "tools", "gen_workflow_tables.py"))
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+    if gen.NBFIX19_HEADER_OLD[0] in amber.NBFIX19_LINES:
+        amber.NBFIX19_LINES[:] = gen.nbfix19_header(amber.NBFIX19_LINES)
+    for section in amber.AmberBuildTool.sections:
+        for opt in section.options:
+            if opt.key == "nbfix19" and opt.tooltip == NBFIX19_TOOLTIP_OLD:
+                opt.tooltip = NBFIX19_TOOLTIP_NEW
 
 
 # WG-29: MDATK 0.0.12's amber-build option (amber.py of 0.0.12, unchanged in 0.1.2): key, label, kind,
@@ -1316,6 +1353,44 @@ def _virtual_issues(s, ctx):
                              "type their atoms; tick 'Remove Rosetta virtual residues'", ("drop_virtual", "prep"))]
 
 
+def _protonated_issues(s, ctx):
+    """CH-24 (MDATK 0.1.3 AmberBuildTool._check_protonated, MDBridge's fix: a library, as the builder writes CH with
+    and without hydrogens): N3-protonated cytidines CH in the structure, for which AmberTools has no unit."""
+    from mdatk import pdbtools
+    from mdatk.workflows.schema import Issue
+
+    ch = "CH"
+    path = ctx.existing("structure")
+    if path:
+        try:
+            struct = pdbtools.read_pdb(path)
+        except (OSError, pdbtools.PDBError):
+            return []
+        found = [r for r in struct.residues() if r.name.strip().upper() == ch]
+        if not found:
+            return []
+        where = (f"{os.path.basename(path)} has {len(found)} N3-protonated cytidine(s) {ch} "
+                 f"({pdbtools._residue_ranges(found)})")
+    else:
+        count = ctx.data("structure").get("protonated_c", 0)
+        if not count:
+            return []
+        where = f"the structure from the earlier step has {count} N3-protonated cytidine(s) {ch} (the C+ of G·C+ Hoogsteen pairs)"
+    leap = s["leap_before_params"] + "\n" + s["leap_before_load"]
+    units, unread = _lib_units(_own_libs(s), ctx)
+    units |= _leap_sources(leap)[3]
+    if ch in units or _pdb_res_maps(leap).get(ch):
+        return [Issue("info", f"{where}: built from the {ch} unit of your own files", ("extra_libs",))]
+    fix = (f"list a library with a {ch} unit under Force field (or map {ch} onto one of your units with addPdbResMap "
+           "under 'Leap commands before loadpdb')")
+    if unread:
+        return [Issue("warning", f"{where}: AmberTools' RNA libraries (OL3 and the others) have no {ch} unit; cannot "
+                                 f"check {', '.join(unread)} for one until the file can be read. Otherwise {fix}",
+                      ("extra_libs",))]
+    return [Issue("error", f"{where}: AmberTools' RNA libraries (OL3 and the others) have no {ch} unit, so tleap "
+                           f"cannot build them: {fix}", ("extra_libs", "leap_before_load"))]
+
+
 def _patch_subcommands():
     from mdatk.workflows import amber
     from mdatk.workflows.base import require_file
@@ -1326,7 +1401,7 @@ def _patch_subcommands():
     check_lrna = A._check_lrna
 
     def _check_lrna_wg29(self, s, ctx):  # the virtual residues right after the L-RNA checks, as 0.0.12
-        return check_lrna(self, s, ctx) + _virtual_issues(s, ctx)
+        return check_lrna(self, s, ctx) + _virtual_issues(s, ctx) + _protonated_issues(s, ctx)  # (CH-24 after them)
 
     A._check_lrna = _check_lrna_wg29
     output_values = A.output_values
@@ -1608,6 +1683,60 @@ def _patch_builder():
         return _replace_file(files, script, _insert_mdbridge(text))
 
     B.generate = generate_d6
+
+    # CH-23 (MDATK 0.1.3 citations.helix_resources, chosen in one place): the step cites what the command line and
+    # the builder window cite for the helix, the RNA triple helices of the Hoogsteen duplex and the
+    # pyrimidine-motif triplex too (pdb-triplexes, D19)
+    resources = B.resources
+
+    def resources_ch23(self, s):
+        used = resources(self, s)
+        if (s["mode"] == "helix" and "pdb-4jrd" in used
+                and (self._pairing(s) == "hoogsteen" or self._triplex(s) == "hoogsteen")):
+            from mdatk.citations import RESOURCES
+            used = used + [r for r in ("pdb-triplexes",) if r in RESOURCES]
+        return used
+
+    B.resources = resources_ch23
+
+    # CH-24 (MDATK 0.1.3 buildstep output_values / builder.protonated_cytosines): a helix with N3-protonated
+    # cytidines says how many in its port data (MDBridge writes CH with and without hydrogens, D only)
+    output_values = B.output_values
+
+    def output_values_ch24(self, s, ctx):
+        out = output_values(self, s, ctx)
+        if s["mode"] == "helix":
+            plus = protonated_cytidines(s["sequence"], self._partner(s), self._pairing(s), self._triplex(s),
+                                        self._third(s), s["chirality"])
+            if plus:
+                out["pdb"].data["protonated_c"] = plus
+        return out
+
+    B.output_values = output_values_ch24
+
+
+def protonated_cytidines(sequence, partner="auto", pairing="wc", triplex=None, third="auto", chirality="D"):
+    """CH-24: chem::protonatedCytidines (MDATK 0.1.3 builder.protonated_cytosines without its hydrogens test): the
+    cytidines of the canonical G·C+ Hoogsteen pairs and C+·G-C triples of a D build; 0 for a refused build."""
+    from mdatk import builder as Bu
+    import improvements_chem as ic
+
+    if (chirality or "D").strip().upper() != "D":
+        return 0
+    try:
+        p, motif = Bu.check_pairing(pairing), Bu.check_triplex(triplex)
+        seq, other, _notes = Bu.resolve_partner(sequence, partner, p)
+        if other is None or (motif and p != "wc") or ic.refusal(p, motif) or ic.sequence_refusal(p, motif, seq, other):
+            return 0
+        if p == "hoogsteen":
+            kinds = Bu.pairing_kinds(seq, other, p)
+        elif motif == "hoogsteen":
+            kinds = Bu.triplex_kinds(seq, Bu.resolve_third(seq, third, motif)[0], motif)
+        else:
+            return 0
+    except Bu.BuildError:
+        return 0
+    return sum(1 for a, b, k in kinds if (a, b, k) == ("G", "C", "canonical"))
 
 
 # ---------------------------------------------------------------------------------------------
