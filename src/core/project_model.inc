@@ -257,6 +257,7 @@ constexpr auto fieldsOf(const WorkflowParams*) {
                            fieldWhenSet("parallel", &S::parallel), fieldWhenSet("cpu_cores", &S::cpu_cores),
                            fieldWhenSet("gpus", &S::gpus), fieldWhenSet("last_node", &S::last_node),
                            fieldWhenNotEmpty("user_step_dirs", &S::user_step_dirs),
+                           fieldWhenSet("cluster_mode", &S::cluster_mode),
                            field("nodes", &S::nodes),
                            field("edges", &S::edges), field("scratch", &S::scratch));
 }
@@ -565,6 +566,10 @@ inline constexpr std::pair<std::string_view, std::string_view> kModelComments[] 
     {"workflow.user_step_dirs",
      "MDBridge: further directories of user step types (*.lua) for this plan, relative to this file (its "
      "steps/ directory is read first, the settings' directories and the user's directory after these)"},
+    // MDBridge's own key (milestone 8 W1-D, D12, DIFFERENCES WG-31)
+    {"workflow.cluster_mode",
+     "MDBridge: the scripts run on a cluster without MDBridge (its part runs when the plan is written, or the "
+     "step stops for 'mdbridge workflow continue' on this machine)"},
     {"workflow.nodes", "Planner steps"},
     {"workflow.nodes.id", "Unique id of the step"},
     {"workflow.nodes.tool", "Step type: the script generator (see 'mdatk workflow tools')"},

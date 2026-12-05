@@ -9,6 +9,8 @@
 //                               --run)
 //   workflow template [NAME]    list the templates, or add one to a project's plan
 //   workflow restraints         helix-preserving DISANG restraints for an existing topology
+//   workflow continue TARBALL   cluster mode (MDBridge's own, D12, WG-32): the local stage of a step
+//                               from a cluster stage's return tarball, packing the upload tarball
 // with MDATK v0.0.4.1's options, output texts, JSON, step-log entries and exit statuses (cli.py
 // cmd_workflow_*, _run_plan_scripts, apply_tool_override, _print_issues, _edit_project_workflow).
 // MDBridge's differences are those of the workflow library (WG-xx, WP-xx, WR-xx, LUA-xx, the step

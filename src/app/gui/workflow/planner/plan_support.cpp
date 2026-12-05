@@ -10,6 +10,7 @@
 #include <QDesktopServices>
 #include <QUrl>
 
+#include "commands/commands.hpp"
 #include "commands/pubchem.hpp"
 #include "mdbridge/workflow/lua/step.hpp"
 #include "pubchem_qt.hpp"
@@ -33,6 +34,7 @@ wf::PlanOptions planOptions(const core::Project& project, const wf::Generators& 
     options.groups = project.groups;
     options.generators = &generators;
     options.mdbridge = wf::mdbridgeProgram();
+    options.mdbridgeCommand = mdbridgeCommand();  // cluster mode (WG-31)
     options.limits.cancel = cancel;
     return options;
 }

@@ -49,6 +49,22 @@ No partial row is left; 7 rows wait for the AmberTools CI job (W1-B), listed in 
   Windows (no python3, as the other helper tests). No new MSVC-specific code: the new C++ is two Lua
   bindings and `chem::isPrepWater`.
 
+- **W1-D cluster mode (D12): done.** `[workflow] cluster_mode` (off by default: the scripts then
+  change only by D3's version check, WG-30: `"$MDBRIDGE" --version` logged, a warning when it is not
+  the writing version, an error when MDBridge cannot be run). On, no script calls MDBridge: A (WG-31)
+  runs the calls whose inputs exist when the plan is written and checks input and result with
+  `sha256sum`; D (WG-32) splits a step into cluster stages with return / upload tarballs carrying a
+  SHA-256 list, `mdbridge workflow continue` and RNAdo's *Continue...*; AmberTools files are packed
+  under their AMBERHOME-relative paths. The master script stops after the first staged step. The plan
+  summary has *Where it runs (cluster mode)* per step; the planner has a *Cluster mode* checkbox. User
+  docs: `docs/cluster-mode.md`.
+- **Windows / MSVC risks of W1-D** (Linux / GCC 11 only): the script-running cluster tests are POSIX
+  only (bash, sha256sum, tar); `io::tarball` formats octal fields with `std::snprintf` and handles
+  names with '/' only (a drive letter is refused as unsafe); the plan-directory search for `continue`
+  and absolute-path checks see `C:/...` as absolute through `core` paths but are untested there;
+  `continue` runs MDBridge's commands in-process (no child program); the cluster scripts assume GNU
+  `sha256sum`, `tar` and `xargs` on the cluster. New code compiled with GCC `-Werror` only.
+
 ## Notes for wave 1
 
 - W1-A: a Lua binding for `restraints::pairsFileText` (e.g. `mdb.restraints.pairs_file`); the

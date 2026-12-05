@@ -8,6 +8,8 @@
 #include <filesystem>
 #include <set>
 #include <stdexcept>
+#include <memory>
+#include <system_error>
 #include <tuple>
 
 #include "mdbridge/core/citations.hpp"
@@ -249,6 +251,15 @@ Plan::Plan(core::WorkflowParams workflow, PlanOptions options)
     m_today = isoDate(core::clockNow());
     const GeneratorScope scope(m_options.limits);
     resolve();
+    if (clusterMode()) {  // WG-31: the plan checks say what runs where, so the steps are generated now
+        m_amberhome = m_options.amberhome ? *m_options.amberhome : cluster::localAmberhome();
+        for (const std::string& id : m_order) {
+            ResolvedStep& step = *find(id);
+            if (step.generates() && step.ok() && step.ctx) {
+                generateStep(step);
+            }
+        }
+    }
 }
 
 ResolvedStep* Plan::find(std::string_view id) {
@@ -730,6 +741,18 @@ void Plan::generateStep(ResolvedStep& step) {
                 f.content = join(lines, "\n");
             }
         }
+        if (clusterMode()) {  // D12 (WG-31 / WG-32): no script calls MDBridge
+            cluster::Options options;
+            options.amberhome = m_amberhome;
+            options.mdbridge = m_options.mdbridge;
+            auto plan = std::make_shared<cluster::StepPlan>(cluster::transform(std::move(files), *step.ctx, options));
+            files = plan->files;
+            const std::string text = cluster::checkText(*plan);
+            if (!text.empty()) {
+                step.issues.push_back(makeIssue(kInfo, text));
+            }
+            step.cluster = std::move(plan);
+        }
         step.files = std::move(files);
     } catch (const std::exception& e) {  // WP-01: the step is skipped, the others are written
         step.files.clear();
@@ -829,6 +852,65 @@ WriteReport Plan::write(const Selection& ids, bool master) {
             continue;
         }
         const StepContext& ctx = *find(id)->ctx;
+        const ResolvedStep& resolved = *find(id);
+        if (resolved.cluster != nullptr && !resolved.cluster->writeTime.empty()) {
+            // WG-31 (A): the step's other files first, then MDBridge's part, then the scripts with the hashes
+            const std::string stepDir = ctx.folder.empty() ? m_root : detail::joinPath(m_root, ctx.folder);
+            for (const GeneratedFile& f : files) {
+                if (!f.isScript()) {
+                    const std::string rel = ctx.fromOwn(f.name);
+                    writeText(m_root, rel, f.content, f.executable());
+                    report.written.push_back(detail::joinPath(m_root, rel));
+                }
+            }
+            std::string failure;
+            std::vector<std::string> scripts;
+            if (!m_options.mdbridgeCommand) {
+                failure = "cluster mode needs MDBridge's commands to write this step (its part runs when the plan is written)";
+            } else {
+                std::error_code ec;
+                std::filesystem::create_directories(core::pathFromUtf8(stepDir), ec);
+                for (const cluster::Call& call : resolved.cluster->writeTime) {
+                    std::string messages;
+                    int status = 1;
+                    try {
+                        status = m_options.mdbridgeCommand(cluster::resolvedWords(call, stepDir, m_amberhome), messages);
+                    } catch (const std::exception& e) {
+                        messages += e.what();
+                    }
+                    if (status != 0) {
+                        failure = "cluster mode: " + call.label + " failed when the plan was written" +
+                                  (core::pythonStrip(messages).empty() ? std::string() : ": " + core::pythonStrip(messages));
+                        break;
+                    }
+                }
+            }
+            for (const GeneratedFile& f : files) {
+                if (!failure.empty()) {
+                    break;
+                }
+                if (f.isScript()) {
+                    try {
+                        scripts.push_back(cluster::fillHashes(f.content, stepDir, m_amberhome));
+                    } catch (const std::exception& e) {
+                        failure = e.what();
+                    }
+                }
+            }
+            if (!failure.empty()) {
+                setSkipped(report.skipped, id, failure);
+                continue;
+            }
+            std::size_t k = 0;
+            for (const GeneratedFile& f : files) {
+                if (f.isScript()) {
+                    const std::string rel = ctx.fromOwn(f.name);
+                    writeText(m_root, rel, scripts[k++], f.executable());
+                    report.written.push_back(detail::joinPath(m_root, rel));
+                }
+            }
+            continue;
+        }
         for (const GeneratedFile& f : files) {
             const std::string rel = ctx.fromOwn(f.name);
             const std::string path = detail::joinPath(m_root, rel);
@@ -862,12 +944,30 @@ std::string Plan::masterScript() {
         "set -eo pipefail",
         "cd \"$(dirname \"$0\")\"",
         ""};
+    if (clusterMode()) {  // WG-32
+        lines.insert(lines.begin() + 4, "# Cluster mode: it stops after the first cluster stage of a step that needs MDBridge on its");
+        lines.insert(lines.begin() + 5, "# own machine (mdbridge workflow continue); the steps after it are run by hand.");
+    }
+    std::string stoppedAt;  // cluster mode: the step whose first stage ends this script
     for (const std::string& id : m_order) {
         ResolvedStep& step = *find(id);
         if (!step.generates()) {
             continue;
         }
         lines.push_back("# " + step.label);
+        if (!stoppedAt.empty()) {
+            if (step.ok()) {
+                generateStep(step);
+            }
+            lines.push_back("#   (cluster mode: not run here, after the stop of " + stoppedAt + ")");
+            for (const GeneratedFile& f : step.files) {
+                if (f.role == kRoleRun || f.role == kRoleRunSeparate) {
+                    lines.push_back("#   bash " + step.ctx->fromOwn(f.name));
+                }
+            }
+            lines.push_back("");
+            continue;
+        }
         if (step.ok()) {
             generateStep(step);
         } else {
@@ -896,6 +996,15 @@ std::string Plan::masterScript() {
                 lines.push_back("#   run separately: bash " + rel);
             }
         }
+        if (clusterMode() && step.staged()) {
+            const cluster::LocalStage& stop = step.cluster->stages.front();
+            lines.push_back("echo \"Cluster mode: " + step.label + " stopped after its stage 1. Copy " +
+                            step.ctx->fromOwn(stop.returnName) +
+                            " to the machine with MDBridge and run 'mdbridge workflow continue' on it; then run the later stages "
+                            "and steps by hand (see the summary).\"");
+            lines.push_back("exit 0");
+            stoppedAt = step.label;
+        }
         lines.push_back("");
     }
     return join(lines, "\n");
@@ -914,6 +1023,17 @@ std::string Plan::summaryText() {
                                        ". File names follow `<project>_<step>_<tool>_<time>.<ext>`" +
                                        (!m_stamp.empty() ? " with time stamp `" + m_stamp + "`." : " (no time stamp)."),
                                    ""};
+    if (clusterMode()) {  // WG-31 / WG-32: what runs where
+        lines.push_back("Cluster mode: no script calls MDBridge. Its part of a step runs on this machine, when the plan "
+                        "is written where its inputs exist then, else at a stop: the step's cluster stage packs a "
+                        "return tarball, `mdbridge workflow continue` (RNAdo: Continue...) runs MDBridge's part here and "
+                        "packs an upload tarball for the next cluster stage. Copy the plan directory to the cluster "
+                        "after writing it." +
+                        std::string(m_amberhome.empty() ? " AmberTools was not found on this machine: steps that read "
+                                                          "its files stop once for them."
+                                                        : " AmberTools on this machine: `" + m_amberhome + "`."));
+        lines.push_back("");
+    }
     for (const std::string& id : m_order) {
         const ResolvedStep& step = *find(id);
         if (!step.known()) {
@@ -966,6 +1086,14 @@ std::string Plan::summaryText() {
             lines.push_back("Files written: " + join(names, ", "));
             lines.push_back("");
         }
+        if (step.cluster != nullptr && step.ctx) {
+            const std::vector<std::string> where = cluster::summaryLines(*step.cluster, *step.ctx);
+            if (!where.empty()) {
+                lines.push_back("Where it runs (cluster mode):");
+                lines.insert(lines.end(), where.begin(), where.end());
+                lines.push_back("");
+            }
+        }
         std::vector<std::string> notes;
         for (const Issue& i : step.issues) {
             if (i.level != kInfo) {
@@ -1003,6 +1131,9 @@ std::vector<ScriptJob> Plan::jobs(const Selection& ids) {
                 out.push_back(ScriptJob{id, step.node.step, step.label, detail::joinPath(m_root, step.ctx->fromOwn(f.name)),
                                         stepCitations(id)});
             }
+        }
+        if (step.staged()) {  // WG-32: the run stops at the step's first stop
+            break;
         }
     }
     return out;

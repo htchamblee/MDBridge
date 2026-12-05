@@ -3,6 +3,8 @@
 // 0.1.0's handling of steps with errors (cli._run_plan_scripts), with D14's check of the files.
 #include "mdbridge/workflow/runner.hpp"
 
+#include "mdbridge/workflow/cluster.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -651,7 +653,8 @@ std::vector<StaleStep> staleSteps(Plan& plan, const Selection& ids) {
             }
             // as the plan writes it: with a final newline
             const std::string want = !file.content.empty() && file.content.back() == '\n' ? file.content : file.content + "\n";
-            if (maskVersionAndDates(*disk) != maskVersionAndDates(want)) {
+            // cluster mode (WG-31): the SHA-256 written with the plan stand for the plan's placeholders
+            if (maskVersionAndDates(cluster::maskHashes(*disk)) != maskVersionAndDates(want)) {
                 differs = true;
             }
         }

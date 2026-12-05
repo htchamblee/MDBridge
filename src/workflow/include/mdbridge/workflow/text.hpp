@@ -94,7 +94,11 @@ inline constexpr std::string_view kMdbridgeOnPath = "mdbridge";
 // and for an AppImage's path (D6)
 //   # MDBridge: the AppImage that wrote this script, unless MDBRIDGE names another
 //   MDBRIDGE="${MDBRIDGE:-/path/to/MDBridge.AppImage}"
-// then "". A path with characters other than those shellQuote leaves alone is assigned in quotes
+// then the version check of owner decision D3 (DIFFERENCES WG-30)
+//   MDBRIDGE_VERSION="$("$MDBRIDGE" --version)" || { echo "ERROR: MDBridge cannot be run ..." >&2; exit 1; }
+//   echo "$MDBRIDGE_VERSION"
+//   case "$MDBRIDGE_VERSION" in "mdbridge <version> "*) ;; *) echo "WARNING: this script was written by ..." >&2 ;; esac
+// and "". A path with characters other than those shellQuote leaves alone is assigned in quotes
 // instead, [ -n "${MDBRIDGE:-}" ] || MDBRIDGE='/my apps/MDBridge.AppImage', so that the shell reads
 // any path back as itself.
 std::vector<std::string> mdbridgeLines(std::string_view program);

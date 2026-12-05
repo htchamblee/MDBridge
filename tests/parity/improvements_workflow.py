@@ -174,8 +174,15 @@ VERSION = "<VERSION>"
 DATE = "<DATE>"
 VERSION_RE = re.compile(r"\b(MDBridge|MDATK|mdatk|mdbridge) \d+\.\d+\.\d+(?:\.\d+)?(?:[-+][0-9A-Za-z.]+)?")
 DATE_RE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
+# WG-30 (D3): the version check after the assignment (the writing version masked as mask() masks it)
 MDBRIDGE_LINES = ["# MDBridge: the mdbridge program on PATH, unless MDBRIDGE names another",
-                  'MDBRIDGE="${MDBRIDGE:-mdbridge}"', ""]
+                  'MDBRIDGE="${MDBRIDGE:-mdbridge}"',
+                  'MDBRIDGE_VERSION="$("$MDBRIDGE" --version)" || { echo "ERROR: MDBridge cannot be run ($MDBRIDGE): '
+                  'install it, or set MDBRIDGE to the program" >&2; exit 1; }',
+                  'echo "$MDBRIDGE_VERSION"',
+                  f'case "$MDBRIDGE_VERSION" in "mdbridge {VERSION} "*) ;; *) echo "WARNING: this script was written by '
+                  f'mdbridge {VERSION}; $MDBRIDGE is $MDBRIDGE_VERSION" >&2 ;; esac',
+                  ""]
 MDBRIDGE_SUMMARY = "MDBridge: `mdbridge` from PATH (MDBRIDGE in the scripts overrides it)"
 MDBRIDGE_WORD = '"$MDBRIDGE"'
 

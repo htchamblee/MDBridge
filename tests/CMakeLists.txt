@@ -231,9 +231,10 @@ gtest_discover_tests(mdbridge_analysis_tests DISCOVERY_MODE PRE_TEST TEST_SUFFIX
 add_executable(mdbridge_cli_tests cli/test_commands.cpp cli/test_cleaning.cpp cli/test_citations.cpp
                                   cli/test_workflow_commands.cpp
                                   cli/test_restraints_command.cpp  # milestone 8 W0-B: tests/data/restraints
-                                  cli/test_pdb_prep.cpp cli/test_amber_commands.cpp)
+                                  cli/test_pdb_prep.cpp cli/test_amber_commands.cpp
+                                  cli/test_cluster_mode.cpp)  # milestone 8 W1-D: cluster mode (WG-30 ... WG-32)
 target_include_directories(mdbridge_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
-target_link_libraries(mdbridge_cli_tests PRIVATE mdbridge::commands GTest::gtest_main)
+target_link_libraries(mdbridge_cli_tests PRIVATE mdbridge::commands mdbridge::io mdbridge::workflow GTest::gtest_main)
 target_compile_definitions(mdbridge_cli_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
                            MDBRIDGE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")  # packaging/linux/AppRun (W3-A)
 mdbridge_target_warnings(mdbridge_cli_tests)

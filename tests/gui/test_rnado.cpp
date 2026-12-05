@@ -237,6 +237,7 @@ private slots:
     void startWithABrokenFile();
     void runsWithoutBashSayWhere();
     void projectStepTypesAndOutsidePaths();
+    void continueAction();
     void screenshots();
 
 private:
@@ -261,7 +262,7 @@ void RnadoTests::layoutMenuAndShortcuts() {
     QStringList menu;
     for (QAction* a : w.mainMenu()->actions()) menu << (a->isSeparator() ? QStringLiteral("-") : a->text());
     QCOMPARE(menu, (QStringList{"New project", "Open project…", "Save", "Save as…", "Close project", "-", "Script wizard…",
-                                "PDB clean-up…", "Structure builder…", "User step types…", "-", "Show the output log",
+                                "PDB clean-up…", "Structure builder…", "User step types…", "Continue…", "-", "Show the output log",
                                 "Project log…", "-", "About RNAdo"}));
     const std::vector<std::pair<const char*, QKeySequence>> keys{
         {"new", QKeySequence(Qt::CTRL | Qt::Key_N)},
@@ -1145,6 +1146,18 @@ void RnadoTests::runsWithoutBashSayWhere() {
              qPrintable(f.prompter.lastMessage()));
     QVERIFY(f.prompter.lastMessage().contains(QStringLiteral("a.sh")));  // the script, as the window shows paths
     QVERIFY(!f.prompter.asked.contains(QStringLiteral("run:run")));
+}
+
+// Continue… (cluster mode, WG-32): the action in the menu, a tarball that is no return tarball refused
+// with a message (the round trip itself: ClusterMode.StagesRoundTripThroughContinue)
+void RnadoTests::continueAction() {
+    Fixture f;
+    QAction* action = f.rnado->findChild<QAction*>(QStringLiteral("action.continue"));
+    QVERIFY(action != nullptr);
+    QVERIFY(action->text().startsWith(QStringLiteral("Continue")));
+    writeFile(f.dir / "x.tar.gz", "not a tarball");
+    QVERIFY(!f.rnado->continueFrom(f.dir / "x.tar.gz"));
+    QVERIFY(f.prompter.lastMessage().startsWith(QStringLiteral("error: Could not continue from")));
 }
 
 void RnadoTests::screenshots() {

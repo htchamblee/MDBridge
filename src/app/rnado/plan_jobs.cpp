@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 
+#include "commands/commands.hpp"
 #include "gui/tools/host.hpp"
 #include "mdbridge/core/project.hpp"
 #include "mdbridge/workflow/lua/step.hpp"
@@ -20,6 +21,7 @@ workflow::PlanOptions planOptions(const core::Project& project, const core::Repo
     options.groups = project.groups;
     options.generators = &generators;
     options.mdbridge = workflow::mdbridgeProgram();
+    options.mdbridgeCommand = mdbridgeCommand();  // cluster mode (WG-31)
     if (reporter != nullptr) {
         options.limits.cancel = reporter->cancelFlag();
     }

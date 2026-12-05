@@ -92,6 +92,11 @@ public:
     void newProject();                                   // Ctrl+N
     void chooseAndOpen();                                // Ctrl+O
     bool openPath(const std::filesystem::path& path);
+    // Continue… (cluster mode, WG-32): `mdbridge workflow continue` on a return tarball, into the open
+    // project's plan directory (else the one above the tarball); the result in the log, an error in a
+    // message box. False when it failed.
+    void chooseAndContinue();
+    bool continueFrom(const std::filesystem::path& tarball);
     // Save (Ctrl+S): only the plan goes into the open project file; Save as (Ctrl+Shift+S) or a
     // project without a file writes a complete project file. False when nothing was saved.
     bool saveProject(bool saveAs = false);

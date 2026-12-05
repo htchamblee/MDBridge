@@ -751,9 +751,17 @@ std::vector<std::string> mdbridgeLines(std::string_view program) {
     // quoted (bash reads ' as a quote even inside a double-quoted ${...:-...})
     std::string assignment = quoted == program ? "MDBRIDGE=\"${MDBRIDGE:-" + quoted + "}\""
                                         : "[ -n \"${MDBRIDGE:-}\" ] || MDBRIDGE=" + quoted;
+    // D3 (WG-30): the version that runs, logged, and a warning when it is not the one that wrote the script
+    const std::string version = "mdbridge " + std::string(kVersion);
     return {onPath ? "# MDBridge: the mdbridge program on PATH, unless MDBRIDGE names another"
                    : "# MDBridge: the AppImage that wrote this script, unless MDBRIDGE names another",
-            std::move(assignment), ""};
+            std::move(assignment),
+            "MDBRIDGE_VERSION=\"$(\"$MDBRIDGE\" --version)\" || { echo \"ERROR: MDBridge cannot be run ($MDBRIDGE): install "
+            "it, or set MDBRIDGE to the program\" >&2; exit 1; }",
+            "echo \"$MDBRIDGE_VERSION\"",
+            "case \"$MDBRIDGE_VERSION\" in \"" + version + " \"*) ;; *) echo \"WARNING: this script was written by " + version +
+                "; $MDBRIDGE is $MDBRIDGE_VERSION\" >&2 ;; esac",
+            ""};
 }
 
 std::string embed(std::string_view body, std::span<const std::string> constantLines, std::string_view call,

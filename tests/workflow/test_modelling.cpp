@@ -26,6 +26,7 @@
 #endif
 
 #include "../core/test_support.hpp"
+#include "mdbridge/version.hpp"
 #include "mdbridge/chem/helix.hpp"
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/rigid_transform.hpp"
@@ -1010,9 +1011,18 @@ TEST(StructureBuilder, ProgramIsTheAppImageWhenRunningAsOne) {
         setenv("APPDIR", savedDir.c_str(), 1);
     }
 #endif
+    const std::string version = std::string("mdbridge ") + mdbridge::kVersion;
     EXPECT_EQ(wf::text::mdbridgeLines("mdbridge"),
               (std::vector<std::string>{"# MDBridge: the mdbridge program on PATH, unless MDBRIDGE names another",
-                                        "MDBRIDGE=\"${MDBRIDGE:-mdbridge}\"", ""}));
+                                        "MDBRIDGE=\"${MDBRIDGE:-mdbridge}\"",
+                                        // WG-30 (D3): the version logged, a warning for another one
+                                        "MDBRIDGE_VERSION=\"$(\"$MDBRIDGE\" --version)\" || { echo \"ERROR: MDBridge cannot be "
+                                        "run ($MDBRIDGE): install it, or set MDBRIDGE to the program\" >&2; exit 1; }",
+                                        "echo \"$MDBRIDGE_VERSION\"",
+                                        "case \"$MDBRIDGE_VERSION\" in \"" + version +
+                                            " \"*) ;; *) echo \"WARNING: this script was written by " + version +
+                                            "; $MDBRIDGE is $MDBRIDGE_VERSION\" >&2 ;; esac",
+                                        ""}));
     EXPECT_EQ(wf::text::mdbridgeLines("/opt/MDBridge-1.0_x86-64.AppImage").at(1),
               "MDBRIDGE=\"${MDBRIDGE:-/opt/MDBridge-1.0_x86-64.AppImage}\"");
     EXPECT_EQ(wf::text::mdbridgeLines("/a b/it's.AppImage").at(1),

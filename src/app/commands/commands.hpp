@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "mdbridge/core/project.hpp"
+#include "mdbridge/workflow/cluster.hpp"
 #include "pubchem.hpp"
 
 namespace mdbridge::app {
@@ -89,6 +90,11 @@ private:
 // argparse does; without a command the help is printed and 2 returned (MDATK's `mdatk`).
 int runCoreCommandLine(int argc, const char* const* argv, Console& console, const RenderBackend* backend = nullptr,
                        const NetworkBackend* network = nullptr);
+
+// Cluster mode (WG-31 / WG-32): runs one of these commands in this process for the plan's write-time
+// part and `workflow continue` (args: the words after the program name; its output and messages
+// collected in `messages`).
+workflow::cluster::Command mdbridgeCommand();
 
 // What `list` prints (cmd_list): the analyses, the conda environments with cpptraj
 // (core::conda::findCpptrajEnvs), the panel types, the layout presets and a note on data keys.

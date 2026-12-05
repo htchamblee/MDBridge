@@ -24,6 +24,7 @@
 #include "mdbridge/core/project.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/core/value.hpp"
+#include "mdbridge/workflow/cluster.hpp"
 #include "mdbridge/workflow/context.hpp"
 
 namespace mdbridge::workflow {
@@ -56,6 +57,12 @@ struct ResolvedStep {
     std::vector<GeneratedFile> files;
     bool generated = false;
     std::string generateError;  // what() of a generator that threw (the files are then empty)
+    // Cluster mode (WG-31 / WG-32): what cluster::transform made of the files (set once generated in a
+    // plan with cluster mode on; `files` are then its files).
+    std::shared_ptr<const cluster::StepPlan> cluster;
+
+    // Cluster mode: the step stops after its first cluster stage for MDBridge on this machine.
+    bool staged() const { return cluster != nullptr && !cluster->stages.empty(); }
 
     bool known() const { return type != nullptr; }
     // A known step type that writes files (Tool.generates).
@@ -111,6 +118,12 @@ struct PlanOptions {
     // What the generator calls of each operation of the plan may use together, and the window's
     // Cancel (LUA-11).
     GeneratorLimits limits;
+    // Cluster mode (WG-31): how write() runs MDBridge's part of the scripts (the program's own commands,
+    // in this process; app::mdbridgeCommand()). Unset: a step with such a part is skipped by write()
+    // ("cluster mode needs MDBridge's commands").
+    cluster::Command mdbridgeCommand;
+    // Cluster mode: AmberTools' directory on this machine ("" none); unset: cluster::localAmberhome().
+    std::optional<std::string> amberhome;
 };
 
 class Plan {
@@ -124,6 +137,8 @@ public:
     const std::string& root() const { return m_root; }
     const std::string& stamp() const { return m_stamp; }
     const std::string& project() const { return m_project; }  // sanitised project name
+    // [workflow] cluster_mode (D12, WG-31): no script calls MDBridge.
+    bool clusterMode() const { return m_workflow.cluster_mode.value_or(false); }
     // Plan-wide problems (duplicate ids, edges to missing steps, shared step numbers).
     const std::vector<Issue>& issues() const { return m_issues; }
     // The resolved steps in dependency order (steps in a loop are left out).
@@ -149,6 +164,11 @@ public:
     // generate(): the files of every step of `ids` in plan order that generates and has no errors.
     std::vector<std::pair<std::string, std::vector<GeneratedFile>>> generate(const Selection& ids = std::nullopt);
 
+    // In cluster mode (WG-31) write() first writes a step's other files, then runs the MDBridge calls
+    // its scripts no longer make (PlanOptions::mdbridgeCommand, in the step directory's terms) and puts
+    // the SHA-256 of their inputs and results into the scripts; a call that fails skips the step with
+    // "cluster mode: <call> failed when the plan was written: <messages>".
+    //
     // write(): the files of every step without errors of `ids` (all steps by default); the master
     // script and the summary when `master` and the whole plan is written. Atomic per file (a
     // temporary file renamed over the old one; on Windows retried while another program holds the
@@ -205,6 +225,7 @@ private:
     std::vector<ResolvedStep> m_steps;  // workflow order
     std::map<std::string, std::size_t, std::less<>> m_index;
     std::vector<std::string> m_order;
+    std::string m_amberhome;  // cluster mode: AmberTools on this machine
 };
 
 // ---- the stand-alone wizard and the analysis link ----------------------------------------------

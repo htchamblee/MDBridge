@@ -18,6 +18,7 @@
 #include <string>
 #include <system_error>
 #include <utility>
+#include <sstream>
 #include <vector>
 
 #include <CLI/CLI.hpp>
@@ -711,6 +712,21 @@ int runCoreCommandLine(int argc, const char* const* argv, Console& console, cons
     }
     console.out << app.help();
     return 2;
+}
+
+workflow::cluster::Command mdbridgeCommand() {
+    return [](const std::vector<std::string>& args, std::string& messages) {
+        std::vector<const char*> argv{"mdbridge"};
+        for (const std::string& arg : args) {
+            argv.push_back(arg.c_str());
+        }
+        std::ostringstream out;
+        std::ostringstream err;
+        Console console{out, err, false};
+        const int code = runCoreCommandLine(static_cast<int>(argv.size()), argv.data(), console);
+        messages = out.str() + err.str();
+        return code;
+    };
 }
 
 // ---- list -------------------------------------------------------------------------------------

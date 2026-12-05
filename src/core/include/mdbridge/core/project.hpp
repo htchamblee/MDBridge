@@ -724,6 +724,11 @@ struct WorkflowParams {
     // project file's directory, or absolute. The project's steps/ beside the project file is read first,
     // these next, then the settings' directories and the user's directory (workflow/lua/user_steps.hpp).
     std::vector<std::string> user_step_dirs;
+    // MDBridge's own key (milestone 8 W1-D, owner decision D12, DIFFERENCES WG-31; written only when set):
+    // the scripts run on a cluster without MDBridge. Its part runs when the plan is written where it
+    // can; where it needs files the cluster makes, the step stops for `mdbridge workflow continue`
+    // (workflow/cluster.hpp). Unset or false: the scripts call MDBridge, as before.
+    std::optional<bool> cluster_mode;
     // Planner steps
     std::vector<PlanNode> nodes;
     // Planner connections

@@ -407,6 +407,14 @@ void PlannerWidget::buildNamingBar(QVBoxLayout* outer) {
     m_stepFolders->setToolTip(QStringLiteral("Write each step into its own directory, e.g. 03_amber-build/"));
     flow->addWidget(m_stepFolders);
     connect(m_stepFolders, &QCheckBox::toggled, this, [this] { onNamingEdited(m_stepFolders); });
+    // cluster mode (milestone 8 W1-D, D12, WG-31): no script calls MDBridge
+    m_clusterMode = new QCheckBox(QStringLiteral("Cluster mode"), bar);
+    m_clusterMode->setObjectName(QStringLiteral("planner.cluster_check"));
+    m_clusterMode->setToolTip(QStringLiteral(
+        "The scripts run on a cluster without MDBridge: its part runs when the plan is written, or the step stops "
+        "after a cluster stage for Continue... on this machine (the summary says what runs where)"));
+    flow->addWidget(m_clusterMode);
+    connect(m_clusterMode, &QCheckBox::toggled, this, [this] { onNamingEdited(m_clusterMode); });
 
     auto* folderGroup = new QWidget(bar);
     auto* folderRow = new QHBoxLayout(folderGroup);
@@ -650,6 +658,7 @@ void PlannerWidget::refreshNaming() {
     }
     m_useStamp->setChecked(wf.use_stamp);
     m_stepFolders->setChecked(wf.step_dirs);
+    m_clusterMode->setChecked(wf.cluster_mode.value_or(false));
     m_stamp->setText(stampText());
     m_folder->setText(gui::displayPath(qs(m_planFolder)));
     m_folder->setToolTip(gui::displayPath(qs(m_planFolder)));
@@ -668,6 +677,8 @@ void PlannerWidget::onNamingEdited(QWidget* which) {
         m_host.document().set("workflow.use_stamp", core::Value(m_useStamp->isChecked()), "Time stamp");
     } else if (which == m_stepFolders) {
         m_host.document().set("workflow.step_dirs", core::Value(m_stepFolders->isChecked()), "Step directories");
+    } else if (which == m_clusterMode) {
+        m_host.document().set("workflow.cluster_mode", core::Value(m_clusterMode->isChecked()), "Cluster mode");
     }
 }
 

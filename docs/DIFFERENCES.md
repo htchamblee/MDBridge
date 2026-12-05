@@ -5591,6 +5591,75 @@ the version check of the scripts is not part of this change).
   text), lua-api embed_cases.json, `GromacsHelpers.ConvertWithoutParmedGivesAdvice` (ParmEd hidden from
   the import).
 
+## Workflow: the version check and cluster mode (src/workflow/text.cpp, cluster.cpp, plan.cpp, src/io/tarball.cpp; milestone 8 W1-D)
+
+MDBridge's own: MDATK has no counterpart. MDATK 0.1.2 runs its helpers with the run machine's
+`python3` and never calls itself from a preparation script, so it has neither a version skew nor a need
+to run without itself; its *Cluster job* section, cluster profiles and `mdatk cluster` (0.1.0,
+CHANGELOG "Cluster job scripts, cluster profiles and estimated wall times") add queue headers and a
+submit script to the MD steps and are a different feature (post-parity). Owner decisions D3 and D12
+(docs/specs/m8-plan.md sections 2.3 and 5); the user documentation is `docs/cluster-mode.md`.
+
+- **WG-30: scripts that run MDBridge log its version and warn about another one** (D3, left open by
+  W1-A). After `MDBRIDGE=...` every such script runs `MDBRIDGE_VERSION="$("$MDBRIDGE" --version)"`,
+  echoes it, and warns `WARNING: this script was written by mdbridge <version>; <program> is <what it
+  printed>` on stderr when it is not the writing version (a warning, not a stop: D3); a program that
+  cannot run stops the script with `ERROR: MDBridge cannot be run (<program>): install it, or set
+  MDBRIDGE to the program` instead of failing at its first command. `text::mdbridgeLines` (and the Lua
+  `mdb.text.mdbridge_lines`) carry the lines; the test side's `improvements_workflow.MDBRIDGE_LINES`
+  the same with the masked version. *Tested:* every recorded case whose scripts run MDBridge
+  (regenerated), `ClusterMode.OffByDefaultTheScriptsCallMdbridgeAndCheckItsVersion` (a stand-in
+  `mdbridge` of another version: the warning; none: the error), `StructureBuilder.ProgramIsTheAppImageWhenRunningAsOne`.
+- **WG-31: cluster mode, A: MDBridge's part runs when the plan is written** (D12). The plan setting
+  `[workflow] cluster_mode` (written only when set; RNAdo's planner: *Cluster mode*; off by default, so
+  every existing plan writes what it wrote) removes every `"$MDBRIDGE"` call and the MDBRIDGE lines from
+  the scripts. A call whose inputs exist when the plan is written (a hand-picked file, a file the plan
+  writes such as the pairs file, the result of an earlier such call, an upstream output already on this
+  machine; AmberTools' files when `$AMBERHOME` or `tleap` on PATH finds them here) runs while the plan is
+  written, in this process (`app::mdbridgeCommand`, `PlanOptions::mdbridgeCommand`), and the script keeps
+  its comment and checks with `sha256sum` instead: each input still present on the cluster against the
+  hash of write time (`ERROR: the input changed since the plan was written: write the plan again
+  (<path>)`), each result (`ERROR: <file>, written with the plan, is missing or changed: write the plan
+  again`), AmberTools' files with a warning only (another AmberTools on the cluster is allowed). A call
+  that fails skips the step with `cluster mode: <call> failed when the plan was written: <its messages>`.
+  The plan checks get an info per step (`cluster mode: MDBridge's part of this step runs when the plan
+  is written; its scripts need no MDBridge`), the summary a plan line and a *Where it runs (cluster
+  mode)* list per step; previews show `<SHA-256 when the plan is written>` where the hashes go, and the
+  runner's check of the files on disk counts the hashes as those placeholders. Provisional choices
+  (marked in `cluster.hpp` / `cluster.cpp`): an input absent on the cluster is not checked (the project
+  is often copied without hand-picked files); a directory input is not listed. *Tested:*
+  `ClusterMode.WriteTimePartChecksItsInputAndResultOnTheCluster` (the scripts without MDBridge, the
+  hashes, the summary and checks, the script run on a stand-in cluster, then stopped by a changed
+  input), `ClusterMode.OffByDefault...` (no key written, no change), the planner GUI test
+  `PlannerTests::everyEditIsUndoable` (the cluster-mode checkbox).
+- **WG-32: cluster mode, D: stages, the return and upload tarballs, `workflow continue`** (D12). A call
+  that needs a file only the cluster makes (named by an earlier line of the script or a file the plan
+  writes that such a line reads, e.g. a `.leap` file; an upstream output not on this machine; AmberTools'
+  files without AmberTools here) splits the step's main script into cluster stages. Stage `k` ends by
+  packing its files (AmberTools' under `<step>/amberhome/` with their `$AMBERHOME`-relative paths,
+  `io::amber::cp::amberFiles()` / `tip4p2005::amberFiles()`) with a SHA-256 list into
+  `<project>_<NN>_stage<k>-return_<stamp>.tar.gz` and says what to do; `mdbridge workflow continue
+  TARBALL [-p PROJECT | -o PLAN_DIR]` (RNAdo: *Continue…*) checks every file against the list (and the
+  list against the tarball), finds the plan directory (given, else the one above the tarball or the
+  current directory that holds the step's `<project>_<NN>_stages_<stamp>.json`), unpacks, runs the
+  stage's calls and packs `<project>_<NN>_stage<k+1>-upload_<stamp>.tar.gz` with its list; stage `k+1`
+  (`<script>-stage<k+1>_<stamp>.sh`, role run-separate) refuses to start without it, unpacks it into a
+  temporary directory, checks it with `sha256sum --strict -c` and only then copies it in. Calls whose
+  results no later cluster line reads wait for the end of the stage (a restraint-dictionary step stops
+  once, not per residue). The master script and the runner run up to the first stage of the first step
+  that stops and end there (`exit 0` with what to do; the later steps listed as comments). The tarball
+  names follow `core::fileName` (`stage1-return`, not the plan's `stage1_return`: the tag's `_` is a
+  `-` in every file name). Tarballs are read and written by `io::tarball` (ustar, GNU long names and pax
+  paths read; links, devices, absolute and `..` names refused). Provisional choices: a run-separate
+  script that would need to stop is an error of the step; two scripts of one step that would stop are
+  an error; a hand-picked input missing here that only the cluster has is an error (`copy it next to the
+  plan or pick a file here`). *Tested:* `ClusterMode.StagesRoundTripThroughContinue` (amber-build
+  without AmberTools and amber-restraints on its topology: stage 1 on a stand-in cluster, `continue`
+  from a download directory, stage 2; the master script; a later stage without its upload; a changed
+  tarball; no plan found; `-o`), `ClusterMode.TarballsRoundTripAndRefuseUnsafeNames`,
+  `ClusterMode.ContinueRefusesWhatIsNotAReturnTarball`, the RNAdo test `RnadoTests::continueAction`;
+  GNU tar reads MDBridge's upload tarballs and MDBridge reads GNU tar's return tarballs in the round trip.
+
 ## Terminology: directory, not folder (owner decisions of 2026-11-29)
 
 docs/specs/m7-plan.md section 7, "Later answers", items 8 and 10: every text a person reads says

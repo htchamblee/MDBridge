@@ -36,6 +36,9 @@ cd "$(dirname "$0")"
 
 # MDBridge: the mdbridge program on PATH, unless MDBRIDGE names another
 MDBRIDGE="${MDBRIDGE:-mdbridge}"
+MDBRIDGE_VERSION="$("$MDBRIDGE" --version)" || { echo "ERROR: MDBridge cannot be run ($MDBRIDGE): install it, or set MDBRIDGE to the program" >&2; exit 1; }
+echo "$MDBRIDGE_VERSION"
+case "$MDBRIDGE_VERSION" in "mdbridge <VERSION> "*) ;; *) echo "WARNING: this script was written by mdbridge <VERSION>; $MDBRIDGE is $MDBRIDGE_VERSION" >&2 ;; esac
 
 # AmberTools data directory (from tleap on PATH when AMBERHOME is not set)
 AMBERHOME="${AMBERHOME:-$(dirname "$(dirname "$(readlink -f "$(command -v tleap)")")")}"

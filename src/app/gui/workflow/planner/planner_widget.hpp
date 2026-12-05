@@ -236,6 +236,7 @@ private:
     QCheckBox* m_useStamp = nullptr;
     QLabel* m_stamp = nullptr;
     QCheckBox* m_stepFolders = nullptr;
+    QCheckBox* m_clusterMode = nullptr;
     QLabel* m_folder = nullptr;
     // details
     QLabel* m_dTitle = nullptr;

@@ -39,6 +39,7 @@
 #include "mdbridge/core/step_log.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/core/value.hpp"
+#include "mdbridge/workflow/cluster.hpp"
 #include "mdbridge/workflow/context.hpp"
 #include "mdbridge/workflow/lua/step.hpp"
 #include "mdbridge/workflow/lua/user_steps.hpp"
@@ -202,6 +203,7 @@ struct WorkflowCommands::Arguments {
     CLI::App* generate = nullptr;
     CLI::App* templates = nullptr;
     CLI::App* restraints = nullptr;
+    CLI::App* continueStage = nullptr;
 
     std::string tool;
     Naming checkNaming, writeNaming, runNaming, generateNaming;
@@ -214,6 +216,8 @@ struct WorkflowCommands::Arguments {
     bool dryRun = false, generateRun = false;
 
     std::string templateName, templateProject;
+
+    std::string tarball, continueProject, continueRoot;
 
     std::string top, sequence, dotbracket, pairs, output = "helix.dist";
     std::int64_t offset = 0;
@@ -277,6 +281,7 @@ struct WorkflowCommands::Arguments {
         options.generators = steps ? &steps->generators() : &registry();
         options.mdbridge = wf::mdbridgeProgram();
         options.limits.cancel = &g_interrupted;
+        options.mdbridgeCommand = mdbridgeCommand();  // cluster mode (WG-31)
         return options;
     }
 };
@@ -673,6 +678,37 @@ int templateRun(Arguments& a, Console& console) {
 // structure contains no restrainable base pairs" is then an ERROR line, not a WARNING. --pairs (milestone
 // 8 D7): the pairs, window and offset from the file the amber-restraints step writes
 // (restraints::parsePairsFile), the same text as the step's helper would write from them.
+// workflow continue (WG-32): the local stage of a cluster-mode step
+int continueRun(Arguments& a, Console& console) {
+    std::string root = a.continueRoot.empty() ? std::string() : planAbsolute(a.continueRoot);
+    if (root.empty() && !a.continueProject.empty()) {
+        Naming n;
+        n.params = a.continueProject;
+        root = core::workflowDir(workflowProject(n));
+    }
+    try {
+        const wf::cluster::ContinueResult r = wf::cluster::continueStage(a.tarball, root, mdbridgeCommand());
+        console.out << a.tarball << ": checked against its SHA-256 list and unpacked into " << r.root << '\n';
+        for (const std::string& label : r.ran) {
+            console.out << "ran " << label << '\n';
+        }
+        console.out << "wrote " << r.upload << '\n';
+        console.out << "Next: copy " << core::posixpath::basename(r.upload) << " into the cluster's "
+                    << (r.folder.empty() ? std::string("plan directory") : r.folder + "/") << " and run there: bash "
+                    << core::posixpath::basename(r.nextScript) << " (stage " << r.stage + 1 << " of " << r.stages << ")\n";
+        console.out.flush();
+        if (!r.messages.empty()) {
+            console.err << r.messages;
+            console.err.flush();
+        }
+        return 0;
+    } catch (const std::runtime_error& e) {
+        console.out.flush();
+        console.err << "error: " << e.what() << '\n';
+        return 1;
+    }
+}
+
 int restraintsRun(Arguments& a, Console& console) {
     std::vector<wf::rna::TypedPair> pairs;
     std::vector<wf::Issue> issues;
@@ -773,6 +809,16 @@ WorkflowCommands::WorkflowCommands(CLI::App& app, const NetworkBackend* network)
     lastWins(a.templates->add_option("--project,-p,--params", a.templateProject,
                                      "project to add the template to (saved in place)"));
 
+    a.continueStage = a.workflow->add_subcommand(
+        "continue", "cluster mode: run MDBridge's part of a step from a cluster stage's return tarball and pack the "
+                    "upload tarball for the next cluster stage");
+    a.continueStage->add_option("tarball", a.tarball, "the return tarball (<project>_<NN>_stage<k>-return_<time>.tar.gz)")
+        ->required();
+    lastWins(a.continueStage->add_option("--project,-p,--params", a.continueProject,
+                                         "project file of the plan (default: the plan directory above the tarball or "
+                                         "the current directory)"));
+    lastWins(a.continueStage->add_option("--out-dir,-o", a.continueRoot, "plan directory"));
+
     a.restraints = a.workflow->add_subcommand("restraints", "write helix-preserving DISANG restraints for an existing "
                                                             "topology");
     lastWins(a.restraints->add_option("--top", a.top, "Amber topology (parm7)"))->required();
@@ -839,6 +885,9 @@ int WorkflowCommands::run(Console& console) {
         }
         if (a.templates->parsed()) {
             return templateRun(a, console);
+        }
+        if (a.continueStage->parsed()) {
+            return continueRun(a, console);
         }
         return restraintsRun(a, console);
     } catch (const wf::ScriptCancelled&) {

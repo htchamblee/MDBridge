@@ -7,7 +7,8 @@
 # restraint_pairs and helix_dist.py, for amber-restraints and `workflow restraints`), the generated tables (tables.cpp:
 # tables.inc from tools/gen_workflow_tables.py) and the embedded helper scripts (helpers/*.py from
 # tools/extract_workflow_helpers.py, compiled in). No Qt. The Lua host and API are src/workflow/lua
-# (mdbridge_lua_host, mdbridge_lua_api).
+# (mdbridge_lua_host, mdbridge_lua_api). Cluster mode (cluster.cpp, milestone 8 W1-D) reads and writes the
+# stage tarballs with io's tarball.cpp.
 include(EmbedTexts)
 
 # The helper texts as tools/extract_workflow_helpers.py stored them; each is checked against
@@ -29,8 +30,10 @@ mdbridge_embed_texts("${CMAKE_CURRENT_BINARY_DIR}/generated/helper_texts.inc" kH
     FILES ${workflow_helpers} BASE "${workflow_helper_dir}")
 
 add_library(mdbridge_workflow STATIC
+    cluster.cpp
     context.cpp
     helpers.cpp
+    include/mdbridge/workflow/cluster.hpp
     include/mdbridge/workflow/context.hpp
     include/mdbridge/workflow/outside_paths.hpp
     include/mdbridge/workflow/plan.hpp
@@ -52,7 +55,7 @@ add_library(mdbridge_workflow STATIC
 add_library(mdbridge::workflow ALIAS mdbridge_workflow)
 target_include_directories(mdbridge_workflow PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
     PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
-target_link_libraries(mdbridge_workflow PUBLIC mdbridge::core)
+target_link_libraries(mdbridge_workflow PUBLIC mdbridge::core PRIVATE mdbridge::io)
 target_compile_features(mdbridge_workflow PUBLIC cxx_std_20)
 mdbridge_target_warnings(mdbridge_workflow)
 # the Mg2+ parameters are converted with Python's order of operations: no fused multiply-adds

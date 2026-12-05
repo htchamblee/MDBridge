@@ -20,6 +20,7 @@ add_library(mdbridge_io STATIC
     pdb.cpp
     pdb_export.cpp
     pdb_topology.cpp
+    tarball.cpp
     readers.hpp
     trajectory.cpp
     warnings.cpp)

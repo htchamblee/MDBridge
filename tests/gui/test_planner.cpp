@@ -824,6 +824,15 @@ private slots:
         w.settle();
         QVERIFY(f.wf().step_dirs);
         QVERIFY(qobject_cast<QCheckBox*>(w.control("folders_check"))->isChecked());
+        // cluster mode (milestone 8 W1-D, WG-31): off by default, an undoable edit of the plan setting
+        QVERIFY(!qobject_cast<QCheckBox*>(w.control("cluster_check"))->isChecked());
+        QVERIFY(!f.wf().cluster_mode.has_value());
+        guitest::setField(w.control("cluster_check"), core::Value(true));
+        QCOMPARE(f.wf().cluster_mode.value_or(false), true);
+        f.doc().undo();
+        w.settle();
+        QVERIFY(!f.wf().cluster_mode.value_or(false));
+        QVERIFY(!qobject_cast<QCheckBox*>(w.control("cluster_check"))->isChecked());
 
         // delete a box and its connections, then undo
         w.clickNode("n3");

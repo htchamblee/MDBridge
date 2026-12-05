@@ -51,6 +51,9 @@
 #include "mdbridge/core/settings.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/version.hpp"
+#include "commands/commands.hpp"
+#include "mdbridge/core/python.hpp"
+#include "mdbridge/workflow/cluster.hpp"
 #include "mdbridge/workflow/lua/user_steps.hpp"
 #include "mdbridge/workflow/outside_paths.hpp"
 #include "mdbridge/workflow/runner.hpp"
@@ -256,6 +259,10 @@ void RnadoWindow::createActions() {
     connect(makeAction(QStringLiteral("user_steps"), tr("User step types…"), {},
                        tr("Your own .lua step types: where they are read from, and their errors")),
             &QAction::triggered, this, &RnadoWindow::showUserSteps);
+    connect(makeAction(QStringLiteral("continue"), tr("Continue…"), {},
+                       tr("Cluster mode: run MDBridge's part of a step from the return tarball of its cluster stage "
+                          "and write the upload tarball for the next stage")),
+            &QAction::triggered, this, &RnadoWindow::chooseAndContinue);
     connect(makeAction(QStringLiteral("show_log"), tr("Show the output log"), {},
                        tr("Unfold the output log with its live lines (Ctrl+L folds it)")),
             &QAction::triggered, this, &RnadoWindow::showLog);
@@ -312,7 +319,7 @@ void RnadoWindow::createHeader() {
     m_menu->setObjectName(QStringLiteral("menu.main"));
     m_menu->setToolTipsVisible(true);
     for (const char* name : {"new", "open", "save", "save_as", "close_project", "", "wizard", "pdb_tools", "builder",
-                             "user_steps", "", "show_log", "project_log", "", "about"}) {
+                             "user_steps", "continue", "", "show_log", "project_log", "", "about"}) {
         if (*name == '\0') m_menu->addSeparator();
         else m_menu->addAction(action(QString::fromLatin1(name)));
     }
@@ -719,6 +726,46 @@ void RnadoWindow::chooseAndOpen() {
     request.filters = {forms::nameFilter(forms::projectFiles()), forms::nameFilter(forms::runLogFiles()), tr("All files (*)")};
     const QStringList picked = forms::runFileDialog(this, request);
     if (!picked.isEmpty() && !picked.front().isEmpty()) openPath(toPath(picked.front()));
+}
+
+void RnadoWindow::chooseAndContinue() {
+    forms::FileDialogRequest request;
+    request.mode = forms::PathMode::OpenFile;
+    request.title = tr("Continue: the return tarball of a cluster stage");
+    request.start = qs(m_document.folder());
+    request.filters = {tr("Return tarballs (*_stage*-return*.tar.gz)"), tr("All files (*)")};
+    const QStringList picked = forms::runFileDialog(this, request);
+    if (!picked.isEmpty() && !picked.front().isEmpty()) continueFrom(toPath(picked.front()));
+}
+
+bool RnadoWindow::continueFrom(const fs::path& tarball) {
+    // cluster mode (WG-32): the open project's plan directory, else the one above the tarball
+    std::string root;
+    if (!m_document.path().empty()) {
+        try {
+            root = core::workflowDir(m_document.resolvedProject());
+        } catch (const std::exception&) {
+            root.clear();
+        }
+        std::error_code ec;
+        if (!root.empty() && !fs::is_directory(core::pathFromUtf8(root), ec)) root.clear();
+    }
+    try {
+        workflow::cluster::ContinueResult r = workflow::cluster::continueStage(core::pathToUtf8(tarball), root, mdbridgeCommand());
+        appendLog(tr("Continue: %1 checked and unpacked into %2").arg(display(tarball), qs(r.root)));
+        for (const std::string& label : r.ran) appendLog(tr("ran %1").arg(qs(label)));
+        if (!r.messages.empty()) appendLog(qs(core::pythonRstrip(r.messages)));
+        appendLog(tr("wrote %1\nNext: copy it into the cluster's %2 and run there: bash %3 (stage %4 of %5)")
+                      .arg(qs(r.upload), qs(r.folder.empty() ? std::string(".") : r.folder),
+                           qs(core::posixpath::basename(r.nextScript)))
+                      .arg(r.stage + 1)
+                      .arg(r.stages));
+        showLog();
+        return true;
+    } catch (const std::exception& e) {
+        showError(tr("Could not continue from %1").arg(display(tarball)), describe(e));
+        return false;
+    }
 }
 
 bool RnadoWindow::openPath(const fs::path& path) {

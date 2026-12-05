@@ -1,5 +1,6 @@
 #include "gui/workflow/wizard/wizard_engine.hpp"
 
+#include "commands/commands.hpp"
 #include "gui/tools/host.hpp"
 
 #include <algorithm>
@@ -92,6 +93,7 @@ workflow::Plan makePlan(const PlanRequest& request, bool preview) {
     options.groups = request.project.groups;
     options.generators = request.generators != nullptr ? request.generators : &defaultGenerators();
     options.mdbridge = request.mdbridge;
+    options.mdbridgeCommand = mdbridgeCommand();  // cluster mode (WG-31)
     options.preview = preview;
     options.limits = request.limits;
     const core::WorkflowParams& workflow = request.project.workflow;
