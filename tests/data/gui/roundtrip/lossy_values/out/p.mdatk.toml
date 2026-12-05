@@ -1,5 +1,5 @@
 # Molecular Dynamic Analysis Tool Kit (MDATK) project file.
-# Plain TOML: every entry is explained by the comment above it. Edit with care; MDATK rewrites this
+# Plain TOML: every entry is explained by the comment above it. Edit with care; MDBridge rewrites this
 # file (keeping the step log) when the project is saved.
 
 # File type marker of an MDATK project; do not change.
@@ -351,7 +351,7 @@ fit_info = ""
 
 # Figure layout: grid and panels
 [layout]
-# Grid layout (see 'mdatk list')
+# Grid layout (see 'mdbridge list')
 preset = "large_plus_3"
 
 # Panels in slot order

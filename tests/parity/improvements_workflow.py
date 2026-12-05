@@ -242,6 +242,8 @@ def apply_mdatk():
     _patch_plan()
     _patch_helix()
     _patch_subcommands()
+    _patch_wg33()
+    _patch_term03()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -310,7 +312,53 @@ def apply_schema_defaults():
                 opt.placeholder = RESTRAINTS_ENV_NEW
     misc.AnalysisTool.label = "MDBridge analysis"  # RF-06
     nbfix19_texts()  # AM-06
+    mdbridge_schema_texts()  # TERM-03 (before TERM-01: a replaced text may have said "folder")
     _schema_terms()
+
+
+# TERM-03 (MDBridge's own; MDATK 0.1.3 unchanged): the step types' texts name MDBridge where MDBridge does the
+# work, and its commands instead of MDATK's; option keys and values stay. (step type, option key or "" for the
+# type, field, MDATK's text, MDBridge's)
+SCHEMA_TEXTS = [
+    ("structure-builder", "", "label", "Structure builder (MDATK)", "Structure builder (MDBridge)"),
+    ("structure-builder", "scheme", "tooltip", "Name scheme of mdatk.pdbtools.",
+     "Residue names the builder writes: the name schemes of 'mdbridge pdb clean --scheme'."),
+    ("structure-builder", "env_setup", "placeholder", "conda activate mdatk",
+     "export PATH=$HOME/bin:$PATH   (only mdbridge is needed)"),  # as amber-restraints (WG-28)
+    ("structure-builder", "python", "tooltip",
+     "Interpreter that can import MDATK. From the standalone AppImage / Windows build the script calls that "
+     "program itself instead.",
+     "python3 (the default): the script runs MDBridge's own builder ('mdbridge build'; MDBridge on PATH, or the "
+     "AppImage that wrote the plan). Any other interpreter runs MDATK's builder instead ('<python> -m mdatk "
+     "build') and must be able to import MDATK."),
+    ("restraint-dicts", "program", "tooltip",
+     "acedrg (CCP4) or phenix.elbow (Phenix) builds the restraints from the SMILES; MDATK then renames the "
+     "atoms to the CCD names the model uses.",
+     "acedrg (CCP4) or phenix.elbow (Phenix) builds the restraints from the SMILES; MDBridge then renames the "
+     "atoms to the CCD names the model uses ('mdbridge dict finish')."),
+    ("phenix-rsr", "pairs_source", "tooltip", "('mdatk pdb annotate')", "('mdbridge pdb annotate')"),
+    ("vmd", "", "description", "per residue group (MDATK colours)", "per residue group (in the groups' colours)"),
+    ("vmd", "group_colors", "tooltip", "One representation per MDATK residue group in its colour",
+     "One representation per residue group of the project in its colour"),
+    ("amber-build", "lrna", "tooltip", "Runs the PDB tools that MDATK copies into the step folder (replaces "
+     "to_lrna.sh)", "Runs 'mdbridge pdb clean --scheme amber' (replaces to_lrna.sh)"),
+]
+
+
+def mdbridge_schema_texts():
+    """TERM-03: SCHEMA_TEXTS in MDATK's step types (a part of the text replaced where the entry gives one).
+    Idempotent."""
+    from mdatk.workflows import registry
+
+    for tool, key, field, old, new in SCHEMA_TEXTS:
+        t = registry.TOOLS[tool]
+        target = type(t) if not key else next(o for sec in t.sections for o in sec.options if o.key == key)
+        text = getattr(target, field)
+        if new in text:
+            continue
+        if old not in text:
+            raise AssertionError(f"MDATK's text changed: {tool} {key} {field}: {old!r} not found")
+        setattr(target, field, text.replace(old, new))
 
 
 # AM-06 (MDATK 0.1.3, amber.py): the NBfix19 option's help and the ParmEd comment name the paper of the pair values
@@ -706,7 +754,7 @@ def _check_lrna_names(s, ctx, path):
                                  f"{', '.join(unread)} until the file can be read (a name in leap's search path "
                                  "is not read)", ("extra_libs",))]
     fix = f"Add under 'Leap commands before loadpdb': {_map_suggestion(missing, units)}"
-    return [Issue("error", f"the L-RNA library does not define {', '.join(missing)}, the names MDATK writes for "
+    return [Issue("error", f"the L-RNA library does not define {', '.join(missing)}, the names MDBridge writes for "
                            f"the L residues, and no addPdbResMap maps them onto its units "
                            f"({_unit_list(units)}). {_consequence(missing)}. {fix}",
                   ("leap_before_load", "extra_libs"))]
@@ -819,7 +867,7 @@ def _patch_amber_build():
                                      f"{', '.join(f'{t} as {r}' for t, r in mapping.items())}", ("lrna_types",)))
         if self._cp_lib(s):
             out.append(Issue("info", "phosphate oxygens retyped by the CP library (OP, OR) get the authors' O2 / "
-                                     "OS terms - a choice by MDATK, since the authors fitted Mg²⁺ against plain "
+                                     "OS terms - this step's choice, since the authors fitted Mg²⁺ against plain "  # TERM-03
                                      "OL3 phosphate oxygens", ("mg_model", "cp_source")))
         if extra_lines(s["extra_libs"]) or extra_lines(s["extra_frcmod"]):
             out.append(Issue("warning", f"the {name} pair terms cover the 27 parmBSC0χOL3 RNA atom types and the "
@@ -1484,6 +1532,62 @@ def _patch_subcommands():
         return _replace_file(files, script, _insert_mdbridge(text))
 
     R.generate = generate_wg28
+
+
+# ---------------------------------------------------------------------------------------------
+# WG-33 (MDBridge's own; MDATK 0.1.3 unchanged): amber-build without AMBERHOME and without tleap on PATH
+# stops with its own message; MDATK's lookup gives "." there and its message named it as the data directory
+
+AMBERHOME_LOOKUP = 'AMBERHOME="${AMBERHOME:-$(dirname "$(dirname "$(readlink -f "$(command -v tleap)")")")}"'
+AMBERHOME_GUARD = ('[ -n "${AMBERHOME:-}" ] || command -v tleap > /dev/null || { echo "ERROR: AmberTools not found: '
+                   'AMBERHOME is not set and tleap is not on PATH; set AMBERHOME or put tleap on PATH" >&2; exit 1; }')
+
+
+def _patch_wg33():
+    from mdatk.workflows import amber
+
+    A = amber.AmberBuildTool
+    generate = A.generate
+
+    def generate_wg33(self, s, ctx):
+        files = generate(self, s, ctx)
+        script = ctx.name(self.tag, "sh")
+        text = next(f.content for f in files if f.name == script)
+        if AMBERHOME_LOOKUP not in text or AMBERHOME_GUARD in text:
+            return files
+        return _replace_file(files, script, _sub(text, AMBERHOME_LOOKUP, AMBERHOME_GUARD + "\n" + AMBERHOME_LOOKUP))
+
+    A.generate = generate_wg33
+
+
+# ---------------------------------------------------------------------------------------------
+# TERM-03 (MDBridge's own): the checks name MDBridge where MDBridge does the work (the schema's texts:
+# SCHEMA_TEXTS; the ported L-RNA and Mg²⁺ checks above say it already)
+
+TERM03_ISSUES = [
+    ("convert with ParmEd (MDATK carries them over as [ nonbond_params ])",
+     "convert with ParmEd (MDBridge's conversion carries them over as [ nonbond_params ])"),
+]
+
+
+def _patch_term03():
+    import dataclasses
+
+    from mdatk.workflows import gromacs
+
+    G = gromacs.GromacsTool
+    check = G.check
+
+    def check_term03(self, s, ctx):
+        out = []
+        for i in check(self, s, ctx):
+            message = i.message
+            for old, new in TERM03_ISSUES:
+                message = message.replace(old, new)
+            out.append(dataclasses.replace(i, message=message))
+        return out
+
+    G.check = check_term03
 
 
 def _patch_modelling():

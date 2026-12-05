@@ -515,7 +515,7 @@ struct PanelSpec {
 
 // [layout]
 struct LayoutParams {
-    // Grid layout (see 'mdatk list')
+    // Grid layout (see 'mdbridge list')
     std::string preset = "large_plus_3";
     // Panels in slot order
     std::vector<PanelSpec> panels{{"structure", {}, "Structure", {}}, {"timeseries", {"rmsd/Complex"}, "RMSD", {}}, {"timeseries", {"hbonds/count"}, "Inter-strand H-bonds", {}}, {"contact_map", {"contacts/map"}, "", Table{{"mode", "instant"}, {"transpose", true}}}};
@@ -643,7 +643,7 @@ struct OutputParams {
 struct PlanNode {
     // Unique id of the step
     std::string id;
-    // Step type: the script generator (see 'mdatk workflow tools')
+    // Step type: the script generator (see 'mdbridge workflow tools')
     std::string tool = "note";
     // Step number; orders the steps and their file names
     std::int64_t step = 1;

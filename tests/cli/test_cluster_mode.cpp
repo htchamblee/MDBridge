@@ -143,6 +143,10 @@ TEST(ClusterMode, OffByDefaultTheScriptsCallMdbridgeAndCheckItsVersion) {
     EXPECT_FALSE(contains(build, "cluster mode"));
     EXPECT_FALSE(fs::exists(tmp.path() / "plan/01_amber-build/apt1_01_stages_20261015-1432.json"));
     EXPECT_FALSE(contains(test::readFile(tmp.path() / "p.mdatk.toml"), "cluster_mode"));
+    // WG-34: off, the CP files are made by the script (MDATK's text)
+    const CommandRun check = runIn(tmp.path(), {"workflow", "check", "-p", "p.mdatk.toml"});
+    EXPECT_TRUE(contains(check.err, "the CP library and parameters are generated from AmberTools' RNA.lib and "
+                                    "parm10.dat when the script runs (AMBERHOME or tleap on PATH)")) << check.err;
 #ifndef _WIN32
     // a stand-in mdbridge of another version: the script warns and goes on (it fails later, at prep)
     const fs::path bin = tmp.path() / "bin";
@@ -205,6 +209,11 @@ TEST(ClusterMode, WriteTimePartChecksItsInputAndResultOnTheCluster) {
                                   "`mdbridge pdb clean`")) << summary;
     const CommandRun check = runIn(tmp.path(), {"workflow", "check", "-p", "p.mdatk.toml"});
     EXPECT_TRUE(contains(check.err, "cluster mode: MDBridge's part of this step runs when the plan is written")) << check.err;
+    // WG-34: the CP check says that MDBridge makes the files here, when the plan is written
+    EXPECT_TRUE(contains(check.err, "the CP library and parameters are generated from AmberTools' RNA.lib and "
+                                    "parm10.dat on this machine when the plan is written (cluster mode; AmberTools "
+                                    "found here)")) << check.err;
+    EXPECT_FALSE(contains(check.err, "when the script runs")) << check.err;
 
     // the "cluster": a copy of the plan, no mdbridge, stand-in AmberTools
     const fs::path bin = standIns(tmp.path());
@@ -212,6 +221,17 @@ TEST(ClusterMode, WriteTimePartChecksItsInputAndResultOnTheCluster) {
     const fs::path script = tmp.path() / "cluster/01_amber-build/apt1_01_amber-build_20261015-1432.sh";
     const auto [ok, okLog] = runScript(script, bin, amberhome);
     EXPECT_EQ(ok, 0) << okLog;
+    // WG-33: neither AMBERHOME nor tleap on PATH: said so (MDATK: "... not found under .; set AMBERHOME")
+    const auto [none, noneLog] = runScript(script, tmp.path() / "nothing", "");
+    EXPECT_EQ(none, 1);
+    EXPECT_TRUE(contains(noneLog, "ERROR: AmberTools not found: AMBERHOME is not set and tleap is not on PATH; set "
+                                  "AMBERHOME or put tleap on PATH\n")) << noneLog;
+    EXPECT_FALSE(contains(noneLog, "under .")) << noneLog;
+    // an AMBERHOME without AmberTools' data: MDATK's message, naming it
+    const auto [wrong, wrongLog] = runScript(script, bin, generic(tmp.path() / "nothing"));
+    EXPECT_EQ(wrong, 1);
+    EXPECT_TRUE(contains(wrongLog, "ERROR: AmberTools data not found under " + generic(tmp.path() / "nothing") +
+                                       "; set AMBERHOME\n")) << wrongLog;
     // the input changed since: a clear stop
     test::writeFile(tmp.path() / "in.pdb", test::readFile(tmp.path() / "in.pdb") + "REMARK changed\n");
     const auto [changed, changedLog] = runScript(script, bin, amberhome);
@@ -231,6 +251,12 @@ TEST(ClusterMode, StagesRoundTripThroughContinue) {
         const ScopedVariable path("PATH", "/usr/bin:/bin");
         const CommandRun run = runIn(tmp.path(), {"workflow", "write", "-p", "p.mdatk.toml", "-q"});
         ASSERT_EQ(run.exit, 0) << run.err;
+        // WG-34: the CP check says that `workflow continue` makes the files here, from the cluster's
+        const CommandRun check = runIn(tmp.path(), {"workflow", "check", "-p", "p.mdatk.toml"});
+        EXPECT_TRUE(contains(check.err, "the CP library and parameters are generated from AmberTools' RNA.lib and "
+                                        "parm10.dat on this machine by 'mdbridge workflow continue' (cluster mode; "
+                                        "AmberTools not found here: the cluster's first stage packs its files, "
+                                        "AMBERHOME or tleap on PATH there)")) << check.err;
     }
     for (const char* script : {kBuild, kRestraints}) {
         EXPECT_FALSE(contains(test::readFile(tmp.path() / script), "MDBRIDGE")) << script;

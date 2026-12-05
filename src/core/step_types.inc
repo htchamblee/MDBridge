@@ -501,9 +501,9 @@ StepType stepTypeAmberBuild() {
                         .tooltip =
                             "Before tleap, residues whose sugar chirality (C1'/C3'/C4') is L get "
                             "L-RNA names (Dudek & Trylska: LA LC LG LU, terminals LA5/LA3 ...), "
-                            "the other RNA residues Amber names. Runs the PDB tools that MDATK "
-                            "copies into the step directory (replaces to_lrna.sh); a structure "
-                            "without L residues is only checked.",
+                            "the other RNA residues Amber names. Runs 'mdbridge pdb clean "
+                            "--scheme amber' (replaces to_lrna.sh); a structure without L "
+                            "residues is only checked.",
                     },
                     Option{
                         .key = "lrna_ranges",
@@ -1566,7 +1566,7 @@ StepType stepTypeAmberMd() {
 StepType stepTypeStructureBuilder() {
     return StepType{
         .name = "structure-builder",
-        .label = "Structure builder (MDATK)",
+        .label = "Structure builder (MDBridge)",
         .category = "Structure building",
         .tag = "build",
         .description =
@@ -1797,7 +1797,9 @@ StepType stepTypeStructureBuilder() {
                         .label = "Residue names",
                         .kind = OptionKind::Choice,
                         .defaultValue = Value(""),
-                        .tooltip = "Name scheme of mdatk.pdbtools.",
+                        .tooltip =
+                            "Residue names the builder writes: the name schemes of 'mdbridge pdb "
+                            "clean --scheme'.",
                         .choices = {
                             {"", "default (A/C/G/U, L: 0A/0C/0G/0U)"},
                             {"amber", "Amber (L: LA \342\200\246 + 5'/3')"},
@@ -1934,7 +1936,7 @@ StepType stepTypeStructureBuilder() {
                         .tooltip =
                             "Shell lines run before any program, e.g. 'module load ...' on a "
                             "cluster or 'source /opt/amber26/amber.sh' on a workstation.",
-                        .placeholder = "conda activate mdatk",
+                        .placeholder = "export PATH=$HOME/bin:$PATH   (only mdbridge is needed)",
                     },
                     Option{
                         .key = "python",
@@ -1942,8 +1944,10 @@ StepType stepTypeStructureBuilder() {
                         .kind = OptionKind::Text,
                         .defaultValue = Value("python3"),
                         .tooltip =
-                            "Interpreter that can import MDATK. From the standalone AppImage / "
-                            "Windows build the script calls that program itself instead.",
+                            "python3 (the default): the script runs MDBridge's own builder "
+                            "('mdbridge build'; MDBridge on PATH, or the AppImage that wrote the "
+                            "plan). Any other interpreter runs MDATK's builder instead ('<python> "
+                            "-m mdatk build') and must be able to import MDATK.",
                     },
                 },
             },
@@ -1993,8 +1997,8 @@ StepType stepTypeRestraintDicts() {
                         .defaultValue = Value("acedrg"),
                         .tooltip =
                             "acedrg (CCP4) or phenix.elbow (Phenix) builds the restraints from "
-                            "the SMILES; MDATK then renames the atoms to the CCD names the model "
-                            "uses.",
+                            "the SMILES; MDBridge then renames the atoms to the CCD names the "
+                            "model uses ('mdbridge dict finish').",
                         .choices = {
                             {"acedrg", "acedrg (CCP4)"},
                             {"phenix.elbow", "phenix.elbow (Phenix)"},
@@ -3625,7 +3629,7 @@ StepType stepTypePhenixRsr() {
                             "Written as base_pair restraints into a parameter (.eff) file. "
                             "Dot-bracket: the connected secondary structure or the one typed "
                             "below (nothing is written when there is none). Annotation: the "
-                            "REMARK 950 PAIR records of the model ('mdatk pdb annotate'), read "
+                            "REMARK 950 PAIR records of the model ('mdbridge pdb annotate'), read "
                             "when the files are written.",
                         .choices = {
                             {"none", "None"},
@@ -4613,7 +4617,7 @@ StepType stepTypeVmd() {
         .category = "Visualisation",
         .tag = "vmd",
         .description =
-            "A VMD Tcl script: RNA representations per residue group (MDATK colours), "
+            "A VMD Tcl script: RNA representations per residue group (in the groups' colours), "
             "Mg\302\262\342\201\272 spheres, frame alignment, smoothing and rendered snapshots or "
             "movie frames.",
         .inputs = {
@@ -4710,8 +4714,8 @@ StepType stepTypeVmd() {
                         .kind = OptionKind::Bool,
                         .defaultValue = Value(true),
                         .tooltip =
-                            "One representation per MDATK residue group in its colour; off: "
-                            "colour by residue name.",
+                            "One representation per residue group of the project in its colour; "
+                            "off: colour by residue name.",
                     },
                     Option{
                         .key = "selection",

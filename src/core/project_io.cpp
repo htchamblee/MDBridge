@@ -534,7 +534,7 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 13> kPanelOp
 
 constexpr std::array<std::string_view, 3> kProjectHeader{
     "Molecular Dynamic Analysis Tool Kit (MDATK) project file.",
-    "Plain TOML: every entry is explained by the comment above it. Edit with care; MDATK rewrites this",
+    "Plain TOML: every entry is explained by the comment above it. Edit with care; MDBridge rewrites this",
     "file (keeping the step log) when the project is saved."};
 
 template <std::size_t N>
@@ -766,7 +766,7 @@ void writeParamsLog(const fs::path& path, const Project& project, const Value& r
     auto doc = [](const std::vector<std::string>& p, const std::vector<const Value*>& stack) -> std::optional<std::string> {
         if (p.size() == 1) {
             if (p[0] == "format") {
-                return "Per-run parameter log of MDATK; open it as a project to replay the run.";
+                return "Per-run parameter log of MDBridge; open it as a project to replay the run.";
             }
             if (p[0] == "created") {
                 return "When the run finished.";

@@ -2145,7 +2145,8 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | GV-01, GV-02 | Workflow: the GROMACS and VMD steps | 01 colours that are not `#rrggbb` drawn grey, 02 chain qualifiers in VMD selections (0.0.10) |
 | WC-01 ... WC-05 | Workflow: the commands | 01 the hint names `mdbridge workflow tools`, 02 Ctrl-C stops what runs, 03 `template` and the stamp under one lock (0.1.2), 04 amber-md's topology quoted for the shell (owner), 05 the DISANG file with LF line ends |
 | US-01 ... US-05 | Workflow: user step types (milestone 7 W3-D) | 01 one registry of step types per open project, 02 where user steps come from (D8; `[workflow] user_step_dirs`, `[user_steps] dirs`), 03 the *User step types* page, 04 paths outside the project directory (the absolute path of the project file changed), 05 the step log names the user steps |
-| TERM-01, TERM-02 | Terminology: directory, not folder | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases |
+| WG-33, WG-34 (milestone 8, before v0.1) | Workflow: the version check and cluster mode | 33 amber-build without AMBERHOME and tleap says so, 34 the CP check in cluster mode says where and when the CP files are made |
+| TERM-01 ... TERM-03 | Terminology: directory, not folder; MDBridge's name | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases, 03 MDBridge's name where MDBridge does the work (owner, before v0.1) |
 
 ## Interface: 3D view and figure preview (src/app/gui, src/app/commands/project_view.cpp, src/render/view.cpp, software_view.cpp)
 
@@ -5735,8 +5736,36 @@ submit script to the MD steps and are a different feature (post-parity). Owner d
   tarball; no plan found; `-o`), `ClusterMode.TarballsRoundTripAndRefuseUnsafeNames`,
   `ClusterMode.ContinueRefusesWhatIsNotAReturnTarball`, the RNAdo test `RnadoTests::continueAction`;
   GNU tar reads MDBridge's upload tarballs and MDBridge reads GNU tar's return tarballs in the round trip.
+- **WG-33: amber-build without AMBERHOME and tleap says so** (MDBridge's own; MDATK 0.1.3 and its
+  development tree still have MDATK's lines). Where the build reads AmberTools' files (the CP library,
+  TIP4P/2005), its script takes `AMBERHOME` from the `tleap` on `PATH` when it is not set:
+  `AMBERHOME="${AMBERHOME:-$(dirname "$(dirname "$(readlink -f "$(command -v tleap)")")")}"`. With neither,
+  that lookup gives `.` (`dirname` of an empty path), and MDATK stops with `ERROR: AmberTools data not
+  found under .; set AMBERHOME`, which names the step directory as if it were the AmberTools tried. The
+  script now first stops with `ERROR: AmberTools not found: AMBERHOME is not set and tleap is not on PATH;
+  set AMBERHOME or put tleap on PATH` (one line before the lookup: `[ -n "${AMBERHOME:-}" ] || command -v
+  tleap > /dev/null || { ...; exit 1; }`); an `AMBERHOME` (or a tleap installation) without
+  `dat/leap/lib/RNA.lib` keeps MDATK's message with the directory it looked in. The cluster's scripts carry
+  the same lines. *Tested:* `ClusterMode.WriteTimePartChecksItsInputAndResultOnTheCluster` (the cluster
+  script with neither: the new message and no `under .`; with an `AMBERHOME` that has no data: MDATK's
+  message naming it); the amber-build cases of tests/data/workflow and the GUI cases
+  (`tests/parity/improvements_workflow.py` `_patch_wg33` inserts the line into MDATK's script);
+  docs/installing.md's troubleshooting rows.
+- **WG-34: in cluster mode the CP check says where and when MDBridge makes the CP files** (MDBridge's own,
+  with cluster mode, D12). amber-build's info `the CP library and parameters are generated from
+  AmberTools' RNA.lib and parm10.dat when the script runs (AMBERHOME or tleap on PATH)` is MDATK's and stays
+  in the default mode. In cluster mode no script runs `amber cp-lib`: with AmberTools on this machine
+  (`$AMBERHOME`, else the installation of `tleap` on `PATH`, where `dat/leap/lib/RNA.lib` is) the check
+  reads `... parm10.dat on this machine when the plan is written (cluster mode; AmberTools found here)`
+  (WG-31, A), without it `... parm10.dat on this machine by 'mdbridge workflow continue' (cluster mode;
+  AmberTools not found here: the cluster's first stage packs its files, AMBERHOME or tleap on PATH
+  there)` (WG-32, D). The plan finds AmberTools before it checks the steps, and the step context carries
+  both facts (`StepContext::clusterMode`, `amberToolsHere`; Lua `ctx.cluster_mode`,
+  `ctx.ambertools_here`, also for user steps). *Tested:* `ClusterMode.OffByDefaultTheScriptsCallMdbridgeAndCheckItsVersion`
+  (MDATK's text), `ClusterMode.WriteTimePartChecksItsInputAndResultOnTheCluster` (A),
+  `ClusterMode.StagesRoundTripThroughContinue` (D), each through `workflow check`.
 
-## Terminology: directory, not folder (owner decisions of 2026-11-29)
+## Terminology: directory, not folder; MDBridge's name (owner decisions of 2026-11-29 and before v0.1)
 
 docs/specs/m7-plan.md section 7, "Later answers", items 8 and 10: every text a person reads says
 directory and subdirectory, not folder; names MDATK's file formats store keep loading.
@@ -5769,6 +5798,45 @@ directory and subdirectory, not folder; names MDATK's file formats store keep lo
   `old_signature`, the test helpers `withRenamedKeys` / `asMdbridgeWritesIt`) go; the alias reading
   stays for old files. *Tested:* `ProjectCompat.RenamedKeysReadBothNamesAndWriteTheNewOnes`,
   `Commands.test_apply_override`, `ProjectCompat.MdatkLatestProjectsSurviveASave`, `ProjectModel.*`.
+
+- **TERM-03 MDBridge's name where MDBridge does the work** (owner decision before v0.1; MDBridge's own,
+  MDATK 0.1.3 unchanged). Texts a person reads that said MDATK does what MDBridge
+  does, or named an MDATK command an MDBridge user does not have, name MDBridge. Step types
+  (`tests/parity/improvements_workflow.py` `SCHEMA_TEXTS`, applied before TERM-01 to MDATK's schema that
+  `tools/gen_step_types.py` records): the label *Structure builder (MDATK)* is *Structure builder
+  (MDBridge)*; its *Residue names* tooltip `Name scheme of mdatk.pdbtools.` is `Residue names the builder
+  writes: the name schemes of 'mdbridge pdb clean --scheme'.`; its *Setup commands* placeholder `conda
+  activate mdatk` is amber-restraints' `export PATH=$HOME/bin:$PATH   (only mdbridge is needed)` (WG-28);
+  its *Python* tooltip `Interpreter that can import MDATK. From the standalone AppImage / Windows build
+  the script calls that program itself instead.` (wrong since WG-18: MDBridge chooses by the setting, not
+  by how it was started) states what happens: `python3 (the default): the script runs MDBridge's own
+  builder ('mdbridge build'; MDBridge on PATH, or the AppImage that wrote the plan). Any other interpreter
+  runs MDATK's builder instead ('<python> -m mdatk build') and must be able to import MDATK.`;
+  restraint-dicts' *Program* tooltip `... MDATK then renames the atoms ...` says `MDBridge then renames
+  the atoms to the CCD names the model uses ('mdbridge dict finish').`; phenix-rsr's *Explicit base pairs*
+  tooltip names `'mdbridge pdb annotate'` (as RF-02 its checks); amber-build's *Name L-nucleotides for
+  leap* tooltip `Runs the PDB tools that MDATK copies into the step folder` says `Runs 'mdbridge pdb
+  clean --scheme amber'` (D3); VMD's description `(MDATK colours)` is `(in the groups' colours)` and its
+  *Colour by residue group* tooltip `One representation per residue group of the project in its colour`.
+  Checks: the GROMACS step's acpype error `(MDATK carries them over as [ nonbond_params ])` says
+  `(MDBridge's conversion carries them over ...)`; amber-build's L-RNA name error `the names MDATK writes
+  for the L residues` says `MDBridge`, and its Mg²⁺ info `... - a choice by MDATK, since ...` says `this
+  step's choice`. Project files and parameter logs (`improvements_terms.py` `MDBRIDGE_NAMES`,
+  `core::mdbridgeNames`, also applied with TERM-01 to the comments kept from a later MDATK's file):
+  `(see 'mdatk list')` and `(see 'mdatk workflow tools')` name `mdbridge`, the header says `Edit with care;
+  MDBridge rewrites this`, the step log's comments `generated scripts that MDBridge ran`, the parameter
+  log's `Per-run parameter log of MDBridge; ...`. Kept: names of the formats and what users' files rely on
+  (`format = "mdatk-project"`, the header's `Molecular Dynamic Analysis Tool Kit (MDATK) project file.`,
+  `mdatk_version` and its comment, `.mdatk.toml`, the step type `mdatk` and its tag, the `mdatk` chart
+  style, option keys and values); MDATK named as MDATK: the structure builder's script when its *Python*
+  runs MDATK (`# MDATK structure builder: ...`), RF-03's `MDATK's barnaba engine`, the comments of the keys
+  only a later MDATK uses (`workflow.parallel`, `cpu_cores`: "the scripts MDATK runs"; `adopted`: "set by
+  ... 'mdatk workflow status --adopt'"), the demo's files (CMD-02), citation names (`Arnott A-RNA fiber
+  model (MDATK helix builder)`). *Tested:* `StepTypeRegistry.TextsNameMdbridgeNotMdatk` (no label,
+  description, tooltip, placeholder, choice, section, template or port text of a built-in step type names
+  MDATK, but the *Python* tooltip); `PythonText.ProjectFileCommentsNameMdbridge`; the expected data of the
+  step-type, workflow, project-file, model, command-line and GUI cases, regenerated with the patches
+  (`ProjectDocument.LaterMdatkCommentsAreKept` for the kept comments).
 
 ## Planned (from the improvement register; add each entry here when it lands)
 

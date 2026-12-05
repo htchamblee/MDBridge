@@ -1,5 +1,5 @@
 # Molecular Dynamic Analysis Tool Kit (MDATK) project file.
-# Plain TOML: every entry is explained by the comment above it. Edit with care; MDATK rewrites this
+# Plain TOML: every entry is explained by the comment above it. Edit with care; MDBridge rewrites this
 # file (keeping the step log) when the project is saved.
 
 # File type marker of an MDATK project; do not change.
@@ -343,7 +343,7 @@ fit_info = ""
 
 # Figure layout: grid and panels
 [layout]
-# Grid layout (see 'mdatk list')
+# Grid layout (see 'mdbridge list')
 preset = "large_plus_3"
 
 # Panels in slot order
@@ -507,7 +507,7 @@ last_node = 7
 [[workflow.nodes]]
 # Unique id of the step
 id = "n1"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "input-file"
 # Step number; orders the steps and their file names
 step = 1
@@ -534,7 +534,7 @@ kind = "pdb"
 [[workflow.nodes]]
 # Unique id of the step
 id = "n2"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "amber-md"
 # Step number; orders the steps and their file names
 step = 2
@@ -929,7 +929,7 @@ extra_namelists = ""
 [[workflow.nodes]]
 # Unique id of the step
 id = "n7"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "namd-mdff"
 # Step number; orders the steps and their file names
 step = 3
@@ -1132,7 +1132,7 @@ energyfreq = 1000
 [[workflow.nodes]]
 # Unique id of the step
 id = "n5"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "user-script"
 # Step number; orders the steps and their file names
 step = 4
@@ -1219,7 +1219,7 @@ input = "structure"
 [[workflow.scratch]]
 # Unique id of the step
 id = "s1"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "user-script"
 # Step number; orders the steps and their file names
 step = 1

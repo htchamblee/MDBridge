@@ -1,5 +1,5 @@
 # Molecular Dynamic Analysis Tool Kit (MDATK) project file.
-# Plain TOML: every entry is explained by the comment above it. Edit with care; MDATK rewrites this
+# Plain TOML: every entry is explained by the comment above it. Edit with care; MDBridge rewrites this
 # file (keeping the step log) when the project is saved.
 
 # File type marker of an MDATK project; do not change.
@@ -338,7 +338,7 @@ fit_info = ""
 
 # Figure layout: grid and panels
 [layout]
-# Grid layout (see 'mdatk list')
+# Grid layout (see 'mdbridge list')
 preset = "large_plus_3"
 
 # Panels in slot order
@@ -513,11 +513,11 @@ color = "#eb6834"
 
 # ---- step log (entries are appended; newest last) ----
 
-# One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB
-# clean-ups, density fits.
+# One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran,
+# PDB clean-ups, density fits.
 [[log]]
 # What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated
-# script that MDATK ran (e.g. '03').
+# script that MDBridge ran (e.g. '03').
 step = "02"
 # Short human-readable description.
 title = "tleap build"

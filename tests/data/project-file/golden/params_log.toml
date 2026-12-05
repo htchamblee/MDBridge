@@ -1,6 +1,6 @@
 # Molecular Dynamic Analysis Tool Kit (MDATK) parameter log of one run.
 
-# Per-run parameter log of MDATK; open it as a project to replay the run.
+# Per-run parameter log of MDBridge; open it as a project to replay the run.
 format = "mdatk-params-log"
 # Molecular Dynamic Analysis Tool Kit (MDATK) version that wrote this file.
 mdatk_version = "0.0.4.1"
@@ -450,7 +450,7 @@ fit_info = "Global search: cc 0.8123 at 30 deg"
 
 # Figure layout: grid and panels
 [parameters.layout]
-# Grid layout (see 'mdatk list')
+# Grid layout (see 'mdbridge list')
 preset = "grid_2x3"
 
 # Panels in slot order
@@ -660,7 +660,7 @@ step_dirs = true
 [[parameters.workflow.nodes]]
 # Unique id of the step
 id = "n1"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "amber-build"
 # Step number; orders the steps and their file names
 step = 1
@@ -760,8 +760,8 @@ hmr = false
 parmed_extra = ""
 # Name L-nucleotides for leap: Before tleap, residues whose sugar chirality (C1'/C3'/C4') is L get
 # L-RNA names (Dudek & Trylska: LA LC LG LU, terminals LA5/LA3 ...), the other RNA residues Amber
-# names. Runs the PDB tools that MDATK copies into the step directory (replaces to_lrna.sh); a
-# structure without L residues is only checked.
+# names. Runs 'mdbridge pdb clean --scheme amber' (replaces to_lrna.sh); a structure without L
+# residues is only checked.
 lrna = true
 # Force L for: Residues that are L whatever their geometry says (overrides the detection), e.g.
 # 'C:45-73', 'A:45-73, A:80-90' or 'C' for a whole chain.
@@ -801,7 +801,7 @@ frcmod = "a.frcmod;b.frcmod"
 [[parameters.workflow.nodes]]
 # Unique id of the step
 id = "n2"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "amber-md"
 # Step number; orders the steps and their file names
 step = 2
@@ -946,7 +946,7 @@ extra_namelists = ""
 [[parameters.workflow.nodes]]
 # Unique id of the step
 id = "n3"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "note"
 # Step number; orders the steps and their file names
 step = 0
@@ -991,7 +991,7 @@ input = "coordinates"
 [[parameters.workflow.scratch]]
 # Unique id of the step
 id = "n4"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "vmd"
 # Step number; orders the steps and their file names
 step = 3
@@ -1017,8 +1017,8 @@ stride = 1
 rna_style = "NewCartoon"
 # Bases as licorice: Overlay the nucleobases (and ribose) as licorice so base positions are visible.
 bases = true
-# Colour by residue group: One representation per MDATK residue group in its colour; off: colour by
-# residue name.
+# Colour by residue group: One representation per residue group of the project in its colour; off:
+# colour by residue name.
 group_colors = true
 # Extra selection: Also show this VMD selection (e.g. 'resname MG and within 5 of nucleic').
 selection = ""

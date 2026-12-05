@@ -10,6 +10,7 @@
  "mdatk_test": "",
  "needs": [
   "fitted",
+  "lossless",
   "snapshot",
   "start",
   "tools"
@@ -252,5 +253,9 @@
    }
   ]
  },
- "mdatk": {}
+ "mdatk": {
+  "expected": {
+   "p.mdatk.toml": "gui/tools/builder_fit/mdatk/p.mdatk.toml"
+  }
+ }
 }

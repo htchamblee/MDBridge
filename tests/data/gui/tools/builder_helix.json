@@ -613,6 +613,7 @@
    "helix_d.pdb": "gui/tools/builder_helix/mdatk/helix_d.pdb",
    "helix_l.pdb": "gui/tools/builder_helix/mdatk/helix_l.pdb",
    "mismatch.pdb": "gui/tools/builder_helix/mdatk/mismatch.pdb",
+   "p.mdatk.toml": "gui/tools/builder_helix/mdatk/p.mdatk.toml",
    "single.pdb": "gui/tools/builder_helix/mdatk/single.pdb"
   },
   "snapshots": [

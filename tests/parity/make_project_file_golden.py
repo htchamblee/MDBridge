@@ -43,6 +43,7 @@ improvements_terms.apply_mdatk()  # TERM-01 / TERM-02: MDBridge's key names and 
 import improvements_workflow  # noqa: E402
 
 improvements_workflow.nbfix19_texts()  # AM-06: the NBfix19 option's comment (its help) as MDBridge writes it
+improvements_workflow.mdbridge_schema_texts()  # TERM-03: the options' comments (their help) as MDBridge writes them
 
 HERE = os.path.abspath(sys.argv[2])
 os.makedirs(HERE, exist_ok=True)

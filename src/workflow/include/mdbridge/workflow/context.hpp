@@ -177,6 +177,11 @@ public:
     // How the scripts start MDBridge (owner decisions D3 and D6): "mdbridge" (on PATH) or the
     // program's own path when it runs as an AppImage; written as MDBRIDGE="${MDBRIDGE:-<this>}".
     std::string mdbridge = "mdbridge";
+    // Cluster mode (WG-31; Lua: ctx.cluster_mode): no script of the plan calls MDBridge.
+    bool clusterMode = false;
+    // Cluster mode: AmberTools was found on this machine (Lua: ctx.ambertools_here), so MDBridge's calls
+    // that read its files run when the plan is written; without it they wait for `workflow continue`.
+    bool amberToolsHere = false;
 
     // ---- naming
     // File name of one of this step's own files: <project>_<step>_<tag>[_<stamp>][.<ext>].

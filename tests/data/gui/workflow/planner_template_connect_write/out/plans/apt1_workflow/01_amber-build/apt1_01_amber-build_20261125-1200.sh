@@ -41,6 +41,7 @@ echo "$MDBRIDGE_VERSION"
 case "$MDBRIDGE_VERSION" in "mdbridge <VERSION> "*) ;; *) echo "WARNING: this script was written by mdbridge <VERSION>; $MDBRIDGE is $MDBRIDGE_VERSION" >&2 ;; esac
 
 # AmberTools data directory (from tleap on PATH when AMBERHOME is not set)
+[ -n "${AMBERHOME:-}" ] || command -v tleap > /dev/null || { echo "ERROR: AmberTools not found: AMBERHOME is not set and tleap is not on PATH; set AMBERHOME or put tleap on PATH" >&2; exit 1; }
 AMBERHOME="${AMBERHOME:-$(dirname "$(dirname "$(readlink -f "$(command -v tleap)")")")}"
 [ -f "$AMBERHOME/dat/leap/lib/RNA.lib" ] || { echo "ERROR: AmberTools data not found under $AMBERHOME; set AMBERHOME" >&2; exit 1; }
 

@@ -1,5 +1,5 @@
 # Molecular Dynamic Analysis Tool Kit (MDATK) project file.
-# Plain TOML: every entry is explained by the comment above it. Edit with care; MDATK rewrites this
+# Plain TOML: every entry is explained by the comment above it. Edit with care; MDBridge rewrites this
 # file (keeping the step log) when the project is saved.
 
 # File type marker of an MDATK project; do not change.
@@ -338,7 +338,7 @@ fit_info = ""
 
 # Figure layout: grid and panels
 [layout]
-# Grid layout (see 'mdatk list')
+# Grid layout (see 'mdbridge list')
 preset = "large_plus_3"
 
 # Panels in slot order
@@ -490,7 +490,7 @@ scratch = []
 [[workflow.nodes]]
 # Unique id of the step
 id = "n1"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "amber-md"
 # Step number; orders the steps and their file names
 step = 1
@@ -639,7 +639,7 @@ topology = "a.parm7; b.parm7"
 [[workflow.nodes]]
 # Unique id of the step
 id = "n2"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "gromacs"
 # Step number; orders the steps and their file names
 step = 2
@@ -698,7 +698,7 @@ env_setup = ""
 [[workflow.nodes]]
 # Unique id of the step
 id = "zz"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "does-not-exist"
 # Step number; orders the steps and their file names
 step = 9
@@ -721,7 +721,7 @@ b = 2
 [[workflow.nodes]]
 # Unique id of the step
 id = "raw"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "vmd"
 # Step number; orders the steps and their file names
 step = 3
@@ -744,7 +744,7 @@ dt = 2
 [[workflow.nodes]]
 # Unique id of the step
 id = "empty"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "note"
 # Step number; orders the steps and their file names
 step = 0
@@ -762,7 +762,7 @@ files = {}
 [[workflow.nodes]]
 # Unique id of the step
 id = "n6"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "input-file"
 # Step number; orders the steps and their file names
 step = 0
@@ -786,7 +786,7 @@ kind = "map"
 [[workflow.nodes]]
 # Unique id of the step
 id = "n7"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "mdatk"
 # Step number; orders the steps and their file names
 step = 0

@@ -9,6 +9,7 @@
  ],
  "mdatk_test": "",
  "needs": [
+  "lossless",
   "snapshot",
   "start",
   "tools"
@@ -329,5 +330,9 @@
    }
   ]
  },
- "mdatk": {}
+ "mdatk": {
+  "expected": {
+   "p.mdatk.toml": "gui/tools/pdb_tools_chains_and_sequence/mdatk/p.mdatk.toml"
+  }
+ }
 }

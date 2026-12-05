@@ -1,5 +1,5 @@
 # Molecular Dynamic Analysis Tool Kit (MDATK) project file.
-# Plain TOML: every entry is explained by the comment above it. Edit with care; MDATK rewrites this
+# Plain TOML: every entry is explained by the comment above it. Edit with care; MDBridge rewrites this
 # file (keeping the step log) when the project is saved.
 
 # File type marker of an MDATK project; do not change.
@@ -338,7 +338,7 @@ fit_info = ""
 
 # Figure layout: grid and panels
 [layout]
-# Grid layout (see 'mdatk list')
+# Grid layout (see 'mdbridge list')
 preset = "large_plus_3"
 
 # Panels in slot order
@@ -492,7 +492,7 @@ edges = []
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-amber-build"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "amber-build"
 # Step number; orders the steps and their file names
 step = 1
@@ -599,8 +599,8 @@ hmr = false
 parmed_extra = ""
 # Name L-nucleotides for leap: Before tleap, residues whose sugar chirality (C1'/C3'/C4') is L get
 # L-RNA names (Dudek & Trylska: LA LC LG LU, terminals LA5/LA3 ...), the other RNA residues Amber
-# names. Runs the PDB tools that MDATK copies into the step directory (replaces to_lrna.sh); a
-# structure without L residues is only checked.
+# names. Runs 'mdbridge pdb clean --scheme amber' (replaces to_lrna.sh); a structure without L
+# residues is only checked.
 lrna = true
 # Force L for: Residues that are L whatever their geometry says (overrides the detection), e.g.
 # 'C:45-73', 'A:45-73, A:80-90' or 'C' for a whole chain.
@@ -631,7 +631,7 @@ env_setup = ""
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-amber-restraints"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "amber-restraints"
 # Step number; orders the steps and their file names
 step = 1
@@ -680,7 +680,7 @@ env_setup = ""
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-structure-builder"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "structure-builder"
 # Step number; orders the steps and their file names
 step = 1
@@ -728,7 +728,8 @@ start1 = 1
 start2 = 1
 # First residue (strand 3)
 start3 = 1
-# Residue names: Name scheme of mdatk.pdbtools. Choices: , amber, ccd, rosetta, pdb.
+# Residue names: Residue names the builder writes: the name schemes of 'mdbridge pdb clean
+# --scheme'. Choices: , amber, ccd, rosetta, pdb.
 scheme = ""
 # 5'/3' terminal names: For the schemes with terminal variants (Amber, CCD).
 terminals = true
@@ -755,14 +756,15 @@ conda_env = ""
 # Setup commands: Shell lines run before any program, e.g. 'module load ...' on a cluster or 'source
 # /opt/amber26/amber.sh' on a workstation.
 env_setup = ""
-# Python: Interpreter that can import MDATK. From the standalone AppImage / Windows build the script
-# calls that program itself instead.
+# Python: python3 (the default): the script runs MDBridge's own builder ('mdbridge build'; MDBridge
+# on PATH, or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder instead
+# ('<python> -m mdatk build') and must be able to import MDATK.
 python = "python3"
 
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-restraint-dicts"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "restraint-dicts"
 # Step number; orders the steps and their file names
 step = 1
@@ -777,8 +779,9 @@ files = {}
 
 # The step's options (each one is explained by its comment)
 [workflow.scratch.settings]
-# Program: acedrg (CCP4) or phenix.elbow (Phenix) builds the restraints from the SMILES; MDATK then
-# renames the atoms to the CCD names the model uses. Choices: acedrg, phenix.elbow.
+# Program: acedrg (CCP4) or phenix.elbow (Phenix) builds the restraints from the SMILES; MDBridge
+# then renames the atoms to the CCD names the model uses ('mdbridge dict finish'). Choices: acedrg,
+# phenix.elbow.
 program = "acedrg"
 # Phenix version: Installed Phenix release. Choices: 1.21, 2.x.
 phenix_version = "2.x"
@@ -824,7 +827,7 @@ env_setup = ""
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-farfar2"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "farfar2"
 # Step number; orders the steps and their file names
 step = 1
@@ -927,7 +930,7 @@ env_setup = ""
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-farfar2-models"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "farfar2-models"
 # Step number; orders the steps and their file names
 step = 1
@@ -976,7 +979,7 @@ env_setup = ""
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-gromacs"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "gromacs"
 # Step number; orders the steps and their file names
 step = 1
@@ -1130,7 +1133,7 @@ extra_mdp = ""
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-phenix-rsr"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "phenix-rsr"
 # Step number; orders the steps and their file names
 step = 1
@@ -1182,8 +1185,8 @@ extra = ""
 na_ss = true
 # Explicit base pairs: Written as base_pair restraints into a parameter (.eff) file. Dot-bracket:
 # the connected secondary structure or the one typed below (nothing is written when there is none).
-# Annotation: the REMARK 950 PAIR records of the model ('mdatk pdb annotate'), read when the files
-# are written. Choices: none, secstruct, annotation.
+# Annotation: the REMARK 950 PAIR records of the model ('mdbridge pdb annotate'), read when the
+# files are written. Choices: none, secstruct, annotation.
 pairs_source = "secstruct"
 # Sequence: For a typed dot-bracket (chains separated by spaces).
 sequence = ""
@@ -1207,7 +1210,7 @@ env_setup = ""
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-coot-rsr"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "coot-rsr"
 # Step number; orders the steps and their file names
 step = 1
@@ -1254,7 +1257,7 @@ env_setup = ""
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-rnamake"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "rnamake"
 # Step number; orders the steps and their file names
 step = 1
@@ -1335,7 +1338,7 @@ env_setup = ""
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-simrna"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "simrna"
 # Step number; orders the steps and their file names
 step = 1
@@ -1414,7 +1417,7 @@ env_setup = ""
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-vmd"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "vmd"
 # Step number; orders the steps and their file names
 step = 1
@@ -1440,8 +1443,8 @@ stride = 1
 rna_style = "NewCartoon"
 # Bases as licorice: Overlay the nucleobases (and ribose) as licorice so base positions are visible.
 bases = true
-# Colour by residue group: One representation per MDATK residue group in its colour; off: colour by
-# residue name.
+# Colour by residue group: One representation per residue group of the project in its colour; off:
+# colour by residue name.
 group_colors = true
 # Extra selection: Also show this VMD selection (e.g. 'resname MG and within 5 of nucleic').
 selection = ""
@@ -1495,7 +1498,7 @@ env_setup = ""
 [[workflow.scratch]]
 # Unique id of the step
 id = "wizard-amber-md"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "amber-md"
 # Step number; orders the steps and their file names
 step = 1
@@ -1835,11 +1838,11 @@ color = "#eb6834"
 
 # ---- step log (entries are appended; newest last) ----
 
-# One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB
-# clean-ups, density fits.
+# One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran,
+# PDB clean-ups, density fits.
 [[log]]
 # What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated
-# script that MDATK ran (e.g. '03').
+# script that MDBridge ran (e.g. '03').
 step = "workflow write"
 # Short human-readable description.
 title = "Script wizard: Amber · MD stages"

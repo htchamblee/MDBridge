@@ -2091,6 +2091,10 @@ int ctxIndex(lua_State* L) {
         pushString(L, ctx.today);
     } else if (key == "mdbridge") {
         pushString(L, ctx.mdbridge);
+    } else if (key == "cluster_mode") {  // WG-34
+        lua_pushboolean(L, ctx.clusterMode ? 1 : 0);
+    } else if (key == "ambertools_here") {
+        lua_pushboolean(L, ctx.amberToolsHere ? 1 : 0);
     } else if (key == "groups") {
         Array groups;
         for (const core::ResidueGroup& group : ctx.groups) {

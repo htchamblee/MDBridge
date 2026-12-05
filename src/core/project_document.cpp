@@ -748,13 +748,12 @@ TomlDocFunction ProjectDocument::comments() const {
         }
         for (const auto& [name, text] : *entries) {
             if (name == key || (!oldKey.empty() && name == oldKey)) {
-                // TERM-01: in MDBridge's words, the later MDATK's otherwise; a comment whose words
-                // change is one paragraph again, which the writer wraps as MDATK wraps its comments
-                std::string terms = directoryTerms(text);
-                if (terms != text) {
-                    std::replace(terms.begin(), terms.end(), '\n', ' ');
-                }
-                return terms;
+                // TERM-01 / TERM-03: in MDBridge's words, the later MDATK's otherwise; a comment whose
+                // words change is one paragraph again, which the writer wraps as MDATK wraps its comments
+                std::string flat = text;
+                std::replace(flat.begin(), flat.end(), '\n', ' ');
+                std::string terms = mdbridgeNames(directoryTerms(flat));
+                return terms != flat ? terms : text;
             }
         }
         return projectDoc(path, stack);

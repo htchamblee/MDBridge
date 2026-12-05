@@ -250,9 +250,11 @@ Plan::Plan(core::WorkflowParams workflow, PlanOptions options)
     m_project = core::sanitizeProject(m_workflow.project_name);
     m_today = isoDate(core::clockNow());
     const GeneratorScope scope(m_options.limits);
+    if (clusterMode()) {  // before resolve(): the checks say where AmberTools' files are read (WG-34)
+        m_amberhome = m_options.amberhome ? *m_options.amberhome : cluster::localAmberhome();
+    }
     resolve();
     if (clusterMode()) {  // WG-31: the plan checks say what runs where, so the steps are generated now
-        m_amberhome = m_options.amberhome ? *m_options.amberhome : cluster::localAmberhome();
         for (const std::string& id : m_order) {
             ResolvedStep& step = *find(id);
             if (step.generates() && step.ok() && step.ctx) {
@@ -552,6 +554,8 @@ void Plan::resolveStep(ResolvedStep& step, const std::vector<core::PlanEdge>& in
     ctx.today = m_today;
     ctx.mdbridge = m_options.mdbridge;
     ctx.preview = m_options.preview;
+    ctx.clusterMode = clusterMode();
+    ctx.amberToolsHere = !m_amberhome.empty();
     step.ctx = std::move(ctx);
     if (step.type->generates && node.step < 1) {
         step.issues.push_back(makeIssue(kError, "step numbers start at 1"));

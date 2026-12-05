@@ -401,7 +401,8 @@
   "expected": {
    "duplex.pdb": "gui/tools/builder_mutate/mdatk/duplex.pdb",
    "duplex_mut.pdb": "gui/tools/builder_mutate/mdatk/duplex_mut.pdb",
-   "nocomp.pdb": "gui/tools/builder_mutate/mdatk/nocomp.pdb"
+   "nocomp.pdb": "gui/tools/builder_mutate/mdatk/nocomp.pdb",
+   "p.mdatk.toml": "gui/tools/builder_mutate/mdatk/p.mdatk.toml"
   },
   "snapshots": [
    {

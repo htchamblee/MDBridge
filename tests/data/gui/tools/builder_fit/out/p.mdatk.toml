@@ -513,11 +513,11 @@ color = "#eb6834"
 
 # ---- step log (entries are appended; newest last) ----
 
-# One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB
-# clean-ups, density fits.
+# One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran,
+# PDB clean-ups, density fits.
 [[log]]
 # What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated
-# script that MDATK ran (e.g. '03').
+# script that MDBridge ran (e.g. '03').
 step = "build fit"
 # Short human-readable description.
 title = "Rigid-body fit of in.pdb into model.mrc"

@@ -105,7 +105,9 @@ FARFAR2 and SimRNA, stops at the first failure (`set -eo pipefail`). Programs ar
 - **`AMBERHOME`** (amber-build). The CP library and TIP4P/2005 are made from AmberTools' own files
   (`dat/leap/lib/RNA.lib`, `dat/leap/parm/parm10.dat`, `lj_1264_pol.dat`, `dat/leap/lib/tip4pewbox.off`).
   The script uses `$AMBERHOME` when it is set, else the installation of the `tleap` on `PATH`, and stops
-  when neither has the data. MDBridge bundles none of AmberTools' files.
+  when there is neither or it has not the data. MDBridge bundles none of AmberTools' files. In cluster
+  mode the plan check of the CP library says where they are read: on this machine when the plan is
+  written (AmberTools found here), or by `mdbridge workflow continue` from the files the cluster packs.
 - **`MDBRIDGE`** (structure-builder, amber-build, amber-restraints, restraint-dicts). The scripts call
   MDBridge as `"$MDBRIDGE"`. They set it, unless it is already set, to `mdbridge` on `PATH`, or, for a
   plan written by the AppImage, to that AppImage's path:
@@ -224,7 +226,8 @@ on. The step's log (RNAdo's output log, or what `bash` printed) has the lines be
 |---|---|
 | `ERROR: MDBridge cannot be run ($MDBRIDGE): install it, or set MDBRIDGE to the program` (with the program's name for `$MDBRIDGE`; bash's `mdbridge: command not found` or `No such file or directory` before it) | Put a link named `mdbridge` on `PATH`, or run the script with `MDBRIDGE=/path/to/MDBridge-<version>-x86_64.AppImage`. A plan written by the AppImage names the AppImage's path at write time: on another machine set `MDBRIDGE`. Or write the plan in cluster mode. |
 | `WARNING: this script was written by mdbridge 0.1.0; $MDBRIDGE is $MDBRIDGE_VERSION` (with the program and what it printed) | The MDBridge that runs is another version than the one that wrote the plan. The script goes on; to be safe, write the plan again with the version you run, or run the version that wrote it. |
-| `ERROR: AmberTools data not found under $AMBERHOME; set AMBERHOME` (`under .` when `tleap` is not on `PATH` either) | Set `AMBERHOME` to the AmberTools installation (the directory with `dat/leap/lib/RNA.lib`), or put its `tleap` on `PATH`, e.g. with the step's *Conda environment* or *Setup commands*. |
+| `ERROR: AmberTools not found: AMBERHOME is not set and tleap is not on PATH; set AMBERHOME or put tleap on PATH` | Set `AMBERHOME` to the AmberTools installation (the directory with `dat/leap/lib/RNA.lib`), or put its `tleap` on `PATH`, e.g. with the step's *Conda environment* or *Setup commands*. |
+| `ERROR: AmberTools data not found under $AMBERHOME; set AMBERHOME` (with the directory for `$AMBERHOME`) | `AMBERHOME` (or the installation of the `tleap` on `PATH`) has no `dat/leap/lib/RNA.lib`: point `AMBERHOME` at the AmberTools installation itself. |
 | `ERROR: mdbridge amber cp-lib did not write RNA_CP.lib`, `ERROR: mdbridge pdb prep did not write <file>`, ... `did not write <file>` | The command before it failed; its own message is above. Every program the scripts run is checked this way (`ERROR: tleap did not write <file>`, `ERROR: ParmEd did not write <file>`, `ERROR: pmemd (heat) did not write <file>`, `ERROR: mdrun (nvt) did not write <file>`, ...). |
 | `tleap: command not found` (or another program's name) | The program is not on `PATH`: set the step's *Conda environment* or *Setup commands*, or its program option. |
 | `ERROR: acedrg not found on PATH`, `ERROR: phenix.real_space_refine not found on PATH`, `ERROR: coot not found on PATH` | The same, for the steps that check their program first; for Phenix set the step's *Phenix installation*, for acedrg its CCP4 set-up. |
@@ -246,6 +249,7 @@ on. The step's log (RNAdo's output log, or what `bash` printed) has the lines be
 
 | Message | What to do |
 |---|---|
+| `the CP library and parameters are generated from AmberTools' RNA.lib and parm10.dat on this machine by 'mdbridge workflow continue' (cluster mode; AmberTools not found here: ...)` (plan check) | This machine has no AmberTools, so the Amber build stops once for `continue`. To avoid the stop, set `AMBERHOME` or put `tleap` on `PATH` before writing the plan; the check then says `... on this machine when the plan is written (cluster mode; AmberTools found here)`. |
 | `ERROR: the input changed since the plan was written: write the plan again (<path>)` | A file MDBridge read when the plan was written differs on the cluster; write the plan again and copy it again. |
 | `ERROR: <file>, written with the plan, is missing or changed: write the plan again` | A result MDBridge wrote with the plan did not reach the cluster unchanged; copy the plan directory again (or write it again). |
 | `WARNING: AmberTools' files under $AMBERHOME are not the ones MDBridge read when the plan was written` | The cluster has another AmberTools than this machine; allowed, but the CP library was made from this machine's files. |

@@ -26,7 +26,7 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 11> kLogDocs
     {"time", "When the step started."},
     {"step",
      "What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated script "
-     "that MDATK ran (e.g. '03')."},
+     "that MDBridge ran (e.g. '03')."},
     {"title", "Short human-readable description."},
     {"status", "ok, failed or cancelled."},
     {"duration_s", "Wall time in seconds."},
@@ -39,7 +39,7 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 11> kLogDocs
 }};
 
 constexpr std::string_view kEntryDoc =
-    "One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB "
+    "One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran, PDB "
     "clean-ups, density fits.";
 
 Value stringList(const std::vector<std::string>& items) {

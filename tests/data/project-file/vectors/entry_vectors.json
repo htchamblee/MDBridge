@@ -72,7 +72,7 @@
    }
   },
   "with_doc": true,
-  "output": "# One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB\n# clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDATK ran (e.g. '03').\nstep = \"02\"\n# Short human-readable description.\ntitle = \"tleap build\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 1.23\n# Command line that was run (for generated scripts).\ncommand = \"bash x.sh\"\n# Working directory of the command.\nfolder = \"/w\"\n# Files written by the step.\nfiles = [\"a.parm7\", \"b.rst7\"]\n# Result in a few lines.\nsummary = \"exit status 0\"\n# Citation keys of the resources the step used (see the BibTeX export).\ncitations = [\"k1\"]\n# Program output (the last 20000 characters).\noutput = \"\"\"\nhello\nworld\"\"\"\n"
+  "output": "# One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran,\n# PDB clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDBridge ran (e.g. '03').\nstep = \"02\"\n# Short human-readable description.\ntitle = \"tleap build\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 1.23\n# Command line that was run (for generated scripts).\ncommand = \"bash x.sh\"\n# Working directory of the command.\nfolder = \"/w\"\n# Files written by the step.\nfiles = [\"a.parm7\", \"b.rst7\"]\n# Result in a few lines.\nsummary = \"exit status 0\"\n# Citation keys of the resources the step used (see the BibTeX export).\ncitations = [\"k1\"]\n# Program output (the last 20000 characters).\noutput = \"\"\"\nhello\nworld\"\"\"\n"
  },
  {
   "entry": {
@@ -205,7 +205,7 @@
    }
   },
   "with_doc": true,
-  "output": "# One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB\n# clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDATK ran (e.g. '03').\nstep = \"03\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n"
+  "output": "# One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran,\n# PDB clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDBridge ran (e.g. '03').\nstep = \"03\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n"
  },
  {
   "entry": {
@@ -321,7 +321,7 @@
    }
   },
   "with_doc": true,
-  "output": "# One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB\n# clean-ups, density fits.\n[[log]]\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n"
+  "output": "# One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran,\n# PDB clean-ups, density fits.\n[[log]]\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n"
  },
  {
   "entry": {
@@ -437,9 +437,9 @@
    }
   },
   "with_doc": true,
-  "output_head": "# One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB\n# clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDATK ran (e.g. '03').\nstep = \"04\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n# Program output (the last 20000 characters).\noutput = \"\"\"\n[...]\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "output_head": "# One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran,\n# PDB clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDBridge ran (e.g. '03').\nstep = \"04\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n# Program output (the last 20000 characters).\noutput = \"\"\"\n[...]\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
   "output_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\"\"\n",
-  "output_len_codepoints": 20481
+  "output_len_codepoints": 20487
  },
  {
   "entry": {
@@ -557,9 +557,9 @@
    }
   },
   "with_doc": true,
-  "output_head": "# One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB\n# clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDATK ran (e.g. '03').\nstep = \"05\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n# Program output (the last 20000 characters).\noutput = \"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+  "output_head": "# One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran,\n# PDB clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDBridge ran (e.g. '03').\nstep = \"05\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n# Program output (the last 20000 characters).\noutput = \"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
   "output_tail": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"\n",
-  "output_len_codepoints": 20470
+  "output_len_codepoints": 20476
  },
  {
   "entry": {
@@ -677,9 +677,9 @@
    }
   },
   "with_doc": true,
-  "output_head": "# One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB\n# clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDATK ran (e.g. '03').\nstep = \"06\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n# Program output (the last 20000 characters).\noutput = \"\"\"\n[...]\nééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+  "output_head": "# One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran,\n# PDB clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDBridge ran (e.g. '03').\nstep = \"06\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n# Program output (the last 20000 characters).\noutput = \"\"\"\n[...]\nééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
   "output_tail": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"\"\"\n",
-  "output_len_codepoints": 20481
+  "output_len_codepoints": 20487
  },
  {
   "entry": {
@@ -802,7 +802,7 @@
    }
   },
   "with_doc": true,
-  "output": "# One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB\n# clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDATK ran (e.g. '03').\nstep = \"07\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n# Files written by the step.\nfiles = [\"caf�.pdb\"]\n# Result in a few lines.\nsummary = \"\"\"\nmulti\nline\n\"\"\"\n"
+  "output": "# One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran,\n# PDB clean-ups, density fits.\n[[log]]\n# What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated\n# script that MDBridge ran (e.g. '03').\nstep = \"07\"\n# ok, failed or cancelled.\nstatus = \"ok\"\n# When the step started.\ntime = 2026-10-15T14:32:05\n# Wall time in seconds.\nduration_s = 0.0\n# Files written by the step.\nfiles = [\"caf�.pdb\"]\n# Result in a few lines.\nsummary = \"\"\"\nmulti\nline\n\"\"\"\n"
  },
  {
   "entry": {

@@ -11,7 +11,9 @@
 #include <gtest/gtest.h>
 
 #include "mdbridge/core/json.hpp"
+#include "mdbridge/core/project.hpp"
 #include "mdbridge/core/project_file.hpp"
+#include "mdbridge/core/project_io.hpp"
 #include "mdbridge/core/text.hpp"
 #include "mdbridge/core/toml_writer.hpp"
 
@@ -73,6 +75,28 @@ TEST(PythonText, DirectoryTermsMatchTheParityRule) {
     EXPECT_GT(checked, 60u);
     EXPECT_EQ(directoryTerms("One sub-folder per step"), "One subdirectory per step");
     EXPECT_EQ(directoryTerms("step_folders = true"), "step_folders = true");
+}
+
+// TERM-03: the project file's comments name MDBridge's commands and say that MDBridge rewrites the file;
+// the format's names stay (format = "mdatk-project", the "MDATK project file", mdatk_version, the
+// "mdatk" chart style).
+TEST(PythonText, ProjectFileCommentsNameMdbridge) {
+    EXPECT_EQ(mdbridgeNames("Step type: the script generator (see 'mdatk workflow tools')"),
+              "Step type: the script generator (see 'mdbridge workflow tools')");
+    EXPECT_EQ(mdbridgeNames("Grid layout (see 'mdatk list')"), "Grid layout (see 'mdbridge list')");
+    EXPECT_EQ(mdbridgeNames("format = \"mdatk-project\""), "format = \"mdatk-project\"");
+    Project project;
+    project.workflow.nodes.push_back(PlanNode{});
+    const std::string text = projectText(project);
+    for (const char* gone : {"'mdatk list'", "'mdatk workflow tools'", "MDATK rewrites", "that MDATK ran"}) {
+        EXPECT_EQ(text.find(gone), std::string::npos) << gone;
+    }
+    EXPECT_NE(text.find("# Grid layout (see 'mdbridge list')\n"), std::string::npos) << text;
+    EXPECT_NE(text.find("# Step type: the script generator (see 'mdbridge workflow tools')\n"), std::string::npos);
+    EXPECT_NE(text.find("# Molecular Dynamic Analysis Tool Kit (MDATK) project file.\n# Plain TOML: every entry is "
+                        "explained by the comment above it. Edit with care; MDBridge rewrites this\n"),
+              std::string::npos);
+    EXPECT_NE(text.find("format = \"mdatk-project\""), std::string::npos);
 }
 
 TEST(PythonText, CountsCharactersAndReplacesInvalidBytes) {

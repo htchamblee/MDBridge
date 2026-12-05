@@ -17,6 +17,13 @@ TERM-02  the project file's `[workflow] step_folders` is written `step_dirs`, an
          record MDATK's project files and plain data record MDBridge's. rename_keys() / rename_key_lines()
          do the same to data recorded without the patch (MDATK 0.1.1's files).
 
+TERM-03  the comments of project files and parameter logs name MDBridge where MDBridge does the work and
+         its commands instead of MDATK's (mdbridge_names: "see 'mdbridge workflow tools'", "Edit with care;
+         MDBridge rewrites this", "generated scripts that MDBridge ran", "Per-run parameter log of MDBridge");
+         names of the format stay (format = "mdatk-project", "MDATK project file", mdatk_version, the
+         "mdatk" chart style), and so do the comments of the keys only a later MDATK uses (parallel,
+         adopted: what MDATK does with them). The step types' texts: improvements_workflow.SCHEMA_TEXTS.
+
 directory_terms is the only rule for TERM-01: each generator applies it to the texts it records that
 MDBridge writes or shows (C++ side: the same words in the sources, checked by the tests that compare
 with these files).
@@ -62,6 +69,29 @@ def directory_terms(text: str) -> str:
         return _replacement(m)
 
     return _WORD.sub(replace, text)
+
+
+# TERM-03: MDATK's comment texts and MDBridge's (whole phrases, so that nothing else changes)
+MDBRIDGE_NAMES = (
+    ("(see 'mdatk list')", "(see 'mdbridge list')"),
+    ("(see 'mdatk workflow tools')", "(see 'mdbridge workflow tools')"),
+    ("Edit with care; MDATK rewrites this", "Edit with care; MDBridge rewrites this"),
+    ("generated scripts that MDATK ran", "generated scripts that MDBridge ran"),
+    ("generated script that MDATK ran", "generated script that MDBridge ran"),
+    ("Per-run parameter log of MDATK;", "Per-run parameter log of MDBridge;"),
+)
+
+
+def mdbridge_names(text: str) -> str:
+    """TERM-03: `text` with MDBRIDGE_NAMES' phrases in MDBridge's words."""
+    for old, new in MDBRIDGE_NAMES:
+        text = text.replace(old, new)
+    return text
+
+
+def comment_terms(text: str) -> str:
+    """TERM-01 and TERM-03: a comment as MDBridge writes it."""
+    return mdbridge_names(directory_terms(text))
 
 
 def terms_deep(value):
@@ -116,14 +146,15 @@ def rename_key_lines(text: str) -> str:
 
 
 def project_text_terms(text: str) -> str:
-    """A project file's text as MDBridge writes it from MDATK's: TERM-02's key names, and TERM-01 in its
-    comments (only the comment lines: values are the user's)."""
+    """A project file's text as MDBridge writes it from MDATK's: TERM-02's key names, and TERM-01 / TERM-03 in
+    its comments (only the comment lines: values are the user's; the phrases TERM-03 changes are not wrapped
+    differently)."""
     text = rename_key_lines(text)
     lines = text.split("\n")
     in_multiline = False
     for i, line in enumerate(lines):
         if not in_multiline and line.lstrip().startswith("#"):
-            lines[i] = directory_terms(line)
+            lines[i] = comment_terms(line)
         # a multi-line string value (notes = """...): its lines are values, not comments
         if line.count('"""') % 2 == 1 or line.count("'''") % 2 == 1:
             in_multiline = not in_multiline
@@ -231,14 +262,37 @@ def apply_mdatk():
             if path and path[0] == "workflow" and path[-1] in OLD_NAME:
                 path = path[:-1] + (OLD_NAME[path[-1]],)
             text = original_doc(path, stack)
-            return directory_terms(text) if isinstance(text, str) else text
+            return comment_terms(text) if isinstance(text, str) else text
 
         projectfile.config_doc = config_doc
         for name in ("_META_DOCS", "_LOG_DOCS"):  # the step log entries' comments ("Working folder of the command.")
             if hasattr(projectfile, name):
                 original = getattr(projectfile, name)
-                setattr(projectfile, name, _Docs(original, {k: directory_terms(v) if isinstance(v, str) else v
+                setattr(projectfile, name, _Docs(original, {k: comment_terms(v) if isinstance(v, str) else v
                                                             for k, v in original.items()}))
+        original_text = projectfile.project_text
+
+        def project_text(*args, **kwargs):  # TERM-03: the header ("Edit with care; MDBridge rewrites this")
+            text = original_text(*args, **kwargs)
+            return _header_terms(text) if _enabled[0] else text
+
+        projectfile.project_text = project_text
+        original_log = projectfile.write_params_log
+
+        def write_params_log(path, *args, **kwargs):  # TERM-03: "Per-run parameter log of MDBridge; ..."
+            original_log(path, *args, **kwargs)
+            if _enabled[0]:
+                with open(path, encoding="utf-8") as fh:
+                    text = fh.read()
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(_header_terms(text))
+
+        projectfile.write_params_log = write_params_log
+
+
+def _header_terms(text: str) -> str:
+    """TERM-03 in the comment lines of a file MDATK's writer made with the other patches applied."""
+    return "\n".join(mdbridge_names(line) if line.lstrip().startswith("#") else line for line in text.split("\n"))
 
 
 class _Docs(dict):

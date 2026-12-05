@@ -145,6 +145,42 @@ No partial row is left; the 7 rows that needed real MD programs are closed by W1
   `chem::prepProtonatedWarning`, `core::citations::helixResources`: no narrowing or shadowing seen by GCC's
   `-Wshadow -Wconversion` set; not compiled with MSVC.
 
+## Before v0.1: the three texts found while writing docs/installing.md (owner: fix all three)
+
+- **Done.** WG-33: amber-build without `AMBERHOME` and `tleap` stops with `ERROR: AmberTools not found:
+  AMBERHOME is not set and tleap is not on PATH; set AMBERHOME or put tleap on PATH` (MDATK, up to its
+  development tree: `ERROR: AmberTools data not found under .; set AMBERHOME`; that message stays for an
+  `AMBERHOME` without the data). WG-34: in cluster mode the CP check says `... on this machine when the plan
+  is written (cluster mode; AmberTools found here)` or `... on this machine by 'mdbridge workflow continue'
+  (cluster mode; AmberTools not found here: the cluster's first stage packs its files, AMBERHOME or tleap
+  on PATH there)`; the plan finds AmberTools before the checks, the step context carries it (Lua
+  `ctx.cluster_mode`, `ctx.ambertools_here`). TERM-03: the step types, checks and project-file comments
+  name MDBridge where MDBridge does the work (*Structure builder (MDBridge)*, the *Python* tooltip as the
+  setting behaves, `MDBridge then renames the atoms`, `'mdbridge pdb annotate'`, `see 'mdbridge workflow
+  tools'`, `see 'mdbridge list'`, `MDBridge rewrites this`, ...), format names kept. docs/installing.md's
+  troubleshooting rows follow. Tests: `ClusterMode.*` (the script's messages, the check in both modes and
+  off), `StepTypeRegistry.TextsNameMdbridgeNotMdatk`, `PythonText.ProjectFileCommentsNameMdbridge`; the
+  expected data regenerated through `improvements_workflow.py` (`SCHEMA_TEXTS`, `_patch_wg33`,
+  `_patch_term03`) and `improvements_terms.py` (`MDBRIDGE_NAMES`).
+- **Left as they are (MDATK named as MDATK, or a format):** the header's `Molecular Dynamic Analysis Tool
+  Kit (MDATK) project file.` and `mdatk_version`'s comment, the comments of the later-MDATK keys MDBridge
+  only keeps (`parallel`, `cpu_cores`: "the scripts MDATK runs"; `adopted`: `'mdatk workflow status
+  --adopt'`), the structure builder's script when its *Python* runs MDATK, RF-03's barnaba text, the demo
+  (CMD-02), citation names (`Arnott A-RNA fiber model (MDATK helix builder)`, `... (MDATK parallel helices
+  and triplexes)`), the analysis window's default file name `MDATK` for a project named `project`
+  (`MDATK.mdatk.toml`, `MDATK_citations.bib`), the project summary's `(MDATK's defaults)`, the chart
+  style warning `using MDATK chrome`, `pdb clean`'s SEQRES note about MDATK's L-DNA names. Owner question:
+  rename the window's default file name and the citation names too? Also open: the structure builder's
+  check refuses an empty *Python* (`give the Python interpreter`, MDATK's) although the script would run
+  MDBridge for it; the tooltip therefore describes `python3` only.
+- **Windows / MSVC risks** (Linux / GCC 11 only; CI unavailable): the new script-running assertions are in
+  the POSIX-only part of `test_cluster_mode.cpp`; the `workflow check` assertions (default mode, A, D) run
+  on Windows too and depend on `cluster::localAmberhome()` finding no AmberTools there unless `AMBERHOME`
+  is set (the D case unsets it and narrows `PATH` with the POSIX-only `ScopedVariable`, so on Windows it is
+  not run); `PythonText.ProjectFileCommentsNameMdbridge` searches `projectText()` with `\n` (the in-memory
+  text, not a file read back); `core::mdbridgeNames` loops over a `static constexpr` array of
+  `std::pair<std::string_view, std::string_view>` with structured bindings (MSVC 2022 accepts both).
+
 ## Notes for wave 1
 
 - W1-A: a Lua binding for `restraints::pairsFileText` (e.g. `mdb.restraints.pairs_file`); the

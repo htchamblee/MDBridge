@@ -6,7 +6,8 @@
 --
 -- MDBridge's changes (docs/DIFFERENCES.md): WG-01, every path of a shell line through shell_quote (a
 -- hand-picked input with a space stays one word); WG-21, the posre helper takes L-DNA names (its text,
--- src/workflow/helpers/posre.py, carries MDATK 0.1.0's is_nucleic).
+-- src/workflow/helpers/posre.py, carries MDATK 0.1.0's is_nucleic); TERM-03, the acpype check names MDBridge's
+-- ParmEd conversion.
 
 local text = mdb.text
 local str, fmt, ff = text.str, text.format, text.fortran_float
@@ -199,8 +200,10 @@ local function check(s, ctx)
   end
   local loss = s.allow_nbfix_loss and "warning" or "error"
   if truthy(data.nbfix) and s.convert == "acpype" then
+    -- TERM-03: MDBridge's conversion, not MDATK's
     issue(loss, "acpype drops off-diagonal Lennard-Jones pairs (NBfix19 / 0BPh) without a warning; convert "
-                .. "with ParmEd (MDATK carries them over as [ nonbond_params ])", {"convert", "allow_nbfix_loss"})
+                .. "with ParmEd (MDBridge's conversion carries them over as [ nonbond_params ])",
+          {"convert", "allow_nbfix_loss"})
   end
   if truthy(data.nbfix) and s.convert == "parmed" then
     issue("info", "NBfix19 / 0BPh pairs are written as [ nonbond_params ] and 1-4 [ pairtypes ] by the "

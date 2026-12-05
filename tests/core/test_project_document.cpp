@@ -155,8 +155,8 @@ std::string joinedLines(const std::vector<std::string>& lines) {
 // An MDATK file's text as MDBridge writes it back without an edit: the renamed keys (TERM-02), and,
 // with `keptComments` (a later MDATK's file, ProjectDocument::comments), each comment of the settings
 // (before the step log; the comment lines after a blank line or a "(not set)" line) whose words change
-// as one paragraph in directory terms, wrapped again (TERM-01); without, the comment lines of the
-// settings left out (MDBridge writes its own: compared by the goldens).
+// as one paragraph in directory terms and MDBridge's names, wrapped again (TERM-01, TERM-03); without,
+// the comment lines of the settings left out (MDBridge writes its own: compared by the goldens).
 std::string asMdbridgeWritesIt(const std::string& text, bool keptComments) {
     std::vector<std::string> out;
     std::vector<std::string> run;  // the comment lines of one kept comment
@@ -164,13 +164,12 @@ std::string asMdbridgeWritesIt(const std::string& text, bool keptComments) {
         std::string joined;
         for (std::size_t i = 0; i < run.size(); ++i) {
             const std::string& line = run[i];
-            joined += (i ? "\n" : "") + (line.size() >= 2 && line[1] == ' ' ? line.substr(2) : line.substr(1));
+            joined += (i ? " " : "") + (line.size() >= 2 && line[1] == ' ' ? line.substr(2) : line.substr(1));
         }
-        std::string terms = directoryTerms(joined);
+        const std::string terms = mdbridgeNames(directoryTerms(joined));  // TERM-01, TERM-03
         if (terms == joined) {
             out.insert(out.end(), run.begin(), run.end());
         } else {
-            std::replace(terms.begin(), terms.end(), '\n', ' ');
             for (const std::string& part : pythonTextwrap(terms, 98)) {
                 out.push_back(pythonRstrip("# " + part));
             }
@@ -180,7 +179,13 @@ std::string asMdbridgeWritesIt(const std::string& text, bool keptComments) {
     bool log = false;
     bool inString = false;  // inside a multi-line string (the notes, a script): values, not comments
     static const std::string kNotSet = " =   (not set)";
+    bool header = true;  // the file's header: MDBridge writes its own lines (TERM-03), never re-wrapped
     for (const std::string& line : textLines(text)) {
+        if (header && !line.empty() && line[0] == '#') {
+            out.push_back(mdbridgeNames(line));
+            continue;
+        }
+        header = false;
         const bool wasInString = inString;
         for (std::size_t at = line.find("\"\"\""); at != std::string::npos; at = line.find("\"\"\"", at + 3)) {
             inString = !inString;

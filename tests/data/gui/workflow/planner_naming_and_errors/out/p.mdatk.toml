@@ -1,5 +1,5 @@
 # Molecular Dynamic Analysis Tool Kit (MDATK) project file.
-# Plain TOML: every entry is explained by the comment above it. Edit with care; MDATK rewrites this
+# Plain TOML: every entry is explained by the comment above it. Edit with care; MDBridge rewrites this
 # file (keeping the step log) when the project is saved.
 
 # File type marker of an MDATK project; do not change.
@@ -338,7 +338,7 @@ fit_info = ""
 
 # Figure layout: grid and panels
 [layout]
-# Grid layout (see 'mdatk list')
+# Grid layout (see 'mdbridge list')
 preset = "large_plus_3"
 
 # Panels in slot order
@@ -490,7 +490,7 @@ scratch = []
 [[workflow.nodes]]
 # Unique id of the step
 id = "n1"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "amber-build"
 # Step number; orders the steps and their file names
 step = 1
@@ -597,8 +597,8 @@ hmr = false
 parmed_extra = ""
 # Name L-nucleotides for leap: Before tleap, residues whose sugar chirality (C1'/C3'/C4') is L get
 # L-RNA names (Dudek & Trylska: LA LC LG LU, terminals LA5/LA3 ...), the other RNA residues Amber
-# names. Runs the PDB tools that MDATK copies into the step directory (replaces to_lrna.sh); a
-# structure without L residues is only checked.
+# names. Runs 'mdbridge pdb clean --scheme amber' (replaces to_lrna.sh); a structure without L
+# residues is only checked.
 lrna = true
 # Force L for: Residues that are L whatever their geometry says (overrides the detection), e.g.
 # 'C:45-73', 'A:45-73, A:80-90' or 'C' for a whole chain.
@@ -629,7 +629,7 @@ env_setup = ""
 [[workflow.nodes]]
 # Unique id of the step
 id = "n2"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "amber-restraints"
 # Step number; orders the steps and their file names
 step = 5
@@ -678,7 +678,7 @@ env_setup = ""
 [[workflow.nodes]]
 # Unique id of the step
 id = "n3"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "amber-md"
 # Step number; orders the steps and their file names
 step = 3
@@ -988,7 +988,7 @@ extra_namelists = ""
 [[workflow.nodes]]
 # Unique id of the step
 id = "n4"
-# Step type: the script generator (see 'mdatk workflow tools')
+# Step type: the script generator (see 'mdbridge workflow tools')
 tool = "mdatk"
 # Step number; orders the steps and their file names
 step = 0
@@ -1091,11 +1091,11 @@ color = "#eb6834"
 
 # ---- step log (entries are appended; newest last) ----
 
-# One entry per step run in this project: analyses, renders, generated scripts that MDATK ran, PDB
-# clean-ups, density fits.
+# One entry per step run in this project: analyses, renders, generated scripts that MDBridge ran,
+# PDB clean-ups, density fits.
 [[log]]
 # What ran: 'render', 'workflow write', 'pdb clean', or the planner step number of a generated
-# script that MDATK ran (e.g. '03').
+# script that MDBridge ran (e.g. '03').
 step = "workflow write"
 # Short human-readable description.
 title = "Generated the plan's files"

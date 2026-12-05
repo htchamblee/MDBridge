@@ -315,22 +315,29 @@ def _entries(text):
     return items, pending
 
 
-def _terms_block(block):
-    """A kept comment block in MDBridge's words (TERM-01, ProjectDocument::comments): each comment (the
-    comment lines after the last blank line or "(not set)" line, as core::fileComments keeps them) whose
-    words change becomes one paragraph in directory terms, wrapped as tomlio.Writer.comment wraps it."""
+def _terms_block(block, header=False):
+    """A kept comment block in MDBridge's words (TERM-01, TERM-03, ProjectDocument::comments): each comment
+    (the comment lines after the last blank line or "(not set)" line, as core::fileComments keeps them)
+    whose words change becomes one paragraph in directory terms, wrapped as tomlio.Writer.comment wraps it.
+    With `header`, the block's first comment lines are the file's header, which MDBridge writes as its own
+    lines (TERM-03: "Edit with care; MDBridge rewrites this"), not as a paragraph."""
     import textwrap
 
-    from improvements_terms import directory_terms
+    from improvements_terms import comment_terms, mdbridge_names
 
     out, run = [], []
+    if header:
+        k = 0
+        while k < len(block) and block[k].startswith("#"):
+            k += 1
+        out, block = [mdbridge_names(line) for line in block[:k]], block[k:]
 
     def flush():
         texts = [line[2:] if line[1:2] == " " else line[1:] for line in run]
-        joined = "\n".join(texts)
-        new = directory_terms(joined)
-        if new != joined:
-            out.extend(f"# {w}".rstrip() for w in (textwrap.wrap(new.replace("\n", " "), 98) or [""]))
+        flat = " ".join(texts)
+        new = comment_terms(flat)  # TERM-01, TERM-03
+        if new != flat:
+            out.extend(f"# {w}".rstrip() for w in (textwrap.wrap(new, 98) or [""]))
         else:
             out.extend(run)
         run.clear()
@@ -361,7 +368,7 @@ def keep_file_comments(new_text, old_text):
     for item in new:
         for k in range(j, min(len(old), j + 200)):
             if old[k][0] in (item[0], old_signature(item[0])):
-                item[1] = _terms_block(old[k][1])
+                item[1] = _terms_block(old[k][1], header=k == 0)
                 j = k + 1
                 break
     out = []
@@ -432,6 +439,7 @@ def apply(app, W, config, PF, n_slots, harness):
 
     improvements_terms.apply_mdatk()
     improvements_workflow.nbfix19_texts()
+    improvements_workflow.mdbridge_schema_texts()  # TERM-03
     Binder = W.Binder
 
     # --- AP-01 ... AP-05: lossless fields ------------------------------------------------------

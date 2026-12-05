@@ -20,6 +20,11 @@
 --          count without the virtual residues it removes (MDATK 0.1.0) and without WG-25's waters
 --   CH-24  (MDATK 0.1.3) a structure with N3-protonated cytidines (CH, the CCD's C+): an error unless an own
 --          library has a CH unit or addPdbResMap maps the name (AmberTools' RNA libraries have none)
+--   WG-33  without AMBERHOME and without tleap on PATH the script stops with its own message (MDATK
+--          looked under "." and said so)
+--   WG-34  in cluster mode the CP check says where and when MDBridge makes the CP files (ctx.cluster_mode,
+--          ctx.ambertools_here)
+--   TERM-03 the checks name MDBridge where MDBridge does the work (L-RNA names, the Mg2+ terms' choice)
 
 local common = mdb.require("amber_common")
 local text = mdb.text
@@ -421,7 +426,7 @@ local function check_lrna_names(s, ctx, handle)
             {"extra_libs"})}
     end
     local fix = "Add under 'Leap commands before loadpdb': " .. map_suggestion(missing, units)
-    return {mdb.issue("error", "the L-RNA library does not define " .. join(missing, ", ") .. ", the names MDATK writes for "
+    return {mdb.issue("error", "the L-RNA library does not define " .. join(missing, ", ") .. ", the names MDBridge writes for "
         .. "the L residues, and no addPdbResMap maps them onto its units (" .. unit_list(units) .. "). "
         .. consequence(missing) .. ". " .. fix, {"leap_before_load", "extra_libs"})}
 end
@@ -694,9 +699,9 @@ local function check_mg_pairs(s)
         end
         issue(out, "info", "Mg²⁺ pair terms for non-standard atom types: " .. join(parts, ", "), {"lrna_types"})
     end
-    if cp_lib(s) then
+    if cp_lib(s) then  -- TERM-03: "this step's choice" (MDATK: "a choice by MDATK")
         issue(out, "info", "phosphate oxygens retyped by the CP library (OP, OR) get the authors' O2 / "
-            .. "OS terms - a choice by MDATK, since the authors fitted Mg²⁺ against plain "
+            .. "OS terms - this step's choice, since the authors fitted Mg²⁺ against plain "
             .. "OL3 phosphate oxygens", {"mg_model", "cp_source"})
     end
     if #extra_lines(s.extra_libs) > 0 or #extra_lines(s.extra_frcmod) > 0 then
@@ -819,9 +824,16 @@ local function check(s, ctx)
     if cp_frcmod(s) and strip(s.cp_frcmod) == "" then
         issue(out, "error", "OL3 + CP needs the CP frcmod file", {"cp_frcmod"})
     end
-    if cp_lib(s) then
+    if cp_lib(s) then  -- WG-34: in cluster mode MDBridge makes them on this machine, when and from what it says
+        local when = "when the script runs (AMBERHOME or tleap on PATH)"
+        if ctx.cluster_mode and ctx.ambertools_here then
+            when = "on this machine when the plan is written (cluster mode; AmberTools found here)"
+        elseif ctx.cluster_mode then
+            when = "on this machine by 'mdbridge workflow continue' (cluster mode; AmberTools not found here: "
+                .. "the cluster's first stage packs its files, AMBERHOME or tleap on PATH there)"
+        end
         issue(out, "info", "the CP library and parameters are generated from AmberTools' RNA.lib and "
-            .. "parm10.dat when the script runs (AMBERHOME or tleap on PATH)", {"cp_source"})
+            .. "parm10.dat " .. when, {"cp_source"})
     end
     if cp_frcmod(s) and #extra_lines(s.extra_libs) == 0 then
         local new_types = frcmod_new_types(strip(s.cp_frcmod), ctx)
@@ -1199,7 +1211,11 @@ local function generate(s, ctx)
     end
     local pdb_chosen = chosen
     if cp_lib(s) or (solvated(s) and s.water == "tip4p2005") then
+        -- WG-33: without both, the lookup below gives "." and the message named it as the data directory
         extend(sh, {"# AmberTools data directory (from tleap on PATH when AMBERHOME is not set)",
+                    '[ -n "${AMBERHOME:-}" ] || command -v tleap > /dev/null || { echo "ERROR: AmberTools not '
+                    .. 'found: AMBERHOME is not set and tleap is not on PATH; set AMBERHOME or put tleap on PATH" '
+                    .. '>&2; exit 1; }',
                     'AMBERHOME="${AMBERHOME:-$(dirname "$(dirname "$(readlink -f "$(command -v tleap)")")")}"',
                     '[ -f "$AMBERHOME/dat/leap/lib/RNA.lib" ] || { echo "ERROR: AmberTools data not found under '
                     .. '$AMBERHOME; set AMBERHOME" >&2; exit 1; }', ""})

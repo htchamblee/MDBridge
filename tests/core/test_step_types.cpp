@@ -402,6 +402,60 @@ TEST(StepTypeRegistry, ConcurrentFirstUse) {
     }
 }
 
+// TERM-03: no text of a built-in step type a person reads (labels, descriptions, tooltips, placeholders,
+// choices, section titles, templates, ports) names MDATK, except where the step really runs MDATK (the
+// structure builder's Python other than python3); keys (the step type `mdatk`, its tag) stay.
+TEST(StepTypeRegistry, TextsNameMdbridgeNotMdatk) {
+    const auto namesMdatk = [](const std::string& text) {
+        std::string lower = text;
+        for (char& c : lower) {
+            c = static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+        }
+        return lower.find("mdatk") != std::string::npos;
+    };
+    std::vector<std::string> found;
+    const auto look = [&](const std::string& where, const std::string& text) {
+        if (namesMdatk(text)) {
+            found.push_back(where + ": " + text);
+        }
+    };
+    for (const StepType& t : stepTypes()) {
+        look(t.name + " label", t.label);
+        look(t.name + " category", t.category);
+        look(t.name + " description", t.description);
+        for (const std::vector<Port>* ports : {&t.inputs, &t.outputs}) {
+            for (const Port& p : *ports) {
+                look(t.name + " port " + p.name, p.label + " " + p.tooltip);
+            }
+        }
+        for (const Section& sec : t.sections) {
+            look(t.name + " section " + sec.key, sec.title + " " + sec.tooltip + " " + sec.itemLabel);
+            for (const RecordTemplate& tpl : sec.templates) {
+                look(t.name + " template " + tpl.id, tpl.label);
+            }
+            for (const Option& o : sec.options) {
+                const std::string where = t.name + " option " + o.key;
+                look(where, o.label + " " + o.placeholder + " " + o.unit);
+                for (const Choice& c : o.choices) {
+                    look(where + " choice " + c.value, c.label);
+                }
+                if (!(t.name == "structure-builder" && o.key == "python")) {
+                    look(where + " tooltip", o.tooltip);
+                }
+            }
+        }
+    }
+    EXPECT_TRUE(found.empty()) << ::testing::PrintToString(found);
+    const StepType& builder = stepType("structure-builder");
+    EXPECT_EQ(builder.label, "Structure builder (MDBridge)");
+    const std::string python = builder.flatOption("python")->tooltip;
+    EXPECT_NE(python.find("python3 (the default): the script runs MDBridge's own builder ('mdbridge build'"),
+              std::string::npos) << python;
+    EXPECT_NE(python.find("Any other interpreter runs MDATK's builder instead ('<python> -m mdatk build')"),
+              std::string::npos) << python;
+    EXPECT_EQ(stepType("mdatk").tag, "mdatk");  // a key projects store
+}
+
 // ---- schema ----------------------------------------------------------------------------------
 
 TEST(StepTypeSchema, TemplatesAndDefaults) {

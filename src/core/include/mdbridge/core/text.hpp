@@ -53,4 +53,10 @@ std::vector<std::string> pythonTextwrap(std::string_view text, int width);
 // later MDATK's project file (ProjectDocument::comments).
 std::string directoryTerms(std::string_view text);
 
+// TERM-03: `text` with the phrases of MDATK's project-file comments that name MDATK for what MDBridge does,
+// or an MDATK command, in MDBridge's words ("see 'mdatk workflow tools'" -> "see 'mdbridge workflow
+// tools'", "Edit with care; MDATK rewrites this" ...). The same table as tests/parity/improvements_terms.py
+// MDBRIDGE_NAMES; MDBridge applies it with directoryTerms to the comments it keeps from a later MDATK.
+std::string mdbridgeNames(std::string_view text);
+
 }  // namespace mdbridge::core

@@ -9,6 +9,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <string>
+#include <utility>
 
 namespace mdbridge::core {
 
@@ -371,6 +372,24 @@ bool startsWithAny(std::string_view text, std::size_t at, std::initializer_list<
 }
 
 }  // namespace
+
+std::string mdbridgeNames(std::string_view text) {
+    static constexpr std::pair<std::string_view, std::string_view> kNames[] = {
+        {"(see 'mdatk list')", "(see 'mdbridge list')"},
+        {"(see 'mdatk workflow tools')", "(see 'mdbridge workflow tools')"},
+        {"Edit with care; MDATK rewrites this", "Edit with care; MDBridge rewrites this"},
+        {"generated scripts that MDATK ran", "generated scripts that MDBridge ran"},
+        {"generated script that MDATK ran", "generated script that MDBridge ran"},
+        {"Per-run parameter log of MDATK;", "Per-run parameter log of MDBridge;"},
+    };
+    std::string out(text);
+    for (const auto& [from, to] : kNames) {
+        for (std::size_t at = out.find(from); at != std::string::npos; at = out.find(from, at + to.size())) {
+            out.replace(at, from.size(), to);
+        }
+    }
+    return out;
+}
 
 std::string directoryTerms(std::string_view text) {
     if (text.find("older") == std::string_view::npos && text.find("OLDER") == std::string_view::npos) {
