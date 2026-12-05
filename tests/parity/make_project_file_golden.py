@@ -40,6 +40,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import improvements_terms  # noqa: E402
 
 improvements_terms.apply_mdatk()  # TERM-01 / TERM-02: MDBridge's key names and comments
+import improvements_workflow  # noqa: E402
+
+improvements_workflow.nbfix19_texts()  # AM-06: the NBfix19 option's comment (its help) as MDBridge writes it
 
 HERE = os.path.abspath(sys.argv[2])
 os.makedirs(HERE, exist_ok=True)

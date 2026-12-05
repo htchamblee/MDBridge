@@ -4771,7 +4771,7 @@ sequence WG-10 (implemented in `secstruct.lua`).
   papers and the new docs/NBFIX19.md (the values, the Supporting Information's ParmEd file they were checked
   against, the main text's sentences as MDATK 0.1.3 quotes them, how MDBridge applies the masks). The values
   are unchanged. tools/gen_workflow_tables.py applies the comment (`nbfix19_header`, a DOCUMENTED difference)
-  and the expected data the same lines and help (improvements_workflow.py `_nbfix19_texts`,
+  and the expected data the same lines and help (improvements_workflow.py `nbfix19_texts`,
   improvements_citations.py `RESOURCE_KEYS`, `RESOURCE_NOTES`). *Why:* the citation and the record should
   name the source of the numbers MDBridge writes; MDBridge's record checks them against the Supporting
   Information itself, which MDATK 0.1.3 could not read. *Tested:* `AmberTables.Nbfix19IsTheDocumentedSource`

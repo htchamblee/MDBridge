@@ -309,7 +309,7 @@ def apply_schema_defaults():
             if opt.key == "env_setup" and opt.placeholder == RESTRAINTS_ENV_OLD:
                 opt.placeholder = RESTRAINTS_ENV_NEW
     misc.AnalysisTool.label = "MDBridge analysis"  # RF-06
-    _nbfix19_texts()  # AM-06
+    nbfix19_texts()  # AM-06
     _schema_terms()
 
 
@@ -321,7 +321,7 @@ NBFIX19_TOOLTIP_NEW = ("Off-diagonal Lennard-Jones terms for -NH...N- and -OH...
                        "docs/NBFIX19.md. The masks assume OL3 + CP.")
 
 
-def _nbfix19_texts():
+def nbfix19_texts():
     """AM-06: amber.NBFIX19_LINES (in place, so every module holding the list sees it) with MDATK 0.1.3's comment
     (tools/gen_workflow_tables.py nbfix19_header, the same lines) and the nbfix19 option's 0.1.3 help (MDBridge's
     document named). Idempotent."""

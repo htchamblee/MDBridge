@@ -428,8 +428,10 @@ def apply(app, W, config, PF, n_slots, harness):
     (`PF`). `harness` is make_gui_cases.py's object: it answers the save dialog (`harness.typed`,
     `harness.ask(kind, path, answers)`) and records."""
     import improvements_terms  # TERM-01 / TERM-02: the project file's key names and comments
+    import improvements_workflow  # AM-06: the NBfix19 option's comment (its help) as MDBridge writes it
 
     improvements_terms.apply_mdatk()
+    improvements_workflow.nbfix19_texts()
     Binder = W.Binder
 
     # --- AP-01 ... AP-05: lossless fields ------------------------------------------------------
