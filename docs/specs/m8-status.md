@@ -19,7 +19,7 @@ audit: `docs/specs/m8-test-audit.md`.
 - **W0-E render and GUI test gaps** and **W0-F the other test gaps**: every partial and missing row
   outside W1-B's closed; the A-form reference (D10) is PDB 1RNA (CC0) in `data/sources/pdb`.
 
-No partial row is left; 7 rows wait for the AmberTools CI job (W1-B), listed in the audit.
+No partial row is left; the 7 rows that needed real MD programs are closed by W1-B (below).
 
 ## Wave 1
 
@@ -64,6 +64,36 @@ No partial row is left; 7 rows wait for the AmberTools CI job (W1-B), listed in 
   and absolute-path checks see `C:/...` as absolute through `core` paths but are untested there;
   `continue` runs MDBridge's commands in-process (no child program); the cluster scripts assume GNU
   `sha256sum`, `tar` and `xargs` on the cluster. New code compiled with GCC `-Werror` only.
+
+- **W1-B checks against real AmberTools and GROMACS (D9): done.** `tests/cli/test_md_tools.cpp`
+  (`mdbridge_md_tools_tests`, ctest label `md-tools`; docs/BUILDING.md, Tests) closes the audit's last 7
+  missing rows: MDATK's four `test_workflow_integration` tests (five rows: the Amber chain with sander
+  for pmemd and the DISANG file from the real parm7, plus GROMACS; the microMg / nanoMg pair terms
+  reaching GROMACS; `amber cp-lib` + `amber tip4p2005` accepted by tleap; 12-6-4 with the CP library),
+  a real cpptraj strip and tleap's check of the builder's helices (hh AAAAAAAA, a WC duplex and the
+  kinds still built). Cluster mode runs end to end with the real programs and no `mdbridge` on the
+  scripts' PATH: A (pdb prep and cp-lib when the plan is written) and D (amber-build and
+  amber-restraints each stage 1 -> `workflow continue` -> stage 2, then amber-md and GROMACS on their
+  results). Gated by `MDBRIDGE_TEST_AMBERHOME` (MDATK's `MDATK_TEST_AMBERHOME` read too) and
+  `MDBRIDGE_TEST_GMX`; each test skips with its reason without them. Checked locally with AmberTools
+  26.0 (ParmEd 4.3.1, Python 3.14) and GROMACS 2026.3 from conda-forge (micromamba 2.10.0): all 16
+  pass (under 3 min with `ctest --parallel 2`). No MDBridge bug found, so no DIFFERENCES
+  entry. Observations, all outside MDBridge: tleap's `check` reports 16 water-water close contacts in
+  any `solvateoct` box of AmberTools' TIP4PEWBOX (so also in the TIP4P/2005 box made from it; MDATK's
+  test checks only "Could not find" and FATAL, as this one does); tleap has no C+ template, so the
+  protonated cytidines (CH) of G·C+ Hoogsteen kinds are built atom by atom by tleap (the CH-21
+  decision; the test allows reports within CH only); conda-forge's cpptraj prints "NetCDF compression
+  requires HDF5" warnings for the dry trajectory (harmless).
+  The CI job `md-tools` (`.github/workflows/ci.yml`; a manual run whose `jobs` names md-tools, never on
+  pushes, and not part of an empty `jobs`) installs the same versions and runs `ctest -L md-tools`,
+  failing on a skipped test. **It has not run on CI yet** (no CI minutes until January): its YAML was
+  loaded with Python's yaml, and its steps were run locally as written (Ubuntu 24.04, GCC 13.3, the
+  runner image's), except that FetchContent was pointed at local checkouts (this machine's proxy
+  refuses GitHub's archive downloads).
+- **Windows / MSVC risks of W1-B**: the new test program is POSIX only (bash, the scripts, `std::system`
+  with `WEXITSTATUS`, `setenv`); on Windows it compiles to one skipped test (`MdTools.PosixOnly`), with
+  every helper inside `#ifndef _WIN32` so /W4 sees no unreferenced functions, but this was compiled
+  with GCC only. The CI job is Linux only.
 
 ## Notes for wave 1
 

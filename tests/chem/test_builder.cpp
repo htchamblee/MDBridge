@@ -16,7 +16,7 @@
 // docs/reports/2026-11-27-non-wc-geometry.md (contacts, stacking, twist, rise).
 // Barnaba's Leontis-Westhof codes (MDATK skips them without barnaba) are not checked. The window's
 // tests have their counterparts in tests/gui/test_tools.cpp; test_tleap_finds_no_close_contacts needs
-// a real tleap and has none yet (the on-demand AmberTools CI job, docs/specs/m8-plan.md W1-B).
+// a real tleap: tests/cli/test_md_tools.cpp (MdTools/TleapContacts, the on-demand md-tools CI job).
 
 #include <algorithm>
 #include <array>

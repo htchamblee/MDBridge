@@ -273,6 +273,23 @@ Installed packages can be used instead with `-DMDBRIDGE_USE_SYSTEM_DEPS=ON` (zli
   installed Windows program. The Windows installer registers no file type (as MDATK's; Windows
   could only claim every `.toml` file): projects open with *Open with*, by drag and drop, or from
   the window.
+- The real MD programs (`ctest -L md-tools`, `tests/cli/test_md_tools.cpp`; milestone 8 W1-B): the
+  generated scripts of Amber and GROMACS plans run with real AmberTools and GROMACS (the Amber chain
+  with sander standing in for pmemd, the Mg2+ pair terms reaching GROMACS, the CP library with
+  TIP4P/2005, 12-6-4), a real cpptraj strip, tleap's check of the builder's helices, and cluster mode
+  (A and the stage round trip with `workflow continue`) with no `mdbridge` on the scripts' PATH. Each
+  test is skipped, with the reason, unless `MDBRIDGE_TEST_AMBERHOME` names an AmberTools installation
+  (`bin/tleap`, `parmed`, `sander`, `cpptraj`, and a `python3` there or on `PATH` that imports ParmEd);
+  the GROMACS parts also need `MDBRIDGE_TEST_GMX` (the `gmx` program). POSIX only (bash). The
+  on-demand CI job `md-tools` (a manual run with `jobs` = `md-tools`; never on pushes) installs
+  AmberTools 26.0 and GROMACS 2026.3 from conda-forge with micromamba and runs them; locally the same:
+  ```bash
+  mkdir -p /tmp/mm && curl -fsSL https://micro.mamba.pm/api/micromamba/linux-64/2.10.0 | tar -xj -C /tmp/mm bin/micromamba
+  /tmp/mm/bin/micromamba create -y -r /tmp/mm/root -p /tmp/md -c conda-forge --override-channels \
+    ambertools=26.0 gromacs=2026.3
+  MDBRIDGE_TEST_AMBERHOME=/tmp/md MDBRIDGE_TEST_GMX=/tmp/md/bin/gmx ctest --test-dir build/release -L md-tools
+  ```
+  Without GROMACS the Mg2+ test converts with the step's `convert.py` (ParmEd) instead of the whole plan.
 - Parity with MDATK (CI job `parity`): MDATK v0.0.4.1 writes fresh project files and records what it
   reads from them (`tests/parity/make_projects.py`, `reference.py`); `tests/parity/compare.py`
   checks that MDBridge reads the same. `tests/data/README.md` explains how to regenerate the

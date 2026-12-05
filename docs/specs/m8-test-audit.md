@@ -8,14 +8,14 @@ Three parts, by MDATK test file. Status: **covered** (a counterpart asserts the 
 behaves otherwise, DIFFERENCES id, and tests its own behaviour), **n/a**. Milestone 8 is done when no
 row is partial or missing (m8-plan section 6); the rows are updated as the work lands.
 
-**State after wave 1 W1-A** (counted from the rows; the per-file count tables below are the audit's, at
-d33ce9c): part 1, 106 covered, 8 different, 6 missing (W1-A: test_amber_build_cp_library_and_tip4p2005
-became different, WG-29); part 2, 114 covered, 18 different, 1 n/a,
-1 missing; part 3, 109 covered, 2 different, 2 n/a. No row is partial. The 7 missing rows all need
-real AmberTools, GROMACS, cpptraj or tleap and wait for the AmberTools CI job (W1-B):
-test_workflow_integration (test_amber_chain_runs, test_optimised_mg_pairs_reach_gromacs [nano-spce] and
-[micro-tip3p], test_amber_build_cp_library_tip4p2005_nanomg, test_amber_build_1264_with_cp_library),
-test_cleaning::test_real_cpptraj_strips_solvent, test_builder::test_tleap_finds_no_close_contacts.
+**State after wave 1 W1-B** (counted from the rows; the per-file count tables below are the audit's, at
+d33ce9c): part 1, 112 covered, 8 different (W1-A: test_amber_build_cp_library_and_tip4p2005 became
+different, WG-29); part 2, 115 covered, 18 different, 1 n/a; part 3, 109 covered, 2 different, 2 n/a.
+No row is partial or missing. The 7 rows that needed real AmberTools, GROMACS, cpptraj or tleap
+(test_workflow_integration's five, test_cleaning::test_real_cpptraj_strips_solvent,
+test_builder::test_tleap_finds_no_close_contacts) are covered by tests/cli/test_md_tools.cpp (W1-B),
+which skip without MDBRIDGE_TEST_AMBERHOME / MDBRIDGE_TEST_GMX and run in the on-demand CI job
+`md-tools` (D9; checked locally with AmberTools 26.0 and GROMACS 2026.3, the job not yet run on CI).
 
 ## Milestone 8 parity audit, part 1: MDATK v0.0.4.1 tests and their MDBridge counterparts
 
@@ -185,11 +185,11 @@ The GUI cases are MDATK's scenarios recorded from its GTK windows by tests/parit
 
 | MDATK file::test | status | MDBridge counterpart (path:test) | note |
 |---|---|---|---|
-| test_workflow_integration.py::test_amber_chain_runs | missing | - | MDATK skips without MDATK_TEST_AMBERHOME; m7-plan 1.10 "optional job (risk 3)", which docs/specs/m7-status.md lists as not existing |
-| test_workflow_integration.py::test_optimised_mg_pairs_reach_gromacs[nano-spce] | missing | - | as above (also amber2gmx in process on a real parm7) |
-| test_workflow_integration.py::test_optimised_mg_pairs_reach_gromacs[micro-tip3p] | missing | - | as above |
-| test_workflow_integration.py::test_amber_build_cp_library_tip4p2005_nanomg | missing | - | as above (the script's `amber cp-lib` and `amber tip4p2005`, M8 W1-A, run on real AmberTools data) |
-| test_workflow_integration.py::test_amber_build_1264_with_cp_library | missing | - | as above |
+| test_workflow_integration.py::test_amber_chain_runs | covered | tests/cli/test_md_tools.cpp:MdTools.AmberChainRuns | M8 W1-B: gated on MDBRIDGE_TEST_AMBERHOME (+ MDBRIDGE_TEST_GMX for the GROMACS step), ctest label md-tools, the on-demand CI job md-tools (D9); run locally on AmberTools 26.0 / GROMACS 2026.3: the scripts call the commands program as `$MDBRIDGE` (pdb prep, amber cp-lib, workflow restraints on the real parm7: 31 `&rst`), sander for pmemd, HMR / NBfix ParmEd log, two segments, dry trajectory, convert.py + posre + grompp / mdrun. The duplex comes from MDBridge's builder (MDATK writes its demo with MDAnalysis) |
+| test_workflow_integration.py::test_optimised_mg_pairs_reach_gromacs[nano-spce] | covered | tests/cli/test_md_tools.cpp:MdTools/MgPairs.OptimisedMgPairsReachGromacs/nano_spce | M8 W1-B: with gmx the whole plan, without it the step's convert.py (python3 + ParmEd of the AmberTools environment) on the real parm7; the set's values from `workflow::tables` |
+| test_workflow_integration.py::test_optimised_mg_pairs_reach_gromacs[micro-tip3p] | covered | tests/cli/test_md_tools.cpp:MdTools/MgPairs.OptimisedMgPairsReachGromacs/micro_tip3p | as above |
+| test_workflow_integration.py::test_amber_build_cp_library_tip4p2005_nanomg | covered | tests/cli/test_md_tools.cpp:MdTools.AmberBuildCpLibraryTip4p2005NanoMg | M8 W1-B: the script's `amber cp-lib` and `amber tip4p2005` on AmberTools 26.0's files, accepted by tleap (no "Could not find", no FATAL); OP, OR, EP in the topology |
+| test_workflow_integration.py::test_amber_build_1264_with_cp_library | covered | tests/cli/test_md_tools.cpp:MdTools.AmberBuild1264WithCpLibrary | M8 W1-B: LENNARD_JONES_CCOEF in the ParmEd topology |
 
 ### tests/test_cleaning.py (4)
 
@@ -198,7 +198,7 @@ The GUI cases are MDATK's scenarios recorded from its GTK windows by tests/parit
 | test_cleaning.py::test_script_generation | covered | tests/cli/test_cleaning.cpp:Cleaning.Script; cli cases clean_fake, clean_options, clean_verbose, clean_quiet_output_dir | the written cpptraj.in compared with MDATK's: strip with solvent and ion masks, trajin offset, frame reference `[mdatkref]` + `ref [mdatkref] mass`, `first mass`, no rms with fit off, autoimage anchor, run/quit |
 | test_cleaning.py::test_clean_runs_once_and_reuses | covered | tests/cli/test_cleaning.cpp:Cleaning.RunsReusesAndForces, Cleaning.OutputDirNeedsTheKey; tests/analysis/test_pipeline.cpp (cleaning_key vs MDATK) | key change shown with offset instead of fit_mask |
 | test_cleaning.py::test_missing_cpptraj_is_reported | covered | cli cases clean_cpptraj_missing_path, clean_cpptraj_named, analyze_clean_no_cpptraj; tests/cli/test_commands.cpp:Commands.ErrorsAreReportedAsMdatkReportsThem | |
-| test_cleaning.py::test_real_cpptraj_strips_solvent | missing | - | needs a real cpptraj (MDATK skips without MDATK_TEST_CPPTRAJ); MDBridge's tests use stand-in cpptraj scripts only |
+| test_cleaning.py::test_real_cpptraj_strips_solvent | covered | tests/cli/test_md_tools.cpp:MdTools.RealCpptrajStripsSolvent | M8 W1-B: `analysis::clean` with $MDBRIDGE_TEST_AMBERHOME/bin/cpptraj on the wet demo (12 frames); read back with MDBridge's readers: fewer atoms, residues A C G U MG, same frames, reference PDB |
 
 ### tests/test_cli.py (3)
 
@@ -214,7 +214,7 @@ The GUI cases are MDATK's scenarios recorded from its GTK windows by tests/parit
 - test_prep_pdb_script: done (milestone 8 W0-C: tests/chem/test_prep.cpp, tests/cli/test_pdb_prep.cpp; DIFFERENCES WG-25).
 - test_amber_1264_with_cp_library_and_two_pass_ranges: done in M8 W0-D (`amber::cp::polTable`, AmberHelpers.PolTableAsMdatk).
 - test_builder_and_cryoem_templates_write_valid_plans: a "templates" case in tests/parity/make_workflow_cases.py (builder-amber + cryoem-refine with a built L helix and a simulated map as fixtures) replayed by test_plan_cases.cpp, or a test in test_modelling.cpp.
-- test_cp_retype_helper_on_ambertools (M8 W0-D: AmberToolsFiles.*, run where AmberTools is) and test_workflow_integration.py (4): the optional AmberTools CI job of m7-plan risk 3 (conda-forge AmberTools).
+- test_cp_retype_helper_on_ambertools (M8 W0-D: AmberToolsFiles.*, run where AmberTools is) and test_workflow_integration.py (4): done in M8 W1-B (tests/cli/test_md_tools.cpp, the on-demand CI job md-tools).
 - test_chimerax_repair: tests/chem/test_pdbtools_mdatk.cpp, compare all three coordinates; assert column 22.
 - test_fetch_pubchem_smiles_new_and_old_property_names: tests/cli/test_commands.cpp (a backend that records the URL with MDBRIDGE_PUBCHEM_URL unset; assert the https root and the retry's timeout).
 - test_fetch_pubchem_errors[URLError]: tests/cli/test_commands.cpp, assert stderr starts with "error: could not reach PubChem (" for dict_pubchem_unreachable (the stand-in already answers Failed / "Connection refused").
@@ -222,7 +222,7 @@ The GUI cases are MDATK's scenarios recorded from its GTK windows by tests/parit
 - test_global_section_lower_case_code_and_wizard_preview: a finish case with a `global_` prefix and code "0a3" in tests/parity/make_dict_cases.py (DictionaryCases.FinishDictionary), or in Dictionaries.*.
 - test_planner_template_connect_and_write: tests/gui/test_planner.cpp, assert the zoom shrank after the template.
 - test_selecting_a_step_keeps_the_scroll_position: tests/gui/test_planner.cpp, scroll the planner, click boxes, compare scroll bars and canvas focus.
-- test_real_cpptraj_strips_solvent: an opt-in test with a real cpptraj (MDBRIDGE_TEST_CPPTRAJ), e.g. tests/cli/test_cleaning.cpp.
+- test_real_cpptraj_strips_solvent: done in M8 W1-B (MdTools.RealCpptrajStripsSolvent, cpptraj of MDBRIDGE_TEST_AMBERHOME).
 - test_cli_errors: a `render_no_topology` case in tests/parity/cli_parity.py (or tests/cli/test_render_commands.cpp).
 
 ## M8 parity audit 2: test_builder, test_molecule_render, test_refine, test_density, test_basepairs, test_annotate
@@ -299,8 +299,8 @@ Counts (176 rows): covered 116, partial 11, missing 5, different 43, n/a 1.
 | ...[wc+hoogsteen GAGGAUCA] | different | same | CH-19. |
 | ...[wc+reverse-hoogsteen GAAGAG] | different | same | CH-18. |
 | test_builder.py::test_contact_report_includes_hydrogens_and_close_heavy_atoms | covered | tests/chem/test_builder.cpp:BuilderMdatk.ContactReportIncludesHydrogensAndCloseHeavyAtoms | The last part runs on mixed()[0:2] because MIXED[:2] is refused (CH-18). |
-| test_builder.py::test_tleap_finds_no_close_contacts[hh AAAAAAAA] | missing | none | Needs a real tleap (W1-B, the on-demand AmberTools job). W0-F: the stale header comment of tests/chem/test_builder.cpp is corrected (it now says there is no counterpart yet). |
-| ...[the 8 MIXED params, reverse-wc UCUCAG, reverse-hoogsteen AAGAGG] (10 rows) | different | refusals: FittedCase.WithinD10OfMdatk, BuilderGeometry.SequencesAKindCannotPairAreRefused | CH-18 / CH-19: refused kinds. Counted as 10 rows. The kinds still built (hoogsteen, the pyrimidine triplex) also have no tleap check. |
+| test_builder.py::test_tleap_finds_no_close_contacts[hh AAAAAAAA] | covered | tests/cli/test_md_tools.cpp:MdTools/TleapContacts.TleapFindsNoCloseContacts/hh_AAAAAAAA | M8 W1-B: tleap (leaprc.RNA.OL3, check) on the amber-named hydrogenated build: "Checking 'm'", no close contact, no created atom. Also a WC duplex and the kinds still built (hoogsteen, the pyrimidine-motif triplex; all-A and MDATK-like G-containing sequences): tleap has no C+ template, so only the protonated cytidines' own atoms (CH, CH-21) may be reported there |
+| ...[the 8 MIXED params, reverse-wc UCUCAG, reverse-hoogsteen AAGAGG] (10 rows) | different | refusals: FittedCase.WithinD10OfMdatk, BuilderGeometry.SequencesAKindCannotPairAreRefused | CH-18 / CH-19: refused kinds. Counted as 10 rows. The kinds still built (hoogsteen, the pyrimidine triplex) are checked with tleap in MdTools/TleapContacts (M8 W1-B). |
 | test_builder.py::test_builder_window_pairings | different | tests/gui/test_tools.cpp:builderNonWcHelixBuildsInTheBackground, builderGreysOutWhatRnaDoesNotForm; GUI case tools/builder_helix (sensitivity) | CH-19: hh AAGAGA is refused. CH-18 / TW-07: the reverse-Hoogsteen triplex is greyed out and refused. |
 | **tests/test_molecule_render.py** | | | |
 | test_molecule_render.py::test_sphere_area_and_depth_are_exact | covered | tests/render/test_molecule_render.cpp:MoleculeRender.SphereAreaAndDepthAreExact | |

@@ -240,6 +240,19 @@ target_compile_definitions(mdbridge_cli_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAK
 mdbridge_target_warnings(mdbridge_cli_tests)
 gtest_discover_tests(mdbridge_cli_tests DISCOVERY_MODE PRE_TEST)
 
+# milestone 8 W1-B (D9): the scripts with the real MD programs (AmberTools, GROMACS, cpptraj, tleap),
+# cluster mode with them; every test skips without MDBRIDGE_TEST_AMBERHOME (and MDBRIDGE_TEST_GMX for
+# the GROMACS parts): docs/BUILDING.md, Tests. Label md-tools (ctest -L md-tools); the on-demand CI job
+# of the same name runs them.
+add_executable(mdbridge_md_tools_tests cli/test_md_tools.cpp)
+target_include_directories(mdbridge_md_tools_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
+target_link_libraries(mdbridge_md_tools_tests PRIVATE mdbridge::commands mdbridge::io mdbridge::workflow GTest::gtest_main)
+target_compile_definitions(mdbridge_md_tools_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
+                           MDBRIDGE_COMMANDS_CLI="$<TARGET_FILE:mdbridge_commands_cli>")
+add_dependencies(mdbridge_md_tools_tests mdbridge_commands_cli)
+mdbridge_target_warnings(mdbridge_md_tools_tests)
+gtest_discover_tests(mdbridge_md_tools_tests DISCOVERY_MODE PRE_TEST PROPERTIES LABELS md-tools TIMEOUT 3600)
+
 # render, charts and preview with a recording backend (the drawing is the Qt program's: cli_parity.py)
 # and the interface's project data without Qt (src/app/commands/project_view.cpp)
 add_executable(mdbridge_render_cli_tests cli/test_render_commands.cpp cli/test_project_view.cpp cli/test_demo_commands.cpp)

@@ -35,8 +35,8 @@
 # - release:     tags v* only, after every job passed: attaches the builds to the GitHub release
 #
 # Manual runs (workflow_dispatch) can run only some jobs: the input `jobs` names them (separated by
-# commas or spaces: linux, sanitizers, appimage-ubuntu, appimage-rocky, windows, parity, regenerate);
-# empty runs every job. appimage-* and parity need the linux job's build, so naming one runs linux too.
+# commas or spaces: linux, sanitizers, appimage-ubuntu, appimage-rocky, windows, parity, regenerate,
+# md-tools); empty runs every job but md-tools, which runs only when named (owner decision D9). appimage-* and parity need the linux job's build, so naming one runs linux too.
 # For proving one platform's fix (a Windows test, say) without the other jobs' hours; pushes, pull
 # requests and tags always run every job.
 #
@@ -51,7 +51,7 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: "Only these jobs (linux, sanitizers, appimage-ubuntu, appimage-rocky, windows, parity, regenerate); empty: every job"
+        description: "Only these jobs (linux, sanitizers, appimage-ubuntu, appimage-rocky, windows, parity, regenerate, md-tools); empty: every job but md-tools"
         type: string
         default: ""
 
@@ -833,6 +833,51 @@ jobs:
             ${{ runner.temp }}/fresh/src
             ${{ runner.temp }}/fresh/logs
           if-no-files-found: ignore
+
+  md-tools:
+    name: Scripts with the real AmberTools and GROMACS (on demand)
+    # Owner decision D9 (docs/specs/m8-plan.md): on demand only, never on pushes, pull requests, tags or
+    # a schedule; a manual run whose `jobs` names md-tools. The generated scripts of Amber and GROMACS
+    # plans, a cpptraj strip, tleap's check of the builder's helices and cluster mode run with
+    # AmberTools and GROMACS from conda-forge (tests/cli/test_md_tools.cpp, ctest label md-tools;
+    # docs/BUILDING.md, Tests). Every test must run: a skipped one fails the job.
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.jobs, 'md-tools')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      LC_ALL: C.UTF-8
+      MICROMAMBA_VERSION: "2.10.0"
+      AMBERTOOLS_VERSION: "26.0"
+      GROMACS_VERSION: "2026.3"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+
+      - name: AmberTools and GROMACS (conda-forge, micromamba)
+        run: |
+          mkdir -p "$RUNNER_TEMP/micromamba"
+          curl -fsSL "https://micro.mamba.pm/api/micromamba/linux-64/$MICROMAMBA_VERSION" | tar -xj -C "$RUNNER_TEMP/micromamba" bin/micromamba
+          "$RUNNER_TEMP/micromamba/bin/micromamba" create -y -r "$RUNNER_TEMP/micromamba/root" -p "$RUNNER_TEMP/md" \
+            -c conda-forge --override-channels "ambertools=$AMBERTOOLS_VERSION" "gromacs=$GROMACS_VERSION"
+          "$RUNNER_TEMP/md/bin/gmx" --version | grep "GROMACS version"
+          "$RUNNER_TEMP/md/bin/python3" -c "import parmed; print('ParmEd', parmed.__version__)"
+
+      - name: Configure and build (the tests and the Qt-free commands program)
+        run: |
+          cmake -S . -B build/md-tools -G Ninja -DCMAKE_BUILD_TYPE=Release -DMDBRIDGE_WARNINGS_AS_ERRORS=ON \
+            -DMDBRIDGE_BUILD_APP=OFF -DMDBRIDGE_FFMPEG=OFF
+          cmake --build build/md-tools --target mdbridge_md_tools_tests mdbridge_commands_cli
+
+      - name: Tests with the real programs
+        run: |
+          set -o pipefail
+          export MDBRIDGE_TEST_AMBERHOME="$RUNNER_TEMP/md" MDBRIDGE_TEST_GMX="$RUNNER_TEMP/md/bin/gmx"
+          ctest --test-dir build/md-tools -L md-tools --output-on-failure --no-tests=error --parallel 2 | tee "$RUNNER_TEMP/md-tools.log"
+          if grep -q "Skipped" "$RUNNER_TEMP/md-tools.log"; then echo "::error::a test was skipped: the programs were not found"; exit 1; fi
 
   release:
     name: GitHub release
