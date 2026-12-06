@@ -531,20 +531,23 @@ TEST_P(IdealDuplex, Geometry) {
     ASSERT_EQ(s.segments[0].size(), 14u);
     ASSERT_EQ(s.segments[1].size(), 14u);
     EXPECT_EQ(s.chainIds(), (std::vector<std::string>{"A", "B"}));
-    // O3'(i)-P(i+1) on both strands: the Arnott links, 1.59 Angstrom
+    // O3'(i)-P(i+1) on both strands: the links of the crystal-derived unit (CH-26), 1.60 Angstrom
     const std::vector<double> links = o3pDistances(s);
     ASSERT_EQ(links.size(), 26u);
     for (const double d : links) {
-        EXPECT_NEAR(d, 1.59, 0.006);
+        EXPECT_NEAR(d, 1.60, 0.006);
     }
-    // the Watson-Crick pairs: C1'-C1' 10.9 Angstrom, donor-acceptor 2.7-3.1 Angstrom
+    // the Watson-Crick pairs: C1'-C1' within one SD of the crystal pairs (10.60 Angstrom; the Arnott unit's was
+    // 10.9), donor-acceptor 2.7-3.1 Angstrom
+    const reference::CrystalStatistic* c1c1 = reference::arnaCrystalStatistic("pair", "C1'-C1'");
+    ASSERT_NE(c1c1, nullptr);
     const std::size_t n = seq.size();
     for (std::size_t k = 0; k < n; ++k) {
         const io::PdbResidue& a = s.segments[0][k];
         const io::PdbResidue& b = s.segments[1][n - 1 - k];
         const auto ca = coordsOf(a);
         const auto cb = coordsOf(b);
-        EXPECT_NEAR(dist(ca.at("C1'"), cb.at("C1'")), 10.9, 0.06) << a.label();
+        EXPECT_NEAR(dist(ca.at("C1'"), cb.at("C1'")), c1c1->mean, c1c1->sd) << a.label();
         const char b1 = io::parseResidueName(a.name)->base;
         const char b2 = io::parseResidueName(b.name)->base;
         const auto hbonds = pairHbonds("wc", b1, b2);
@@ -763,7 +766,7 @@ TEST(HelixGeometry, LHelixIsTheMirrorImageAndLeftHanded) {
             EXPECT_NEAR(x[2], cl.at(name)[2], 2e-3) << name;
         }
     }
-    // strand 1 turns by -32.7 degrees per step about +z going down for D, the opposite for L
+    // strand 1 turns by -33.25 degrees per step about +z going down for D, the opposite for L
     const auto turn = [](const io::PdbStructure& s) {
         const Vec p0 = coordsOf(s.segments[0][0]).at("C1'");
         const Vec p1 = coordsOf(s.segments[0][1]).at("C1'");
@@ -774,10 +777,10 @@ TEST(HelixGeometry, LHelixIsTheMirrorImageAndLeftHanded) {
     };
     const auto [td, zd] = turn(d);
     const auto [tl, zl] = turn(l);
-    EXPECT_NEAR(td, -kHelixTwist, 0.05);
-    EXPECT_NEAR(zd, -kHelixRise, 0.01);
-    EXPECT_NEAR(tl, kHelixTwist, 0.05);
-    EXPECT_NEAR(zl, -kHelixRise, 0.01);
+    EXPECT_NEAR(td, -helixTwist(), 0.05);
+    EXPECT_NEAR(zd, -helixRise(), 0.01);
+    EXPECT_NEAR(tl, helixTwist(), 0.05);
+    EXPECT_NEAR(zl, -helixRise(), 0.01);
 }
 
 TEST(HelixGeometry, SugarsAreC3Endo) {
@@ -954,8 +957,8 @@ TEST(HelixGeometry, ExplicitPartnerWithWobbleAndMismatch) {
         wobble = wobble || n.find("wobble geometry") != std::string::npos;
     }
     EXPECT_TRUE(wobble);
-    for (const double d : o3pDistances(s)) {  // the wobble turns leave the backbone alone
-        EXPECT_NEAR(d, 1.59, 0.006);
+    for (const double d : o3pDistances(s)) {  // the wobble moves keep the links (CH-26: the unit's 1.60 Å)
+        EXPECT_NEAR(d, 1.60, 0.006);
     }
     // G1·U wobble: G O6 - U N3 and G N1 - U O2 near 2.8-3.1 Angstrom
     const auto g = coordsOf(s.segments[0][0]);

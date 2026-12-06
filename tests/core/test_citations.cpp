@@ -282,13 +282,20 @@ TEST(Citations, MethodsByTheirOriginators) {
 // for the command line, the builder window and the planner step
 TEST(Citations, HelixResources) {
     using V = std::vector<std::string>;
-    EXPECT_EQ(cit::helixResources("wc", ""), (V{"arnott-arna"}));
-    EXPECT_EQ(cit::helixResources("wc", "none"), (V{"arnott-arna"}));
+    EXPECT_EQ(cit::helixResources("wc", ""), (V{"arnott-arna", "arna-crystal"}));  // CH-26
+    EXPECT_EQ(cit::helixResources("wc", "none"), (V{"arnott-arna", "arna-crystal"}));
     EXPECT_EQ(cit::helixResources("hh", ""), (V{"arnott-arna", "pdb-4jrd"}));
     EXPECT_EQ(cit::helixResources("hoogsteen", ""), (V{"arnott-arna", "pdb-4jrd", "pdb-triplexes"}));
     EXPECT_EQ(cit::helixResources("wc", "hoogsteen"), (V{"arnott-arna", "pdb-4jrd", "pdb-triplexes"}));
     EXPECT_EQ(cit::helixResources("wc", "reverse-hoogsteen"), (V{"arnott-arna", "pdb-4jrd"}));
-    for (const std::string& id : cit::helixResources("hoogsteen", "")) {
-        EXPECT_NE(cit::findResource(id), nullptr) << id;
+    for (const char* pairing : {"hoogsteen", "wc"}) {
+        for (const std::string& id : cit::helixResources(pairing, "")) {
+            EXPECT_NE(cit::findResource(id), nullptr) << id;
+        }
     }
+    // CH-26: the unit's 13 crystal structures, each with its primary citation
+    const cit::Resource* crystal = cit::findResource("arna-crystal");
+    ASSERT_NE(crystal, nullptr);
+    EXPECT_EQ(crystal->keys.size(), 13U);
+    EXPECT_EQ(cit::keysFor(std::vector<std::string>{"arna-crystal"}).size(), 13U);
 }

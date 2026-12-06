@@ -124,14 +124,14 @@ inline Mat3 turnMatrix(const Vec3& axis, double degrees) {
     return out;
 }
 
-// _screw: level k is turned by -k * TWIST about z and moved by -k * RISE
+// _screw: level k is turned by -k * TWIST about z and moved by -k * RISE (the Watson-Crick unit's screw)
 inline Vec3 screw(const Vec3& xyz, double level) {
-    const double t = radians(-kHelixTwist * level);
+    const double t = radians(-helixTwist() * level);
     const Mat3 rot = {Vec3{std::cos(t), -std::sin(t), 0.0}, Vec3{std::sin(t), std::cos(t), 0.0}, Vec3{0.0, 0.0, 1.0}};
-    return matVec(rot, xyz) + Vec3{0.0, 0.0, -kHelixRise * level};
+    return matVec(rot, xyz) + Vec3{0.0, 0.0, -helixRise() * level};
 }
 
-// _dyad: the fibre two-fold about x
+// _dyad: the helix two-fold about x
 inline Vec3 dyad(const Vec3& xyz) {
     return {xyz[0] * 1.0, xyz[1] * -1.0, xyz[2] * -1.0};
 }
@@ -201,8 +201,11 @@ struct Glycosidic {
 Glycosidic glycosidic(char base);
 // _hydrogens: ideal hydrogens of a D-nucleotide (sugar rules, then the base's)
 Atoms hydrogens(const Atoms& heavy, char base);
-// template(base, hydrogens) of a checked base
+// template(base, hydrogens) of a checked base: the Watson-Crick unit (CH-26)
 Atoms templateAtoms(char base, bool withHydrogens);
+// MDATK 0.0.4.1's template, the Arnott fibre monomer: the source of the Arnott bases the other pairings put
+// on their nucleotides and of the nucleotide bond graph (helix_fit.cpp; unchanged by CH-26)
+Atoms arnottTemplateAtoms(char base, bool withHydrogens);
 // BACKBONE_NAMES
 std::span<const std::string_view> backboneNames();
 std::string fixed(double x, int precision);

@@ -126,12 +126,16 @@ No partial row is left; the 7 rows that needed real MD programs are closed by W1
   scheme, `pdb prep` (WG-25 i), the amber-build check with the structure builder's `protonated_c`), CH-25
   (strained link angles of every build). Already in MDBridge: the refusals 108 / 112 / 113 (CH-18, CH-19),
   the H-bond warning of 111 (CH-18), CH (CH-21, CH-22), 109 / 110 (CH-16 ... CH-18).
-- **Owner decision open: 0.1.3's crystal-derived Watson-Crick A-RNA unit (MDATK-BUG-115).** Measured against
-  MDATK's 13 crystal structures it is closer on 21 of 26 measures (H2'...H6/H8 2.18 / 2.33 Å against
-  MDBridge's 1.57-1.70 Å, no close contacts against 22 in a 12-bp duplex), MDBridge's Arnott unit on two
-  within 1.1 SD (G N1-C N3, the pair plane angle) and on the mean step rise; by the standing rule it was not
-  ported. Recommendation: port it (audit, item 115). 0.1.3's Hoogsteen / triplex geometry was measured too
-  and is not better (MDBridge closer on rise, stacking, link angles): MDBridge's stays.
+- **Owner decision taken (2026-12-05): 0.1.3's crystal-derived Watson-Crick A-RNA unit (MDATK-BUG-115) ported,
+  its G·U caveat fixed: done (CH-26).** The 13 crystal structures as data/sources/pdb extracts
+  (`tools/extract_pdb_arna.py`), MDATK's derivation ported (`tools/derive_arna_unit.py`, step `arna_unit`; its
+  JSON is 0.1.3's byte for byte with numpy's own kernels), every Watson-Crick helix, single strand and mutation
+  template on the unit (builds atom for atom 0.1.3's, but CHD-01's names), REMARK 951, the window hint, the
+  `arna-crystal` resource. The G·U wobble is MDBridge's: 0.1.3's in-plane turns put U's C6 2.87 Å from its own
+  O5' (every position) and leave a contact in all 120 neighbourhoods of a G·U pair; MDBridge's moves (in-plane,
+  glycosidic and P-P turns fitted to the 6 crystal G·U pairs) leave none, U C6-O5' 3.05 Å, the pair within one
+  SD of the crystal pairs but lambda U (-1.8 SD). The other pairings are unchanged (Arnott bases on their
+  nucleotides, as 0.1.3). MDBridge has no chimera or B-DNA, so 0.1.3's junction refits do not apply.
 - **Windows / MSVC risks** (Linux / GCC 11 only; CI unavailable): `AmberTables.Nbfix19IsTheDocumentedSource`
   reads `docs/NBFIX19.md` through `MDBRIDGE_SOURCE_DIR` (added to mdbridge_workflow_tests), strips a CR
   before matching (a CR LF checkout) and matches UTF-8 bytes (en dash, Å, ε) with `std::regex` on `char`,
@@ -144,6 +148,18 @@ No partial row is left; the 7 rows that needed real MD programs are closed by W1
   lambda named `bondAngle`, no shadowing of `angle`), `chem::protonatedAmberWarning`,
   `chem::prepProtonatedWarning`, `core::citations::helixResources`: no narrowing or shadowing seen by GCC's
   `-Wshadow -Wconversion` set; not compiled with MSVC.
+- **Windows / MSVC risks of CH-26** (Linux / GCC 11 only; CI unavailable): the new C++ is table data
+  (`arna_unit_tables.inc`: aggregate initialisers of `WcUnit` / `WobbleMove` / `CrystalStatistic`, doubles written
+  as decimal literals, UTF-8 only in comments, which MSVC reads with the project's `/utf-8`), `helixTwist()` /
+  `helixRise()` replacing two `constexpr` constants (one user outside chem: the builder window's hint, through
+  `QString::number`), `turnBase`'s new defaulted `aboutBond` parameter (a local `axis`, no shadowing) and the
+  backrub loop over `Atoms::items`. Results are compared with MDATK to the printed digit (NumPy's operation
+  order, no contraction, as before): MSVC's `std::sin` / `std::cos` / `std::acos` may differ from glibc's in the
+  last bit, which could flip a printed coordinate's last digit of the new templates as of the old ones (the
+  existing tolerance of the chem expected data covers the fitted builds only; the Watson-Crick cases are byte for
+  byte, as before). The new geometry tests build 193 helices with hydrogens on the test's threads (`buildAll`);
+  they use `std::fabs`, `std::atan`, `std::fmod` and no POSIX-only calls. `tools/derive_arna_unit.py` runs only
+  in regenerate_all.py (Linux).
 
 ## Before v0.1: the three texts found while writing docs/installing.md (owner: fix all three)
 

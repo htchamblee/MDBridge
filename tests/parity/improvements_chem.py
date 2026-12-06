@@ -95,6 +95,13 @@ child of cli_parity.py calls both). Each patch is listed with its id:
          scores contacts over CONTACT_LEVELS levels (MDATK: 2); a build with a partner notes the pairs
          without a base-base H-bond (hbond_note); REMARK 951 / the build note name the triplex
          structures; 0.1.1 has MDATK's builder
+  CH-26  (MDATK 0.1.3, MDATK-BUG-115) every Watson-Crick helix, single strand and mutation template is the
+         crystal-derived A-RNA unit (arna_unit(): src/chem/arna_unit_tables.inc, tools/derive_arna_unit.py
+         from data/sources/pdb): TWIST 33.25, RISE 2.655, the unit's backbone with the Arnott C1' and bases
+         moved rigidly onto it (wc_template, used by _strand_residue, _swap_base and make_builder_cases'
+         templates; template() and the other pairings keep the Arnott monomer); REMARK 951 "CRYSTAL A-RNA
+         MONOMER, TWIST 33.25 DEG, RISE 2.655 A"; the G·U wobble: MDBridge's fit (turns in the base plane and
+         about the glycosidic bond) in place of MDATK 0.1.3's WOBBLE_TURN, whose U meets its own O5'
   CH-24  (MDATK 0.1.3 convert_names) a build with the amber scheme whose C+ are the CCD's CH warns that
          AmberTools' RNA libraries have no CH unit (protonated_amber_warning, after the scheme's notes)
   D7     dict pubchem asks MDBRIDGE_PUBCHEM_URL (the PUG REST root, default MDATK's PUBCHEM_REST) when
@@ -158,6 +165,7 @@ def apply_mdatk():
     _patch_pdbtools()
     _patch_annotate()
     _patch_builder()
+    _patch_arna_unit()
     _patch_density()
     _patch_closure()
     _patch_ch18()
@@ -468,7 +476,7 @@ def _patch_builder():
         if missing:
             raise B.BuildError(f"{res.label}: missing atom(s) {', '.join(missing)} of the glycosidic frame")
         before, _ = pt.sugar_chirality(coords, old)
-        t = B.template(base, hydrogens=True)
+        t = wc_template(base, hydrogens=True)  # CH-26: the Watson-Crick unit (MDATK 0.1.3)
         new_frame = ["C1'"] + list(B.GLYCOSIDIC[base])
         mob = np.array([t[a] for a in new_frame])
         ref = np.array([coords[a] for a in old_frame])
@@ -552,6 +560,125 @@ def _patch_builder():
         return fit_to_map(source, map_path, resolution, *args, **kwargs)
 
     B.fit_to_map = fit_to_map_checked
+
+
+# ---------------------------------------------------------------------------------------------
+# the crystal-derived Watson-Crick A-RNA unit and the G·U wobble (CH-26; MDATK 0.1.3, MDATK-BUG-115)
+
+ARNA_UNIT_INC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "chem",
+                             "arna_unit_tables.inc")
+_ARNA_UNIT = {}
+
+
+def arna_unit():
+    """The Watson-Crick unit and the G·U wobble as tools/derive_arna_unit.py wrote them (src/chem/
+    arna_unit_tables.inc): {"twist", "rise", "axis", "degrees", "shift", "backbone": ((name, r, phi, z), ...),
+    "wobble": {base: (turn, chi, backrub)}}."""
+    if not _ARNA_UNIT:
+        with open(os.path.normpath(ARNA_UNIT_INC), encoding="utf-8") as fh:
+            text = fh.read()
+        num = r"(-?[0-9.]+)"
+        m = re.search(r"kWcUnit = \{\s*" + num + r", " + num + r",\s*\{" + num + ", " + num + ", " + num + r"\}, "
+                      + num + r",\s*\{" + num + ", " + num + ", " + num + r"\},", text)
+        v = [float(x) for x in m.groups()]
+        body = text[text.index("kWcBackbone[]"):text.index("};", text.index("kWcBackbone[]"))]
+        backbone = tuple((n, float(r), float(p), float(z))
+                         for n, r, p, z in re.findall(r'\{"([^"]+)", ' + num + ", " + num + ", " + num + r"\}", body))
+        body = text[text.index("kWobbleMoves[]"):text.index("};", text.index("kWobbleMoves[]"))]
+        wobble = {b: (float(t), float(c), float(r))
+                  for b, t, c, r in re.findall(r"\{'([GU])', " + num + ", " + num + ", " + num + r"\}", body)}
+        _ARNA_UNIT.update({"twist": v[0], "rise": v[1], "axis": tuple(v[2:5]), "degrees": v[5],
+                           "shift": tuple(v[6:9]), "backbone": backbone, "wobble": wobble})
+    return _ARNA_UNIT
+
+
+_WC_TEMPLATES = {}
+
+
+def wc_template(base, hydrogens=True):
+    """MDATK 0.1.3's template of the Watson-Crick unit: the crystal-derived backbone with the Arnott C1' and base
+    moved by the unit's rigid move (helix.cpp fullTemplate)."""
+    import numpy as np
+    from mdatk import builder as B
+
+    base = base.upper()
+    if base not in B._BASES:
+        raise B.BuildError(f"no template for base {base!r} (A, C, G, U)")
+    if base not in _WC_TEMPLATES:
+        u = arna_unit()
+        turn, shift = B._turn_matrix(np.array(u["axis"]), u["degrees"]), np.array(u["shift"])
+        assert B._BACKBONE[-1][0] == "C1'", "MDATK's Arnott backbone does not end with C1'"
+        arnott = {n: B._cartesian(r, p, z) @ turn.T + shift for n, r, p, z in B._BACKBONE[-1:] + B._BASES[base]}
+        backbone = {n: B._cartesian(r, p, z) for n, r, p, z in u["backbone"]}
+        heavy = {n: backbone[n] if n in backbone else arnott[n] for n in B.BACKBONE_NAMES + B.BASE_NAMES[base]}
+        hyd = B._hydrogens(heavy, base)
+        _WC_TEMPLATES[base] = tuple((n, tuple(x)) for n, x in list(heavy.items()) + list(hyd.items()))
+    return {n: np.array(x) for n, x in _WC_TEMPLATES[base] if hydrogens or not n.startswith("H")}
+
+
+def _turn_about_bond(coords, base, degrees, hydrogens):
+    """CH-26: the base turned (in place) about its glycosidic bond C1' -> N9 / N1."""
+    from mdatk import builder as B
+
+    if not degrees:
+        return
+    c1 = coords["C1'"]
+    r = B._turn_matrix(coords[B.GLYCOSIDIC[base][0]] - c1, degrees)
+    for name in B._base_atoms(base, hydrogens):
+        if name in coords:
+            coords[name] = (coords[name] - c1) @ r.T + c1
+
+
+def _patch_arna_unit():
+    from mdatk import builder as B
+
+    u = arna_unit()
+    B.TWIST, B.RISE = u["twist"], u["rise"]
+
+    def _strand_residue(base, level, partner, five, three, phosphate5, hydrogens, wobble):
+        """MDATK 0.0.4.1's _strand_residue on the Watson-Crick unit, with MDBridge's G·U wobble."""
+        t = wc_template(base, hydrogens)
+        if wobble:  # turns in the base plane, about the glycosidic bond, of the nucleotide about its P-P line
+            turn, chi, backrub = arna_unit()["wobble"][base]
+            B._turn_base(t, base, turn, hydrogens)
+            _turn_about_bond(t, base, chi, hydrogens)
+            if backrub:
+                p0 = t["P"]
+                r = B._turn_matrix(B._screw(p0, 1) - p0, backrub)
+                t = {n: (x - p0) @ r.T + p0 for n, x in t.items()}
+        extra_first, extra_last = [], []
+        if five:
+            if phosphate5:  # OP3 towards the O3' the previous residue would have
+                prev_o3 = B._screw(t["O3'"], -1)
+                extra_first.append(("OP3", t["P"] + B.P_OP3 * B._unit(prev_o3 - t["P"])))
+            else:
+                if hydrogens:
+                    extra_last.append(("HO5'", B._place(t["C4'"], t["C5'"], t["O5'"], B.BOND_H["oh"], 109.5, 180.0)))
+                for name in ("P", "OP1", "OP2"):
+                    del t[name]
+        if three and hydrogens:
+            extra_last.append(("HO3'", B._place(t["C4'"], t["C3'"], t["O3'"], B.BOND_H["oh"], 109.5, 180.0)))
+        atoms = extra_first + [(n, t[n]) for n in B.BACKBONE_NAMES + B.BASE_NAMES[base] if n in t]
+        if hydrogens:
+            atoms += [(n, t[n]) for n, *_ in B._H_RULES["sugar"] + B._H_RULES[base]]
+        atoms += extra_last
+        return [(name, B._screw(B._dyad(xyz) if partner else xyz, level)) for name, xyz in atoms]
+
+    B._strand_residue = _strand_residue
+    build_helix = B.build_helix
+
+    def build_helix_ch26(*args, **kwargs):
+        text = build_helix(*args, **kwargs)
+        notes = kwargs.get("notes", args[10] if len(args) > 10 else None)
+        if notes is not None:  # the wobble note names MDBridge's moves
+            notes[:] = [n.replace("approximate wobble geometry (bases turned in their plane about C1')",
+                                  "approximate wobble geometry (bases turned about C1' and their glycosidic bonds, "
+                                  "nucleotides about their P-P line; CH-26)") for n in notes]
+        return re.sub(r"REMARK 951 ARNOTT A-RNA FIBER MONOMER, TWIST \S+ DEG, RISE \S+ A, HELIX AXIS Z",
+                      f"REMARK 951 CRYSTAL A-RNA MONOMER, TWIST {B.TWIST:.2f} DEG, RISE {B.RISE:.3f} A, HELIX AXIS Z",
+                      text)
+
+    B.build_helix = build_helix_ch26
 
 
 # ---------------------------------------------------------------------------------------------
@@ -2071,6 +2198,8 @@ def apply_cli():
     def keys_for_triplexes(resources, *args, **kwargs):  # D19: the RNA triple helices of a Hoogsteen build
         if list(resources) == ["arnott-arna", "pdb-4jrd"] and CLOSURE_CONTEXT.get("triplexes"):
             resources = list(resources) + ["pdb-triplexes"]
+        if list(resources) == ["arnott-arna"]:  # CH-26: a Watson-Crick helix, the crystal structures of its unit
+            resources = list(resources) + ["arna-crystal"]
         return keys_for(resources, *args, **kwargs)
 
     C.keys_for = keys_for_triplexes

@@ -124,7 +124,10 @@ TABLES = ["src/core/unicode_tables.inc", "src/core/case_tables.inc", "src/core/c
           "src/core/step_types.inc", "src/core/panel_tables.inc", DATA_TABLES, "src/core/selection_tables.inc",
           "src/io/pdb_tables.inc", "src/analysis/covalent_radii.inc", "src/analysis/energy_lj_tables.inc",
           "src/render/core/mpl_colors.inc", "src/chem/helix_tables.inc", "src/chem/component_tables.inc",
-          "src/chem/triplex_tables.inc", "src/workflow/tables.inc", "src/workflow/helpers"]
+          "src/chem/triplex_tables.inc", "src/chem/arna_unit_tables.inc", "src/workflow/tables.inc",
+          "src/workflow/helpers"]
+# tables of TABLES the generators read (with --only, copied into the fresh tree when their step does not run)
+READ_TABLES = ["src/chem/arna_unit_tables.inc"]
 SOURCES = "data/sources"  # committed inputs of tools/gen_data_tables.py, copied into the fresh tree
 FONTS = "data/fonts"  # the bundled fonts the render generators give Matplotlib (improvements_fonts.py), copied too
 
@@ -341,6 +344,10 @@ STEPS = [
     # embedded tables
     Step("chem_tables", "tools/gen_chem_tables.py", lambda ctx: [M(ctx)],
          ["src/chem/helix_tables.inc", "src/chem/component_tables.inc", "src/chem/triplex_tables.inc"],
+         flags=["-I", "-B"]),
+    # CH-26 (MDATK 0.1.3, MDATK-BUG-115): the crystal-derived Watson-Crick A-RNA unit and the G·U wobble from the
+    # 13 RNA duplex crystal structures of data/sources/pdb (numpy and SciPy, kernels pinned; rounded output)
+    Step("arna_unit", "tools/derive_arna_unit.py", lambda ctx: [], ["src/chem/arna_unit_tables.inc"],
          flags=["-I", "-B"]),
     # the workflow generators' tables (milestone 7 W0-C; AmberTools names, NBfix19 / 0BPh, the Mg2+ sets
     # when data/sources/mg holds them) and the six small helper scripts' texts (D4), checked against
@@ -935,6 +942,11 @@ def prepare(root: str, steps: list[Step], only: bool) -> None:
             os.makedirs(os.path.join(root, folder), exist_ok=True)
     if only:
         written = [o for s in steps for o in s.outputs]
+        # CH-26: the chem patches read the Watson-Crick unit the arna_unit step writes (improvements_chem.arna_unit)
+        for rel in READ_TABLES:
+            if rel not in written:
+                os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+                shutil.copyfile(os.path.join(ROOT, rel), os.path.join(root, rel))
         for rel in committed_files([DATA]):
             if not under(rel, written) and rel not in NOT_GENERATED[:1]:
                 os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)

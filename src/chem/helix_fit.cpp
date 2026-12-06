@@ -464,7 +464,7 @@ const Atoms& coreTemplate(char base) {
             jrd.set(a.name, cartesian(a.r, a.phi, a.z));
         }
         for (const char b : std::string_view("ACGU")) {
-            const Atoms arn = templateAtoms(b, false);
+            const Atoms arn = arnottTemplateAtoms(b, false);
             const Glycosidic ga = glycosidic('A');
             const Glycosidic gb = glycosidic(b);
             const std::array<Vec3, 4> mob = {arn.at("C1'"), arn.at(gb.n), arn.at(gb.a), arn.at(gb.b)};
@@ -758,7 +758,7 @@ const Atoms& expCore(std::size_t t, char base) {
             char tb = 'A';
             const Atoms nuc = strandNucleotide(strand, tb);
             for (const char b : std::string_view("ACGU")) {
-                const Atoms arn = templateAtoms(b, false);
+                const Atoms arn = arnottTemplateAtoms(b, false);
                 const Glycosidic ga = glycosidic(tb);
                 const Glycosidic gb = glycosidic(b);
                 const std::array<Vec3, 4> mob = {arn.at("C1'"), arn.at(gb.n), arn.at(gb.a), arn.at(gb.b)};
@@ -1104,7 +1104,7 @@ const ResidueGraph& residueGraph(char base) {
     static const std::map<char, ResidueGraph> graphs = [] {
         std::map<char, ResidueGraph> out;
         for (const char b : std::string_view("ACGU")) {
-            const Atoms t = templateAtoms(b, true);
+            const Atoms t = arnottTemplateAtoms(b, true);
             ResidueGraph g;
             const std::size_t n = t.items.size();
             for (const TemplateAtom& a : t.items) {

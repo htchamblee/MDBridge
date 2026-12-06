@@ -1085,7 +1085,7 @@ TEST(AmberMdatkTests, AmberBuildChecksProtonatedCytidines) {
     EXPECT_FALSE(anyContains(messages(mirror), "N3-protonated"));
     wf::Plan wc = planned("GAGG", "D", "wc");
     EXPECT_EQ(Value(wf::findPort(wc.at("s").outputs, "pdb")->data).find("protonated_c"), nullptr);
-    EXPECT_EQ(wc.stepResources("s"), (std::vector<std::string>{"arnott-arna"}));
+    EXPECT_EQ(wc.stepResources("s"), (std::vector<std::string>{"arnott-arna", "arna-crystal"}));  // CH-26
 }
 
 // AM-06 (MDATK 0.1.3 tests/test_nbfix19.py): docs/NBFIX19.md records where the NBfix19 pair values come from

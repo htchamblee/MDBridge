@@ -20,7 +20,7 @@ and MDATK 0.1.3's `_EXPERIMENT`.
 
 | Item | 0.1.3 change | MDBridge | Action |
 |---|---|---|---|
-| 115 | Watson-Crick A-RNA from a crystal-derived repeat unit (13 RNA duplexes at 0.95-1.2 Å): twist 33.25°, rise 2.655 Å, C2'(i)...C6/C8(i+1) 3.79 / 3.91 Å, H2'...H6/H8 2.18 / 2.33 Å, no close contacts; G·U wobble refitted (-11.8° / 8.7°); `REMARK 951 CRYSTAL A-RNA MONOMER`; every RNA helix, chimera segment and mutation template changes | lacks it: the Arnott fibre monomer (32.7° / 2.81 Å), H2'...H6/H8 1.57-1.70 Å, 22 close contacts with hydrogens in a 12-bp duplex | **owner decision** (measured below: 0.1.3 better on most measures by 2-4 SD, MDBridge better on three by up to 0.7 SD; not ported) |
+| 115 | Watson-Crick A-RNA from a crystal-derived repeat unit (13 RNA duplexes at 0.95-1.2 Å): twist 33.25°, rise 2.655 Å, C2'(i)...C6/C8(i+1) 3.79 / 3.91 Å, H2'...H6/H8 2.18 / 2.33 Å, no close contacts; G·U wobble refitted (-11.8° / 8.7°); `REMARK 951 CRYSTAL A-RNA MONOMER`; every RNA helix, chimera segment and mutation template changes | lacks it: the Arnott fibre monomer (32.7° / 2.81 Å), H2'...H6/H8 1.57-1.70 Å, 22 close contacts with hydrogens in a 12-bp duplex | **ported** (owner decision of 2026-12-05): CH-26, with MDBridge's G·U wobble (no contacts); see "Ported (phase 3)" |
 | 107 | Hoogsteen duplex and pyrimidine-motif triplex from RNA triple-helix crystals (3P22, 4PLX, 6SVS, 7JNH; 67 levels, 47 steps), fits stored | has it differently: CH-18 / D19 / CH-20 (the same four entries, sites counted once: 61 + 5 triples, 53 steps, 24 independent; restrained reference fits; every step within the experimental extremes) | keep MDBridge's (measured below: mixed; MDBridge closer on rise, stacking, link angles; 0.1.3 closer on twist) |
 | 109 | reference-helix fits score contacts over 12 levels instead of 3 | has it (CH-18, all fits, hh too) | none |
 | 110 | strand closure smooth and solved to convergence, builds within 0.001 Å on every kernel | has it differently (CH-16 continuation, CH-17 continuous torsion term, D19 second solve: 0.0002 Å / 0.0014 Å over kernels and 1e-8 starts) | none; MDBridge's closure is slower (10-mer 75 s against 5-6 s) |
@@ -37,16 +37,16 @@ and MDATK 0.1.3's `_EXPERIMENT`.
 | 114f | structure-builder port data `protonated_c`; `builder.protonated_cytosines` | lacked it | **ported**: CH-24 (`chem::protonatedCytidines`, Lua `mdb.chem.protonated_cytidines`) |
 | cit-1 | `citations.helix_resources` / `chimera_resources`: CLI, window and planner step choose a helix's sources in one place | lacked it: three copies, the planner step's without the triple helices | **ported**: CH-23 (`core::citations::helixResources`, Lua `mdb.citations.helix_resources`); the planner step now cites `pdb-triplexes` |
 | cit-2 | resource `rna-triplex-crystal` (3P22, 4PLX, 6SVS, 7JNH primary citations) | has it as `pdb-triplexes` (same four keys, D19) | none (id kept: step logs hold it) |
-| cit-3 | resource `arna-crystal` (13 primary citations of the A-RNA unit) | lacks it | follows 115 (cite only what is used) |
+| cit-3 | resource `arna-crystal` (13 primary citations of the A-RNA unit) | lacks it | **ported** with 115 (CH-26, CH-23's `helixResources`) |
 | nb-1 | NBfix19 cites Mlýnský et al. 2026 first, Kührová et al. 2019 second; new resource note | cited both, 2019 first (AM-02) | **ported**: AM-06 |
 | nb-2 | ParmEd comment gives the 2026 paper's full reference | 0.0.4.1's comment | **ported**: AM-06 (tables.inc, `nbfix19_header`) |
 | nb-3 | option help names both papers and docs/NBFIX19.md | 0.0.4.1's help | **ported**: AM-06 |
 | nb-4 | `docs/NBFIX19.md` (values, quoted sentences, masks, provenance; SI unread) and `tests/test_nbfix19.py` | lacked the document (provenance in data/sources/nbfix/README.md, SI read) | **ported**: docs/NBFIX19.md with MDBridge's SI check; `AmberTables.Nbfix19IsTheDocumentedSource` |
 | doc-1 | `modelcheck.py` docstring and README on H2'...H6/H8 of the Arnott helix | no model-check module | none |
 | doc-2 | `namd.py` D_IMPROPERS comment (values unchanged) | no NAMD steps | none |
-| doc-3 | README "What's new", builder window and planner texts on the crystal unit and refusals | refusal texts have it (CH-18 / CH-19, TW-07); unit texts follow 115 | none |
+| doc-3 | README "What's new", builder window and planner texts on the crystal unit and refusals | refusal texts have it (CH-18 / CH-19, TW-07) | **ported** with 115: the builder window's hint (CH-26); REMARK 951 |
 | ex-1 | `examples/namd_mdff` rebuilt with the new unit (map, model, prepared files) | no NAMD example | none |
-| tools-1 | `tools/derive_arna_unit.py`, `tools/arna_unit.json` | lacks them | follows 115 (port with the unit: the inputs as data/sources extracts, as tools/extract_pdb_triplexes.py does for the triplexes) |
+| tools-1 | `tools/derive_arna_unit.py`, `tools/arna_unit.json` | lacks them | **ported** with 115: `tools/extract_pdb_arna.py` (the extracts), `tools/derive_arna_unit.py` (step `arna_unit`; its `--native-kernels --json` is 0.1.3's file byte for byte) |
 | tools-2 | `tools/derive_hoogsteen_geometry.py` | has its own (tools/select_pdb_triplexes.py, extract_pdb_triplexes.py, gen_chem_tables.py `triplex_tables`) | none |
 | tests | test_bugreport_builder_{rules,geometry,hydrogens}.py, test_nbfix19.py, test_citations.py additions, golden / test_builder / test_chimera / test_modelcheck updates | rules and geometry covered by `BuilderGeometry.*` (CH-18 ... CH-22) and the new tests below; chimera / modelcheck absent | the new MDBridge tests: `AmberTables.Nbfix19IsTheDocumentedSource`, `Citations.HelixResources`, `BuilderGeometry.ProtonatedCytidinesAreReportedForAmber`, `BuilderGeometry.StrainedLinkAnglesOfEveryBuild`, `PrepPdb.ProtonatedCytidinesAreKeptAndReported`, `AmberMdatkTests.AmberBuildChecksProtonatedCytidines` |
 | ver | version 0.1.3 | n/a | none |
@@ -92,7 +92,8 @@ crystal step compared with the same dinucleotide built by each tool).
 Verdict: 0.1.3's unit is closer to the crystals on 21 of the 26 rows, most by 2-4 SD (two are equal), and removes every close contact
 with hydrogens; MDBridge's Arnott unit is closer on two (G N1-C N3: +0.4 against -1.1 SD; the pair plane angle:
 0.0 against +0.6 SD) and on the mean step rise (-0.07 against -0.23 SD, while 0.1.3 agrees better step by step).
-Under the standing rule (mixed: do not change the geometry) the unit was **not ported**.
+Under the standing rule (mixed: do not change the geometry) the unit was not ported in phase 2; the owner then
+decided to port it (phase 3, below).
 
 **Owner decision needed (recommendation: port 0.1.3's unit).** Every difference in MDBridge's favour is within
 1.1 SD of the crystals for both units; the Arnott unit is 2-4 SD off on the sugar-base contacts, the C1'-C1'
@@ -142,6 +143,49 @@ take 60-165 s against 4-6 s.
   (WG-25 i), the amber-build check with the structure builder's `protonated_c`.
 - **CH-25** the strained-link warning for Watson-Crick helices and single strands.
 
-Not ported: 115 (owner decision above) and with it `arna-crystal`, `tools/derive_arna_unit.py`, the wobble
-turns and the unit texts; 0.1.3's Hoogsteen / triplex fits (MDBridge's are kept); chimera, DNA, model check
-and NAMD parts (MDBridge has none of them yet).
+Not ported: 0.1.3's Hoogsteen / triplex fits (MDBridge's are kept); 0.1.3's G·U wobble turns (MDBridge's own,
+below); chimera, DNA, model check and NAMD parts (MDBridge has none of them yet). 115 followed in phase 3.
+
+## Ported (phase 3): the crystal-derived Watson-Crick unit (115) and the G·U wobble
+
+Owner decision of 2026-12-05: port 115 and fix the G·U caveat (docs/DIFFERENCES.md **CH-26**).
+
+- **Inputs** (data/sources/pdb, CC0, README there): `tools/extract_pdb_arna.py` cuts the 13 entries' nucleotides
+  (`*_arna_atoms.tsv`), cells and space groups (`*_entry.tsv`) and the REMARK 290 operators of their PDB-format
+  files (`arna_symmetry.tsv`; 9EN6 has none: its eight C 2 2 21 positions on its cell, the operators the audit's
+  rerun used), SHA-256 checked. `tools/derive_arna_unit.py`, MDATK 0.1.3's tool ported to read them (and the
+  Arnott bases of data/sources/helix), writes `src/chem/arna_unit_tables.inc` (step `arna_unit` of
+  regenerate_all.py, numpy / SciPy with the chem generators' pinned kernels, about 6 minutes): the unit
+  (TWIST 33.25, RISE 2.655, `_WC_BASE_TURN`, `_WC_BASE_SHIFT`, `_WC_BACKBONE` as 0.1.3 has them), the G·U wobble
+  and the crystal statistics. With `--native-kernels --json` it writes 0.1.3's `tools/arna_unit.json` byte for
+  byte; pinned, the full-precision numbers differ in their last bits, the constants not.
+- **Builds**: every Watson-Crick duplex and single strand and every mutation template (`helixTemplate`) is the
+  unit; REMARK 951 "CRYSTAL A-RNA MONOMER, TWIST 33.25 DEG, RISE 2.655 A, HELIX AXIS Z"; the builder window's
+  hint is 0.1.3's; Watson-Crick builds cite `arnott-arna` and `arna-crystal` (CLI, window, planner step:
+  `helixResources`). The other pairings keep the Arnott bases (helix_fit.cpp, as 0.1.3's `_core_template`): the
+  Hoogsteen duplex and triplex A12 and AAGAGAAGGA rebuilt byte for byte as before. MDBridge has no chimera and no
+  B-DNA, so 0.1.3's junction refits, their warnings and the B-DNA unit have nothing to change.
+- **The G·U caveat, reproduced and fixed.** 0.1.3's turns (G -11.8°, U 8.7° in the base plane about C1') put U's
+  C6 2.87 Å from its own O5' (H6 1.84 Å) in every position, not only at a 3' end (the audit's duplex had its only
+  wobble there), because the in-plane turn turns the base against its own sugar (U O4'-C1'-N1 100.4°, crystal
+  106-109°); beside a stacked purine of the other strand G's C2 / N3 come within 2.95-2.97 Å of it. Of the 120
+  neighbourhoods of a G·U or U·G pair (each pair type on either side, both ends, 5'-OH and 5'-phosphate) all 120
+  have a close contact. In the 6 crystal G·U pairs of the same structures the bases keep their sugars (U C6-O5'
+  3.14-3.31 Å; builder-placed H1...H3 2.43-2.60 Å) and the nucleotides move. In-plane turns alone cannot clear
+  every contact (best: 0.06 Å short); adding turns about the glycosidic bonds clears them only with O6-N3 at
+  2.64 Å (-2.2 SD). MDBridge therefore also turns each wobble nucleotide about its P-P line (both O3'-P links
+  kept), the six turns fitted to the crystal pairs with every atom 0.05 Å outside the contact report in all 120
+  neighbourhoods (DIFFERENCES CH-26 has the table): contacts 120 -> 0 neighbourhoods (least margin -0.131 ->
+  +0.048 Å), U C6-O5' 2.87 -> 3.05 Å, H6-O5' 1.84 -> 2.02 Å, G O6-U N3 2.82 -> 2.78 Å (crystal 2.80 ± 0.08), G N1-U
+  O2 2.94 -> 2.89 Å (2.88 ± 0.08), C1'-C1' 10.63 -> 10.61 Å (10.50 ± 0.13), lambda G / U 43.0 / 63.4° -> 43.5 /
+  61.6° (42.8 ± 2.4 / 67.5 ± 3.3), U O4'-C1'-N1 100.4 -> 104.5°, O3'-P-O5' of the moved links 102.8-106.2°.
+
+**Measured again on the result** (the builds of the 115 section, with `scratchpad/m013-tools/measure.py`): the
+Watson-Crick duplexes GGACUAGCUCAG and GCGCAAUUGCGC and the single strand GGACUAGCUCAG (hydrogens included) are
+MDATK 0.1.3's builds atom for atom, but for guanine's H21 / H22 names (CHD-01), so every one of the 26 measures of
+the 115 table is 0.1.3's number (C2'(i)...C6 / C8 3.79 / 3.91 Å, H2'...H6 / H8 2.18 / 2.33 Å, screw 33.25° /
+2.655 Å, links 1.60 Å, 120.2°, 104.6°, chi -159.9°, pucker 13.1° / 44.3°, C1'-C1' 10.63 Å, the H-bonds ...).
+Close contacts with hydrogens (the CONTACT_REPORT classes): 12-bp duplexes 0 and 0 (Arnott: 22), single strand 0
+(Arnott: 11), the G·U duplex GGUAGCUACC / GGUAGCUACU 0 (0.1.3: 2, Arnott: 20), 12 random mixed duplexes of 11-16
+pairs with 1-7 G·U pairs each 0; the C++ report (`helix_detail::closeContacts`) finds none in the 120 wobble
+neighbourhoods either (`BuilderGeometry.WobblePairsMatchTheCrystalStructuresWithoutContacts`).

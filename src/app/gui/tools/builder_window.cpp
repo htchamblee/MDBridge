@@ -219,10 +219,12 @@ QWidget* BuilderWindow::helixPage() {
     output->form()->add(QStringLiteral("Output PDB"), m_helixOut);
     column->addWidget(output);
     column->addWidget(pages::makeHint(
-        QStringLiteral("Watson-Crick: Arnott A-RNA fiber geometry, C3'-endo sugars, 11 bp per turn (twist 32.7°, rise "
-                       "2.81 Å). Other pairings and triplexes: the PDB 4JRD nucleotide with fitted helices and backbones "
-                       "(starting models: minimise; the report lists link gaps, clashes and mismatches). The L helix is "
-                       "the exact mirror image of the D helix."),
+        // CH-26 (MDATK 0.1.3's text): the crystal-derived Watson-Crick unit, its screw from the reference tables
+        QStringLiteral("Watson-Crick: an A-RNA unit from high-resolution crystal structures (Arnott bases), C3'-endo "
+                       "sugars, 10.8 bp per turn (twist %1°, rise %2 Å). Other pairings and triplexes: the PDB 4JRD "
+                       "nucleotide with fitted helices and backbones (starting models: minimise; the report lists link "
+                       "gaps, clashes and mismatches). The L helix is the exact mirror image of the D helix.")
+            .arg(QString::number(chem::helixTwist(), 'f', 2), QString::number(chem::helixRise(), 'f', 3)),
         body));
     column->addStretch(1);
 

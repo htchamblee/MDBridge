@@ -434,7 +434,8 @@ TEST(LuaApiTables, AmberTablesAreReadOnlyInMdatksOrder) {
     EXPECT_EQ(api.eval("return mdb.citations.has('no such')").at(0), Value(false));
     EXPECT_EQ(api.str("return table.concat(mdb.citations.helix_resources('wc', 'hoogsteen'), ' ')"),
               "arnott-arna pdb-4jrd pdb-triplexes");  // CH-23
-    EXPECT_EQ(api.str("return table.concat(mdb.citations.helix_resources('wc'), ' ')"), "arnott-arna");
+    EXPECT_EQ(api.str("return table.concat(mdb.citations.helix_resources('wc'), ' ')"),
+              "arnott-arna arna-crystal");  // CH-26
     EXPECT_EQ(api.eval1("return mdb.chem.protonated_cytidines('GAGG', 'auto', 'hoogsteen')"), Value(3));  // CH-24
     EXPECT_EQ(api.eval1("return mdb.chem.protonated_cytidines('GAGG', 'auto', 'hoogsteen', nil, 'auto', 'L')"),
               Value(0));

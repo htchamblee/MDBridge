@@ -1,4 +1,4 @@
-// The generated reference tables (tools/gen_chem_tables.py) behind mdbridge/chem/reference_tables.hpp.
+// The generated reference tables (tools/gen_chem_tables.py; arna_unit_tables.inc: tools/derive_arna_unit.py) behind mdbridge/chem/reference_tables.hpp.
 
 #include "mdbridge/chem/reference_tables.hpp"
 
@@ -10,6 +10,7 @@ namespace mdbridge::chem::reference {
 
 namespace {
 
+#include "arna_unit_tables.inc"
 #include "component_tables.inc"
 #include "helix_tables.inc"
 #include "triplex_tables.inc"
@@ -30,6 +31,20 @@ std::span<const CylindricalBaseAtom> arnottBase(char base) {
     const char key[1] = {base};
     return run(kArnottBases, std::string_view(key, 1),
                [](const CylindricalBaseAtom& row) { return std::string_view(&row.base, 1); });
+}
+
+const WcUnit& wcUnit() { return kWcUnit; }
+std::span<const CylindricalAtom> wcBackbone() { return kWcBackbone; }
+std::span<const WobbleMove> wobbleMoves() { return kWobbleMoves; }
+std::span<const CrystalStatistic> arnaCrystalStatistics() { return kArnaCrystalStatistics; }
+
+const CrystalStatistic* arnaCrystalStatistic(std::string_view group, std::string_view name) {
+    for (const CrystalStatistic& s : kArnaCrystalStatistics) {
+        if (s.group == group && s.name == name) {
+            return &s;
+        }
+    }
+    return nullptr;
 }
 
 std::span<const CylindricalAtom> jrdNucleotide() { return kJrdNucleotide; }

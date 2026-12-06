@@ -398,7 +398,8 @@ void ToolTests::builderHelixWritesWhatTheCommandWrites() {
     const core::Array entries = stepLog(f.project);
     QCOMPARE(entries.size(), std::size_t{1});
     QCOMPARE(entryText(entries[0], "title"), std::string("Ideal A-form L-RNA helix GGCAUGCC"));
-    QCOMPARE(entries[0].find("citations")->get<core::Array>()->size(), std::size_t{1});  // arnott-arna
+    // arnott-arna and the 13 papers of arna-crystal (CH-26)
+    QCOMPARE(entries[0].find("citations")->get<core::Array>()->size(), std::size_t{14});
     // the chain ids as MDATK passes them (a tuple): an id typed with a comma is one long id
     setText(dlg, "chain1", QStringLiteral("A,C"));
     setText(dlg, "helix_out", QStringLiteral("comma.pdb"));

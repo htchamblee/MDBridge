@@ -1,5 +1,6 @@
 #pragma once
-// MDATK's structure builder (mdatk/builder.py): the Arnott A-RNA templates with their ideal
+// MDATK's structure builder (mdatk/builder.py): the A-RNA templates (MDATK 0.1.3's crystal-derived
+// Watson-Crick unit with the Arnott bases, CH-26) with their ideal
 // hydrogens, the sequence functions and the levelled messages the builder window and the planner
 // show (check_helix), the Watson-Crick helix (build_helix with pairing "wc", no triplex: a duplex or
 // a single strand of either hand, byte for byte as MDATK writes it; helix.cpp) and the other
@@ -32,9 +33,10 @@ namespace mdbridge::chem {
 
 using io::BuildError;
 
-// Arnott A-RNA screw: 11 residues per turn
-inline constexpr double kHelixTwist = 32.7;  // degrees per residue
-inline constexpr double kHelixRise = 2.81;   // Angstrom per residue
+// The Watson-Crick A-RNA screw (CH-26, MDATK 0.1.3: the crystal-derived unit, 10.8 residues per turn; the Arnott
+// fibre's was 32.7 degrees, 2.81 Angstrom): degrees and Angstrom per residue (reference::wcUnit())
+double helixTwist();
+double helixRise();
 
 // The pairings (PAIRINGS) and triplex motifs (TRIPLEX_MOTIFS) MDATK knows; RNA builds of
 // reverse-wc, reverse-hoogsteen and the reverse-hoogsteen triplex are refused (rnaRefusal, CH-18).
@@ -53,7 +55,7 @@ struct TemplateAtom {
 };
 
 // template(base, hydrogens): the A-form monomer of base A, C, G or U (case ignored) in the helix
-// frame (D sugar, strand 1, level 0): the 12 backbone heavy atoms, the base heavy atoms (CCD order),
+// frame (D sugar, strand 1, level 0; the Watson-Crick unit of CH-26): the 12 backbone heavy atoms, the base heavy atoms (CCD order),
 // then with `hydrogens` the sugar and base hydrogens (BOND_H lengths; guanine's H21 trans and H22 cis
 // to N1 as the CCD names them, CHD-01). Throws BuildError("no template for base 'X' (A, C, G, U)").
 std::vector<TemplateAtom> helixTemplate(std::string_view base, bool hydrogens = true);

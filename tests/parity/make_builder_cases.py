@@ -121,7 +121,9 @@ def sequence_cases():
 
 
 def template_cases():
-    return {base: {n: vector(x) for n, x in B.template(base, hydrogens=True).items()} for base in "ACGU"}
+    # CH-26: MDBridge's template is the crystal-derived Watson-Crick unit (MDATK 0.1.3)
+    return {base: {n: vector(x) for n, x in improvements_chem.wc_template(base, hydrogens=True).items()}
+            for base in "ACGU"}
 
 
 # --- Watson-Crick helices -------------------------------------------------------------------------

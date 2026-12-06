@@ -6,6 +6,10 @@
 // * the Arnott A-RNA fibre monomer (Arnott, Hukins & Dover 1972; AmberTools' nucgen.dat $ARNA) in
 //   cylindrical coordinates of the helix frame (D sugar, strand 1, level 0), as MDATK's builder.py
 //   `_BACKBONE` / `_BASES`;
+// * the Watson-Crick A-RNA repeat unit (CH-26, MDATK 0.1.3's MDATK-BUG-115; tools/derive_arna_unit.py,
+//   src/chem/arna_unit_tables.inc): the mean nucleotide of 95 Watson-Crick paired, stacked steps of 13 RNA duplex
+//   crystal structures on its screw, the Arnott bases moved rigidly onto it, the G·U wobble and the crystal
+//   statistics it was derived from;
 // * the 4JRD nucleotide (PDB 4JRD chain A residue 10) in the frame of the screw of that duplex, with
 //   the screw's twist and rise (MDATK: `_JRD_NUCLEOTIDE`, `JRD_TWIST`, `JRD_RISE`; CHD-02);
 // * the experimental geometry of the Hoogsteen duplex and the pyrimidine-motif triplex (CH-18): the
@@ -96,6 +100,42 @@ struct TriplexPoseSpread {
     int sites;  // independent triples
 };
 
+// The Watson-Crick A-RNA unit (CH-26): the screw (one level on is a turn by -twist degrees about z and a move of
+// -rise Angstrom along z) and the rigid move of the Arnott C1' and bases onto the crystal-derived backbone
+// (x -> R(axis, degrees) x + shift, Rodrigues' rotation); wcBackbone() holds the other backbone atoms.
+struct WcUnit {
+    double twist;
+    double rise;
+    double baseTurnAxis[3];
+    double baseTurnDegrees;
+    double baseShift[3];
+};
+
+// The G·U wobble of a Watson-Crick helix (CH-26): each base of a G·U pair turned by `turn` degrees in its plane
+// about C1' (the normal N->C4 x N->C8 / N->C2 x N->C6), then by `chi` degrees about its glycosidic bond
+// (C1' -> N9 / N1), then its whole nucleotide by `backrub` degrees about the line from its P to the next
+// nucleotide's P (the helix frame of strand 1: P -> P one level on), which keeps both O3'-P links.
+struct WobbleMove {
+    char base;  // G or U
+    double turn;
+    double chi;
+    double backrub;
+};
+
+// A statistic of the crystal structures the unit and the wobble are derived from: group "step" (i -> i+1 along
+// a strand: C2'-C6, C2'-C8, H2'-H6, H2'-H8, chi, pucker phase, pucker amplitude), "pair" (Watson-Crick: C1'-C1',
+// "G N1-C N3" ..., propeller) or "wobble" (G·U: C1'-C1', "G O6-U N3", "G N1-U O2", lambda G, lambda U); mean,
+// sample standard deviation, extremes, count (Angstrom, degrees).
+struct CrystalStatistic {
+    std::string_view group;
+    std::string_view name;
+    double mean;
+    double sd;
+    double min;
+    double max;
+    int n;
+};
+
 struct ComponentInfo {
     std::string_view code;  // 0A 0C 0G 0U
     char base;
@@ -154,6 +194,14 @@ struct ProtonatedBase {
 std::span<const CylindricalAtom> arnottBackbone();
 // Arnott monomer: the heavy atoms of base A, C, G or U (empty for any other letter), CCD order.
 std::span<const CylindricalBaseAtom> arnottBase(char base);
+
+// The Watson-Crick A-RNA unit: screw and base move, backbone heavy atoms (P OP1 OP2 O5' C5' C4' O4' C3' O3'
+// C2' O2'), the G·U wobble (G, then U), the crystal statistics (nullptr: no such statistic).
+const WcUnit& wcUnit();
+std::span<const CylindricalAtom> wcBackbone();
+std::span<const WobbleMove> wobbleMoves();
+std::span<const CrystalStatistic> arnaCrystalStatistics();
+const CrystalStatistic* arnaCrystalStatistic(std::string_view group, std::string_view name);
 
 // The 4JRD nucleotide (heavy atoms, CCD order) and its screw: one level on is a turn by
 // -jrdTwist() degrees about z and a move of -jrdRise() Angstrom along z.

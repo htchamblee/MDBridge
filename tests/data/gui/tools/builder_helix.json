@@ -519,7 +519,7 @@
     "tool": {
      "name": "builder",
      "open": true,
-     "report": "Wrote mismatch.pdb\n\nResidue names A, C, G, U, ATOM records\n1 G·U pair(s) built with an approximate wobble geometry (bases turned in their plane about C1'); minimise before production\nBuilt an ideal A-form RNA duplex of 8 base pairs (right-handed, D): 336 atoms, heavy atoms only"
+     "report": "Wrote mismatch.pdb\n\nResidue names A, C, G, U, ATOM records\n1 G·U pair(s) built with an approximate wobble geometry (bases turned about C1' and their glycosidic bonds, nucleotides about their P-P line; CH-26); minimise before production\nBuilt an ideal A-form RNA duplex of 8 base pairs (right-handed, D): 336 atoms, heavy atoms only"
     }
    },
    {

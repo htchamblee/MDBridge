@@ -6,7 +6,7 @@
 # mutations (mutate.cpp) and the fit of a model into a map (fit_to_map.cpp), the
 # rigid-body density fit (density_fit.cpp, on src/numerics) and the generated reference tables of
 # the builder and the restraint dictionaries (reference_tables.cpp: helix_tables.inc,
-# component_tables.inc from tools/gen_chem_tables.py), and the functions milestone 7's generators
+# component_tables.inc from tools/gen_chem_tables.py, arna_unit_tables.inc from tools/derive_arna_unit.py), and the functions milestone 7's generators
 # call (generator_api.cpp), and the Amber build's PDB preparation (prep.cpp, `pdb prep`). Residue
 # names come from io's parseResidueName, mmCIF from io's cif.
 add_library(mdbridge_chem STATIC

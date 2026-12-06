@@ -1083,7 +1083,21 @@ TEST(BuilderMdatk, ContactReportIncludesHydrogensAndCloseHeavyAtoms) {
     }
     std::vector<std::vector<std::size_t>> segments(1);
     for (std::size_t k = 0; k < residues.size(); ++k) segments[0].push_back(k);
+    // CH-26 (MDATK 0.1.3's test): the crystal-derived unit has no contact (the Arnott helix had H2'(i)-H6/H8(i+1)
+    // of about 1.6 Å, MDATK-BUG-115); here put back: H2' of residue 1 1.6 Å from H8 of residue 2
     std::vector<helix_detail::Contact> found = helix_detail::closeContacts(resAtoms, segments, bases, {});
+    EXPECT_TRUE(found.empty()) << found.size();
+    Vec h8{};
+    for (const auto& [n, x] : resAtoms[1])
+        if (n == "H8") h8 = x;
+    for (auto& [n, x] : resAtoms[0]) {
+        if (n == "H2'") {
+            const Vec d = sub(x, h8);
+            const double f = 1.6 / std::sqrt(dot(d, d));
+            x = {h8[0] + d[0] * f, h8[1] + d[1] * f, h8[2] + d[2] * f};
+        }
+    }
+    found = helix_detail::closeContacts(resAtoms, segments, bases, {});
     const auto pairOf = [](const helix_detail::Contact& c) { return std::set<std::string>{c.a.second, c.b.second}; };
     EXPECT_TRUE(std::any_of(found.begin(), found.end(), [&](const helix_detail::Contact& c) {
         const std::set<std::string> p = pairOf(c);
@@ -1554,7 +1568,7 @@ TEST(BuilderGeometry, ProtonatedCytidinesAreReportedForAmber) {
 }
 
 // CH-25 (MDATK 0.1.3 _link_angle_notes): every build reports strained O3'-P link angles; the Watson-Crick
-// helices and single strands have none (Arnott: C3'-O3'-P 119.4°, O3'-P-O5' 102.0°)
+// helices and single strands have none (the crystal-derived unit, CH-26: C3'-O3'-P 120.2°, O3'-P-O5' 104.6°)
 TEST(BuilderGeometry, StrainedLinkAnglesOfEveryBuild) {
     using helix_detail::LinkAngles;
     EXPECT_EQ(helix_detail::strainedLinkNote({{"A:1-A:2", 119.4, 102.0}, {"A:2-A:3", 115.0, 108.0}}), std::nullopt);
@@ -1603,6 +1617,265 @@ TEST(BuilderGeometry, PairsWithoutABaseBaseHbondAreReported) {
     mism.partner = "GAUCCC";
     const std::string wc = note(buildOne("GGCAUC", mism).notes);
     EXPECT_TRUE(startsWith(wc, "WARNING: ")) << wc;
+}
+
+// --- CH-26: the crystal-derived Watson-Crick A-RNA unit (MDATK 0.1.3, MDATK-BUG-115) and MDBridge's G·U wobble ----
+
+namespace {
+
+const reference::CrystalStatistic& crystal(std::string_view group, std::string_view name) {
+    const reference::CrystalStatistic* s = reference::arnaCrystalStatistic(group, name);
+    if (!s) throw std::logic_error("no crystal statistic " + std::string(group) + " " + std::string(name));
+    return *s;
+}
+
+// the close contacts of a built model (the builder's report: helix_detail::closeContacts, hydrogens as built)
+std::vector<std::string> unitContacts(const io::PdbStructure& s) {
+    std::vector<char> bases;
+    std::vector<helix_detail::ResAtoms> resAtoms;
+    std::vector<std::vector<std::size_t>> segments;
+    for (const auto& seg : s.segments) {
+        segments.emplace_back();
+        for (const io::PdbResidue& r : seg) {
+            segments.back().push_back(resAtoms.size());
+            bases.push_back(baseOf(r));
+            helix_detail::ResAtoms atoms;
+            for (const io::PdbAtom& a : r.atoms) atoms.emplace_back(a.name, a.xyz());
+            resAtoms.push_back(std::move(atoms));
+        }
+    }
+    std::vector<std::string> out;
+    for (const helix_detail::Contact& c : helix_detail::closeContacts(resAtoms, segments, bases, {})) {
+        out.push_back(c.a.second + "-" + c.b.second + " " + std::to_string(c.d) + " (" + c.what + ")");
+    }
+    return out;
+}
+
+// C3'-endo pucker (phase, amplitude; degrees) of a residue, as tools/derive_arna_unit.py measures it
+std::pair<double, double> puckerOf(const Coords& a) {
+    const double nu[5] = {dihedral(a.at("C4'"), a.at("O4'"), a.at("C1'"), a.at("C2'")),
+                          dihedral(a.at("O4'"), a.at("C1'"), a.at("C2'"), a.at("C3'")),
+                          dihedral(a.at("C1'"), a.at("C2'"), a.at("C3'"), a.at("C4'")),
+                          dihedral(a.at("C2'"), a.at("C3'"), a.at("C4'"), a.at("O4'")),
+                          dihedral(a.at("C3'"), a.at("C4'"), a.at("O4'"), a.at("C1'"))};
+    const double pi = 3.14159265358979323846;
+    const double s = std::sin(36.0 * pi / 180.0) + std::sin(72.0 * pi / 180.0);
+    double p = std::atan(((nu[4] + nu[1]) - (nu[3] + nu[0])) / (2.0 * nu[2] * s)) * 180.0 / pi;
+    p = std::fmod(p + (nu[2] < 0 ? 180.0 : 0.0) + 360.0, 360.0);
+    return {p, nu[2] / std::cos(p * pi / 180.0)};
+}
+
+double chiOf(const Coords& a, char base) {
+    const bool purine = base == 'A' || base == 'G';
+    return dihedral(a.at("O4'"), a.at("C1'"), a.at(purine ? "N9" : "N1"), a.at(purine ? "C4" : "C2"));
+}
+
+// the neighbourhoods of a G·U pair tools/derive_arna_unit.py fits the wobble in (wobble_contexts): the pair inside
+// a G·C-capped five-level duplex with each pair type on either side; at the first and at the last level
+std::vector<std::pair<std::string, std::string>> wobbleContexts() {
+    const std::vector<std::string> types = {"AU", "UA", "GC", "CG", "GU", "UG"};
+    std::vector<std::vector<std::string>> levels;
+    for (const std::string w : {"GU", "UG"}) {
+        for (const std::string& a : types) {
+            for (const std::string& b : types) levels.push_back({"GC", a, w, b, "GC"});
+            levels.push_back({w, a, "GC"});
+            levels.push_back({"GC", a, w});
+        }
+    }
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const auto& lv : levels) {
+        std::string one, two;
+        for (const std::string& p : lv) one += p[0];
+        for (auto it = lv.rbegin(); it != lv.rend(); ++it) two += (*it)[1];
+        out.emplace_back(one, two);
+    }
+    return out;
+}
+
+}  // namespace
+
+// MDATK 0.1.3 test_h2_h6_h8_and_c2_c6_c8_within_one_sd_of_crystal_a_rna: every step of a duplex within one SD of
+// the crystal steps (C2'(i)-C6/C8(i+1), H2'(i)-H6/H8(i+1): the Arnott helix had 3.47-3.61 / 1.57-1.70 Å), D and L,
+// and no close contact with or without hydrogens (the Arnott helix: 22 with hydrogens)
+TEST(BuilderGeometry, WatsonCrickStepsMatchTheCrystalStructures) {
+    for (const std::string chirality : {"D", "L"}) {
+        for (const bool hydrogens : {true, false}) {
+            HelixOptions o;
+            o.chirality = chirality;
+            o.hydrogens = hydrogens;
+            const io::PdbStructure s = io::readPdbText(buildOne("GCAUGCAUGCAU", o).text);
+            EXPECT_EQ(unitContacts(s), std::vector<std::string>{}) << chirality << hydrogens;
+            std::set<std::string> seen;
+            for (const auto& seg : s.segments) {
+                for (std::size_t k = 0; k + 1 < seg.size(); ++k) {
+                    const Coords x = coordsOf(seg[k]), y = coordsOf(seg[k + 1]);
+                    const bool purine = baseOf(seg[k + 1]) == 'A' || baseOf(seg[k + 1]) == 'G';
+                    const std::string cx = purine ? "C8" : "C6", hx = purine ? "H8" : "H6";
+                    std::vector<std::pair<std::string, double>> measures = {{"C2'-" + cx, dist(x.at("C2'"), y.at(cx))}};
+                    if (hydrogens) measures.emplace_back("H2'-" + hx, dist(x.at("H2'"), y.at(hx)));
+                    for (const auto& [key, d] : measures) {
+                        const reference::CrystalStatistic& c = crystal("step", key);
+                        EXPECT_LE(std::fabs(d - c.mean), c.sd) << key << " " << d << " " << chirality;
+                        seen.insert(key);
+                    }
+                }
+            }
+            EXPECT_EQ(seen.size(), hydrogens ? 4U : 2U);
+        }
+    }
+}
+
+// MDATK 0.1.3 test_links_pucker_chi_and_pairs_of_the_unit, against the crystal statistics: O3'-P closed at 1.60 Å,
+// C3'-endo sugars, chi, C1'-C1' and the Watson-Crick H-bonds of the crystal pairs; the screw is the unit's
+TEST(BuilderGeometry, WatsonCrickPairsAndSugarsMatchTheCrystalStructures) {
+    HelixOptions o;
+    o.hydrogens = true;
+    const Built built = buildOne("GGACUAGCUUCCAGUC", o);
+    for (const std::string& n : built.notes) EXPECT_EQ(n.rfind("WARNING", 0), std::string::npos) << n;
+    const io::PdbStructure s = io::readPdbText(built.text);
+    EXPECT_NE(built.text.find("REMARK 951 CRYSTAL A-RNA MONOMER, TWIST 33.25 DEG, RISE 2.655 A, HELIX AXIS Z"),
+              std::string::npos);
+    const auto within = [](std::string_view group, std::string_view name, double v, double sds) {
+        const reference::CrystalStatistic& c = crystal(group, name);
+        EXPECT_LE(std::fabs(v - c.mean), sds * c.sd) << name << " " << v << " (" << c.mean << " ± " << c.sd << ")";
+    };
+    for (const auto& seg : s.segments) {
+        for (std::size_t k = 0; k < seg.size(); ++k) {
+            const Coords x = coordsOf(seg[k]);
+            const auto [phase, amplitude] = puckerOf(x);
+            within("step", "pucker phase", phase, 1.0);
+            within("step", "pucker amplitude", amplitude, 1.0);
+            within("step", "chi", chiOf(x, baseOf(seg[k])), 1.0);
+            if (k + 1 < seg.size()) {
+                const Coords y = coordsOf(seg[k + 1]);
+                EXPECT_NEAR(dist(x.at("O3'"), y.at("P")), 1.60, 0.01);
+                EXPECT_NEAR(angleDeg(x.at("C3'"), x.at("O3'"), y.at("P")), 120.2, 1.0);  // crystal 120.2 ± 0.9
+                EXPECT_NEAR(angleDeg(x.at("O3'"), y.at("P"), y.at("O5'")), 104.6, 1.5);  // crystal 104.6 ± 1.5
+            }
+        }
+    }
+    for (const auto& [a, b] : strandPairs(s, false)) {
+        const Coords p = coordsOf(*a), q = coordsOf(*b);
+        within("pair", "C1'-C1'", dist(p.at("C1'"), q.at("C1'")), 1.0);
+        const std::string pair{baseOf(*a), baseOf(*b)};
+        const bool gc = pair == "GC" || pair == "CG";
+        const bool purineFirst = pair == "GC" || pair == "AU";
+        const Coords& r = purineFirst ? p : q;
+        const Coords& y = purineFirst ? q : p;
+        const std::vector<std::tuple<std::string, std::string, std::string>> hb =
+            gc ? std::vector<std::tuple<std::string, std::string, std::string>>{{"G O6-C N4", "O6", "N4"},
+                                                                               {"G N1-C N3", "N1", "N3"},
+                                                                               {"G N2-C O2", "N2", "O2"}}
+               : std::vector<std::tuple<std::string, std::string, std::string>>{{"A N6-U O4", "N6", "O4"},
+                                                                               {"A N1-U N3", "N1", "N3"}};
+        for (const auto& [key, u, v] : hb) within("pair", key, dist(r.at(u), y.at(v)), 2.0);
+    }
+    // MDATK 0.1.3 test_heavy_atoms_do_not_depend_on_hydrogens_and_single_strand_is_strand_one
+    HelixOptions heavy;
+    const io::PdbStructure h = io::readPdbText(buildOne("GGACUAGCUUCCAGUC", heavy).text);
+    for (std::size_t g = 0; g < 2; ++g) {
+        for (std::size_t k = 0; k < h.segments[g].size(); ++k) {
+            const Coords withH = coordsOf(s.segments[g][k]);
+            for (const auto& [name, x] : coordsOf(h.segments[g][k])) EXPECT_EQ(withH.at(name), x) << name;
+        }
+    }
+    HelixOptions single;
+    single.partner = "none";
+    single.center = false;
+    HelixOptions duplex;
+    duplex.center = false;
+    const io::PdbStructure one = io::readPdbText(buildOne("GGACUAGCUUCC", single).text);
+    const io::PdbStructure two = io::readPdbText(buildOne("GGACUAGCUUCC", duplex).text);
+    for (std::size_t k = 0; k < one.segments[0].size(); ++k) {
+        EXPECT_EQ(coordsOf(one.segments[0][k]), coordsOf(two.segments[0][k]));
+    }
+}
+
+// MDATK 0.1.3 test_template_bases_are_the_arnott_bases_moved_rigidly: C1' and the base of every template are the
+// Arnott table moved by the unit's one rotation and shift (so mutate's glycosidic-frame fit is unchanged), the
+// backbone the unit's; the other pairings keep the Arnott monomer
+TEST(BuilderGeometry, TemplateBasesAreTheArnottBasesMovedRigidly) {
+    const reference::WcUnit& u = reference::wcUnit();
+    const helix_detail::Mat3 turn = helix_detail::turnMatrix(
+        Vec3{u.baseTurnAxis[0], u.baseTurnAxis[1], u.baseTurnAxis[2]}, u.baseTurnDegrees);
+    const auto cartesian = [](double r, double phi, double z) {
+        const double p = phi * 3.14159265358979323846 / 180.0;
+        return Vec{r * std::cos(p), r * std::sin(p), z};
+    };
+    for (const char b : std::string("ACGU")) {
+        std::map<std::string, Vec> t;
+        for (const TemplateAtom& a : helixTemplate(std::string(1, b), false)) t[a.name] = a.xyz;
+        std::vector<std::pair<std::string, Vec>> arnott;
+        for (const auto& a : reference::arnottBackbone()) {
+            if (a.name == "C1'") arnott.emplace_back(std::string(a.name), cartesian(a.r, a.phi, a.z));
+        }
+        for (const auto& a : reference::arnottBase(b)) arnott.emplace_back(std::string(a.name), cartesian(a.r, a.phi, a.z));
+        for (const auto& [name, x] : arnott) {
+            const Vec3 m = helix_detail::matVec(turn, Vec3{x[0], x[1], x[2]});
+            for (std::size_t i = 0; i < 3; ++i) EXPECT_NEAR(t.at(name)[i], m[i] + u.baseShift[i], 1e-12) << b << name;
+        }
+        for (const auto& a : reference::wcBackbone()) {
+            const Vec x = cartesian(a.r, a.phi, a.z);
+            for (std::size_t i = 0; i < 3; ++i) EXPECT_NEAR(t.at(std::string(a.name))[i], x[i], 1e-12) << b << a.name;
+        }
+        EXPECT_EQ(t.size(), reference::arnottBackbone().size() + reference::arnottBase(b).size());
+    }
+    EXPECT_EQ(reference::wcBackbone().size(), 11U);
+    EXPECT_EQ(crystal("step", "C2'-C6").n + crystal("step", "C2'-C8").n, 95);  // the 95 steps of 13 structures
+}
+
+// CH-26, the G·U wobble: MDATK 0.1.3's turns (G -11.8°, U 8.7° in the base plane) put U's C6 2.87 Å from its own O5'
+// (H6 1.84 Å) and, beside a stacked purine of the other strand, G's C2 2.95-2.97 Å from it. MDBridge's moves keep
+// every atom outside the contact report in every neighbourhood (each pair type on either side, both helix ends,
+// 5'-OH and 5'-phosphate, hydrogens included), the links unstrained, and the pair within the crystal G·U pairs
+TEST(BuilderGeometry, WobblePairsMatchTheCrystalStructuresWithoutContacts) {
+    std::vector<Request> requests;
+    for (const auto& [one, two] : wobbleContexts()) {
+        for (const bool p5 : {false, true}) {
+            HelixOptions o;
+            o.partner = two;
+            o.hydrogens = true;
+            o.phosphate5 = p5;
+            requests.push_back({one, o});
+        }
+    }
+    HelixOptions audit;  // the audit's case: U at the 3' end of strand B (MDATK 0.1.3: C6-O5' 2.87 Å)
+    audit.partner = "GGUAGCUACU";
+    audit.hydrogens = true;
+    requests.push_back({"GGUAGCUACC", audit});
+    const std::vector<Built> built = buildAll(requests);
+    std::size_t pairs = 0;
+    for (std::size_t k = 0; k < built.size(); ++k) {
+        const std::string where = requests[k].seq + "/" + *requests[k].options.partner +
+                                  (requests[k].options.phosphate5 ? " (5'-phosphate)" : "");
+        const io::PdbStructure s = io::readPdbText(built[k].text);
+        EXPECT_EQ(unitContacts(s), std::vector<std::string>{}) << where;
+        for (const std::string& n : built[k].notes) {
+            EXPECT_EQ(n.find("strained angle"), std::string::npos) << where << ": " << n;
+        }
+        for (const double d : o3pDistances(s)) EXPECT_NEAR(d, 1.60, 0.01) << where;
+        for (const auto& [a, b] : strandPairs(s, false)) {
+            const std::string pair{baseOf(*a), baseOf(*b)};
+            if (pair != "GU" && pair != "UG") continue;
+            ++pairs;
+            const Coords g = coordsOf(pair == "GU" ? *a : *b), u = coordsOf(pair == "GU" ? *b : *a);
+            const auto within = [&](std::string_view name, double v) {
+                const reference::CrystalStatistic& c = crystal("wobble", name);
+                EXPECT_LE(std::fabs(v - c.mean), 2.0 * c.sd) << where << " " << name << " " << v;
+            };
+            within("G O6-U N3", dist(g.at("O6"), u.at("N3")));
+            within("G N1-U O2", dist(g.at("N1"), u.at("O2")));
+            within("C1'-C1'", dist(g.at("C1'"), u.at("C1'")));
+            within("lambda G", angleDeg(g.at("N9"), g.at("C1'"), u.at("C1'")));
+            within("lambda U", angleDeg(u.at("N1"), u.at("C1'"), g.at("C1'")));
+            // the caveat itself: U's C6 / H6 and its own O5'
+            if (u.count("O5'")) {
+                EXPECT_GE(dist(u.at("C6"), u.at("O5'")), 3.0) << where;
+                EXPECT_GE(dist(u.at("H6"), u.at("O5'")), 1.9) << where;
+            }
+        }
+    }
+    EXPECT_GE(pairs, requests.size());  // tandem pairs: more than one per build
 }
 
 // cancellation through the reporter: a fitted build stops with core::Cancelled

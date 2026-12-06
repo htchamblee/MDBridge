@@ -535,7 +535,22 @@ partner strand: Watson-Crick complement
 Residue names A, C, G, U, ATOM records
 Built an ideal A-form RNA duplex of 8 base pairs (right-handed, D): 336 atoms, heavy atoms only"""
 # Citation keys of the resources the step used (see the BibTeX export).
-citations = ["arnott1972"]
+citations = [
+    "arnott1972",
+    "klosterman1999",
+    "foerster2008",
+    "eichert2009a",
+    "eichert2009b",
+    "kiliszek2010",
+    "mueller1999",
+    "kondo2015",
+    "mooers2016",
+    "gasser2020",
+    "mair2022",
+    "nievergelt2024",
+    "blaszczyk2024",
+    "madaoui2026",
+]
 
 [[log]]
 step = "build mutate"

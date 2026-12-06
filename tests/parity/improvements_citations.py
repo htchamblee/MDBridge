@@ -209,6 +209,113 @@ ADDED_REFERENCES = [
         "url": "",
         "verified": "crossref:https://api.crossref.org/works/10.1063/1.466711",
     },
+    # CH-26 (MDATK 0.1.3, MDATK-BUG-115): the primary citations of the 13 RNA duplex crystal structures the
+    # Watson-Crick A-RNA unit is derived from (PDB 1QCU, 2V7R, 2VUQ, 3GVN, 3NJ6, 434D, 5AY3, 5DA6, 6XUR, 7QUA,
+    # 8PFQ, 9EN6, 9YDI; tools/derive_arna_unit.py), cited by every Watson-Crick helix; MDATK 0.1.3's entries
+    {
+        "key": "klosterman1999",
+        "text": "Klosterman P. S., Shah S. A., Steitz T. A. Biochemistry 1999, 38, 14784-14792. doi:10.1021/bi9912793",
+        "bibtex": "@article{klosterman1999,\n  author = {Klosterman, P. S. and Shah, S. A. and Steitz, T. A.},\n  title = {{Crystal structures of two plasmid copy control related RNA duplexes: An 18 base pair duplex at 1.20 A resolution and a 19 base pair duplex at 1.55 A resolution}},\n  journal = {Biochemistry},\n  year = {1999},\n  volume = {38},\n  pages = {14784--14792},\n  doi = {10.1021/bi9912793}\n}",
+        "doi": "10.1021/bi9912793",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/1QCU (primary citation of PDB 1QCU)",
+    },
+    {
+        "key": "foerster2008",
+        "text": "Foerster C., Mankowska M., Fuerste J. P., Perbandt M., Betzel C., Erdmann V. A. Biochem. Biophys. Res. Commun. 2008, 368, 996. doi:10.1016/j.bbrc.2008.01.175",
+        "bibtex": "@article{foerster2008,\n  author = {Foerster, C. and Mankowska, M. and Fuerste, J. P. and Perbandt, M. and Betzel, C. and Erdmann, V. A.},\n  title = {{Crystal Structure of a Human tRNA(Gly) Microhelix at 1.2 A Resolution}},\n  journal = {Biochemical and Biophysical Research Communications},\n  year = {2008},\n  volume = {368},\n  pages = {996},\n  doi = {10.1016/j.bbrc.2008.01.175}\n}",
+        "doi": "10.1016/j.bbrc.2008.01.175",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/2V7R (primary citation of PDB 2V7R; title casing of the record put right)",
+    },
+    {
+        "key": "eichert2009a",
+        "text": "Eichert A., Perbandt M., Schreiber A., Fuerste J. P., Betzel C., Erdmann V. A., Foerster C. Biochem. Biophys. Res. Commun. 2009, 380, 503. doi:10.1016/j.bbrc.2009.01.127",
+        "bibtex": "@article{eichert2009a,\n  author = {Eichert, A. and Perbandt, M. and Schreiber, A. and Fuerste, J. P. and Betzel, C. and Erdmann, V. A. and Foerster, C.},\n  title = {{Crystal Structure of the Human tRNA(Gly) Microhelix Isoacceptor G9990 at 1.18 A Resolution}},\n  journal = {Biochemical and Biophysical Research Communications},\n  year = {2009},\n  volume = {380},\n  pages = {503},\n  doi = {10.1016/j.bbrc.2009.01.127}\n}",
+        "doi": "10.1016/j.bbrc.2009.01.127",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/2VUQ (primary citation of PDB 2VUQ; title casing of the record put right)",
+    },
+    {
+        "key": "eichert2009b",
+        "text": "Eichert A., Furste J. P., Schreiber A., Perbandt M., Betzel C., Erdmann V. A., Forster C. Biochem. Biophys. Res. Commun. 2009, 386, 368-373. doi:10.1016/j.bbrc.2009.06.048",
+        "bibtex": "@article{eichert2009b,\n  author = {Eichert, A. and Furste, J. P. and Schreiber, A. and Perbandt, M. and Betzel, C. and Erdmann, V. A. and Forster, C.},\n  title = {{The 1.2 A crystal structure of an E. coli tRNA(Ser) acceptor stem microhelix reveals two magnesium binding sites}},\n  journal = {Biochemical and Biophysical Research Communications},\n  year = {2009},\n  volume = {386},\n  pages = {368--373},\n  doi = {10.1016/j.bbrc.2009.06.048}\n}",
+        "doi": "10.1016/j.bbrc.2009.06.048",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/3GVN (primary citation of PDB 3GVN; title casing of the record put right)",
+    },
+    {
+        "key": "kiliszek2010",
+        "text": "Kiliszek A., Kierzek R., Krzyzosiak W. J., Rypniewski W. Nucleic Acids Res. 2010, 38, 8370-8376. doi:10.1093/nar/gkq700",
+        "bibtex": "@article{kiliszek2010,\n  author = {Kiliszek, A. and Kierzek, R. and Krzyzosiak, W. J. and Rypniewski, W.},\n  title = {{Atomic resolution structure of CAG RNA repeats: structural insights and implications for the trinucleotide repeat expansion diseases}},\n  journal = {Nucleic Acids Research},\n  year = {2010},\n  volume = {38},\n  pages = {8370--8376},\n  doi = {10.1093/nar/gkq700}\n}",
+        "doi": "10.1093/nar/gkq700",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/3NJ6 (primary citation of PDB 3NJ6)",
+    },
+    {
+        "key": "mueller1999",
+        "text": "Mueller U., Schubel H., Sprinzl M., Heinemann U. RNA 1999, 5, 670-677. doi:10.1017/S1355838299982304",
+        "bibtex": "@article{mueller1999,\n  author = {Mueller, U. and Schubel, H. and Sprinzl, M. and Heinemann, U.},\n  title = {{Crystal structure of acceptor stem of tRNA(Ala) from Escherichia coli shows unique G.U wobble base pair at 1.16 A resolution}},\n  journal = {RNA},\n  year = {1999},\n  volume = {5},\n  pages = {670--677},\n  doi = {10.1017/S1355838299982304}\n}",
+        "doi": "10.1017/S1355838299982304",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/434D (primary citation of PDB 434D)",
+    },
+    {
+        "key": "kondo2015",
+        "text": "Kondo J., Tada Y., Dairaku T., Saneyoshi H., Okamoto I., Tanaka Y., Ono A. Angew. Chem. Int. Ed. 2015, 54, 13323-13326. doi:10.1002/anie.201507894",
+        "bibtex": "@article{kondo2015,\n  author = {Kondo, J. and Tada, Y. and Dairaku, T. and Saneyoshi, H. and Okamoto, I. and Tanaka, Y. and Ono, A.},\n  title = {{High-Resolution Crystal Structure of a Silver(I)-RNA Hybrid Duplex Containing Watson-Crick-like C-Ag(I)-C Metallo-Base Pairs}},\n  journal = {Angewandte Chemie International Edition},\n  year = {2015},\n  volume = {54},\n  pages = {13323--13326},\n  doi = {10.1002/anie.201507894}\n}",
+        "doi": "10.1002/anie.201507894",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/5AY3 (primary citation of PDB 5AY3; title casing of the record put right)",
+    },
+    {
+        "key": "mooers2016",
+        "text": "Mooers B. H. Acta Crystallogr. D Struct. Biol. 2016, 72, 477-487. doi:10.1107/S2059798316001224",
+        "bibtex": "@article{mooers2016,\n  author = {Mooers, B. H.},\n  title = {{Direct-methods structure determination of a trypanosome RNA-editing substrate fragment with translational pseudosymmetry}},\n  journal = {Acta Crystallographica Section D: Structural Biology},\n  year = {2016},\n  volume = {72},\n  pages = {477--487},\n  doi = {10.1107/S2059798316001224}\n}",
+        "doi": "10.1107/S2059798316001224",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/5DA6 (primary citation of PDB 5DA6)",
+    },
+    {
+        "key": "gasser2020",
+        "text": "Gasser C., Delazer I., Neuner E., Pascher K., Brillet K., Klotz S., Trixl L., Himmelstoss M., Ennifar E., Rieder D., Lusser A., Micura R. Angew. Chem. Int. Ed. 2020, 59, 6881-6886. doi:10.1002/anie.201916272",
+        "bibtex": "@article{gasser2020,\n  author = {Gasser, C. and Delazer, I. and Neuner, E. and Pascher, K. and Brillet, K. and Klotz, S. and Trixl, L. and Himmelstoss, M. and Ennifar, E. and Rieder, D. and Lusser, A. and Micura, R.},\n  title = {{Thioguanosine Conversion Enables mRNA-Lifetime Evaluation by RNA Sequencing Using Double Metabolic Labeling (TUC-seq DUAL)}},\n  journal = {Angewandte Chemie International Edition},\n  year = {2020},\n  volume = {59},\n  pages = {6881--6886},\n  doi = {10.1002/anie.201916272}\n}",
+        "doi": "10.1002/anie.201916272",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/6XUR (primary citation of PDB 6XUR)",
+    },
+    {
+        "key": "mair2022",
+        "text": "Mair S., Erharter K., Renard E., Brillet K., Brunner M., Lusser A., Kreutz C., Ennifar E., Micura R. Nucleic Acids Res. 2022, 50, 6038-6051. doi:10.1093/nar/gkac477",
+        "bibtex": "@article{mair2022,\n  author = {Mair, S. and Erharter, K. and Renard, E. and Brillet, K. and Brunner, M. and Lusser, A. and Kreutz, C. and Ennifar, E. and Micura, R.},\n  title = {{Towards a comprehensive understanding of RNA deamination: synthesis and properties of xanthosine-modified RNA}},\n  journal = {Nucleic Acids Research},\n  year = {2022},\n  volume = {50},\n  pages = {6038--6051},\n  doi = {10.1093/nar/gkac477}\n}",
+        "doi": "10.1093/nar/gkac477",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/7QUA (primary citation of PDB 7QUA)",
+    },
+    {
+        "key": "nievergelt2024",
+        "text": "Nievergelt P., Berliat F., McAuley K. E., Dorgan C. R., van Well R. M., Thorn A., Spingler B. ChemMedChem 2024, 19, e202300600. doi:10.1002/cmdc.202300600",
+        "bibtex": "@article{nievergelt2024,\n  author = {Nievergelt, P. and Berliat, F. and McAuley, K. E. and Dorgan, C. R. and van Well, R. M. and Thorn, A. and Spingler, B.},\n  title = {{RNA oligomers at atomic resolution containing 1-methylpseudouridine, an essential building block of mRNA vaccines}},\n  journal = {ChemMedChem},\n  year = {2024},\n  volume = {19},\n  pages = {e202300600},\n  doi = {10.1002/cmdc.202300600}\n}",
+        "doi": "10.1002/cmdc.202300600",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/8PFQ (primary citation of PDB 8PFQ)",
+    },
+    {
+        "key": "blaszczyk2024",
+        "text": "Blaszczyk L., Ryczek M., Das B., Mateja-Pluta M., Bejger M., Sliwiak J., Nakatani K., Kiliszek A. Nucleic Acids Res. 2024, 52, 6707-6717. doi:10.1093/nar/gkae376",
+        "bibtex": "@article{blaszczyk2024,\n  author = {Blaszczyk, L. and Ryczek, M. and Das, B. and Mateja-Pluta, M. and Bejger, M. and Sliwiak, J. and Nakatani, K. and Kiliszek, A.},\n  title = {{Antisense RNA C9orf72 hexanucleotide repeat associated with amyotrophic lateral sclerosis and frontotemporal dementia forms a triplex-like structure and binds small synthetic ligand}},\n  journal = {Nucleic Acids Research},\n  year = {2024},\n  volume = {52},\n  pages = {6707--6717},\n  doi = {10.1093/nar/gkae376}\n}",
+        "doi": "10.1093/nar/gkae376",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/9EN6 (primary citation of PDB 9EN6)",
+    },
+    {
+        "key": "madaoui2026",
+        "text": "Madaoui M., Kundu J., Datta D., Harp J. M., Egli M., Manoharan M. Org. Lett. 2026, 28, 9133-9138. doi:10.1021/acs.orglett.6c01203",
+        "bibtex": "@article{madaoui2026,\n  author = {Madaoui, M. and Kundu, J. and Datta, D. and Harp, J. M. and Egli, M. and Manoharan, M.},\n  title = {{A Postsynthetic Strategy for Oligonucleotides Containing 2-Fluoro-adenine and Isoguanine Nucleobases}},\n  journal = {Organic Letters},\n  year = {2026},\n  volume = {28},\n  pages = {9133--9138},\n  doi = {10.1021/acs.orglett.6c01203}\n}",
+        "doi": "10.1021/acs.orglett.6c01203",
+        "url": "",
+        "verified": "web:https://data.rcsb.org/rest/v1/core/entry/9YDI (primary citation of PDB 9YDI)",
+    },
 ]
 
 ADDED_RESOURCES = [
@@ -242,6 +349,17 @@ ADDED_RESOURCES = [
         "keys": ["mittonfry2010", "brown2014", "ruszkowska2020", "torabi2021"],
         "note": "Base triples, stacking and helix of the Hoogsteen duplex and the pyrimidine-motif triplex in the "
                 "structure builder.",
+    },
+    # CH-26 (MDATK 0.1.3's resource, MDATK-BUG-115): the crystal structures of the Watson-Crick A-RNA unit
+    {
+        "id": "arna-crystal",
+        "name": "Crystal-derived A-RNA unit (MDBridge helix builder)",
+        "keys": ["klosterman1999", "foerster2008", "eichert2009a", "eichert2009b", "kiliszek2010", "mueller1999",
+                 "kondo2015", "mooers2016", "gasser2020", "mair2022", "nievergelt2024", "blaszczyk2024",
+                 "madaoui2026"],
+        "note": "The mean nucleotide and step of 95 Watson-Crick paired, stacked steps of PDB 1QCU, 2V7R, 2VUQ, 3GVN, "
+                "3NJ6, 434D, 5AY3, 5DA6, 6XUR, 7QUA, 8PFQ, 9EN6 and 9YDI, and their G·U wobble pairs "
+                "(tools/derive_arna_unit.py); the bases are the Arnott ones.",
     },
     # WG-22 (milestone 7 W2-A): with TIP4P-D water the Amber build cites the ions tleap loads with it
     {

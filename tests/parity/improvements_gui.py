@@ -828,3 +828,11 @@ def apply_tools(pdbdialog, builderdialog):
     from mdatk import annotate
 
     pdbdialog.annotate = annotate.annotate  # improvements_chem's (CH-14, D13): the window imported the original
+    keys_for = builderdialog.keys_for
+
+    def keys_for_ch26(resources, *args, **kwargs):  # CH-26: a Watson-Crick helix also cites arna-crystal
+        if list(resources) == ["arnott-arna"]:  # (core::citations::helixResources, MDATK 0.1.3)
+            resources = ["arnott-arna", "arna-crystal"]
+        return keys_for(resources, *args, **kwargs)
+
+    builderdialog.keys_for = keys_for_ch26

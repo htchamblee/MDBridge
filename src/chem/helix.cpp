@@ -1,8 +1,9 @@
 // MDATK's structure builder, part 1 (mdatk/builder.py v0.0.4.1, MDATK's own code, ported): the
-// Arnott A-RNA templates and their hydrogens, the sequence functions, check_helix and the
+// A-RNA templates (MDATK 0.1.3's crystal-derived Watson-Crick unit, CH-26) and their hydrogens, the sequence functions, check_helix and the
 // Watson-Crick build_helix. Arithmetic in NumPy's order (no fused multiply-adds: CMakeLists.txt), so
-// that the written coordinates are MDATK's to the last printed digit. The fibre monomer comes from
-// the generated reference tables (data/sources/helix/arnott_arna.tsv, reference_tables.hpp).
+// that the written coordinates are MDATK's to the last printed digit. The Arnott monomer and the Watson-Crick
+// unit come from the generated reference tables (data/sources/helix/arnott_arna.tsv, tools/derive_arna_unit.py;
+// reference_tables.hpp).
 
 #include "mdbridge/chem/helix.hpp"
 
@@ -102,8 +103,15 @@ constexpr std::string_view kHNamesU[] = {"H3", "H5", "H6"};
 
 constexpr double kHo2Torsion = 180.0;  // C3'-C2'-O2'-HO2'
 
-double wobbleTurn(char base) {
-    return base == 'G' ? -13.3 : base == 'U' ? 11.4 : 0.0;
+// CH-26: the G·U wobble of the Watson-Crick unit (reference::wobbleMoves; MDATK 0.1.3: WOBBLE_TURN, in-plane turns
+// only): the moves of a G or a U (none for another base)
+reference::WobbleMove wobbleMove(char base) {
+    for (const reference::WobbleMove& m : reference::wobbleMoves()) {
+        if (m.base == base) {
+            return m;
+        }
+    }
+    return {base, 0.0, 0.0, 0.0};
 }
 
 std::span<const HydrogenRule> hydrogenRules(char base) {
@@ -200,8 +208,8 @@ char checkedBase(std::string_view base) {
     throw BuildError("no template for base " + core::pythonStringRepr(upper) + " (A, C, G, U)");
 }
 
-// _template: heavy atoms, then hydrogens
-const std::vector<TemplateAtom>& fullTemplate(char base) {
+// MDATK 0.0.4.1's _template, the Arnott fibre monomer: heavy atoms, then hydrogens
+const std::vector<TemplateAtom>& arnottTemplate(char base) {
     static const std::map<char, std::vector<TemplateAtom>> cache = [] {
         std::map<char, std::vector<TemplateAtom>> out;
         for (const char b : std::string_view("ACGU")) {
@@ -211,6 +219,48 @@ const std::vector<TemplateAtom>& fullTemplate(char base) {
             }
             for (const reference::CylindricalBaseAtom& a : reference::arnottBase(b)) {
                 heavy.set(a.name, cartesian(a.r, a.phi, a.z));
+            }
+            std::vector<TemplateAtom> all = heavy.items;
+            for (const TemplateAtom& h : hydrogens(heavy, b).items) {
+                all.push_back(h);
+            }
+            out[b] = std::move(all);
+        }
+        return out;
+    }();
+    return cache.at(base);
+}
+
+// _template of MDATK 0.1.3 (CH-26, MDATK-BUG-115): the crystal-derived backbone (reference::wcBackbone) with the
+// Arnott base and C1' moved rigidly onto it (x @ turn.T + shift); heavy atoms, then hydrogens
+const std::vector<TemplateAtom>& fullTemplate(char base) {
+    static const std::map<char, std::vector<TemplateAtom>> cache = [] {
+        const reference::WcUnit& unitMove = reference::wcUnit();
+        const Mat3 turn = turnMatrix(Vec3{unitMove.baseTurnAxis[0], unitMove.baseTurnAxis[1], unitMove.baseTurnAxis[2]},
+                                     unitMove.baseTurnDegrees);
+        const Vec3 shift{unitMove.baseShift[0], unitMove.baseShift[1], unitMove.baseShift[2]};
+        std::map<char, std::vector<TemplateAtom>> out;
+        for (const char b : std::string_view("ACGU")) {
+            Atoms arnott;  // C1' and the base
+            for (const reference::CylindricalAtom& a : reference::arnottBackbone()) {
+                if (a.name == "C1'") {
+                    arnott.set(a.name, matVec(turn, cartesian(a.r, a.phi, a.z)) + shift);
+                }
+            }
+            for (const reference::CylindricalBaseAtom& a : reference::arnottBase(b)) {
+                arnott.set(a.name, matVec(turn, cartesian(a.r, a.phi, a.z)) + shift);
+            }
+            Atoms backbone;
+            for (const reference::CylindricalAtom& a : reference::wcBackbone()) {
+                backbone.set(a.name, cartesian(a.r, a.phi, a.z));
+            }
+            Atoms heavy;
+            for (const std::string_view name : kBackboneNames) {
+                const Vec3* v = backbone.find(name);
+                heavy.set(name, v ? *v : arnott.at(name));
+            }
+            for (const std::string_view name : baseAtomNames(b)) {
+                heavy.set(name, arnott.at(name));
             }
             std::vector<TemplateAtom> all = heavy.items;
             for (const TemplateAtom& h : hydrogens(heavy, b).items) {
@@ -233,16 +283,27 @@ Atoms templateAtoms(char base, bool withHydrogens) {
     return out;
 }
 
-// _turn_base: the base turned in its plane about C1' (in place)
-void turnBase(Atoms& coords, char base, double degrees, bool withHydrogens) {
+Atoms arnottTemplateAtoms(char base, bool withHydrogens) {
+    Atoms out;
+    for (const TemplateAtom& a : arnottTemplate(base)) {
+        if (withHydrogens || a.name[0] != 'H') {
+            out.items.push_back(a);
+        }
+    }
+    return out;
+}
+
+// _turn_base: the base turned in its plane about C1' (in place); `aboutBond`: about the glycosidic bond C1' -> N
+// instead (CH-26)
+void turnBase(Atoms& coords, char base, double degrees, bool withHydrogens, bool aboutBond = false) {
     if (degrees == 0.0) {
         return;
     }
     const Glycosidic g = glycosidic(base);
     const Vec3& n = coords.at(g.n);
-    const Vec3 normal = unit(cross(coords.at(g.a) - n, coords.at(g.b) - n));
-    const Mat3 r = turnMatrix(normal, degrees);
     const Vec3 c1 = coords.at("C1'");
+    const Vec3 axis = aboutBond ? n - c1 : unit(cross(coords.at(g.a) - n, coords.at(g.b) - n));
+    const Mat3 r = turnMatrix(axis, degrees);
     std::vector<std::string_view> names(baseAtomNames(base).begin(), baseAtomNames(base).end());
     if (withHydrogens) {
         for (const std::string_view h : baseHydrogenNames(base)) {
@@ -518,6 +579,14 @@ std::vector<Kind> parseIds(std::string_view value, int count) {
 using namespace helix_detail;
 
 // --- public: templates ---------------------------------------------------------------------------
+
+double helixTwist() {
+    return reference::wcUnit().twist;
+}
+
+double helixRise() {
+    return reference::wcUnit().rise;
+}
 
 std::vector<TemplateAtom> helixTemplate(std::string_view base, bool withHydrogens) {
     return templateAtoms(checkedBase(base), withHydrogens).items;
@@ -1048,8 +1117,17 @@ struct BuiltAtom {
 std::vector<BuiltAtom> strandResidue(char base, int level, bool partner, bool five, bool three, bool phosphate5,
                                      bool withHydrogens, bool wobble) {
     Atoms t = templateAtoms(base, withHydrogens);
-    if (wobble) {
-        turnBase(t, base, wobbleTurn(base), withHydrogens);
+    if (wobble) {  // CH-26: the turns in the base plane and about the glycosidic bond, then the P-P turn
+        const reference::WobbleMove move = wobbleMove(base);
+        turnBase(t, base, move.turn, withHydrogens);
+        turnBase(t, base, move.chi, withHydrogens, true);
+        if (move.backrub != 0.0) {
+            const Vec3 p0 = t.at("P");
+            const Mat3 r = turnMatrix(screw(p0, 1) - p0, move.backrub);
+            for (TemplateAtom& a : t.items) {
+                a.xyz = matVec(r, a.xyz - p0) + p0;
+            }
+        }
     }
     std::vector<BuiltAtom> first, last;
     if (five) {
@@ -1404,8 +1482,8 @@ std::string buildHelix(std::string_view sequence, const HelixOptions& options, s
     // D13: MDBridge names itself in the record
     if (!rebuilt) {
         s.header = {"REMARK 951 MDBridge IDEAL A-FORM RNA (" + handText + "), " + what,
-                    "REMARK 951 ARNOTT A-RNA FIBER MONOMER, TWIST " + fixed(kHelixTwist, 1) + " DEG, RISE " +
-                        fixed(kHelixRise, 2) + " A, HELIX AXIS Z",
+                    "REMARK 951 CRYSTAL A-RNA MONOMER, TWIST " + fixed(helixTwist(), 2) + " DEG, RISE " +
+                        fixed(helixRise(), 3) + " A, HELIX AXIS Z",
                     "REMARK 951 STRAND " + ids[0] + " " + seq};
     } else {
         const std::string form =
@@ -1428,8 +1506,9 @@ std::string buildHelix(std::string_view sequence, const HelixOptions& options, s
             const auto wobbles = std::count(kinds.begin(), kinds.end(), "wobble");
             if (wobbles) {
                 out.push_back(std::to_string(wobbles) +
-                              " G·U pair(s) built with an approximate wobble geometry (bases turned in their plane "
-                              "about C1'); minimise before production");
+                              " G·U pair(s) built with an approximate wobble geometry (bases turned about C1' and "
+                              "their glycosidic bonds, nucleotides about their P-P line; CH-26); minimise before "
+                              "production");
             }
         }
     }

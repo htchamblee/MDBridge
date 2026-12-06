@@ -535,7 +535,22 @@ partner strand: Watson-Crick complement
 Residue names A, C, G, U, ATOM records
 Built an ideal A-form RNA duplex of 8 base pairs (right-handed, D): 336 atoms, heavy atoms only"""
 # Citation keys of the resources the step used (see the BibTeX export).
-citations = ["arnott1972"]
+citations = [
+    "arnott1972",
+    "klosterman1999",
+    "foerster2008",
+    "eichert2009a",
+    "eichert2009b",
+    "kiliszek2010",
+    "mueller1999",
+    "kondo2015",
+    "mooers2016",
+    "gasser2020",
+    "mair2022",
+    "nievergelt2024",
+    "blaszczyk2024",
+    "madaoui2026",
+]
 
 [[log]]
 step = "build helix"
@@ -549,7 +564,22 @@ partner strand: Watson-Crick complement
 Renamed 16 residues to the amber scheme: G->LG x4, C->LC x4, G->LG5 x2, A->LA x2, U->LU x2, C->LC3 x2
 WARNING: the Amber 5' units have no 5'-phosphate (tleap cannot type P/OP1/OP2/OP3 of A5/LA5 ...); build without the 5'-phosphate for tleap
 Built an ideal A-form RNA duplex of 8 base pairs (left-handed, L: mirror image): 520 atoms, hydrogens included"""
-citations = ["arnott1972"]
+citations = [
+    "arnott1972",
+    "klosterman1999",
+    "foerster2008",
+    "eichert2009a",
+    "eichert2009b",
+    "kiliszek2010",
+    "mueller1999",
+    "kondo2015",
+    "mooers2016",
+    "gasser2020",
+    "mair2022",
+    "nievergelt2024",
+    "blaszczyk2024",
+    "madaoui2026",
+]
 
 [[log]]
 step = "build helix"
@@ -560,9 +590,24 @@ duration_s = 0.0
 files = ["mismatch.pdb"]
 summary = """
 Residue names A, C, G, U, ATOM records
-1 G·U pair(s) built with an approximate wobble geometry (bases turned in their plane about C1'); minimise before production
+1 G·U pair(s) built with an approximate wobble geometry (bases turned about C1' and their glycosidic bonds, nucleotides about their P-P line; CH-26); minimise before production
 Built an ideal A-form RNA duplex of 8 base pairs (right-handed, D): 336 atoms, heavy atoms only"""
-citations = ["arnott1972"]
+citations = [
+    "arnott1972",
+    "klosterman1999",
+    "foerster2008",
+    "eichert2009a",
+    "eichert2009b",
+    "kiliszek2010",
+    "mueller1999",
+    "kondo2015",
+    "mooers2016",
+    "gasser2020",
+    "mair2022",
+    "nievergelt2024",
+    "blaszczyk2024",
+    "madaoui2026",
+]
 
 [[log]]
 step = "build helix"
@@ -575,4 +620,19 @@ summary = """
 sequence: T read as U (RNA)
 Residue names A, C, G, U, ATOM records
 Built an ideal A-form RNA single strand of 4 nucleotides (right-handed, D): 82 atoms, heavy atoms only"""
-citations = ["arnott1972"]
+citations = [
+    "arnott1972",
+    "klosterman1999",
+    "foerster2008",
+    "eichert2009a",
+    "eichert2009b",
+    "kiliszek2010",
+    "mueller1999",
+    "kondo2015",
+    "mooers2016",
+    "gasser2020",
+    "mair2022",
+    "nievergelt2024",
+    "blaszczyk2024",
+    "madaoui2026",
+]

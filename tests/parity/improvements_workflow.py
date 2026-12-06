@@ -1799,6 +1799,9 @@ def _patch_builder():
                 and (self._pairing(s) == "hoogsteen" or self._triplex(s) == "hoogsteen")):
             from mdatk.citations import RESOURCES
             used = used + [r for r in ("pdb-triplexes",) if r in RESOURCES]
+        if s["mode"] == "helix" and used == ["arnott-arna"]:  # CH-26: the crystal structures of the Watson-Crick unit
+            from mdatk.citations import RESOURCES
+            used = used + [r for r in ("arna-crystal",) if r in RESOURCES]
         return used
 
     B.resources = resources_ch23

@@ -59,6 +59,9 @@ std::vector<std::string> unique(std::span<const std::string> items) {
 std::vector<std::string> helixResources(std::string_view pairing, std::string_view triplex) {
     const bool third = !triplex.empty() && triplex != "none";
     std::vector<std::string> out{"arnott-arna"};
+    if (pairing == "wc" && !third) {  // CH-26: the crystal-derived Watson-Crick unit (MDATK 0.1.3)
+        out.emplace_back("arna-crystal");
+    }
     if (pairing != "wc" || third) {
         out.emplace_back("pdb-4jrd");
     }

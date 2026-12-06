@@ -66,8 +66,31 @@ TEST(ReferenceTables, ArnottMonomerHasA_RnaBonds) {
     EXPECT_EQ(arnottBase('C').size(), 8U);
     EXPECT_EQ(arnottBase('U').size(), 8U);
     EXPECT_TRUE(arnottBase('T').empty());
-    // the 11-fold A-RNA screw of the builder (32.7 degrees, 2.81 A) links O3' to the next P at 1.59 A
+    // the fibre's own 11-fold screw (32.7 degrees, 2.81 A) links O3' to the next P at 1.59 A
     EXPECT_NEAR(distance(backbone["O3'"], screwed(backbone["P"], 32.7, 2.81)), 1.59, 0.01);
+}
+
+// CH-26: the crystal-derived Watson-Crick unit (tools/derive_arna_unit.py, MDATK 0.1.3's constants) closes its
+// O3'-P link on its own screw at the crystal mean (1.601 A), its sugar-phosphate bonds as in RNA, and its
+// statistics are of the 95 steps (76 pairs) and the 6 G·U pairs of the 13 crystal structures
+TEST(ReferenceTables, WatsonCrickUnitClosesItsLinks) {
+    auto backbone = atoms(wcBackbone());
+    ASSERT_EQ(backbone.size(), 11U);
+    const WcUnit& unit = wcUnit();
+    EXPECT_EQ(unit.twist, 33.25);
+    EXPECT_EQ(unit.rise, 2.655);
+    EXPECT_NEAR(distance(backbone["O3'"], screwed(backbone["P"], unit.twist, unit.rise)), 1.601, 0.002);
+    EXPECT_NEAR(distance(backbone["P"], backbone["O5'"]), 1.6, 0.03);
+    EXPECT_NEAR(distance(backbone["C2'"], backbone["O2'"]), 1.41, 0.03);
+    EXPECT_NEAR(distance(backbone["C3'"], backbone["O3'"]), 1.42, 0.03);
+    EXPECT_EQ(wobbleMoves().size(), 2U);
+    const CrystalStatistic* c1 = arnaCrystalStatistic("pair", "C1'-C1'");
+    ASSERT_NE(c1, nullptr);
+    EXPECT_EQ(c1->n, 76);
+    ASSERT_NE(arnaCrystalStatistic("wobble", "G O6-U N3"), nullptr);
+    EXPECT_EQ(arnaCrystalStatistic("wobble", "G O6-U N3")->n, 6);
+    EXPECT_EQ(arnaCrystalStatistic("step", "chi")->n, 95);
+    EXPECT_EQ(arnaCrystalStatistic("step", "no such"), nullptr);
 }
 
 TEST(ReferenceTables, JrdNucleotideAndScrewCloseTheBackbone) {

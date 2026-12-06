@@ -2126,7 +2126,7 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | WF-01 ... WF-03 | the density fit in the window (milestone 6 W3-A) | 01 one undo step, nothing on Cancel, 02 a map changed during the fit, 03 the reference frame reloaded only for new cleaned files |
 | LE-01 ... LE-10 | the canvas and the Layout & panels page | 01 the structure panel as the 3D view, 02 no drawing on the interface thread, 03 one drag one undo step, 04 MDATK's angles, 05 AP-07 ... AP-10 on the page, 06 data labels, 07 titles follow renames, 08 no frame announcement, 09 MDATK's pointer positions, 10 wheel bursts |
 | FONT-01 ... FONT-03 | Rendering: fonts and text | IBM Plex Serif in the interface and figures, Plex Math fallback, Plex Mono |
-| CH-01 ... CH-25, D7, D13 | Chemistry: PDB tools, annotation, builder, dictionaries, density fit (expected data; D-numbers of docs/specs/m6-plan.md) | 01 residue numbers below -999, 02 wrapped numbers reported, 03 one-character `--combine-into`, 04 CONECT records that cannot be remapped, 05 2'-deoxy residues with RNA names (0.1.0), 06 chain ends bonded to unknown residues (0.1.0), 07 three-character SEQRES names (0.0.17), 08 mutation specs without a chain (0.1.0), 09 hydrogens of mutated bases (D11), 10 unusable resolutions and spacings, 11 non-finite voxels, 12 `density fit --save` keeps paths, 13 missing input files named, 14 no Barnaba (D9), 15 reversed ranges, 16 the non-WC closure by continuation (D17), 17 a continuous backbone torsion term in the closure, 18 realistic non-WC geometry and the kinds RNA does not form refused (D18), 19 pyrimidines on the Hoogsteen strand and non-A hh levels refused (D19), 20 statistics over independent structures and crystal against solution, 21 C+ as the CCD's CH (D19), 22 the tools read CH, 23 the helix's sources chosen in one place (0.1.3), 24 the Amber path reports CH (0.1.3), 25 strained link angles of every build (0.1.3); D7 PubChem root, D13 program name in records, automatic density fit before rendering |
+| CH-01 ... CH-26, D7, D13 | Chemistry: PDB tools, annotation, builder, dictionaries, density fit (expected data; D-numbers of docs/specs/m6-plan.md) | 01 residue numbers below -999, 02 wrapped numbers reported, 03 one-character `--combine-into`, 04 CONECT records that cannot be remapped, 05 2'-deoxy residues with RNA names (0.1.0), 06 chain ends bonded to unknown residues (0.1.0), 07 three-character SEQRES names (0.0.17), 08 mutation specs without a chain (0.1.0), 09 hydrogens of mutated bases (D11), 10 unusable resolutions and spacings, 11 non-finite voxels, 12 `density fit --save` keeps paths, 13 missing input files named, 14 no Barnaba (D9), 15 reversed ranges, 16 the non-WC closure by continuation (D17), 17 a continuous backbone torsion term in the closure, 18 realistic non-WC geometry and the kinds RNA does not form refused (D18), 19 pyrimidines on the Hoogsteen strand and non-A hh levels refused (D19), 20 statistics over independent structures and crystal against solution, 21 C+ as the CCD's CH (D19), 22 the tools read CH, 23 the helix's sources chosen in one place (0.1.3), 24 the Amber path reports CH (0.1.3), 25 strained link angles of every build (0.1.3), 26 the crystal-derived Watson-Crick A-RNA unit (0.1.3) and a G·U wobble without contacts; D7 PubChem root, D13 program name in records, automatic density fit before rendering |
 | CHD-01, CHD-02 | Chemistry reference data | 01 guanine's H21 / H22 as the CCD (owner decision D15), 02 the fitted 4JRD screw frame, hh TWIST 41.7 (D16) |
 | DIC-01, DIC-02 | Chemistry: restraint dictionaries | 01 charges that are no finite number, 02 unbounded integers and full Unicode upper case; MDATK's SMILES checked against the CCD |
 | NU-01 ... NU-03 | Numerics | 01 pair search order and negative radii, 02 least_squares without LAPACK (iterates to rounding), 03 the exact subproblem with a structured Jacobian (dense from the sparsity, a faster SVD of tall matrices) |
@@ -3794,8 +3794,8 @@ make them reproducible within D10 on any kernel.
   `pdb-4jrd`; with the Hoogsteen duplex or the pyrimidine-motif triplex also `pdb-triplexes`. MDATK 0.1.3
   names its resource `rna-triplex-crystal`; MDBridge keeps `pdb-triplexes` (same four references), which
   project step logs already hold. Its `arna-crystal` resource (the 13 crystal structures of its new
-  Watson-Crick unit) is not added: MDBridge does not use that unit (docs/specs/mdatk-0.1.3-audit.md, item
-  115, an owner decision). *Why:* a step that builds from the triple helices must cite them wherever it runs.
+  Watson-Crick unit) came with that unit (CH-26): a Watson-Crick duplex or single strand cites `arnott-arna` and
+  `arna-crystal`. *Why:* a step that builds from the triple helices must cite them wherever it runs.
   *Tested:* `Citations.HelixResources`, `AmberMdatkTests.AmberBuildChecksProtonatedCytidines` (the step's
   resources), the workflow cases (`tool:structure-builder:pairing=hoogsteen`; improvements_workflow.py
   `resources_ch23`).
@@ -3832,11 +3832,75 @@ make them reproducible within D10 on any kernel.
   Watson-Crick helices and single strands now get it too, before the closing "Built ..." note
   (`helix_detail::strainedLinkNote`, one function for both). MDBridge keeps its own limits (the RNA crystal
   structures' extremes, D19) where MDATK 0.1.3 warns outside 119.7 ± 5° and 104.0 ± 5°, and its own
-  wording. The Arnott helices (C3'-O3'-P 119.4°, O3'-P-O5' 102.0°) give none, so no expected data change.
+  wording. The Watson-Crick helices (the Arnott unit: C3'-O3'-P 119.4°, O3'-P-O5' 102.0°; since CH-26 the
+  crystal-derived unit: 120.2°, 104.6°, the G·U wobble's moved links 102.8-106.2°) give none, so no expected data
+  change.
   MDATK 0.1.3's other new warning of 111, base pairs without a base-base H-bond, MDBridge has had since
   CH-18 (for every build with a partner; MDATK 0.1.3 adds the closest distance in brackets, MDBridge names
   the pairs only). *Tested:* `BuilderGeometry.StrainedLinkAnglesOfEveryBuild` (the message, the limits,
   Watson-Crick duplex, wobble and single strand without it).
+- **CH-26 The Watson-Crick A-RNA unit is derived from crystal structures; the G·U wobble has no contacts**
+  (follows MDATK 0.1.3, MDATK-BUG-115, for the unit, its screw, REMARK 951 and the `arna-crystal` resource; the G·U
+  wobble is MDBridge's own improvement; owner decision of 2026-12-05 on docs/specs/mdatk-0.1.3-audit.md item 115:
+  port the unit and fix its G·U caveat; milestone 8). *What (the unit, as 0.1.3):* every Watson-Crick duplex, single strand and mutation template is
+  MDATK 0.1.3's repeat unit, the mean nucleotide of the 95 Watson-Crick paired, stacked steps of 13 RNA duplex
+  crystal structures at 0.95-1.2 Å on the screw that fits them best (twist 33.25°, rise 2.655 Å), regularised to
+  their mean bond geometry and step / pair distances, with the Arnott C1' and bases moved rigidly onto it, in place
+  of the Arnott fibre monomer on its 11-fold screw (32.7°, 2.81 Å), which put C6 / C8 of a nucleotide 0.3 Å too
+  close to C2' of the one before (H2'(i)-H6/H8(i+1) 1.57-1.70 Å: 22 close contacts with hydrogens in a 12-bp
+  duplex, 11 in a single strand). REMARK 951 reads "CRYSTAL A-RNA MONOMER, TWIST 33.25 DEG, RISE 2.655 A, HELIX
+  AXIS Z"; the builder window's hint names the unit (0.1.3's text). The unit is derived, never written by hand:
+  `tools/extract_pdb_arna.py` cuts the 13 entries (CC0; atoms, cells, the REMARK 290 operators; 9EN6's from its
+  space group) into data/sources/pdb, and `tools/derive_arna_unit.py` (MDATK 0.1.3's tool, ported to read them;
+  step `arna_unit` of regenerate_all.py) writes `src/chem/arna_unit_tables.inc`: the unit, the wobble and the
+  crystal statistics; with `--native-kernels --json` it writes MDATK 0.1.3's `tools/arna_unit.json` byte for byte.
+  Every Watson-Crick build cites `arna-crystal` (the 13 primary citations; `core::citations::helixResources`,
+  CH-23). The other pairings and the triplexes keep the Arnott bases on their nucleotides (helix_fit.cpp
+  `arnottTemplateAtoms`, as 0.1.3's `_core_template`): their builds do not change. MDATK 0.1.3's chimera segments
+  and B-DNA have no counterpart in MDBridge yet. *What (the G·U wobble, MDBridge's):* 0.1.3 turns the bases of a
+  G·U pair in their plane about C1' (G -11.8°, U 8.7°), which turns each base against its own sugar: U's C6 comes
+  2.87 Å from its own O5' (H6 1.84 Å) wherever the pair is (the audit saw it at a 3' end, where it was the only
+  wobble), and beside a stacked purine of the other strand G's minor-groove edge 2.95-2.97 Å from it; all 120
+  neighbourhoods of a G·U or U·G pair (the six pair types on either side, both helix ends, 5'-OH and
+  5'-phosphate) have a contact. In the crystal G·U pairs (6 in the same 13 structures) the bases keep their
+  sugars (U C6-O5' 3.14-3.31 Å, O4'-C1'-N1 106-109°) and the nucleotides move. No pair of in-plane turns clears
+  every contact (the best leaves 0.06 Å); turns about the glycosidic bonds too shorten O6-N3 to 2.64 Å (-2.2 SD).
+  So MDBridge moves each wobble base by an in-plane turn about C1', a turn about its glycosidic bond and a turn of
+  its whole nucleotide about the line from its P to the next P (which keeps both O3'-P links; only the angles at
+  the P change), the six turns fitted by the generator (`fit_wobble`) to the crystal pairs' G O6-U N3, G N1-U O2,
+  C1'-C1' and glycosidic angles with every atom of the wobble residues, hydrogens included, 0.05 Å outside the
+  contact report in all 120 neighbourhoods: G -9.3° / -7.8° / -1.7°, U 4.4° / -0.1° / 2.3°. *Result:*
+
+  | G·U pair (crystal mean ± SD of the 6 pairs) | MDATK 0.1.3 | MDBridge |
+  |---|---|---|
+  | neighbourhoods with a close contact (of 120) | 120 (least margin -0.131 Å) | 0 (least margin +0.048 Å) |
+  | U C6-O5' (crystal 3.14-3.31 Å) | 2.87 Å | 3.05 Å |
+  | U H6-O5' (limit 1.9 Å) | 1.84 Å | 2.02 Å |
+  | G O6-U N3 (2.80 ± 0.08 Å) | 2.82 Å | 2.78 Å |
+  | G N1-U O2 (2.88 ± 0.08 Å) | 2.94 Å | 2.89 Å |
+  | C1'-C1' (10.50 ± 0.13 Å) | 10.63 Å | 10.61 Å |
+  | lambda G / lambda U (42.8 ± 2.4° / 67.5 ± 3.3°) | 43.0° / 63.4° | 43.5° / 61.6° |
+  | U O4'-C1'-N1 (crystal 106-109°) | 100.4° | 104.5° |
+  | O3'-P-O5' of the moved links | 104.6° | 102.8-106.2° |
+
+  The wobble note says what is moved: "... approximate wobble geometry (bases turned about C1' and their glycosidic
+  bonds, nucleotides about their P-P line; CH-26); minimise before production". *Why:* the Arnott unit is 2-4 SD
+  from the crystal structures on the sugar-base contacts, C1'-C1', the sugar amplitude, three of five Watson-Crick
+  H-bonds and the stacking, and its H2'...H6/H8 contacts are clashes (docs/specs/mdatk-0.1.3-audit.md, item 115);
+  0.1.3's wobble leaves U against its own phosphate. *Tested:* the generator (the wobble fit refuses a contact;
+  the unit's constants equal 0.1.3's); `BuilderGeometry.WatsonCrickStepsMatchTheCrystalStructures` (every step
+  within one SD of the crystal C2'-C6/C8 and H2'-H6/H8, D and L, no contacts with and without hydrogens),
+  `WatsonCrickPairsAndSugarsMatchTheCrystalStructures` (pucker, chi, C1'-C1' within one SD, the Watson-Crick
+  H-bonds within two, links 1.60 Å / 120.2° / 104.6°, heavy atoms independent of hydrogens, single strand = strand
+  one), `TemplateBasesAreTheArnottBasesMovedRigidly`, `WobblePairsMatchTheCrystalStructuresWithoutContacts` (all
+  120 neighbourhoods and the audit's 3'-end case: no contact, U C6-O5' >= 3.0 Å and H6-O5' >= 1.9 Å, the pair
+  within two SD of the crystal pairs, links unstrained), `BuilderMdatk.ContactReportIncludesHydrogensAndCloseHeavyAtoms`
+  (0.1.3's version), `Citations.HelixResources`; the expected data (builder_cases.json and the `build_*` cases)
+  from MDATK 0.0.4.1 patched with the unit and the wobble (improvements_chem.py `_patch_arna_unit`, `wc_template`,
+  reading the generated tables; improvements_citations.py, improvements_workflow.py and improvements_gui.py's
+  builder window: `arna-crystal`). With the new helix as its model, the density fit case started from the
+  identity (start CC -0.03, the model half outside the map) ends on a flat surface at CC 0.1328 against MDATK's
+  0.1338: its pose stays within D10's tolerances, its CC is compared within 2e-3 (`DensityFitProblem.AsMdatk`).
 - **W1-A: the PDB tools in C++** (`src/chem/pdbtools.cpp`, `chem/pdbtools.hpp`; milestone 6 W1-A).
   Every function of MDATK's `pdbtools.py` (section 1.1 of the plan) with CH-01, CH-03 ... CH-07,
   CH-13 and CH-15; byte for byte with every case of `pdbtools_cases.json`

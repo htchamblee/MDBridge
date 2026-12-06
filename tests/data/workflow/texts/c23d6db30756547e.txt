@@ -1,0 +1,48 @@
+#!/bin/bash
+# MDBridge structure builder: Ideal A-form helix
+# Project golden, step 03 - written by MDBridge <VERSION> on <DATE>.
+# MDBridge only writes this script; review it, then run it with: bash golden_03_build_20261015-1432.sh
+# MDBridge must be on PATH, or MDBRIDGE must name the program.
+# Please cite (Arnott A-RNA fiber model (MDATK helix builder), Crystal-derived A-RNA unit (MDBridge
+# helix builder)):
+#   - Arnott S., Hukins D. W. L., Dover S. D. Biochem. Biophys. Res. Commun. 1972, 48, 1392-1399.
+#     doi:10.1016/0006-291X(72)90867-4
+#   - Klosterman P. S., Shah S. A., Steitz T. A. Biochemistry 1999, 38, 14784-14792.
+#     doi:10.1021/bi9912793
+#   - Foerster C., Mankowska M., Fuerste J. P., Perbandt M., Betzel C., Erdmann V. A. Biochem.
+#     Biophys. Res. Commun. 2008, 368, 996. doi:10.1016/j.bbrc.2008.01.175
+#   - Eichert A., Perbandt M., Schreiber A., Fuerste J. P., Betzel C., Erdmann V. A., Foerster C.
+#     Biochem. Biophys. Res. Commun. 2009, 380, 503. doi:10.1016/j.bbrc.2009.01.127
+#   - Eichert A., Furste J. P., Schreiber A., Perbandt M., Betzel C., Erdmann V. A., Forster C.
+#     Biochem. Biophys. Res. Commun. 2009, 386, 368-373. doi:10.1016/j.bbrc.2009.06.048
+#   - Kiliszek A., Kierzek R., Krzyzosiak W. J., Rypniewski W. Nucleic Acids Res. 2010, 38,
+#     8370-8376. doi:10.1093/nar/gkq700
+#   - Mueller U., Schubel H., Sprinzl M., Heinemann U. RNA 1999, 5, 670-677.
+#     doi:10.1017/S1355838299982304
+#   - Kondo J., Tada Y., Dairaku T., Saneyoshi H., Okamoto I., Tanaka Y., Ono A. Angew. Chem. Int.
+#     Ed. 2015, 54, 13323-13326. doi:10.1002/anie.201507894
+#   - Mooers B. H. Acta Crystallogr. D Struct. Biol. 2016, 72, 477-487.
+#     doi:10.1107/S2059798316001224
+#   - Gasser C., Delazer I., Neuner E., Pascher K., Brillet K., Klotz S., Trixl L., Himmelstoss M.,
+#     Ennifar E., Rieder D., Lusser A., Micura R. Angew. Chem. Int. Ed. 2020, 59, 6881-6886.
+#     doi:10.1002/anie.201916272
+#   - Mair S., Erharter K., Renard E., Brillet K., Brunner M., Lusser A., Kreutz C., Ennifar E.,
+#     Micura R. Nucleic Acids Res. 2022, 50, 6038-6051. doi:10.1093/nar/gkac477
+#   - Nievergelt P., Berliat F., McAuley K. E., Dorgan C. R., van Well R. M., Thorn A., Spingler B.
+#     ChemMedChem 2024, 19, e202300600. doi:10.1002/cmdc.202300600
+#   - Blaszczyk L., Ryczek M., Das B., Mateja-Pluta M., Bejger M., Sliwiak J., Nakatani K., Kiliszek
+#     A. Nucleic Acids Res. 2024, 52, 6707-6717. doi:10.1093/nar/gkae376
+#   - Madaoui M., Kundu J., Datta D., Harp J. M., Egli M., Manoharan M. Org. Lett. 2026, 28,
+#     9133-9138. doi:10.1021/acs.orglett.6c01203
+
+set -eo pipefail
+cd "$(dirname "$0")"
+
+# MDBridge: the mdbridge program on PATH, unless MDBRIDGE names another
+MDBRIDGE="${MDBRIDGE:-mdbridge}"
+MDBRIDGE_VERSION="$("$MDBRIDGE" --version)" || { echo "ERROR: MDBridge cannot be run ($MDBRIDGE): install it, or set MDBRIDGE to the program" >&2; exit 1; }
+echo "$MDBRIDGE_VERSION"
+case "$MDBRIDGE_VERSION" in "mdbridge <VERSION> "*) ;; *) echo "WARNING: this script was written by mdbridge <VERSION>; $MDBRIDGE is $MDBRIDGE_VERSION" >&2 ;; esac
+
+"$MDBRIDGE" build helix --seq 'GGC AUC' --partner auto --chirality D --chains X,Y --start=-5,101 --scheme ccd -o golden_03_helix_20261015-1432.pdb
+[ -s "golden_03_helix_20261015-1432.pdb" ] || { echo "ERROR: mdbridge build did not write golden_03_helix_20261015-1432.pdb" >&2; exit 1; }
