@@ -1,0 +1,22 @@
+key	value
+_entry.id	3NJ6
+_struct.title	0.95 A resolution X-ray structure of (GGCAGCAGCC)2
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	0.95
+_pdbx_database_status.recvd_initial_deposition_date	2010-06-17
+_citation.title	Atomic resolution structure of CAG RNA repeats: structural insights and implications for the trinucleotide repeat expansion diseases.
+_citation.journal_abbrev	Nucleic Acids Res.
+_citation.journal_volume	38
+_citation.page_first	8370
+_citation.page_last	8376
+_citation.year	2010
+_citation.pdbx_database_id_DOI	10.1093/nar/gkq700
+_citation.pdbx_database_id_PubMed	20702420
+_pdbx_audit_revision_history.revision_date (latest)	2024-04-03
+_cell.length_a	46.427
+_cell.length_b	46.427
+_cell.length_c	82.678
+_cell.angle_alpha	90.00
+_cell.angle_beta	90.00
+_cell.angle_gamma	120.00
+_symmetry.space_group_name_H-M	H 3 2

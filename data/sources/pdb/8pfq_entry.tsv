@@ -1,0 +1,22 @@
+key	value
+_entry.id	8PFQ
+_struct.title	RNA structure with 1-methylpseudouridine, P1 space group
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	1.01
+_pdbx_database_status.recvd_initial_deposition_date	2023-06-16
+_citation.title	RNA oligomers at atomic resolution containing 1-methylpseudouridine, an essential building block of mRNA vaccines.
+_citation.journal_abbrev	Chemmedchem
+_citation.journal_volume	19
+_citation.page_first	e202300600
+_citation.page_last	e202300600
+_citation.year	2024
+_citation.pdbx_database_id_DOI	10.1002/cmdc.202300600
+_citation.pdbx_database_id_PubMed	38235959
+_pdbx_audit_revision_history.revision_date (latest)	2024-11-06
+_cell.length_a	26.763
+_cell.length_b	27.037
+_cell.length_c	29.141
+_cell.angle_alpha	62.590
+_cell.angle_beta	63.800
+_cell.angle_gamma	88.700
+_symmetry.space_group_name_H-M	P 1

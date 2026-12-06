@@ -1,0 +1,22 @@
+key	value
+_entry.id	3GVN
+_struct.title	The 1.2 Angstroem crystal structure of an E.coli tRNASer acceptor stem microhelix reveals two magnesium binding sites
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	1.2
+_pdbx_database_status.recvd_initial_deposition_date	2009-03-31
+_citation.title	The 1.2A crystal structure of an E. coli tRNASer)acceptor stem microhelix reveals two magnesium binding sites.
+_citation.journal_abbrev	Biochem.Biophys.Res.Commun.
+_citation.journal_volume	386
+_citation.page_first	368
+_citation.page_last	373
+_citation.year	2009
+_citation.pdbx_database_id_DOI	10.1016/j.bbrc.2009.06.048
+_citation.pdbx_database_id_PubMed	19527687
+_pdbx_audit_revision_history.revision_date (latest)	2023-11-01
+_cell.length_a	35.793
+_cell.length_b	39.126
+_cell.length_c	31.367
+_cell.angle_alpha	90.00
+_cell.angle_beta	111.08
+_cell.angle_gamma	90.00
+_symmetry.space_group_name_H-M	C 1 2 1

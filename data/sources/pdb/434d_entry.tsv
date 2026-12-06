@@ -1,0 +1,22 @@
+key	value
+_entry.id	434D
+_struct.title	5'-R(*UP*AP*GP*CP*UP*CP*C)-3', 5'-R(*GP*GP*GP*GP*CP*UP*A)-3'
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	1.16
+_pdbx_database_status.recvd_initial_deposition_date	1998-10-23
+_citation.title	Crystal structure of acceptor stem of tRNA(Ala) from Escherichia coli shows unique G.U wobble base pair at 1.16 A resolution.
+_citation.journal_abbrev	RNA
+_citation.journal_volume	5
+_citation.page_first	670
+_citation.page_last	677
+_citation.year	1999
+_citation.pdbx_database_id_DOI	10.1017/S1355838299982304
+_citation.pdbx_database_id_PubMed	10334337
+_pdbx_audit_revision_history.revision_date (latest)	2024-04-03
+_cell.length_a	26.300
+_cell.length_b	28.900
+_cell.length_c	28.900
+_cell.angle_alpha	110.50
+_cell.angle_beta	96.90
+_cell.angle_gamma	96.90
+_symmetry.space_group_name_H-M	P 1

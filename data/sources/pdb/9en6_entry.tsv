@@ -1,0 +1,22 @@
+key	value
+_entry.id	9EN6
+_struct.title	Crystal structure of RNA G2C4 repeats - native model pH 6.5
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	0.918
+_pdbx_database_status.recvd_initial_deposition_date	2024-03-12
+_citation.title	Antisense RNA C9orf72 hexanucleotide repeat associated with amyotrophic lateral sclerosis and frontotemporal dementia forms a triplex-like structure and binds small synthetic ligand.
+_citation.journal_abbrev	Nucleic Acids Res.
+_citation.journal_volume	52
+_citation.page_first	6707
+_citation.page_last	6717
+_citation.year	2024
+_citation.pdbx_database_id_DOI	10.1093/nar/gkae376
+_citation.pdbx_database_id_PubMed	38738637
+_pdbx_audit_revision_history.revision_date (latest)	2025-09-17
+_cell.length_a	41.656
+_cell.length_b	45.840
+_cell.length_c	51.474
+_cell.angle_alpha	90.000
+_cell.angle_beta	90.000
+_cell.angle_gamma	90.000
+_symmetry.space_group_name_H-M	C 2 2 21

@@ -1,0 +1,22 @@
+key	value
+_entry.id	6XUR
+_struct.title	RNA dodecamer with a 6-hydrazino-2-aminopurine modified base
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	1.10
+_pdbx_database_status.recvd_initial_deposition_date	2020-01-21
+_citation.title	Thioguanosine Conversion Enables mRNA-Lifetime Evaluation by RNA Sequencing Using Double Metabolic Labeling (TUC-seq DUAL).
+_citation.journal_abbrev	Angew.Chem.Int.Ed.Engl.
+_citation.journal_volume	59
+_citation.page_first	6881
+_citation.page_last	6886
+_citation.year	2020
+_citation.pdbx_database_id_DOI	10.1002/anie.201916272
+_citation.pdbx_database_id_PubMed	31999864
+_pdbx_audit_revision_history.revision_date (latest)	2024-01-24
+_cell.length_a	41.420
+_cell.length_b	35.030
+_cell.length_c	32.030
+_cell.angle_alpha	90.000
+_cell.angle_beta	129.724
+_cell.angle_gamma	90.000
+_symmetry.space_group_name_H-M	C 1 2 1

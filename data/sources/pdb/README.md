@@ -9,6 +9,9 @@
 | `triplex_levels.tsv` | the stacked U·A-U and C+·G-C base triples of the four RNA triple helices below (entry, level, triple, purine / Watson-Crick / Hoogsteen residue as author chain and number), chosen as below | 2026-11-27 | facts (a list of residues) |
 | `{3p22,4plx,6svs,7jnh}_triplex_atoms.tsv` | the ATOM records of `_atom_site` of the residues of those triples (the fields of `4jrd_atoms.tsv`, as the files write them) of https://files.wwpdb.org/pub/pdb/data/structures/divided/mmCIF/{p2,pl,sv,jn}/{id}.cif.gz | 2026-11-27 | CC0 1.0 |
 | `{3p22,4plx,6svs,7jnh}_entry.tsv` | each entry's id, title, method, resolution, deposition date, latest revision and primary citation | 2026-11-27 | CC0 1.0 |
+| `{1qcu,2v7r,2vuq,3gvn,3nj6,434d,5ay3,5da6,6xur,7qua,8pfq,9en6,9ydi}_arna_atoms.tsv` | the `_atom_site` records (ATOM and HETATM) of model 1 without hydrogens of every residue whose first such record is A, C, G or U (author names, alternate locations kept) of https://files.wwpdb.org/pub/pdb/data/structures/divided/mmCIF/{qc,v7,vu,gv,nj,34,ay,da,xu,qu,pf,en,yd}/{id}.cif.gz, as the files write them | 2026-12-05 | CC0 1.0 |
+| `{1qcu,...,9ydi}_entry.tsv` | each entry's id, title, method, resolution, deposition date, latest revision, primary citation, cell and space group | 2026-12-05 | CC0 1.0 |
+| `arna_symmetry.tsv` | the Cartesian symmetry operators (REMARK 290 SMTRY) of the PDB-format files https://files.wwpdb.org/pub/pdb/data/structures/divided/pdb/{..}/pdb{id}.ent.gz of the same entries as they write them; 9EN6, which has no PDB-format file: the eight general positions of its space group C 2 2 21 (International Tables for Crystallography Vol. A, No. 20) on its cell, in the same format | 2026-12-05 | CC0 1.0 (the operators of 9EN6: facts) |
 
 PDB 4JRD: crystal structure of the parallel double-stranded helix of poly(A) RNA, X-ray, 1.00 A;
 Safaee, N., Noronha, A.M., Rodionov, D., Kozlov, G., Wilds, C.J., Sheldrick, G.M., Gehring, K.,
@@ -86,3 +89,64 @@ which checks each file's SHA-256 (the files of 2026-11-27; Last-Modified 2025-09
 
 The NMR structures of the telomerase RNA pseudoknots (PDB 2M8K, 2K96) were used as checks of the
 measured geometry (the report), not as sources.
+
+## RNA duplex crystal structures: the Watson-Crick A-RNA unit (docs/DIFFERENCES.md CH-26)
+
+The structure builder's Watson-Crick A-RNA repeat unit (MDATK 0.1.3, MDATK-BUG-115) is derived by
+`python3 -I -B tools/derive_arna_unit.py` (a port of MDATK 0.1.3's tool; numpy and SciPy, step `arna_unit` of
+`tests/parity/regenerate_all.py`) from these 13 RNA-only crystal structures at 0.95-1.2 A (MDATK 0.1.3's list:
+an RCSB search of November 2026, no protein, no DNA; the sarcin-ricin loop entries, the twinned 466D and 4RBQ
+and an earlier deposition of the 5DA6 crystal left out): their 95 Watson-Crick paired, stacked steps (symmetry
+mates included; no chain-terminal, modified or alternate-conformation nucleotide) and, for MDBridge's G·U
+wobble, their 6 G·U wobble pairs (G O6-U N3 and G N1-U O2 within 3.3 A; no alternate conformations), written to
+`src/chem/arna_unit_tables.inc`. Its `--json` output equals MDATK 0.1.3's `tools/arna_unit.json` byte for byte.
+
+| Entry | Structure | Resolution | Space group | Primary citation (key) |
+|---|---|---|---|---|
+| 1QCU | an 18 base pair copy control related RNA duplex | 1.20 A | P 3 | Klosterman et al., Biochemistry 38 (1999) 14784-14792 (`klosterman1999`) |
+| 2V7R | a human tRNA(Gly) microhelix | 1.20 A | C 1 2 1 | Foerster et al., Biochem. Biophys. Res. Commun. 368 (2008) 996 (`foerster2008`) |
+| 2VUQ | a human tRNA(Gly) acceptor stem microhelix (DG9990) | 1.18 A | C 1 2 1 | Eichert et al., Biochem. Biophys. Res. Commun. 380 (2009) 503 (`eichert2009a`) |
+| 3GVN | an E. coli tRNA(Ser) acceptor stem microhelix | 1.2 A | C 1 2 1 | Eichert et al., Biochem. Biophys. Res. Commun. 386 (2009) 368-373 (`eichert2009b`) |
+| 3NJ6 | (GGCAGCAGCC)2 | 0.95 A | H 3 2 | Kiliszek et al., Nucleic Acids Res. 38 (2010) 8370-8376 (`kiliszek2010`) |
+| 434D | the tRNA(Ala) acceptor stem with its G·U pair | 1.16 A | P 1 | Mueller et al., RNA 5 (1999) 670-677 (`mueller1999`) |
+| 5AY3 | an RNA duplex with C-C pairs | 1.20 A | P 1 21 1 | Kondo et al., Angew. Chem. Int. Ed. 54 (2015) 13323-13326 (`kondo2015`) |
+| 5DA6 | a 32 base pair RNA duplex | 1.05 A | H 3 2 | Mooers, Acta Crystallogr. D 72 (2016) 477-487 (`mooers2016`) |
+| 6XUR | an RNA dodecamer with a 6-hydrazino-2-aminopurine | 1.10 A | C 1 2 1 | Gasser et al., Angew. Chem. Int. Ed. 59 (2020) 6881-6886 (`gasser2020`) |
+| 7QUA | duplex RNA with xanthosine-cytosine pairs | 1.00 A | C 1 2 1 | Mair et al., Nucleic Acids Res. 50 (2022) 6038-6051 (`mair2022`) |
+| 8PFQ | RNA with 1-methylpseudouridine | 1.01 A | P 1 | Nievergelt et al., ChemMedChem 19 (2024) e202300600 (`nievergelt2024`) |
+| 9EN6 | RNA G2C4 repeats | 0.918 A | C 2 2 21 | Blaszczyk et al., Nucleic Acids Res. 52 (2024) 6707-6717 (`blaszczyk2024`) |
+| 9YDI | a Dickerson dodecamer RNA duplex with an A/G mismatch | 1.03 A | C 1 2 1 | Madaoui et al., Org. Lett. 28 (2026) 9133-9138 (`madaoui2026`) |
+
+The citations form the resource `arna-crystal` (every Watson-Crick helix cites it; MDATK 0.1.3's resource).
+Cut with `python3 -I tools/extract_pdb_arna.py DIRECTORY` from the files below (of 2026-12-05; Last-Modified
+2025-09-21 / 22 but 7QUA 2026-06-27 and 9YDI 2026-08-09), which it checks by SHA-256; standard library only.
+They are the files MDATK 0.1.3's tool reads (its RCSB downloads have the same mmCIF bytes and REMARK 290
+records; the 9EN6 operators equal those its derivation was run with, docs/specs/mdatk-0.1.3-audit.md).
+
+| File | SHA-256 | Bytes |
+|---|---|---|
+| 1qcu.cif.gz | `5b37722d7003cde6fce470862ad7b678deab619a37f43750aaa583e87dead698` | 75 877 |
+| 2v7r.cif.gz | `1ed000df3354b9b47b0fc0cfd6e678656d6c1187c7a39e301f28b7831a334364` | 28 119 |
+| 2vuq.cif.gz | `2d310b32f52ad8fa3bb217fb368bc2fe715354205c493e5619ef3591492747d7` | 18 419 |
+| 3gvn.cif.gz | `4322316a137c62ce6bacaaca9017d7bdc13fa8b1fdbfe3dca1d969e07bf54430` | 21 710 |
+| 3nj6.cif.gz | `de9ee8455a12c166814aae84612282ca5137eba77f4b1a86e169cccaa774647e` | 27 813 |
+| 434d.cif.gz | `cf9f464f0c014a35e8545beef76af16461302f0411f0a3c77079181c66a23670` | 49 434 |
+| 5ay3.cif.gz | `b5551e27102fe66e1a1c0b8807bb11bd4052acc391558e840b10f63a441c0ff8` | 29 902 |
+| 5da6.cif.gz | `65c8001a5fb1c11c76dbdadd124eca017a6549424cf891f759243e173d497a26` | 75 892 |
+| 6xur.cif.gz | `8bd553cc1193576dfada75b04c8252dc26f9a8feb2ba894732edc99c707ef501` | 36 704 |
+| 7qua.cif.gz | `1380bc6875e83353b6ff753e30191c988acffb7ffe490a5c8ebb9c88a45e4400` | 42 120 |
+| 8pfq.cif.gz | `29f923391ed70281ee5c92a2820195352b13cea0506077279fff6ee10b3150d3` | 57 617 |
+| 9en6.cif.gz | `e771fba525e3a432792bf2b634757936be3c01263e1eaad5d6d11171410548d2` | 47 257 |
+| 9ydi.cif.gz | `a79e1a295e87080d0dbd30c59a9d196c0607f4822107dbfadf681878fec8c4fa` | 34 428 |
+| pdb1qcu.ent.gz | `91b69bb3a30d4f0945c964b18f21b92a7997753232ad7fe5a2d77825ba6cb4e4` | 60 437 |
+| pdb2v7r.ent.gz | `70ef92498679c3d240e442ae755fa17ee9154c0114b5290ad674c8c41d54868d` | 20 033 |
+| pdb2vuq.ent.gz | `79fe4c10d3493758247d844bf543d6f4992e9cad1dc1a75002f1675154532059` | 11 525 |
+| pdb3gvn.ent.gz | `db2faa30f9e95662c21ba66295c242534d5a0ea0394326a03303222166e21645` | 13 582 |
+| pdb3nj6.ent.gz | `ebfaf01943ac4830ff6d4770f57ac5f1315706d3af7fff74f30ea6657a47537e` | 20 063 |
+| pdb434d.ent.gz | `a77a5f7d68e726e7d89c75661904102e491e350c893f6bd515a044008e831d7c` | 35 260 |
+| pdb5ay3.ent.gz | `0fc8b8735543dfa8a76e4e43f58b5234dd929e3d97ab50a7bbed47c81889db07` | 18 783 |
+| pdb5da6.ent.gz | `4e90a64af7d8e82fc8009513dec751c8bc66d1e61f5e067f2f3321f1e8dde302` | 57 424 |
+| pdb6xur.ent.gz | `e571b333c470b9497772aed925d705806e18bda58303f3aa43daafceee97ad2e` | 21 866 |
+| pdb7qua.ent.gz | `b42e5534888a42fd6f4b264706c17f8c7a64611668d3735ae41555c4d337db9d` | 24 007 |
+| pdb8pfq.ent.gz | `afd5586a0f1e89ec17a2b12d79a952c13a818197a5992d1124c7d51f1f65c6fd` | 34 772 |
+| pdb9ydi.ent.gz | `06ca5231e46c14b584f376f48a598153b8974e04ab1a5531c3cd1b7fe258a9e6` | 18 964 |

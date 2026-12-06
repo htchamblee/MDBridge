@@ -1,0 +1,22 @@
+key	value
+_entry.id	5DA6
+_struct.title	Atomic resolution crystal structure of double-stranded RNA 32 base pairs long determined from random starting phases angles in the presence of pseudo translational symmetry using the direct methods program SIR2014.
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	1.050
+_pdbx_database_status.recvd_initial_deposition_date	2015-08-19
+_citation.title	Direct-methods structure determination of a trypanosome RNA-editing substrate fragment with translational pseudosymmetry.
+_citation.journal_abbrev	Acta Crystallogr D Struct Biol
+_citation.journal_volume	72
+_citation.page_first	477
+_citation.page_last	487
+_citation.year	2016
+_citation.pdbx_database_id_DOI	10.1107/S2059798316001224
+_citation.pdbx_database_id_PubMed	27050127
+_pdbx_audit_revision_history.revision_date (latest)	2024-03-06
+_cell.length_a	42.890
+_cell.length_b	42.890
+_cell.length_c	266.936
+_cell.angle_alpha	90.00
+_cell.angle_beta	90.00
+_cell.angle_gamma	120.00
+_symmetry.space_group_name_H-M	H 3 2

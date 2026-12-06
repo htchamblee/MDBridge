@@ -1,0 +1,22 @@
+key	value
+_entry.id	5AY3
+_struct.title	Crystal structure of RNA duplex containing C-C base pairs
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	1.2000
+_pdbx_database_status.recvd_initial_deposition_date	2015-08-06
+_citation.title	High-Resolution Crystal Structure of a Silver(I)-RNA Hybrid Duplex Containing Watson-Crick-like CSilver(I)C Metallo-Base Pairs
+_citation.journal_abbrev	Angew.Chem.Int.Ed.Engl.
+_citation.journal_volume	54
+_citation.page_first	13323
+_citation.page_last	13326
+_citation.year	2015
+_citation.pdbx_database_id_DOI	10.1002/anie.201507894
+_citation.pdbx_database_id_PubMed	26448329
+_pdbx_audit_revision_history.revision_date (latest)	2024-03-20
+_cell.length_a	27.160
+_cell.length_b	44.460
+_cell.length_c	27.370
+_cell.angle_alpha	90.00
+_cell.angle_beta	109.43
+_cell.angle_gamma	90.00
+_symmetry.space_group_name_H-M	P 1 21 1

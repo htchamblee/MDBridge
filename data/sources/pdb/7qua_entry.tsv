@@ -1,0 +1,22 @@
+key	value
+_entry.id	7QUA
+_struct.title	Duplex RNA containing Xanthosine-Cytosine base pairs
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	1.00
+_pdbx_database_status.recvd_initial_deposition_date	2022-01-17
+_citation.title	Towards a comprehensive understanding of RNA deamination: synthesis and properties of xanthosine-modified RNA.
+_citation.journal_abbrev	Nucleic Acids Res.
+_citation.journal_volume	50
+_citation.page_first	6038
+_citation.page_last	6051
+_citation.year	2022
+_citation.pdbx_database_id_DOI	10.1093/nar/gkac477
+_citation.pdbx_database_id_PubMed	35687141
+_pdbx_audit_revision_history.revision_date (latest)	2026-06-24
+_cell.length_a	41.070
+_cell.length_b	35.150
+_cell.length_c	31.930
+_cell.angle_alpha	90.000
+_cell.angle_beta	129.052
+_cell.angle_gamma	90.000
+_symmetry.space_group_name_H-M	C 1 2 1

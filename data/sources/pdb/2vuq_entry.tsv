@@ -1,0 +1,22 @@
+key	value
+_entry.id	2VUQ
+_struct.title	Crystal structure of a human tRNAGly acceptor stem microhelix (derived from the gene sequence DG9990) at 1.18 Angstroem resolution
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	1.18
+_pdbx_database_status.recvd_initial_deposition_date	2008-05-29
+_citation.title	Crystal Structure of the Human Trnagly Microhelix Isoacceptor G9990 at 1.18 A Resolution
+_citation.journal_abbrev	Biochem.Biophys.Res.Commun.
+_citation.journal_volume	380
+_citation.page_first	503
+_citation.page_last	?
+_citation.year	2009
+_citation.pdbx_database_id_DOI	10.1016/J.BBRC.2009.01.127
+_citation.pdbx_database_id_PubMed	19284994
+_pdbx_audit_revision_history.revision_date (latest)	2023-12-13
+_cell.length_a	37.318
+_cell.length_b	37.613
+_cell.length_c	30.465
+_cell.angle_alpha	90.00
+_cell.angle_beta	112.60
+_cell.angle_gamma	90.00
+_symmetry.space_group_name_H-M	C 1 2 1

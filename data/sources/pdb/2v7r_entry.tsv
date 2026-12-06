@@ -1,0 +1,22 @@
+key	value
+_entry.id	2V7R
+_struct.title	Crystal structure of a human tRNAGly microhelix at 1.2 Angstrom resolution
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	1.20
+_pdbx_database_status.recvd_initial_deposition_date	2007-08-01
+_citation.title	Crystal Structure of a Human Trnagly Microhelix at 1.2 A Resolution.
+_citation.journal_abbrev	Biochem.Biophys.Res.Commun.
+_citation.journal_volume	368
+_citation.page_first	996
+_citation.page_last	?
+_citation.year	2008
+_citation.pdbx_database_id_DOI	10.1016/J.BBRC.2008.01.175
+_citation.pdbx_database_id_PubMed	18279665
+_pdbx_audit_revision_history.revision_date (latest)	2024-05-08
+_cell.length_a	37.120
+_cell.length_b	37.491
+_cell.length_c	30.379
+_cell.angle_alpha	90.00
+_cell.angle_beta	113.02
+_cell.angle_gamma	90.00
+_symmetry.space_group_name_H-M	C 1 2 1

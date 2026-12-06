@@ -1,0 +1,22 @@
+key	value
+_entry.id	9YDI
+_struct.title	Dickerson dodecamer RNA duplex containing an A/G mismatch.
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	1.03
+_pdbx_database_status.recvd_initial_deposition_date	2025-09-22
+_citation.title	A Postsynthetic Strategy for Oligonucleotides Containing 2-Fluoro-adenine and Isoguanine Nucleobases.
+_citation.journal_abbrev	Org.Lett.
+_citation.journal_volume	28
+_citation.page_first	9133
+_citation.page_last	9138
+_citation.year	2026
+_citation.pdbx_database_id_DOI	10.1021/acs.orglett.6c01203
+_citation.pdbx_database_id_PubMed	42455745
+_pdbx_audit_revision_history.revision_date (latest)	2026-08-05
+_cell.length_a	41.168
+_cell.length_b	34.964
+_cell.length_c	31.910
+_cell.angle_alpha	90.000
+_cell.angle_beta	128.929
+_cell.angle_gamma	90.000
+_symmetry.space_group_name_H-M	C 1 2 1

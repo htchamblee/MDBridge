@@ -1,0 +1,22 @@
+key	value
+_entry.id	1QCU
+_struct.title	CRYSTAL STRUCTURE OF AN 18 BASE PAIR COPY CONTROL RELATED RNA DUPLEX
+_exptl.method	X-RAY DIFFRACTION
+_refine.ls_d_res_high	1.20
+_pdbx_database_status.recvd_initial_deposition_date	1999-05-14
+_citation.title	Crystal structures of two plasmid copy control related RNA duplexes: An 18 base pair duplex at 1.20 A resolution and a 19 base pair duplex at 1.55 A resolution.
+_citation.journal_abbrev	Biochemistry
+_citation.journal_volume	38
+_citation.page_first	14784
+_citation.page_last	14792
+_citation.year	1999
+_citation.pdbx_database_id_DOI	10.1021/bi9912793
+_citation.pdbx_database_id_PubMed	10555960
+_pdbx_audit_revision_history.revision_date (latest)	2024-04-03
+_cell.length_a	43.806
+_cell.length_b	43.806
+_cell.length_c	29.170
+_cell.angle_alpha	90.00
+_cell.angle_beta	90.00
+_cell.angle_gamma	120.00
+_symmetry.space_group_name_H-M	P 3
