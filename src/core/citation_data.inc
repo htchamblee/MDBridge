@@ -1683,7 +1683,7 @@ inline constexpr Resource kResources[] = {
     },
     Resource{
         .id = "arnott-arna",
-        .name = "Arnott A-RNA fiber model (MDATK helix builder)",
+        .name = "Arnott A-RNA fiber model (MDBridge helix builder)",
         .keys = kResourceKeys42,
         .note = "Monomer coordinates from AmberTools' dat/leap/parm/nucgen.dat ($ARNA).",
     },
@@ -1731,7 +1731,7 @@ inline constexpr Resource kResources[] = {
     },
     Resource{
         .id = "pdb-4jrd",
-        .name = "Parallel poly(A) duplex, PDB 4JRD (MDATK parallel helices and triplexes)",
+        .name = "Parallel poly(A) duplex, PDB 4JRD (MDBridge parallel helices and triplexes)",
         .keys = kResourceKeys50,
         .note =
             "Nucleotide conformation and helix of the parallel / Hoogsteen pairings in the "

@@ -299,3 +299,20 @@ TEST(Citations, HelixResources) {
     EXPECT_EQ(crystal->keys.size(), 13U);
     EXPECT_EQ(cit::keysFor(std::vector<std::string>{"arna-crystal"}).size(), 13U);
 }
+
+// TERM-04: the structure builder is MDBridge's code, so its resources name MDBridge (MDATK: "(MDATK helix
+// builder)", "(MDATK parallel helices and triplexes)"); the ids and their references stay. No resource name
+// names MDATK.
+TEST(Citations, BuilderResourcesNameMdbridge) {
+    const cit::Resource* arnott = cit::findResource("arnott-arna");
+    ASSERT_NE(arnott, nullptr);
+    EXPECT_EQ(arnott->name, "Arnott A-RNA fiber model (MDBridge helix builder)");
+    EXPECT_EQ(std::vector<std::string>(arnott->keys.begin(), arnott->keys.end()),
+              std::vector<std::string>{"arnott1972"});
+    const cit::Resource* parallel = cit::findResource("pdb-4jrd");
+    ASSERT_NE(parallel, nullptr);
+    EXPECT_EQ(parallel->name, "Parallel poly(A) duplex, PDB 4JRD (MDBridge parallel helices and triplexes)");
+    for (const cit::Resource& r : cit::resourceTable()) {
+        EXPECT_EQ(std::string(r.name).find("MDATK"), std::string::npos) << r.id << ": " << r.name;
+    }
+}

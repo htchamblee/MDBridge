@@ -986,7 +986,7 @@
   },
   {
    "id": "arnott-arna",
-   "name": "Arnott A-RNA fiber model (MDATK helix builder)",
+   "name": "Arnott A-RNA fiber model (MDBridge helix builder)",
    "keys": [
     "arnott1972"
    ],
@@ -1053,7 +1053,7 @@
   },
   {
    "id": "pdb-4jrd",
-   "name": "Parallel poly(A) duplex, PDB 4JRD (MDATK parallel helices and triplexes)",
+   "name": "Parallel poly(A) duplex, PDB 4JRD (MDBridge parallel helices and triplexes)",
    "keys": [
     "safaee2013"
    ],
@@ -16230,12 +16230,12 @@
     "# microMg (TIP3P), nanoMg (TIP3P), Grotz-Schwierz Mg2+ (SPC/E, TIP3P-FB, TIP4P/2005, TIP4P-Ew,",
     "# TIP4P-D), Grotz-Schwierz Mg2+ (OPC), L-RNA corrections (lrna-amber), Rosetta, FARFAR2, DSSR",
     "# (x3dna-dssr), SimRNA, RNAMake, VMD, Tachyon ray tracer, GROMACS, ACPYPE, Barnaba, Arnott A-RNA",
-    "# fiber model (MDATK helix builder), Phenix, phenix.real_space_refine, Coot, AceDRG (CCP4), eLBOW",
-    "# (Phenix), wwPDB Chemical Component Dictionary, PubChem, Parallel poly(A) duplex, PDB 4JRD (MDATK",
-    "# parallel helices and triplexes), QCP superposition (RMSD), Kabsch superposition (RMSD fit",
-    "# selection), Generic Lennard-Jones table of the energy analysis (Amber atom types and ions), RNA",
-    "# triple helices, PDB 3P22, 4PLX, 6SVS, 7JNH (MDBridge Hoogsteen duplexes and triplexes), Crystal-",
-    "# derived A-RNA unit (MDBridge helix builder), CHARMM22 ions (Beglov-Roux)):",
+    "# fiber model (MDBridge helix builder), Phenix, phenix.real_space_refine, Coot, AceDRG (CCP4), eLBOW",
+    "# (Phenix), wwPDB Chemical Component Dictionary, PubChem, Parallel poly(A) duplex, PDB 4JRD",
+    "# (MDBridge parallel helices and triplexes), QCP superposition (RMSD), Kabsch superposition (RMSD",
+    "# fit selection), Generic Lennard-Jones table of the energy analysis (Amber atom types and ions),",
+    "# RNA triple helices, PDB 3P22, 4PLX, 6SVS, 7JNH (MDBridge Hoogsteen duplexes and triplexes),",
+    "# Crystal-derived A-RNA unit (MDBridge helix builder), CHARMM22 ions (Beglov-Roux)):",
     "#   - Roe D. R., Cheatham T. E. J. Chem. Theory Comput. 2013, 9, 3084-3095. doi:10.1021/ct400341p",
     "#   - FFmpeg Developers. FFmpeg. https://ffmpeg.org",
     "#   - Schroeder W., Martin K., Lorensen B. The Visualization Toolkit, 4th ed. Kitware, 2006. ISBN",
@@ -16423,8 +16423,8 @@
    "width": 100,
    "heading": "Please cite",
    "lines": [
-    "# Please cite (Parallel poly(A) duplex, PDB 4JRD (MDATK parallel helices and triplexes), Arnott",
-    "# A-RNA fiber model (MDATK helix builder)):",
+    "# Please cite (Parallel poly(A) duplex, PDB 4JRD (MDBridge parallel helices and triplexes), Arnott",
+    "# A-RNA fiber model (MDBridge helix builder)):",
     "#   - Safaee N., Noronha A. M., Rodionov D., Kozlov G., Wilds C. J., Sheldrick G. M., Gehring K.",
     "#     Angew. Chem. Int. Ed. 2013, 52, 10370-10373. doi:10.1002/anie.201303461",
     "#   - Arnott S., Hukins D. W. L., Dover S. D. Biochem. Biophys. Res. Commun. 1972, 48, 1392-1399.",
@@ -16447,7 +16447,7 @@
    "heading": "Please cite",
    "lines": [
     "# Please cite (Rosetta, ACPYPE, Joung-Cheatham monovalent ions, Coot, PubChem, Arnott A-RNA fiber",
-    "# model (MDATK helix builder), Grotz-Schwierz Mg2+ (OPC), QCP superposition (RMSD)):",
+    "# model (MDBridge helix builder), Grotz-Schwierz Mg2+ (OPC), QCP superposition (RMSD)):",
     "#   - Leman J. K., Weitzner B. D., Lewis S. M., Adolf-Bryfogle J., Alam N., Alford R. F., Aprahamian",
     "#     M., Baker D., Barlow K. A., Barth P., et al. Nat. Methods 2020, 17, 665-680.",
     "#     doi:10.1038/s41592-020-0848-2",
@@ -16516,7 +16516,7 @@
    "width": 100,
    "heading": "Please cite",
    "lines": [
-    "# Please cite (TIP4P/2005 water, Arnott A-RNA fiber model (MDATK helix builder)):",
+    "# Please cite (TIP4P/2005 water, Arnott A-RNA fiber model (MDBridge helix builder)):",
     "#   - Abascal J. L. F., Vega C. J. Chem. Phys. 2005, 123, 234505. doi:10.1063/1.2121687",
     "#   - Arnott S., Hukins D. W. L., Dover S. D. Biochem. Biophys. Res. Commun. 1972, 48, 1392-1399.",
     "#     doi:10.1016/0006-291X(72)90867-4"
@@ -16531,7 +16531,7 @@
    "width": 100,
    "heading": "Please cite",
    "lines": [
-    "# Please cite (TIP4P-Ew water, Parallel poly(A) duplex, PDB 4JRD (MDATK parallel helices and",
+    "# Please cite (TIP4P-Ew water, Parallel poly(A) duplex, PDB 4JRD (MDBridge parallel helices and",
     "# triplexes)):",
     "#   - Horn H. W., Swope W. C., Pitera J. W., Madura J. D., Dick T. J., Hura G. L., Head-Gordon T. J.",
     "#     Chem. Phys. 2004, 120, 9665-9678. doi:10.1063/1.1683075",
@@ -16640,7 +16640,7 @@
    "width": 100,
    "heading": "Please cite",
    "lines": [
-    "# Please cite (Yildirim chi torsion parameters, CPPTRAJ, FFmpeg, Arnott A-RNA fiber model (MDATK",
+    "# Please cite (Yildirim chi torsion parameters, CPPTRAJ, FFmpeg, Arnott A-RNA fiber model (MDBridge",
     "# helix builder), Steinbrecher-Latzer-Case phosphate parameters, RNA triple helices, PDB 3P22, 4PLX,",
     "# 6SVS, 7JNH (MDBridge Hoogsteen duplexes and triplexes), TIP4P-D water, gHBfix19 / NBfix",
     "# modifications):",

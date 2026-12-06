@@ -60,6 +60,7 @@
 #include "mdbridge/core/project_document.hpp"
 #include "mdbridge/core/settings.hpp"
 #include "mdbridge/version.hpp"
+#include "project_summary.hpp"
 
 namespace fs = std::filesystem;
 using namespace mdbridge;
@@ -160,6 +161,7 @@ private slots:
     void undoRedo();
     void projectLog();
     void citations();
+    void projectSummaryNamesMdbridge();
     void aboutAndGraphics();
     void workflowShells();
     void demoProject();
@@ -364,12 +366,13 @@ void WindowTests::openFailure() {
 void WindowTests::saveAndSaveAs() {
     Fixture f;
     app::MainWindow& w = *f.window;
-    // a new project: Save asks for a file, with MDATK's suggested name
+    // a new project: Save asks for a file, suggesting MDBridge.mdatk.toml (TERM-04; MDATK: MDATK.mdatk.toml)
     f.nextFile = {qs(f.dir / "first")};
     w.action(QStringLiteral("save"))->trigger();
     QVERIFY(fs::exists(f.dir / "first.mdatk.toml"));
     QCOMPARE(f.requests.back().title, QStringLiteral("Save project"));
-    QVERIFY(f.requests.back().start.endsWith(QStringLiteral("MDATK.mdatk.toml")));
+    QVERIFY(f.requests.back().start.endsWith(QStringLiteral("/MDBridge.mdatk.toml")) ||
+            f.requests.back().start.endsWith(QStringLiteral("\\MDBridge.mdatk.toml")));
     QVERIFY(!f.requests.back().confirmOverwrite);
     QCOMPARE(w.document().path(), f.dir / "first.mdatk.toml");
     QCOMPARE(f.lastLog(), "Saved project " + shownText(f.dir / "first.mdatk.toml"));
@@ -478,6 +481,14 @@ void WindowTests::citations() {
         QVERIFY(f.requests.back().start.endsWith(QStringLiteral("_citations.bib")));
         QCOMPARE(readFile(bib), core::citations::bibtex(expected.keys));
         QCOMPARE(f.lastLog(), "Wrote " + std::to_string(expected.keys.size()) + " references to " + shownText(bib));
+        // without a project name the file is MDBridge_citations.bib (TERM-04; MDATK: MDATK_citations.bib)
+        w.document().set("workflow.project_name", std::string());
+        f.nextFile = {qs(bib)};
+        w.action(QStringLiteral("export_citations"))->trigger();
+        const QString start = f.requests.back().start;
+        QVERIFY2(start.endsWith(QStringLiteral("/MDBridge_citations.bib")) ||
+                     start.endsWith(QStringLiteral("\\MDBridge_citations.bib")),
+                 qPrintable(start));
     }
     // a project without any resource: nothing to cite
     w.action(QStringLiteral("new"))->trigger();
@@ -486,6 +497,27 @@ void WindowTests::citations() {
         w.action(QStringLiteral("export_citations"))->trigger();
         QCOMPARE(f.prompter.dialogs.back().find("text")->stringOr(), std::string("Nothing to cite yet"));
     }
+}
+
+// TERM-04: `mdbridge project show` and the sidebar say "(MDBridge's defaults)" for a project without
+// groups or layout (MDATK: "(MDATK's defaults)"); the file's own type stays "MDATK project" (its format).
+void WindowTests::projectSummaryNamesMdbridge() {
+    QTemporaryDir tmp;
+    const fs::path path = core::pathFromUtf8(tmp.path().toStdString()) / "bare.mdatk.toml";
+    {
+        std::ofstream out(path, std::ios::binary);
+        out << "format = \"mdatk-project\"\n\n[inputs]\ntopology = \"a.parm7\"\n";
+    }
+    const std::vector<app::SummaryRow> rows = app::summarize(app::openProject(path));
+    const auto row = [&rows](const std::string& label) {
+        for (const app::SummaryRow& r : rows) {
+            if (r.label == label) return r.value;
+        }
+        return std::string("(no row)");
+    };
+    QCOMPARE(row("Residue groups"), std::string("(MDBridge's defaults)"));
+    QCOMPARE(row("Figure layout"), std::string("(MDBridge's defaults)"));
+    QCOMPARE(row("Type"), std::string("MDATK project"));
 }
 
 void WindowTests::aboutAndGraphics() {

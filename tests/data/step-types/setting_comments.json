@@ -161,7 +161,7 @@
   {"tool": "structure-builder", "key": "environment", "comment": null},
   {"tool": "structure-builder", "key": "conda_env", "comment": "Conda environment: Activate this conda environment at the top of the script (eval \"$(conda shell.bash hook)\"; conda activate <name>). Leave empty when the programs are already on PATH."},
   {"tool": "structure-builder", "key": "env_setup", "comment": "Setup commands: Shell lines run before any program, e.g. 'module load ...' on a cluster or 'source /opt/amber26/amber.sh' on a workstation."},
-  {"tool": "structure-builder", "key": "python", "comment": "Python: python3 (the default): the script runs MDBridge's own builder ('mdbridge build'; MDBridge on PATH, or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder instead ('<python> -m mdatk build') and must be able to import MDATK."},
+  {"tool": "structure-builder", "key": "python", "comment": "Python: python3 (the default) or empty: the script runs MDBridge's own builder ('mdbridge build'; MDBridge on PATH, or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder instead ('<python> -m mdatk build') and must be able to import MDATK."},
   {"tool": "structure-builder", "key": "", "comment": null},
   {"tool": "structure-builder", "key": "nope", "comment": null},
   {"tool": "structure-builder", "key": "Name", "comment": null},

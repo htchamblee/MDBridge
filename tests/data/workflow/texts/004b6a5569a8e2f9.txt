@@ -3,8 +3,8 @@
 # Project golden, step 03 - written by MDBridge <VERSION> on <DATE>.
 # MDBridge only writes this script; review it, then run it with: bash golden_03_build_20261015-1432.sh
 # MDBridge must be on PATH, or MDBRIDGE must name the program.
-# Please cite (Arnott A-RNA fiber model (MDATK helix builder), Crystal-derived A-RNA unit (MDBridge
-# helix builder)):
+# Please cite (Arnott A-RNA fiber model (MDBridge helix builder), Crystal-derived A-RNA unit
+# (MDBridge helix builder)):
 #   - Arnott S., Hukins D. W. L., Dover S. D. Biochem. Biophys. Res. Commun. 1972, 48, 1392-1399.
 #     doi:10.1016/0006-291X(72)90867-4
 #   - Klosterman P. S., Shah S. A., Steitz T. A. Biochemistry 1999, 38, 14784-14792.
@@ -44,5 +44,5 @@ MDBRIDGE_VERSION="$("$MDBRIDGE" --version)" || { echo "ERROR: MDBridge cannot be
 echo "$MDBRIDGE_VERSION"
 case "$MDBRIDGE_VERSION" in "mdbridge <VERSION> "*) ;; *) echo "WARNING: this script was written by mdbridge <VERSION>; $MDBRIDGE is $MDBRIDGE_VERSION" >&2 ;; esac
 
-"$MDBRIDGE" build helix --seq '' --partner auto --chirality D --chains A,B --start=1,1 --scheme pdb -o golden_03_helix_20261015-1432.pdb
+"$MDBRIDGE" build helix --seq '' --partner auto --chirality L --chains A,B --start=1,1 -o golden_03_helix_20261015-1432.pdb
 [ -s "golden_03_helix_20261015-1432.pdb" ] || { echo "ERROR: mdbridge build did not write golden_03_helix_20261015-1432.pdb" >&2; exit 1; }

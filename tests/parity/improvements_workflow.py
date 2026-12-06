@@ -91,6 +91,8 @@ cli_parity.py calls both). mask() is the masking of generated texts (D11). Each 
   WG-18  (D6) the structure builder's script starts MDBridge, "$MDBRIDGE" build ..., unless the step's
          Python setting names another interpreter (then MDATK's "<python> -m mdatk" stays); the plan
          summary records the program under each step that runs it (see D3)
+  TERM-05 an empty Python setting of the structure builder is no error ("give the Python interpreter"): it
+         runs MDBridge's builder, as python3
   D3     the amber-build L-RNA naming and the restraint dictionaries' renaming run MDBridge instead of
          MDATK's embedded copies of pdbtools.py / dictionaries.py (no such helper file is written):
          "$MDBRIDGE" pdb clean ... / "$MDBRIDGE" dict finish ... with MDATK's arguments, their checks
@@ -328,9 +330,9 @@ SCHEMA_TEXTS = [
     ("structure-builder", "python", "tooltip",
      "Interpreter that can import MDATK. From the standalone AppImage / Windows build the script calls that "
      "program itself instead.",
-     "python3 (the default): the script runs MDBridge's own builder ('mdbridge build'; MDBridge on PATH, or the "
-     "AppImage that wrote the plan). Any other interpreter runs MDATK's builder instead ('<python> -m mdatk "
-     "build') and must be able to import MDATK."),
+     "python3 (the default) or empty: the script runs MDBridge's own builder ('mdbridge build'; MDBridge on PATH, "
+     "or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder instead ('<python> -m "
+     "mdatk build') and must be able to import MDATK."),  # TERM-05: or empty
     ("restraint-dicts", "program", "tooltip",
      "acedrg (CCP4) or phenix.elbow (Phenix) builds the restraints from the SMILES; MDATK then renames the "
      "atoms to the CCD names the model uses.",
@@ -1772,6 +1774,12 @@ def _patch_builder():
         return [MDBRIDGE_WORD] if runs_mdbridge(s) else mdatk_words(s)
 
     B.mdatk = staticmethod(mdatk)
+    check = B.check
+
+    def check_term05(self, s, ctx):  # TERM-05: an empty Python runs MDBridge's builder, as python3
+        return [i for i in check(self, s, ctx) if i.message != "give the Python interpreter"]
+
+    B.check = check_term05
     generate = B.generate
 
     def generate_d6(self, s, ctx):

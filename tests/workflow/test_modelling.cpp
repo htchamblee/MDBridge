@@ -986,6 +986,36 @@ TEST(StructureBuilder, ScriptsRunTheAppImageThatWroteThem) {
 #endif
 }
 
+// TERM-05: an empty Python setting is no error (MDATK: "give the Python interpreter") and runs MDBridge's own
+// builder, as python3 does; the tooltip says so
+TEST(StructureBuilder, EmptyPythonRunsMdbridge) {
+    wf::StepContext ctx("p", 1, "s", "build");
+    const wf::Generator& g = generator("structure-builder");
+    auto script = [&](const Table& s) {
+        const std::vector<wf::GeneratedFile> f = g.generate(normalised("structure-builder", s), ctx);
+        return f.empty() ? std::string() : f.front().content;
+    };
+    const std::string python3 = script(Table{{"sequence", "GGCAUC"}, {"python", "python3"}});
+    EXPECT_TRUE(contains(python3, "\n\"$MDBRIDGE\" build helix --seq GGCAUC"));
+    for (const char* python : {"", "  "}) {
+        const Table s{{"sequence", "GGCAUC"}, {"python", python}};
+        const core::Value kept(normalised("structure-builder", s));
+        ASSERT_NE(kept.find("python"), nullptr);
+        EXPECT_EQ(kept.find("python")->stringOr("?"), python);  // kept as typed
+        const auto found = issues("structure-builder", s, ctx);
+        EXPECT_FALSE(hasLevel(found, wf::kError)) << ::testing::PrintToString(found);
+        EXPECT_FALSE(hasIssue(found, wf::kError, "give the Python interpreter"));
+        EXPECT_EQ(script(s), python3) << "python '" << python << "'";
+    }
+    TempDir tmp;
+    core::WorkflowParams w = workflow();
+    add(w, "structure-builder", Table{{"sequence", "GGCAUC"}, {"python", ""}});
+    wf::Plan plan(w, planOptions(tmp.path() / "plan"));
+    EXPECT_EQ(errors(plan), std::vector<std::string>{});
+    const std::string tooltip = core::stepType("structure-builder").flatOption("python")->tooltip;
+    EXPECT_TRUE(contains(tooltip, "python3 (the default) or empty: the script runs MDBridge's own builder")) << tooltip;
+}
+
 // D6: the program the scripts start
 TEST(StructureBuilder, ProgramIsTheAppImageWhenRunningAsOne) {
 #ifdef _WIN32

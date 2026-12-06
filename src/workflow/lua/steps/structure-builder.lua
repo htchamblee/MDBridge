@@ -10,6 +10,8 @@
 --         `mdbridge` on PATH, or to the AppImage that wrote the plan (ctx.mdbridge); a Python setting
 --         other than python3 keeps MDATK's "<python> -m mdatk build ..." (MDATK chose by the
 --         environment of the writing program: $APPIMAGE and a frozen build)
+--   TERM-05 an empty Python setting is allowed and runs MDBridge's own builder, as python3 (MDATK refused it:
+--         "give the Python interpreter")
 
 local T = mdb.text
 local C = mdb.chem
@@ -110,7 +112,7 @@ local function out_tag(s)
     return ({ helix = "helix", mutate = "mutant", fit = "fitted" })[s.mode]
 end
 
--- D6: the default Python setting runs MDBridge itself
+-- D6: the default Python setting (python3, or empty: TERM-05) runs MDBridge itself
 local function runs_mdbridge(s)
     local py = strip(s.python)
     return py == "" or py == "python3"
@@ -323,9 +325,7 @@ function step.check(s, ctx)
             add("info", "a local fit needs the model roughly placed in the map already", { "search" })
         end
     end
-    if strip(s.python) == "" then
-        add("error", "give the Python interpreter", { "python" })
-    end
+    -- TERM-05: an empty Python is the default, MDBridge's own builder (MDATK: "give the Python interpreter")
     return out
 end
 

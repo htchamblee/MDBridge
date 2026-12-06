@@ -188,7 +188,8 @@ No partial row is left; the 7 rows that needed real MD programs are closed by W1
   style warning `using MDATK chrome`, `pdb clean`'s SEQRES note about MDATK's L-DNA names. Owner question:
   rename the window's default file name and the citation names too? Also open: the structure builder's
   check refuses an empty *Python* (`give the Python interpreter`, MDATK's) although the script would run
-  MDBridge for it; the tooltip therefore describes `python3` only.
+  MDBridge for it; the tooltip therefore describes `python3` only. *Since done: TERM-04 and TERM-05
+  (next section).*
 - **Windows / MSVC risks** (Linux / GCC 11 only; CI unavailable): the new script-running assertions are in
   the POSIX-only part of `test_cluster_mode.cpp`; the `workflow check` assertions (default mode, A, D) run
   on Windows too and depend on `cluster::localAmberhome()` finding no AmberTools there unless `AMBERHOME`
@@ -196,6 +197,42 @@ No partial row is left; the 7 rows that needed real MD programs are closed by W1
   not run); `PythonText.ProjectFileCommentsNameMdbridge` searches `projectText()` with `\n` (the in-memory
   text, not a file read back); `core::mdbridgeNames` loops over a `static constexpr` array of
   `std::pair<std::string_view, std::string_view>` with structured bindings (MSVC 2022 accepts both).
+
+## Before v0.1: the rest of MDBridge's name (TERM-04) and an empty structure-builder Python (TERM-05)
+
+- **Done** (owner: agreed to both). TERM-04 renames what TERM-03 left: the window's *Save* suggests
+  `MDBridge.mdatk.toml` and *Export citations* without a project name `MDBridge_citations.bib` (were `MDATK...`;
+  the extension stays); citation names `Arnott A-RNA fiber model (MDBridge helix builder)`, `Parallel poly(A)
+  duplex, PDB 4JRD (MDBridge parallel helices and triplexes)` (ids and references unchanged); `project show`'s
+  `(MDBridge's defaults)`; the charts' warning `... using the 'mdatk' style` (was `using MDATK chrome`) and the
+  *Outputs* hint `drawn in the 'mdatk' style`; `pdb clean`'s SEQRES note `wrote the CCD components of the
+  Amber-style L-DNA names LDA, LDC, LDG, LDT (as MDATK 0.0.13 and later name L-DNA for tleap) and of other
+  four-character names ...` (was `of MDATK's Amber-style L-DNA names`); found by grepping: the restraint
+  dictionaries' header `renamed by 'mdbridge dict finish'` (was `renamed by MDATK dictionaries.py`; finishing
+  again drops either line) and the internal command line's description. TERM-05: the structure builder's
+  *Python* may be empty (MDBridge's builder, as `python3`); the check no longer says `give the Python
+  interpreter`, the tooltip says `python3 (the default) or empty: ...`, docs/installing.md's step table says
+  when the script runs MDATK instead. Tests: `WindowTests::saveAndSaveAs`, `WindowTests::citations`,
+  `WindowTests::projectSummaryNamesMdbridge`, `Citations.BuilderResourcesNameMdbridge`,
+  `PdbTools.SeqresNoteSaysWhereTheLDnaNamesComeFrom`, `Dictionaries.HeaderNamesMdbridgeDictFinish`,
+  `StructureBuilder.EmptyPythonRunsMdbridge`, `StepTypeRegistry.TextsNameMdbridgeNotMdatk`; the expected data
+  regenerated through `improvements_citations.py` (`RESOURCE_NAMES`), `improvements_render.py`,
+  `improvements_chem.py` (`_seqres_names`, `_patch_dictionary_header`) and `improvements_workflow.py`
+  (`SCHEMA_TEXTS`, `_patch_builder`'s check).
+- **Still MDATK (formats, output layout, origin):** `.mdatk.toml` and the file dialogs' `MDATK projects`,
+  `project show`'s `Type: MDATK project` and `Written by: MDATK <mdatk_version>` (for a file MDBridge saved
+  that is the MDATK version it is compatible with, as the kept `mdatk_version` comment says: a candidate for a
+  later wording, e.g. `File format of MDATK <version>`), the step log file's `# Step log of the MDATK project`,
+  the user settings' header and `~/.config/mdatk/`, the `MDATK_*` output, cache and temporary names, the
+  `mdatk` style's hint `MDATK's chart look`, the origin texts (`--version`, About, the desktop file), the demo
+  (CMD-02) and TERM-03's kept list.
+- **Windows / MSVC risks** (Linux / GCC 11 only; CI unavailable until January): the window tests accept the
+  suggested names after `/` or `\` (the dialog's start path is built with `core::pathToUtf8`, not checked
+  on Windows); `projectSummaryNamesMdbridge` writes its project with `std::ofstream` in binary mode (LF) into a
+  `QTemporaryDir`; `EmptyPythonRunsMdbridge` builds a plan in a `TempDir` with no POSIX calls;
+  `SeqresNoteSaysWhereTheLDnaNamesComeFrom` and `HeaderNamesMdbridgeDictFinish` work on in-memory LF texts.
+  MDATK's dictionary code recognises only its own header line, so MDATK finishing a dictionary MDBridge
+  finished keeps MDBridge's header line as a comment (harmless).
 
 ## Notes for wave 1
 

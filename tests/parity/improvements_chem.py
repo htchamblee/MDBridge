@@ -114,9 +114,10 @@ child of cli_parity.py calls both). Each patch is listed with its id:
   names  messages that name the program: 'mdatk pdb clean' / 'mdatk density fit --save' as
          'mdbridge ...' (NAMING)
 
-Not patched (kept as MDATK writes them, docs/specs/m6-plan.md section 5 "Not bugs, kept"): the
-dictionaries' header comment "renamed by MDATK dictionaries.py" (milestone 7 decides the embedded
-copies, plan 4.5).
+  TERM-04 the restraint dictionaries' header says "renamed by 'mdbridge dict finish'" (MDATK: "renamed by
+         MDATK dictionaries.py"); a header line of either is MDATK's _OUR_HEADER (dropped when a finished
+         dictionary is finished again); the SEQRES note says where the Amber-style L-DNA names come from
+         (_seqres_names)
 """
 
 from __future__ import annotations
@@ -169,6 +170,30 @@ def apply_mdatk():
     _patch_density()
     _patch_closure()
     _patch_ch18()
+    _patch_dictionary_header()
+
+
+# TERM-04 (owner, before v0.1): MDBridge's `dict finish` renames the dictionary, so its header names it
+DICT_HEADER_OLD = ", renamed by MDATK dictionaries.py"
+DICT_HEADER_NEW = ", renamed by 'mdbridge dict finish'"
+
+
+def _patch_dictionary_header():
+    import dataclasses
+
+    from mdatk import dictionaries as D
+
+    D._OUR_HEADER = re.compile(r"renamed by MDATK|renamed by 'mdbridge dict finish'|^# _chem_comp\.group ")
+    finish = D.finish_dictionary
+
+    def finish_dictionary(*args, **kwargs):
+        result = finish(*args, **kwargs)
+        first, sep, rest = result.text.partition("\n")
+        if DICT_HEADER_OLD not in first:
+            raise AssertionError(f"MDATK's dictionary header changed: {first!r}")
+        return dataclasses.replace(result, text=first.replace(DICT_HEADER_OLD, DICT_HEADER_NEW) + sep + rest)
+
+    D.finish_dictionary = finish_dictionary
 
 
 # ---------------------------------------------------------------------------------------------
@@ -363,8 +388,11 @@ def _patch_pdbtools():
             out[chain] = names
         notes = []
         if mapped:
-            notes.append("SEQRES names are the CCD's three-character ones: wrote the CCD components of MDATK's "
-                         "Amber-style L-DNA names and of other four-character names "
+            # TERM-04: the note says where the Amber-style L-DNA names come from (MDATK 0.0.17: "of MDATK's
+            # Amber-style L-DNA names")
+            notes.append("SEQRES names are the CCD's three-character ones: wrote the CCD components of the "
+                         "Amber-style L-DNA names LDA, LDC, LDG, LDT (as MDATK 0.0.13 and later name L-DNA for "
+                         "tleap) and of other four-character names "
                          + ", ".join(f"{a}->{b} x{n}" for (a, b), n in sorted(mapped.items())))
         if unknown:
             notes.append("WARNING: SEQRES names have three characters: wrote UNK for the residue name(s) of "

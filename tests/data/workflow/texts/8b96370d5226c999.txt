@@ -1,14 +1,23 @@
 #!/bin/bash
-# MDBridge structure builder: Ideal helix (parallel tHH)
+# MDBridge structure builder: Ideal helix (parallel cHW)
 # Project golden, step 03 - written by MDBridge <VERSION> on <DATE>.
 # MDBridge only writes this script; review it, then run it with: bash golden_03_build_20261015-1432.sh
 # MDBridge must be on PATH, or MDBRIDGE must name the program.
-# Please cite (Arnott A-RNA fiber model (MDATK helix builder), Parallel poly(A) duplex, PDB 4JRD
-# (MDATK parallel helices and triplexes)):
+# Please cite (Arnott A-RNA fiber model (MDBridge helix builder), Parallel poly(A) duplex, PDB 4JRD
+# (MDBridge parallel helices and triplexes), RNA triple helices, PDB 3P22, 4PLX, 6SVS, 7JNH
+# (MDBridge Hoogsteen duplexes and triplexes)):
 #   - Arnott S., Hukins D. W. L., Dover S. D. Biochem. Biophys. Res. Commun. 1972, 48, 1392-1399.
 #     doi:10.1016/0006-291X(72)90867-4
 #   - Safaee N., Noronha A. M., Rodionov D., Kozlov G., Wilds C. J., Sheldrick G. M., Gehring K.
 #     Angew. Chem. Int. Ed. 2013, 52, 10370-10373. doi:10.1002/anie.201303461
+#   - Mitton-Fry R. M., DeGregorio S. J., Wang J., Steitz T. A., Steitz J. A. Science 2010, 330,
+#     1244-1247. doi:10.1126/science.1195858
+#   - Brown J. A., Bulkley D., Wang J., Valenstein M. L., Yario T. A., Steitz T. A., Steitz J. A.
+#     Nat. Struct. Mol. Biol. 2014, 21, 633-640. doi:10.1038/nsmb.2844
+#   - Ruszkowska A., Ruszkowski M., Hulewicz J. P., Dauter Z., Brown J. A. Nucleic Acids Res. 2020,
+#     48, 3304-3314. doi:10.1093/nar/gkz1222
+#   - Torabi S.-F., Vaidya A. T., Tycowski K. T., DeGregorio S. J., Wang J., Shu M.-D., Steitz T.
+#     A., Steitz J. A. Science 2021, 371, eabe6523. doi:10.1126/science.abe6523
 
 set -eo pipefail
 cd "$(dirname "$0")"
@@ -19,5 +28,5 @@ MDBRIDGE_VERSION="$("$MDBRIDGE" --version)" || { echo "ERROR: MDBridge cannot be
 echo "$MDBRIDGE_VERSION"
 case "$MDBRIDGE_VERSION" in "mdbridge <VERSION> "*) ;; *) echo "WARNING: this script was written by mdbridge <VERSION>; $MDBRIDGE is $MDBRIDGE_VERSION" >&2 ;; esac
 
-"$MDBRIDGE" build helix --seq '' --partner auto --chirality D --chains A,B --pairing hh --start=1,1 -o golden_03_helix_20261015-1432.pdb
+"$MDBRIDGE" build helix --seq '' --partner auto --chirality D --chains A,B --pairing hoogsteen --start=1,1 -o golden_03_helix_20261015-1432.pdb
 [ -s "golden_03_helix_20261015-1432.pdb" ] || { echo "ERROR: mdbridge build did not write golden_03_helix_20261015-1432.pdb" >&2; exit 1; }

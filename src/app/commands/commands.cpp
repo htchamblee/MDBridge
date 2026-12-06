@@ -696,7 +696,7 @@ std::optional<int> CoreCommands::run(Console& console) {
 
 int runCoreCommandLine(int argc, const char* const* argv, Console& console, const RenderBackend* backend,
                        const NetworkBackend* network) {
-    CLI::App app("MDBridge: the MDATK commands of the core and io libraries (no interface)",
+    CLI::App app("MDBridge: the commands of the core and io libraries (no interface)",  // TERM-04
                  argc > 0 ? core::pathBasename(argv[0]) : "mdbridge");
     app.require_subcommand(0, 1);
     CoreCommands commands(app, backend, network);

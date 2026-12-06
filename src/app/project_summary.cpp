@@ -42,7 +42,7 @@ std::string notesText(const Value* notes) {
 std::string groupsText(const Value* groups) {
     const Array* list = groups ? groups->get<Array>() : nullptr;
     if (!list) {
-        return "(MDATK's defaults)";
+        return "(MDBridge's defaults)";  // TERM-04 (MDATK: "(MDATK's defaults)")
     }
     if (list->empty()) {
         return "(none)";
@@ -69,7 +69,7 @@ std::string plannerText(const Value* workflow) {
 std::string layoutText(const Value* layout) {
     const Array* panels = layout && layout->find("panels") ? layout->find("panels")->get<Array>() : nullptr;
     if (!panels) {
-        return "(MDATK's defaults)";
+        return "(MDBridge's defaults)";  // TERM-04 (MDATK: "(MDATK's defaults)")
     }
     std::string types;
     for (const Value& panel : *panels) {

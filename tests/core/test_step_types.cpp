@@ -449,7 +449,7 @@ TEST(StepTypeRegistry, TextsNameMdbridgeNotMdatk) {
     const StepType& builder = stepType("structure-builder");
     EXPECT_EQ(builder.label, "Structure builder (MDBridge)");
     const std::string python = builder.flatOption("python")->tooltip;
-    EXPECT_NE(python.find("python3 (the default): the script runs MDBridge's own builder ('mdbridge build'"),
+    EXPECT_NE(python.find("python3 (the default) or empty: the script runs MDBridge's own builder ('mdbridge build'"),  // TERM-05
               std::string::npos) << python;
     EXPECT_NE(python.find("Any other interpreter runs MDATK's builder instead ('<python> -m mdatk build')"),
               std::string::npos) << python;

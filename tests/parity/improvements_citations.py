@@ -28,6 +28,9 @@ apply_mdatk() alone.
   AM-02   (milestone 7 W2-A) NBfix19 (resource nbfix19) cites its own paper, Mlynsky et al. 2026
           (doi:10.1021/acs.jctc.6c00924); since AM-06 (MDATK 0.1.3's order) before Kuhrova et al. 2019,
           with the resource note saying which paper is which (RESOURCE_KEYS, RESOURCE_NOTES)
+  TERM-04 the structure builder's resources name MDBridge, whose code it is: "Arnott A-RNA fiber model
+          (MDBridge helix builder)", "Parallel poly(A) duplex, PDB 4JRD (MDBridge parallel helices and
+          triplexes)" (RESOURCE_NAMES; MDATK: "(MDATK ...)"); ids and references unchanged
   WG-22   (milestone 7 W2-A) the CHARMM22 ions of TIP4P-D water (resource ions_charmm22, Beglov &
           Roux 1994) join the table; the Amber build cites them (improvements_workflow.py)
 
@@ -377,6 +380,13 @@ ADDED_RESOURCES = [
 RESOURCE_KEYS = {
     "nbfix19": ["mlynsky2026", "kuhrova2019"],
 }
+# TERM-04 (owner, before v0.1): the structure builder is MDBridge's code, so its resources name MDBridge (the ids
+# and the references stay); id -> (MDATK's name, MDBridge's)
+RESOURCE_NAMES = {
+    "arnott-arna": ("Arnott A-RNA fiber model (MDATK helix builder)", "Arnott A-RNA fiber model (MDBridge helix builder)"),
+    "pdb-4jrd": ("Parallel poly(A) duplex, PDB 4JRD (MDATK parallel helices and triplexes)",
+                 "Parallel poly(A) duplex, PDB 4JRD (MDBridge parallel helices and triplexes)"),
+}
 # AM-06 (MDATK 0.1.3's note, with MDBridge's document): resources whose note MDBridge replaces, id -> note
 RESOURCE_NOTES = {
     "nbfix19": "The pair values are those of Mlýnský et al. 2026 (docs/NBFIX19.md); gHBfix19, which they replace, "
@@ -384,12 +394,21 @@ RESOURCE_NOTES = {
 }
 
 
+def _renamed(resource):
+    """TERM-04: MDBridge's name of a resource of RESOURCE_NAMES (idempotent; MDATK's name checked)."""
+    old, new = RESOURCE_NAMES[resource["id"]]
+    if resource["name"] not in (old, new):
+        raise AssertionError(f"MDATK's resource name changed: {resource['id']}: {resource['name']!r}")
+    return new
+
+
 def patch_data(references, resources):
     """MDATK's REFERENCE_DATA / RESOURCE_DATA as MDBridge has them: new lists, MDATK's order with
     CIT-01's removals and AM-02's references of a resource, the additions at the end."""
     refs = [dict(r) for r in references if r["key"] not in REMOVED_REFERENCES]
     res = [dict(r, keys=list(RESOURCE_KEYS.get(r["id"], r["keys"])),
-                **({"note": RESOURCE_NOTES[r["id"]]} if r["id"] in RESOURCE_NOTES else {}))
+                **({"note": RESOURCE_NOTES[r["id"]]} if r["id"] in RESOURCE_NOTES else {}),
+                **({"name": _renamed(r)} if r["id"] in RESOURCE_NAMES else {}))
            for r in resources if r["id"] not in REMOVED_RESOURCES]
     refs += [dict(r) for r in ADDED_REFERENCES]
     res += [dict(r) for r in ADDED_RESOURCES]

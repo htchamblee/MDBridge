@@ -68,7 +68,7 @@ and writes workflow scripts without any other program. Two things need programs 
 
 | Step type (`mdbridge workflow tools`) | Programs the script runs | MDBridge in the script (default mode) |
 |---|---|---|
-| `structure-builder` | none | `build helix`, `build mutate` or `build fit` |
+| `structure-builder` | none with the step's *Python* `python3` (the default) or empty; any other interpreter runs MDATK's builder instead (`<python> -m mdatk build`, MDATK importable) | `build helix`, `build mutate` or `build fit` |
 | `amber-build` | AmberTools: `tleap`, `parmed` (and `ambpdb` for the two-pass L-RNA build); AmberTools' data files (`$AMBERHOME/dat/leap`) | `pdb prep`, `pdb clean` (L-RNA names), `amber cp-lib` (the CP library, on by default), `amber tip4p2005` (TIP4P/2005 water) |
 | `amber-restraints` | none | `workflow restraints` |
 | `amber-md` | `pmemd.cuda`, `pmemd` or `pmemd.MPI` (the step's *Engine*), `cpptraj` | none |

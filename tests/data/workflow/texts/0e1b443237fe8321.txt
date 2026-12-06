@@ -3,8 +3,8 @@
 # Project golden, step 03 - written by MDBridge <VERSION> on <DATE>.
 # MDBridge only writes this script; review it, then run it with: bash golden_03_build_20261015-1432.sh
 # MDBridge must be on PATH, or MDBRIDGE must name the program.
-# Please cite (Arnott A-RNA fiber model (MDATK helix builder), Crystal-derived A-RNA unit (MDBridge
-# helix builder)):
+# Please cite (Arnott A-RNA fiber model (MDBridge helix builder), Crystal-derived A-RNA unit
+# (MDBridge helix builder)):
 #   - Arnott S., Hukins D. W. L., Dover S. D. Biochem. Biophys. Res. Commun. 1972, 48, 1392-1399.
 #     doi:10.1016/0006-291X(72)90867-4
 #   - Klosterman P. S., Shah S. A., Steitz T. A. Biochemistry 1999, 38, 14784-14792.

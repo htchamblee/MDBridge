@@ -1263,8 +1263,11 @@ SeqresNames seqresNames(const PdbStructure& structure) {
         for (const auto& [key, n] : mapped) {
             parts.push_back(key.first + "->" + key.second + " x" + std::to_string(n));
         }
-        out.notes.push_back("SEQRES names are the CCD's three-character ones: wrote the CCD components of MDATK's "
-                            "Amber-style L-DNA names and of other four-character names " + join(parts, ", "));
+        // TERM-04: where the Amber-style L-DNA names come from (MDATK 0.0.17: "of MDATK's Amber-style L-DNA names")
+        out.notes.push_back("SEQRES names are the CCD's three-character ones: wrote the CCD components of the "
+                            "Amber-style L-DNA names LDA, LDC, LDG, LDT (as MDATK 0.0.13 and later name L-DNA for "
+                            "tleap) and of other four-character names " +
+                            join(parts, ", "));
     }
     if (!unknown.empty()) {
         out.notes.push_back("WARNING: SEQRES names have three characters: wrote UNK for the residue name(s) of " +

@@ -1278,9 +1278,9 @@ conda_env = "conda_env é x"
 env_setup = """
 env_setup line 1
   env_setup line 2 \"quoted\""""
-# Python: python3 (the default): the script runs MDBridge's own builder ('mdbridge build'; MDBridge
-# on PATH, or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder instead
-# ('<python> -m mdatk build') and must be able to import MDATK.
+# Python: python3 (the default) or empty: the script runs MDBridge's own builder ('mdbridge build';
+# MDBridge on PATH, or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder
+# instead ('<python> -m mdatk build') and must be able to import MDATK.
 python = "python é x"
 
 # Hand-picked input files for ports that no connection feeds ({port = path})
@@ -3075,9 +3075,9 @@ conda_env = "conda_env é x"
 env_setup = """
 env_setup line 1
   env_setup line 2 \"quoted\""""
-# Python: python3 (the default): the script runs MDBridge's own builder ('mdbridge build'; MDBridge
-# on PATH, or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder instead
-# ('<python> -m mdatk build') and must be able to import MDATK.
+# Python: python3 (the default) or empty: the script runs MDBridge's own builder ('mdbridge build';
+# MDBridge on PATH, or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder
+# instead ('<python> -m mdatk build') and must be able to import MDATK.
 python = "python é x"
 
 [[workflow.scratch]]

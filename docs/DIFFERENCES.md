@@ -1667,7 +1667,8 @@ sizes from the Qt backend in `tests/render/test_charts_qt.cpp`). Differences:
   `seaborn-v0_8`, a style file or URL) and warned only for unknown names, with Matplotlib's
   message. MDBridge draws MDATK's chrome (`mdatk`, or empty) and Matplotlib's `default` look; any
   other name warns, for each chart as MDATK warned, `unknown matplotlib style 'ggplot' (MDBridge
-  draws the styles 'mdatk' and 'default'); using MDATK chrome` and draws MDATK's chrome. *Tested:*
+  draws the styles 'mdatk' and 'default'); using the 'mdatk' style` (TERM-04; first `using MDATK chrome`)
+  and draws MDATK's chrome. *Tested:*
   `style_default`, `style_default_smoothing`, `style_default_color`, `style_ggplot`,
   `style_unknown`, `heatmaps_dark_style`.
 
@@ -2146,7 +2147,7 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | WC-01 ... WC-05 | Workflow: the commands | 01 the hint names `mdbridge workflow tools`, 02 Ctrl-C stops what runs, 03 `template` and the stamp under one lock (0.1.2), 04 amber-md's topology quoted for the shell (owner), 05 the DISANG file with LF line ends |
 | US-01 ... US-05 | Workflow: user step types (milestone 7 W3-D) | 01 one registry of step types per open project, 02 where user steps come from (D8; `[workflow] user_step_dirs`, `[user_steps] dirs`), 03 the *User step types* page, 04 paths outside the project directory (the absolute path of the project file changed), 05 the step log names the user steps |
 | WG-33, WG-34 (milestone 8, before v0.1) | Workflow: the version check and cluster mode | 33 amber-build without AMBERHOME and tleap says so, 34 the CP check in cluster mode says where and when the CP files are made |
-| TERM-01 ... TERM-03 | Terminology: directory, not folder; MDBridge's name | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases, 03 MDBridge's name where MDBridge does the work (owner, before v0.1) |
+| TERM-01 ... TERM-05 | Terminology: directory, not folder; MDBridge's name | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases, 03 MDBridge's name where MDBridge does the work (owner, before v0.1), 04 the rest of MDBridge's name: the window's default file name, the builder's citation names, messages (owner, before v0.1), 05 the structure builder's empty *Python* is MDBridge's builder (owner, before v0.1) |
 
 ## Interface: 3D view and figure preview (src/app/gui, src/app/commands/project_view.cpp, src/render/view.cpp, software_view.cpp)
 
@@ -3388,7 +3389,7 @@ make them reproducible within D10 on any kernel.
 - **CH-07 SEQRES names have three characters** (follows MDATK 0.0.17, `_seqres_names`, its notes).
   MDATK 0.0.4.1 wrote longer names in four columns (`LDA5   C   A   U`), which shifts the record's
   fixed fields. Longer nucleotide names (LDA5 ...) and MDATK's Amber-style L-DNA LDx are written as
-  their CCD component (0DA ...), other long names as UNK with a WARNING. The M2 writer
+  their CCD component (0DA ...), other long names as UNK with a WARNING (the note's wording: TERM-04). The M2 writer
   `io::seqresLines` and io/pdb/pdb_cases.json still recorded 0.0.4.1's four-character SEQRES of the
   crafted `LONG` residue: W1-A changed both: `chem::seqresNames` chooses the names and
   `io::seqresLines` refuses a name of more than three characters (`PdbError`), and make_pdb_cases.py
@@ -4077,9 +4078,8 @@ checks (`smilesMapping`, `checkSmiles`, `identifySmiles`) and `finishDictionary`
 `renameDictionary` on M2's mmCIF reader and writer. Every case of `tests/parity/make_dict_cases.py`
 (`tests/data/chem/dict_cases.json`: the component table, 209 SMILES with their errors, 12 matches,
 238 checks, 17 identifications, 103 finished dictionaries) is equal: dictionary text byte for byte,
-notes, mappings and error messages. CHD-01 holds here too (0G's H22 cis to N1). Kept as MDATK writes
-it: the header line "renamed by MDATK dictionaries.py" (milestone 7 decides the embedded copies, plan
-4.5). *Tested:* `DictionaryCases.*` and `Dictionaries.*` (tests/chem/test_dictionaries.cpp, the
+notes, mappings and error messages. CHD-01 holds here too (0G's H22 cis to N1). The header line says
+"renamed by 'mdbridge dict finish'" (TERM-04; MDATK: "renamed by MDATK dictionaries.py"). *Tested:* `DictionaryCases.*` and `Dictionaries.*` (tests/chem/test_dictionaries.cpp, the
 counterparts of MDATK's tests named after them).
 
 - **MDATK's SMILES checked against the CCD** (W0-B left this to W1-C; not a difference in behaviour).
@@ -5895,12 +5895,64 @@ directory and subdirectory, not folder; names MDATK's file formats store keep lo
   style, option keys and values); MDATK named as MDATK: the structure builder's script when its *Python*
   runs MDATK (`# MDATK structure builder: ...`), RF-03's `MDATK's barnaba engine`, the comments of the keys
   only a later MDATK uses (`workflow.parallel`, `cpu_cores`: "the scripts MDATK runs"; `adopted`: "set by
-  ... 'mdatk workflow status --adopt'"), the demo's files (CMD-02), citation names (`Arnott A-RNA fiber
-  model (MDATK helix builder)`). *Tested:* `StepTypeRegistry.TextsNameMdbridgeNotMdatk` (no label,
+  ... 'mdatk workflow status --adopt'"), the demo's files (CMD-02); the citation names, the analysis
+  window's default file name and a few messages followed in TERM-04. *Tested:* `StepTypeRegistry.TextsNameMdbridgeNotMdatk` (no label,
   description, tooltip, placeholder, choice, section, template or port text of a built-in step type names
   MDATK, but the *Python* tooltip); `PythonText.ProjectFileCommentsNameMdbridge`; the expected data of the
   step-type, workflow, project-file, model, command-line and GUI cases, regenerated with the patches
   (`ProjectDocument.LaterMdatkCommentsAreKept` for the kept comments).
+
+- **TERM-04 The rest of MDBridge's name** (owner, before v0.1; MDBridge's own, MDATK
+  0.1.3 unchanged). TERM-03 kept a few texts that name MDATK for what MDBridge does; they name MDBridge
+  now:
+  - the analysis window's default file name for a project whose plan name is the default (`project`):
+    *Save* suggests `MDBridge.mdatk.toml` (MDATK: `MDATK.mdatk.toml`; the extension stays), *Export
+    citations* without a project name `MDBridge_citations.bib` (MDATK: `MDATK_citations.bib`);
+  - the structure builder's citation names (its code is MDBridge's): `Arnott A-RNA fiber model (MDBridge
+    helix builder)`, `Parallel poly(A) duplex, PDB 4JRD (MDBridge parallel helices and triplexes)` (MDATK:
+    `(MDATK helix builder)`, `(MDATK parallel helices and triplexes)`), as CH-26's `Crystal-derived A-RNA
+    unit (MDBridge helix builder)`; resource ids (`arnott-arna`, `pdb-4jrd`) and their references stay
+    (`tests/parity/improvements_citations.py` `RESOURCE_NAMES`, so `src/core/citation_data.inc`, the
+    citation, command-line and workflow cases follow);
+  - `mdbridge project show` and the sidebar: groups or layout not in the file are `(MDBridge's defaults)`
+    (MDATK: `(MDATK's defaults)`);
+  - the charts' warning for a style MDBridge does not draw ends `using the 'mdatk' style` (MDATK's D5 text:
+    `using MDATK chrome`; `improvements_render.py`), and the *Outputs* page's hint `Other names are kept and
+    drawn in the 'mdatk' style.`;
+  - `pdb clean`'s SEQRES note (CH-07) says where the Amber-style L-DNA names come from: `wrote the CCD
+    components of the Amber-style L-DNA names LDA, LDC, LDG, LDT (as MDATK 0.0.13 and later name L-DNA for
+    tleap) and of other four-character names ...` (MDATK 0.0.17: `of MDATK's Amber-style L-DNA names and of
+    other ...`; MDBridge reads those names, NA-01, but writes the CCD's);
+  - the restraint dictionaries' first header line: `# 0A5: restraint dictionary from acedrg, renamed by
+    'mdbridge dict finish' to the wwPDB CCD atom names of 0A` (MDATK: `renamed by MDATK dictionaries.py`);
+    finishing a dictionary again drops either header line (MDATK's `_OUR_HEADER` reads `renamed by
+    MDATK` only, so MDATK finishing a dictionary MDBridge finished keeps MDBridge's line as a comment:
+    harmless);
+  - the description of the internal command line (`runCoreCommandLine`): `MDBridge: the commands of the
+    core and io libraries`.
+
+  Kept: the file formats and output layout (`.mdatk.toml`, `MDATK projects` in the file dialogs, `Type:
+  MDATK project` / `MDATK parameter log of one run` and `Written by: MDATK <mdatk_version>` in `project
+  show`, the step log file's `# Step log of the MDATK project ...`, the user settings' header and
+  `~/.config/mdatk/settings.toml`, the `MDATK_*` output, cache and temporary file names, cpptraj's
+  `MDATKfit`, the cleaning marker's `"project": "MDATK"`), the `mdatk` chart style and the hint `mdatk:
+  MDATK's chart look`, MDATK named as the origin (`--version`'s `reads MDATK 0.0.4.1 project files`, the
+  About box, the desktop file's `successor of MDATK`, `from a newer MDATK, or misspelt?`), the demo's
+  files (CMD-02) and what TERM-03 keeps. *Tested:* `WindowTests::saveAndSaveAs` and
+  `WindowTests::citations` (the suggested names), `WindowTests::projectSummaryNamesMdbridge`,
+  `Citations.BuilderResourcesNameMdbridge` (no resource name names MDATK),
+  `PdbTools.SeqresNoteSaysWhereTheLDnaNamesComeFrom`, `Dictionaries.HeaderNamesMdbridgeDictFinish`; the
+  expected data of the citation, chart, PDB-tools, dictionary, command-line and workflow cases,
+  regenerated with the patches (`improvements_citations.py`, `improvements_render.py`,
+  `improvements_chem.py` `_seqres_names` and `_patch_dictionary_header`).
+- **TERM-05 An empty *Python* of the structure builder runs MDBridge's builder** (owner, before v0.1;
+  MDBridge's own: MDATK 0.1.3 still refuses it, `give the Python interpreter`, and runs `python3` for it).
+  Since WG-18 an empty *Python* already wrote the same script as `python3` (`"$MDBRIDGE" build ...`), but
+  the check refused it. It is no error now; the tooltip says `python3 (the default) or empty: the script
+  runs MDBridge's own builder ...` (`SCHEMA_TEXTS`), docs/installing.md's step table likewise. *Tested:*
+  `StructureBuilder.EmptyPythonRunsMdbridge` (`""` and `"  "`: no error, the script of `python3`, a plan
+  without errors), `StepTypeRegistry.TextsNameMdbridgeNotMdatk` (the tooltip); `improvements_workflow.py`
+  `_patch_builder` drops MDATK's issue, `tools/gen_step_types.py` records the tooltip.
 
 ## Planned (from the improvement register; add each entry here when it lands)
 

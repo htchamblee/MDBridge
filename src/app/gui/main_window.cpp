@@ -106,9 +106,10 @@ QString display(const fs::path& path) { return gui::displayPath(path); }
 QString stored(const fs::path& path) { return qs(core::pathToUtf8(path)); }
 fs::path toPath(const QString& file) { return core::pathFromUtf8(utf8(file)); }
 
-// MDATK's name for a new file: the plan's project name unless it is the default.
+// The name for a new file: the plan's project name unless it is the default (TERM-04: "MDBridge"; MDATK:
+// "MDATK"; the extension stays .mdatk.toml).
 std::string suggestedName(const core::Project& project) {
-    return project.workflow.project_name != "project" ? project.workflow.project_name : std::string("MDATK");
+    return project.workflow.project_name != "project" ? project.workflow.project_name : std::string("MDBridge");
 }
 
 // Python's str(datetime): the isoformat with a space.
@@ -1608,7 +1609,8 @@ void MainWindow::exportCitations() {
     std::string base = m_document.hasPath() ? m_document.folder() : project.output.out_dir;
     std::error_code ec;
     if (base.empty() || !fs::is_directory(core::pathFromUtf8(base), ec)) base = m_document.folder();
-    const std::string name = project.workflow.project_name.empty() ? "MDATK" : project.workflow.project_name;
+    // TERM-04: MDBridge_citations.bib without a project name (MDATK: MDATK_citations.bib)
+    const std::string name = project.workflow.project_name.empty() ? "MDBridge" : project.workflow.project_name;
     forms::FileDialogRequest request;
     request.mode = forms::PathMode::SaveFile;
     request.title = tr("Export citations (BibTeX)");

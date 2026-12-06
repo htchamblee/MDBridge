@@ -915,9 +915,12 @@ bool isCompItem(std::string_view tag) {
     return item == "comp_id" || item == "pdbx_component_comp_id";
 }
 
-// _OUR_HEADER: a header line MDATK (or MDBridge) wrote
+// _OUR_HEADER: a header line MDATK or MDBridge wrote (TERM-04: MDBridge's says "renamed by 'mdbridge dict
+// finish'")
 bool isOurHeader(const std::string& line) {
-    return line.find("renamed by MDATK") != std::string::npos || startsWith(line, "# _chem_comp.group ");
+    return line.find("renamed by MDATK") != std::string::npos ||
+           line.find("renamed by 'mdbridge dict finish'") != std::string::npos ||
+           startsWith(line, "# _chem_comp.group ");
 }
 
 bool isAsciiAlnum(char c) {
@@ -1114,7 +1117,7 @@ FinishResult finishDictionary(std::string_view text, std::string_view codeIn, co
     }
     const std::vector<std::string> oldHeader = doc.header;
     doc.header = {"# " + code + ": restraint dictionary" + (program.empty() ? "" : " from " + program) +
-                      ", renamed by MDATK dictionaries.py" +
+                      ", renamed by 'mdbridge dict finish'" +  // TERM-04 (MDATK: "renamed by MDATK dictionaries.py")
                       (comp != nullptr ? " to the wwPDB CCD atom names of " + comp->parent : ""),
                   "# _chem_comp.group " + options.group};
     for (const std::string& h : oldHeader) {

@@ -93,8 +93,9 @@ void OutputsPage::buildCharts() {
                          // AP-19: the styles MDBridge draws (owner decision D5 of milestone 4); a typed
                          // name is kept and warned about when the charts are drawn
                          spec.choices = {{QStringLiteral("mdatk"), {}}, {QStringLiteral("default"), {}}};
+                         // TERM-04: other names are drawn in the 'mdatk' style, as the charts' warning says
                          spec.hint = QStringLiteral("mdatk: MDATK's chart look; default: Matplotlib's. Other "
-                                                    "names are kept and drawn with MDATK's look.");
+                                                    "names are kept and drawn in the 'mdatk' style.");
                      }),
                field("output.charts.color"), field("output.charts.line_width")});
     f->add(tr("Title template"), field("output.charts.title"));

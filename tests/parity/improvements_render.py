@@ -624,7 +624,7 @@ def _d5_chart_styles():
                 yield mdatk_chrome
             return
         charts.log.warning("unknown matplotlib style %r (MDBridge draws the styles 'mdatk' and 'default'); "
-                           "using MDATK chrome", name)
+                           "using the 'mdatk' style", name)  # TERM-04 (D5's first text: "using MDATK chrome")
         yield True
 
     charts._style = _style

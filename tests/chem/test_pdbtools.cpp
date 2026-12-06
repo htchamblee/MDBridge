@@ -400,3 +400,25 @@ TEST(PdbTools, Clean) {
         }
     }
 }
+
+// TERM-04: the SEQRES note says where the Amber-style L-DNA names come from (MDATK 0.0.17: "the CCD components
+// of MDATK's Amber-style L-DNA names"); MDBridge reads them (NA-01) but writes the CCD's names.
+TEST(PdbTools, SeqresNoteSaysWhereTheLDnaNamesComeFrom) {
+    const io::PdbStructure s = io::readPdbText(
+        "ATOM      1  P   LDA A   1       1.000   2.000   3.000  1.00  0.00           P\n"
+        "ATOM      2  C1' LDA A   1       2.000   2.000   3.000  1.00  0.00           C\n"
+        "ATOM      3  P   LDC A   2       5.000   2.000   3.000  1.00  0.00           P\n"
+        "ATOM      4  C1' LDC A   2       6.000   2.000   3.000  1.00  0.00           C\n");
+    const chem::SeqresNames names = chem::seqresNames(s);
+    ASSERT_EQ(names.chains.size(), 1U);
+    EXPECT_EQ(names.chains[0].names, (std::vector<std::string>{"0DA", "0DC"}));
+    std::string notes;
+    for (const auto& note : names.notes) {
+        notes += std::string(note) + "\n";
+    }
+    EXPECT_EQ(notes,
+              "SEQRES names are the CCD's three-character ones: wrote the CCD components of the Amber-style L-DNA "
+              "names LDA, LDC, LDG, LDT (as MDATK 0.0.13 and later name L-DNA for tleap) and of other four-character "
+              "names LDA->0DA x1, LDC->0DC x1\n");
+    EXPECT_EQ(notes.find("MDATK's"), std::string::npos);
+}

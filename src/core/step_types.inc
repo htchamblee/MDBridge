@@ -1944,10 +1944,10 @@ StepType stepTypeStructureBuilder() {
                         .kind = OptionKind::Text,
                         .defaultValue = Value("python3"),
                         .tooltip =
-                            "python3 (the default): the script runs MDBridge's own builder "
-                            "('mdbridge build'; MDBridge on PATH, or the AppImage that wrote the "
-                            "plan). Any other interpreter runs MDATK's builder instead ('<python> "
-                            "-m mdatk build') and must be able to import MDATK.",
+                            "python3 (the default) or empty: the script runs MDBridge's own "
+                            "builder ('mdbridge build'; MDBridge on PATH, or the AppImage that "
+                            "wrote the plan). Any other interpreter runs MDATK's builder instead "
+                            "('<python> -m mdatk build') and must be able to import MDATK.",
                     },
                 },
             },

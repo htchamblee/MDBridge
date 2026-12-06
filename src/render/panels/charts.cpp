@@ -44,12 +44,12 @@ int canvasPixels(double inches, double dpi) {
 
 // _style(name): true for MDATK's chrome. D5: "mdatk" or "" is MDATK's chrome, "default" is
 // Matplotlib's default look; other names (Matplotlib's other styles, style files, typos) warn and
-// use MDATK's chrome.
+// use MDATK's chrome, which the warning calls the 'mdatk' style (TERM-04; MDATK: "using MDATK chrome").
 bool mdatkChrome(const std::string& style) {
     if (style.empty() || style == "mdatk") return true;
     if (style == "default") return false;
     core::logWarning("unknown matplotlib style " + core::pythonRepr(core::Value(style)) +
-                     " (MDBridge draws the styles 'mdatk' and 'default'); using MDATK chrome");
+                     " (MDBridge draws the styles 'mdatk' and 'default'); using the 'mdatk' style");
     return true;
 }
 

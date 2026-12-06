@@ -1064,9 +1064,9 @@ conda_env = ""
 # Setup commands: Shell lines run before any program, e.g. 'module load ...' on a cluster or 'source
 # /opt/amber26/amber.sh' on a workstation.
 env_setup = ""
-# Python: python3 (the default): the script runs MDBridge's own builder ('mdbridge build'; MDBridge
-# on PATH, or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder instead
-# ('<python> -m mdatk build') and must be able to import MDATK.
+# Python: python3 (the default) or empty: the script runs MDBridge's own builder ('mdbridge build';
+# MDBridge on PATH, or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder
+# instead ('<python> -m mdatk build') and must be able to import MDATK.
 python = "python3"
 
 [[workflow.nodes]]
@@ -2448,9 +2448,9 @@ conda_env = ""
 # Setup commands: Shell lines run before any program, e.g. 'module load ...' on a cluster or 'source
 # /opt/amber26/amber.sh' on a workstation.
 env_setup = ""
-# Python: python3 (the default): the script runs MDBridge's own builder ('mdbridge build'; MDBridge
-# on PATH, or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder instead
-# ('<python> -m mdatk build') and must be able to import MDATK.
+# Python: python3 (the default) or empty: the script runs MDBridge's own builder ('mdbridge build';
+# MDBridge on PATH, or the AppImage that wrote the plan). Any other interpreter runs MDATK's builder
+# instead ('<python> -m mdatk build') and must be able to import MDATK.
 python = "python3"
 
 [[workflow.scratch]]

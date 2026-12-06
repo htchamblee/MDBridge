@@ -583,6 +583,20 @@ TEST(Dictionaries, RenameRoundTrip) {
     }
 }
 
+// TERM-04: the header names MDBridge's command, which did the renaming (MDATK: "renamed by MDATK
+// dictionaries.py"); a dictionary MDATK finished, finished again, loses MDATK's header line too.
+TEST(Dictionaries, HeaderNamesMdbridgeDictFinish) {
+    const FinishResult res = finish(finishCase("0A5 acedrg"));
+    const std::string first = res.text.substr(0, res.text.find('\n'));
+    EXPECT_EQ(first, "# 0A5: restraint dictionary from acedrg, renamed by 'mdbridge dict finish' to the wwPDB CCD "
+                     "atom names of 0A");
+    EXPECT_EQ(res.text.find("MDATK"), std::string::npos);
+    std::string mdatks = res.text;
+    mdatks.replace(0, first.size(), "# 0A5: restraint dictionary from acedrg, renamed by MDATK dictionaries.py to "
+                                    "the wwPDB CCD atom names of 0A");
+    EXPECT_EQ(finishDictionary(mdatks, "0A5").text, res.text);
+}
+
 TEST(Dictionaries, RenameGroupNameSourceIdAndKeepNames) {
     const FinishResult named = finish(finishCase("group and name"));
     const auto row = loopOf(io::parseCif(named.text), "comp_list", "_chem_comp").rows.at(0);
