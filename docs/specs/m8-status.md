@@ -220,9 +220,9 @@ No partial row is left; the 7 rows that needed real MD programs are closed by W1
   `improvements_chem.py` (`_seqres_names`, `_patch_dictionary_header`) and `improvements_workflow.py`
   (`SCHEMA_TEXTS`, `_patch_builder`'s check).
 - **Still MDATK (formats, output layout, origin):** `.mdatk.toml` and the file dialogs' `MDATK projects`,
-  `project show`'s `Type: MDATK project` and `Written by: MDATK <mdatk_version>` (for a file MDBridge saved
-  that is the MDATK version it is compatible with, as the kept `mdatk_version` comment says: a candidate for a
-  later wording, e.g. `File format of MDATK <version>`), the step log file's `# Step log of the MDATK project`,
+  `project show`'s `Type: MDATK project` and `mdatk_version` (for a file MDBridge saved that is the MDATK version
+  it is compatible with; *since done, TERM-06:* the row is `MDATK format: <version>, saved <date>`, was `Written
+  by: MDATK <version>, ...`), the step log file's `# Step log of the MDATK project`,
   the user settings' header and `~/.config/mdatk/`, the `MDATK_*` output, cache and temporary names, the
   `mdatk` style's hint `MDATK's chart look`, the origin texts (`--version`, About, the desktop file), the demo
   (CMD-02) and TERM-03's kept list.

@@ -136,15 +136,17 @@ std::vector<SummaryRow> summarize(const OpenedProject& project) {
     rows.push_back({"File", core::pathToUtf8(file.path)});
     if (paramsLog) {
         rows.push_back({"Type", "MDATK parameter log of one run (opens as a project, to repeat the run)"});
-        rows.push_back({"Written by", "MDATK " + text(file.header.find("mdatk_version"), "?") + ", run finished " +
-                                          text(file.header.find("created"), "?")});
+        // TERM-06: mdatk_version is the MDATK version whose file format the file follows (MDBridge writes
+        // the version it is compatible with), not necessarily the program that wrote it
+        rows.push_back({"MDATK format", text(file.header.find("mdatk_version"), "?") + ", run finished " +
+                                            text(file.header.find("created"), "?")});
     } else {
         const Value* version = file.header.find("format_version");
         rows.push_back({"Type", "MDATK project" + (version ? " (file layout " + text(version) + ")" : std::string())});
-        rows.push_back({"Written by", file.header.find("mdatk_version")
-                                          ? "MDATK " + text(file.header.find("mdatk_version")) + ", saved " +
-                                                text(file.header.find("saved"), "?")
-                                          : "(no version recorded: written by hand?)"});
+        rows.push_back({"MDATK format", file.header.find("mdatk_version")
+                                            ? text(file.header.find("mdatk_version")) + ", saved " +
+                                                  text(file.header.find("saved"), "?")
+                                            : "(no version recorded: written by hand?)"});
     }
     rows.push_back({"Notes", notesText(s.find("notes"))});
     const Value* inputs = s.find("inputs") ? s.find("inputs") : s.find("input");  // MDATK accepts both

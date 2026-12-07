@@ -2147,7 +2147,7 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | WC-01 ... WC-05 | Workflow: the commands | 01 the hint names `mdbridge workflow tools`, 02 Ctrl-C stops what runs, 03 `template` and the stamp under one lock (0.1.2), 04 amber-md's topology quoted for the shell (owner), 05 the DISANG file with LF line ends |
 | US-01 ... US-05 | Workflow: user step types (milestone 7 W3-D) | 01 one registry of step types per open project, 02 where user steps come from (D8; `[workflow] user_step_dirs`, `[user_steps] dirs`), 03 the *User step types* page, 04 paths outside the project directory (the absolute path of the project file changed), 05 the step log names the user steps |
 | WG-33, WG-34 (milestone 8, before v0.1) | Workflow: the version check and cluster mode | 33 amber-build without AMBERHOME and tleap says so, 34 the CP check in cluster mode says where and when the CP files are made |
-| TERM-01 ... TERM-05 | Terminology: directory, not folder; MDBridge's name | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases, 03 MDBridge's name where MDBridge does the work (owner, before v0.1), 04 the rest of MDBridge's name: the window's default file name, the builder's citation names, messages (owner, before v0.1), 05 the structure builder's empty *Python* is MDBridge's builder (owner, before v0.1) |
+| TERM-01 ... TERM-06 | Terminology: directory, not folder; MDBridge's name | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases, 03 MDBridge's name where MDBridge does the work (owner, before v0.1), 04 the rest of MDBridge's name: the window's default file name, the builder's citation names, messages (owner, before v0.1), 05 the structure builder's empty *Python* is MDBridge's builder (owner, before v0.1), 06 `project show`'s `MDATK format` row, not `Written by` (owner) |
 
 ## Interface: 3D view and figure preview (src/app/gui, src/app/commands/project_view.cpp, src/render/view.cpp, software_view.cpp)
 
@@ -5932,8 +5932,8 @@ directory and subdirectory, not folder; names MDATK's file formats store keep lo
     core and io libraries`.
 
   Kept: the file formats and output layout (`.mdatk.toml`, `MDATK projects` in the file dialogs, `Type:
-  MDATK project` / `MDATK parameter log of one run` and `Written by: MDATK <mdatk_version>` in `project
-  show`, the step log file's `# Step log of the MDATK project ...`, the user settings' header and
+  MDATK project` / `MDATK parameter log of one run` and the `mdatk_version` shown in `project
+  show` (labelled `Written by` until TERM-06), the step log file's `# Step log of the MDATK project ...`, the user settings' header and
   `~/.config/mdatk/settings.toml`, the `MDATK_*` output, cache and temporary file names, cpptraj's
   `MDATKfit`, the cleaning marker's `"project": "MDATK"`), the `mdatk` chart style and the hint `mdatk:
   MDATK's chart look`, MDATK named as the origin (`--version`'s `reads MDATK 0.0.4.1 project files`, the
@@ -5953,6 +5953,20 @@ directory and subdirectory, not folder; names MDATK's file formats store keep lo
   `StructureBuilder.EmptyPythonRunsMdbridge` (`""` and `"  "`: no error, the script of `python3`, a plan
   without errors), `StepTypeRegistry.TextsNameMdbridgeNotMdatk` (the tooltip); `improvements_workflow.py`
   `_patch_builder` drops MDATK's issue, `tools/gen_step_types.py` records the tooltip.
+
+- **TERM-06 `project show` says `MDATK format`, not `Written by`** (owner: "Reword it to "MDATK format"."; MDBridge's own:
+  MDATK 0.0.4.1 and later, 0.1.2 included, have no `project show`, and their file comment still says `MDATK version that
+  wrote this file`). A file's `mdatk_version` is the MDATK version whose file format the file follows: MDBridge
+  saves the MDATK version it is compatible with (0.0.4.1), so `Written by: MDATK 0.0.4.1` misnamed who wrote a file
+  MDBridge saved. The row of `mdbridge project show` (src/app/project_summary.cpp; the
+  interface has no other copy of the row) is now `MDATK format  <version>, saved <date>` (a parameter log: `<version>, run finished
+  <date>`; no version: `(no version recorded: written by hand?)` as before). Unchanged: the `Type` row (`MDATK
+  project (file layout N)`, `MDATK parameter log of one run ...`), the keys and comments in the file, `--json`'s
+  `header`, and the plan's own `Written by MDBridge <version> on <date>` line (MDBridge did write the plan).
+  *Tested:* `WindowTests::projectSummaryMdatkFormat` (the rows of a saved project, a parameter log and a hand-written
+  file; `mdbridge project show` run in-process through `app::cliMain`, on Linux and macOS: the padded `MDATK format`
+  line, no `Written by`). No generated data has the row (MDATK has no `project show`; `cli_parity.py` and the
+  parity data compare only `--json`), so nothing was regenerated.
 
 ## Planned (from the improvement register; add each entry here when it lands)
 
