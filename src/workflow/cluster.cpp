@@ -638,7 +638,7 @@ StepPlan transform(std::vector<GeneratedFile> files, const StepContext& ctx, con
                     continue;
                 }
                 const std::string rel = planRel(w);
-                bool file = true;
+                bool isFile = true;
                 if (pendingOutputs.count(rel) != 0) {
                     fromPending = true;
                 } else if (writeTimeOutputs.count(rel) != 0) {
@@ -650,9 +650,9 @@ StepPlan transform(std::vector<GeneratedFile> files, const StepContext& ctx, con
                 } else if (existsHere(rel)) {
                     localInputs.push_back(w);
                 } else {
-                    file = false;  // not a file (a mutation list, a sequence)
+                    isFile = false;  // not a file (a mutation list, a sequence)
                 }
-                if (file && std::find(a.call.paths.begin(), a.call.paths.end(), i) == a.call.paths.end()) {
+                if (isFile && std::find(a.call.paths.begin(), a.call.paths.end(), i) == a.call.paths.end()) {
                     a.call.paths.push_back(i);
                 }
             }
