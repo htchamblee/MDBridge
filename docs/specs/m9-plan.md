@@ -177,8 +177,9 @@ runs; section 2.3), **GUI**, **docs**.
 
 ### 2.2 What 0.1.x builds on: 0.0.5 ... 0.0.19 (27 rows)
 
-These are milestone 7's "later" rows, rechecked against MDBridge. Rows marked **audit** were not
-checked for this plan; wave A1 checks them.
+These are milestone 7's "later" rows, rechecked against MDBridge. The four rows first marked **audit**
+(P11, P16, P20, P21) were checked in wave A1 (2026-12-08; by the code and the drift record,
+`docs/specs/m9-drift.md`).
 
 | # | Change (CHANGELOG lines) | MDBridge | Size | Needed by |
 |---|---|---|---|---|
@@ -192,17 +193,17 @@ checked for this plan; wave A1 checks them.
 | P8 | Model checks (`model-check`, `pdb qc`), LINK records as bonds (0.0.12 1329-1401, 0.0.13 1149-1166) | lacks | L | 77 |
 | P9 | Rosetta decoy table, validity filters, run audit, frames (`rosetta-audit`, `frame-check`) (0.0.12, 1402-1471) | lacks | L | 76 |
 | P10 | Decoy ensembles, map-model scores, statistics, decoy interfaces (`register-census`, `ensemble-compare`, `map-model-score`, `body-hybrids`, `decoy-interface`) (0.0.12, 1472-1602) | lacks | XL | 77 |
-| P11 | The full set of decoys on the FARFAR2 box (0.0.12, 1709-1734) | audit | ? | - |
+| P11 | The full set of decoys on the FARFAR2 box (0.0.12, 1709-1734) | lacks: no collection ports or listed files, no *Every decoy (PDB)* / *Decoy table* outputs (FARFAR2's ports drift, m9-drift 2) | M | P8 ... P10 (the steps that take the set) |
 | P12 | Script wizard: the commands a step runs (0.0.12, 1735-1751) | lacks | M | - |
 | P13 | MDATK and RNAdo in the applications menu (`mdatk desktop`) (0.0.12, 1603-1632) | partly: the AppImage's desktop file and the Windows installer's entries; no `desktop install` | S | section 4 |
 | P14 | Amber MD: per-stage dry trajectories, the production stage unbundled (`separate`, `export`, `dry` per stage), the waiting exit (0.0.13, 800-898) | partly: one dry trajectory and a separate production script (amber-md.lua:344-349, 577, 651); no stage options, no waiting exit | L | 4, 7, 68, 71 |
 | P15 | Folder tags, a record of the step folders, `workflow status` / `manifest` (0.0.13, 899-980) | partly: `dir_tag` / `step_dirs` read and written (TERM-02); no manifest or status | M | - |
-| P16 | Output log of each step (0.0.13, 1243-1251) | audit (RNAdo's log panel, M7 W3-A) | ? | - |
+| P16 | Output log of each step (0.0.13, 1243-1251) | partly: a run's output reaches RNAdo's log panel (log_panel.cpp) and the step log (`LogEntry.output`, runner.cpp:515-527); no `<script>.log` beside the script with start and closing lines | S | P6 |
 | P17 | Separately run (cluster) scripts without conda (`MDATK_LOCAL`) (0.0.13, 1252-1262) | lacks | S | 72 |
 | P18 | B-form DNA helices, D/L chimeras, linked partner strands, L-DNA chain ends and junction dihedrals (0.0.13 1002-1044, 1069-1148; 0.0.17 656-664; 0.0.18 627-653; 0.0.19 609-624) | lacks (DIFFERENCES:3860-3861) | XL | - |
 | P19 | DNA and L-DNA residue names; three-character names only (0.0.13 1045-1068, 0.0.17 665-675) | has (NA-01, CH-07) | - | - |
-| P20 | PDB tools: LINK records follow the residues (0.0.13, 1167-1203) | audit | ? | 42 |
-| P21 | RNAdo window, running scripts, planner and dialogs (0.0.13 981-1001, 1273-1316) | audit | ? | section 4 |
+| P20 | PDB tools: LINK records follow the residues (0.0.13, 1167-1203) | partly: SEQRES three-character names (CH-07), the backbone-atom test for LA / LDA (mutate.cpp:163, secstruct.cpp:340); no `follow_links` (pdbtools.hpp:18 "without its LINK records"), no internal names at LINK-bonded ends, `--strip-5p` does not keep a LINKed phosphate | M | 42, P8, P18 |
+| P21 | RNAdo window, running scripts, planner and dialogs (0.0.13 981-1001, 1273-1316) | partly: wrapping tool rows (forms::FlowLayout), *Close project* in both windows, selectable dialog text, conda found for scripts (runner.cpp); not found: *Select all* / *Clear selection* / *Write selected steps*, lasting check marks, moving a connection's end (drag modes Move / Connect / Pan), scrolling while dragging, new steps in the visible area (planner_widget.hpp:130), the run question listing every script (rnado_window.cpp:1074: 20) | M | section 4 |
 | P22 | Cat-proof mode (0.0.14, 747-754) | partly: the setting is kept (settings.hpp `cat_proof`) | S | - |
 | P23 | DNA force fields and a mirrored L-DNA library (0.0.14, 755-785) | lacks (no `dna_ff`) | M | 73, 75 |
 | P24 | Planner: boxes keep apart, outlined connections (0.0.15, 688-697) | lacks | M | - |
@@ -210,7 +211,7 @@ checked for this plan; wave A1 checks them.
 | P26 | RNAdo a program of its own, logo, scripts from the menu, both programs end with their windows (0.0.11 1928-1994, 0.0.12 1752-1773, 0.0.14 786-797) | has (M7 W3-A, the owner's logo, runner environment) | - | - |
 | P27 | Helix restraints on DNA (0.0.16, 678-685); L-RNA Mg²⁺ pair twins, HO / O2 separation (0.0.5, 0.0.5.1, 2210-2238) | has (WG-23; M7 D9) | - | - |
 
-**Counts:** has 3, partly 9, lacks 11, audit 4.
+**Counts:** has 3, partly 12, lacks 12 (after A1's audit; before: partly 9, lacks 11, audit 4).
 
 ### 2.3 Python on the run machine, C++ in MDBridge
 
@@ -478,7 +479,11 @@ added to it in C. That puts the headline feature first at the cost of revisiting
    data rule: the 18 parameter lines enter `data/sources/forcefields` with their provenance (the paper's
    table and Tinker's file with its licence); if Tinker's licence does not allow redistributing the
    lines, MDBridge takes the numbers from the paper (facts) and a test keeps the helper's text equal to
-   the extract.
+   the extract. *Checked in A1* (`docs/specs/m9-amoeba14-provenance.md`): the helper's 19 lines are
+   water14.prm's byte for byte and its global settings are amoebabio18's; Tinker's licence (non-commercial,
+   no making available to third parties without consent) does not let the lines be assumed
+   redistributable, so the fallback applies unless the owner decides otherwise; the questions for Table 1
+   are listed there.
 
 ## 6. Owner decisions
 
