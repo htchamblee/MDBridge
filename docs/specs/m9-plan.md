@@ -540,6 +540,18 @@ recommendation below as written (D1 ... D12 as recommended).
   of its own. **Recommend (b)**, with NAMD MDFF at its start: milestone 9 ends when 0.1.4.1's own
   features are in (the 52 *lacks* rows but 3, 18, 51 and 73).
 
+Decided 2026-12-08, after wave A1 (owner's answers to its two questions):
+
+- **D13 Source of the AMOEBA14 water parameters** (`m9-amoeba14-provenance.md`). Tinker's licence does
+  not let MDBridge assume `water14.prm`'s lines are redistributable. Options: (a) the numbers from the
+  paper (Laury et al., Table 1); (b) written consent from Tinker's authors; (c) read `water14.prm` from the
+  user's own Tinker install. The owner chose "(a)". The ten Table 1 questions of the provenance note's
+  section 5 are answered from the paper before E4 ports the water.
+- **D14 Mg²⁺ twin pair terms and the `LE` L-RNA atom type** (drift report, amber-build). MDATK 0.1.x
+  adds `LE` and writes the twins (LD/LE as OS, LH as OH) in every microMg/nanoMg build. The owner: "Don't
+  load the twin unless L-RNA is in the system. Extra junk like this accumulates." So D1 keeps MDBridge's
+  rule (twins and L-RNA types only when the system has L-RNA) and records 0.1.x's default as a departure.
+
 ## 7. Definition of done
 
 Every row of 2.1 is has, n/a, or (3, 18, 51, 73) assigned to wave G with the owner's agreement; every
