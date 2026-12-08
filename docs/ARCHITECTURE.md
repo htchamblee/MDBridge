@@ -167,7 +167,8 @@ publishable. MDBridge writes and (on request) runs their scripts.
 8. MDBridge's own code in the scripts and parity verified: the Python helper texts the preparation
    scripts carry become `mdbridge` subcommands where MDBridge can do their work (MDBridge itself
    bundles no Python); every MDATK v0.0.4.1 test has its counterpart (`docs/specs/m8-plan.md`).
-9. After parity: the features of the latest MDATK, RNAdo as the main window.
+9. After parity: the features of the latest MDATK, RNAdo as the main window
+   (`docs/specs/m9-plan.md`).
 
 ## Definition of done (per module)
 
