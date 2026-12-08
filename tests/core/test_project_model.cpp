@@ -595,7 +595,8 @@ TEST(ProjectModel, ValidateFlagsProblems) {
 // LD-04 (docs/DIFFERENCES.md): a NaN, infinite or negative time step is a problem; 0 means "the
 // trajectory's own"
 TEST(ProjectModel, ValidateTimeStep) {
-    const std::string problem = "inputs.dt_ps must be positive (0: the trajectory's own time step).";
+    const std::string problem =
+        "The time step override must be a positive number of ps (not set or 0: the times stored in the trajectory).";
     for (const double dt : {std::nan(""), -1.0, HUGE_VAL}) {
         Project p;
         p.inputs.dt_ps = dt;

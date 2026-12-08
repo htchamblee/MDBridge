@@ -730,17 +730,21 @@ std::string rmsdDataKey(std::string_view label, std::size_t k) {
 
 void analysisParameterChecks(const Project& project, const Found& found) {
     const AnalysisParams& a = project.analyses;
-    // a cutoff, radius or tolerance: a finite number > 0 (NaN fails every comparison)
+    // PRJ-14 (MDATK 0.1.2's checks and words): a distance or the dielectric constant: a finite number > 0 (NaN
+    // compares false with everything); an angle or angle tolerance: a finite number from 0 to 180 degrees
     const auto positive = [&found](double value, const char* field, std::string_view what) {
+        if (!std::isfinite(value)) {
+            found.add(field, std::string(what) + " must be a finite number.");
+            return false;
+        }
         if (!(value > 0)) {
             found.add(field, std::string(what) + " must be positive.");
-        } else if (!std::isfinite(value)) {
-            found.add(field, std::string(what) + " must be finite.");
+            return false;
         }
-        return value > 0 && std::isfinite(value);
+        return true;
     };
     const auto angle = [&found](double value, const char* field, std::string_view what) {
-        if (!(0 <= value && value <= 180)) {
+        if (!(std::isfinite(value) && 0 <= value && value <= 180)) {
             found.add(field, std::string(what) + " must be between 0 and 180 degrees.");
         }
     };
@@ -752,13 +756,13 @@ void analysisParameterChecks(const Project& project, const Found& found) {
     if (inner && outer && a.mg.inner_cutoff > a.mg.outer_cutoff) {
         found.add("analyses.mg.inner_cutoff", "Mg inner-sphere cutoff must not exceed the outer-sphere cutoff.");
     }
-    positive(a.mg.angle_tolerance, "analyses.mg.angle_tolerance", "Mg angle tolerance");
+    angle(a.mg.angle_tolerance, "analyses.mg.angle_tolerance", "Mg angle tolerance");
     positive(a.stacking.distance_cutoff, "analyses.stacking.distance_cutoff", "Stacking distance cutoff");
     angle(a.stacking.angle_cutoff, "analyses.stacking.angle_cutoff", "Stacking angle cutoff");
     positive(a.stacking.offset_cutoff, "analyses.stacking.offset_cutoff", "Stacking offset cutoff");
     positive(a.stacking.planarity_cutoff, "analyses.stacking.planarity_cutoff", "Stacking planarity cutoff");
     positive(a.energy.cutoff, "analyses.energy.cutoff", "Energy cutoff");
-    positive(a.energy.dielectric, "analyses.energy.dielectric", "Energy dielectric constant");
+    positive(a.energy.dielectric, "analyses.energy.dielectric", "Dielectric constant");
     positive(a.proximity_search_radius, "analyses.proximity_search_radius", "Proximity search radius");
     const std::vector<RMSDTarget>& targets = a.rmsd.targets;
     for (std::size_t j = 1; j < targets.size(); ++j) {
@@ -804,7 +808,8 @@ std::vector<Problem> detail::checkProblems(const Project& project) {
     }
     // LD-04 (docs/DIFFERENCES.md): MDATK lets NaN and negative values through to the readers
     if (in.dt_ps && !(*in.dt_ps >= 0.0 && std::isfinite(*in.dt_ps))) {
-        found.add("inputs.dt_ps", "inputs.dt_ps must be positive (0: the trajectory's own time step).");
+        found.add("inputs.dt_ps", "The time step override must be a positive number of ps (not set or 0: the "
+                                  "times stored in the trajectory).");  // PRJ-14 (MDATK 0.1.2's words)
     }
     const std::vector<std::string> names = groupNames(project);
     for (std::size_t k = 1; k < names.size(); ++k) {  // the first group whose name an earlier one has

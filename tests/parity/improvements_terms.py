@@ -239,11 +239,11 @@ def apply_mdatk():
         config.Project.to_dict = lambda self: config._to_plain(self)
         original_from_plain = config._from_plain
 
-        def _from_plain(tp, value, where):
+        def _from_plain(tp, value, where, *unknown):  # MDATK 0.1.4 passes `unknown` (keys it keeps) on
             if getattr(tp, "__name__", "") != "Project" or not isinstance(value, dict) or not _enabled[0]:
-                return original_from_plain(tp, value, where)
+                return original_from_plain(tp, value, where, *unknown)
             try:
-                return original_from_plain(tp, _without_duplicates(value), where)
+                return original_from_plain(tp, _without_duplicates(value), where, *unknown)
             except ValueError as exc:  # its location by the key's name (core::projectFromPlain)
                 renamed = renamed_location(str(exc))
                 if renamed == str(exc):

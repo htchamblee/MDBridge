@@ -1,7 +1,8 @@
 // The GUI's edit model (core/project_document.hpp, problems.hpp; milestone 5 W0-B): round trips of
 // every project file MDATK wrote, byte for byte, through open -> save; the lossless rules of AP-01 ..
 // AP-06; get / set / text by field path; undo / redo; the group rename cascade and the located
-// problems against MDATK 0.1.1 (data/edit-model, tests/parity/make_edit_model_cases.py); recovery
+// problems against MDATK 0.1.4.1 (0.1.1 before milestone 9 A2; data/edit-model,
+// tests/parity/make_edit_model_cases.py); recovery
 // copies.
 
 #include <algorithm>
@@ -1111,8 +1112,9 @@ TEST(ProjectDocument, RenameGroupIsOneStep) {
 
 // ---- problems --------------------------------------------------------------------------------
 
-// Every validate() problem is located on its field; where MDATK 0.1.1 has the same check, field,
-// location and message are 0.1.1's (D7: which problems there are stays validate()'s).
+// Every validate() problem is located on its field; where MDATK 0.1.4.1 has the same check, field,
+// location and message are 0.1.4.1's (D7: which problems there are stays validate()'s; PRJ-14: 0.1.2's
+// checks of the analysis parameters are MDBridge's too).
 TEST(ProjectDocument, ProblemsOfEveryValidateCaseAreLocated) {
     const Value vectors = readJson(kData / "project-model" / "validate_cases.json");
     const Value latest = readJson(kCases);

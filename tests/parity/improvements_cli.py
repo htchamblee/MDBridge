@@ -53,17 +53,17 @@ def analysis_parameter_problems(project):
     out = []
     a = project.analyses
 
-    def positive(value, what):
+    def positive(value, what):  # PRJ-14: MDATK 0.1.2's checks and words
+        if not math.isfinite(value):
+            out.append(f"{what} must be a finite number.")
+            return False
         if not value > 0:
             out.append(f"{what} must be positive.")
-            return False
-        if not math.isfinite(value):
-            out.append(f"{what} must be finite.")
             return False
         return True
 
     def angle(value, what):
-        if not 0 <= value <= 180:
+        if not (math.isfinite(value) and 0 <= value <= 180):
             out.append(f"{what} must be between 0 and 180 degrees.")
 
     positive(a.contacts.cutoff, "Contact cutoff")
@@ -73,13 +73,13 @@ def analysis_parameter_problems(project):
     outer = positive(a.mg.outer_cutoff, "Mg outer-sphere cutoff")
     if inner and outer and a.mg.inner_cutoff > a.mg.outer_cutoff:
         out.append("Mg inner-sphere cutoff must not exceed the outer-sphere cutoff.")
-    positive(a.mg.angle_tolerance, "Mg angle tolerance")
+    angle(a.mg.angle_tolerance, "Mg angle tolerance")
     positive(a.stacking.distance_cutoff, "Stacking distance cutoff")
     angle(a.stacking.angle_cutoff, "Stacking angle cutoff")
     positive(a.stacking.offset_cutoff, "Stacking offset cutoff")
     positive(a.stacking.planarity_cutoff, "Stacking planarity cutoff")
     positive(a.energy.cutoff, "Energy cutoff")
-    positive(a.energy.dielectric, "Energy dielectric constant")
+    positive(a.energy.dielectric, "Dielectric constant")
     positive(a.proximity_search_radius, "Proximity search radius")
     targets = a.rmsd.targets
     for j in range(1, len(targets)):

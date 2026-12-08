@@ -178,14 +178,15 @@ python3 -I -B tests/parity/python_cases.py /tmp/mdatk tests/data/python
 The generators fix the clocks (`saved`, entry times, durations), so their output is reproducible
 and equal to the committed files.
 
-`edit-model/edit_model_cases.json` holds what MDATK 0.1.1 does where the GUI's edit model
+`edit-model/edit_model_cases.json` holds what MDATK 0.1.4.1 does where the GUI's edit model
 (`mdbridge/core/project_document.hpp`, `problems.hpp`; `tests/core/test_project_document.cpp`) follows
 it: `Project.rename_group` and `group_references` on projects that refer to their groups in every way
 (changed locations, errors, `to_dict()` afterwards), `problems()` of every input of
-`project-model/validate_cases.json` (field, message, location; 0.1.1's selection checks left out, D7) and
-`problems.describe()` of fields with and without a project. Made by
-`python3 -I -B tests/parity/make_edit_model_cases.py <MDATK 0.1.1 checkout> tests/data/project-model/validate_cases.json tests/data/edit-model`
-(`--mdatk-latest`; numpy and scipy importable).
+`project-model/validate_cases.json` (field, message, location; the selection checks left out, D7; 0.1.2's
+checks of the analysis parameters included, PRJ-14) and `problems.describe()` of fields with and without a
+project. Made by
+`python3 -I -B tests/parity/make_edit_model_cases.py <MDATK 0.1.4.1 checkout> tests/data/project-model/validate_cases.json tests/data/edit-model`
+(`--mdatk-0141`; numpy and scipy importable). Until milestone 9 A2 it recorded MDATK 0.1.1.
 
 `project-model/` holds what MDATK's parameter model (`mdatk/config.py`) computes, for
 `mdbridge/core/project.hpp` (`tests/core/test_project_model.cpp`, which also reuses
@@ -1508,8 +1509,8 @@ runs it on every push with Python 3.13, MDATK `v0.0.4.1` and the environment pin
 python3 tests/parity/regenerate_all.py --mdatk /tmp/mdatk --out /tmp/fresh --python /tmp/regen/bin/python
 ```
 
-The steps on later MDATK versions need their checkouts: `--mdatk-latest` (0.1.1: `mdatk_latest`,
-`edit_model`) and `--mdatk-0141` (0.1.4.1: `drift_0141`); `--list` names each step's reference, and a step
+The steps on later MDATK versions need their checkouts: `--mdatk-latest` (0.1.1: `mdatk_latest`) and
+`--mdatk-0141` (0.1.4.1: `edit_model`, `drift_0141`); `--list` names each step's reference, and a step
 whose reference is not given is skipped and its files are not compared.
 
 The step `gui` (make_gui_cases.py) needs PyGObject and pycairo too (`tests/parity/requirements-gui.txt`,

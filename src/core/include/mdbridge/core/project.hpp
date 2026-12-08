@@ -881,11 +881,12 @@ bool densityActive(const Project& project);
 std::vector<std::string> validate(const Project& project);
 
 // The numeric analysis parameters and the RMSD data keys, in this order: every cutoff, radius
-// and tolerance finite and > 0 ("Contact cutoff must be positive." / "... must be finite.":
-// contacts, H-bond distance, Mg inner / outer sphere, Mg angle tolerance, stacking distance /
-// offset / planarity, energy cutoff and dielectric constant, proximity search radius), the
-// H-bond and stacking angle cutoffs in [0, 180] ("... must be between 0 and 180 degrees."),
-// the Mg inner-sphere cutoff not above the outer one (when both are valid), and RMSD targets
+// and the dielectric constant finite and > 0 (PRJ-14, MDATK 0.1.2's words: "Contact cutoff must be a
+// finite number." / "... must be positive.": contacts, H-bond distance, Mg inner / outer sphere,
+// stacking distance / offset / planarity, energy cutoff, "Dielectric constant", proximity search
+// radius), the H-bond and stacking angle cutoffs and the Mg angle tolerance finite and in [0, 180]
+// ("... must be between 0 and 180 degrees."), the Mg inner-sphere cutoff not above the outer one
+// (when both are valid), and RMSD targets
 // whose labels give the same data key ("RMSD targets 1 and 2 give the same data key 'A_B';
 // rename one.").
 std::vector<std::string> analysisParameterProblems(const Project& project);

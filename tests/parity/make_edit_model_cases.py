@@ -1,13 +1,14 @@
-"""What MDATK 0.1.1 does where MDBridge's edit model (src/core/project_document.cpp, problems.cpp) follows
+"""What MDATK 0.1.4.1 does where MDBridge's edit model (src/core/project_document.cpp, problems.cpp) follows
 it: residue-group renames and references, located problems and their descriptions.
 
-    python3 -I -B tests/parity/make_edit_model_cases.py MDATK_LATEST_CHECKOUT VALIDATE_CASES_JSON OUT_DIR
+    python3 -I -B tests/parity/make_edit_model_cases.py MDATK_0141_CHECKOUT VALIDATE_CASES_JSON OUT_DIR
 
-MDATK_LATEST_CHECKOUT is MDATK at version 0.1.1 (the commit regenerate_all.py names); nothing is written
-into it. VALIDATE_CASES_JSON is tests/data/project-model/validate_cases.json (make_model_cases.py), whose
-inputs are checked again here. Needs numpy and scipy (0.1.1's density checks import them); MDAnalysis is not
-needed:
-0.1.1's selection_problems (selection parsing, which needs MDAnalysis) is left out, since MDBridge keeps
+MDATK_0141_CHECKOUT is MDATK at version 0.1.4.1 (the commit regenerate_all.py names, MDATK_0141_COMMIT); nothing
+is written into it. Until milestone 9 A2 the reference was 0.1.1 (milestone 5 W0-B); 0.1.4.1 also lists 0.1.2's
+finite / positive checks of the analysis cutoffs, radii and angles (MDATK-BUG-012), which MDBridge's edit model
+took in A2 (PRJ-14). VALIDATE_CASES_JSON is tests/data/project-model/validate_cases.json (make_model_cases.py),
+whose inputs are checked again here. Needs numpy and scipy (the density checks import them); MDAnalysis is not
+needed: the selection_problems (selection parsing, which needs MDAnalysis) are left out, since MDBridge keeps
 v0.0.4.1's blocking rules (owner decision D7 of milestone 5) and compares only the problems both have.
 Writes OUT_DIR/edit_model_cases.json:
 
@@ -30,7 +31,7 @@ import sys
 import tempfile
 
 if len(sys.argv) != 4:
-    sys.exit("usage: python3 -I -B tests/parity/make_edit_model_cases.py MDATK_LATEST VALIDATE_CASES_JSON OUT_DIR")
+    sys.exit("usage: python3 -I -B tests/parity/make_edit_model_cases.py MDATK_0141 VALIDATE_CASES_JSON OUT_DIR")
 MDATK, CASES, OUT = (os.path.abspath(a) for a in sys.argv[1:4])
 sys.dont_write_bytecode = True
 sys.path.insert(0, MDATK)
@@ -39,8 +40,8 @@ import mdatk  # noqa: E402
 from mdatk import config as C  # noqa: E402
 from mdatk import problems as P  # noqa: E402
 
-if mdatk.__version__ != "0.1.1":
-    sys.exit(f"{MDATK} is MDATK {mdatk.__version__}, not 0.1.1")
+if mdatk.__version__ != "0.1.4.1":
+    sys.exit(f"{MDATK} is MDATK {mdatk.__version__}, not 0.1.4.1")
 
 C.Project.selection_problems = lambda self, *args, **kwargs: []  # see the module text
 
@@ -226,7 +227,7 @@ def problems_cases():
                     p = C.Project.from_dict(dec(case["input"]))
                     entry["problems"] = [{"field": x.field, "message": x.message, "location": x.location,
                                           "level": x.level} for x in p.problems()]
-                except (ValueError, TypeError, KeyError) as exc:  # 0.1.1 rejects an input 0.0.4.1 took
+                except (ValueError, TypeError, KeyError) as exc:  # 0.1.4.1 rejects an input 0.0.4.1 took
                     entry["error"] = f"{type(exc).__name__}: {exc}"
                 out.append(entry)
         finally:
@@ -277,7 +278,7 @@ def dump(name, data):
 
 
 dump("edit_model_cases.json", {
-    "how": "MDATK 0.1.1: rename_group, group_references, problems() without selection_problems, describe(); "
+    "how": "MDATK 0.1.4.1: rename_group, group_references, problems() without selection_problems, describe(); "
            "the project of 'describe' is the input of the rename case 'everything'",
     "rename": RENAME,
     "references": REFERENCES,
