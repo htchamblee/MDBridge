@@ -65,7 +65,8 @@ Qt is not fetched (building it per checkout would take an hour). Any of:
 cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$HOME/Qt/6.11.3/gcc_64
 cmake --build build/release
 ctest --test-dir build/release --output-on-failure
-./build/release/src/app/mdbridge gui tests/data/projects/full.mdatk.toml
+./build/release/src/app/mdbridge gui tests/data/projects/full.mdatk.toml              # RNAdo, the main window
+./build/release/src/app/mdbridge gui --analysis tests/data/projects/full.mdatk.toml   # the analysis window alone
 ```
 
 Qt's CMake files need the OpenGL headers (RHEL / Rocky: `libglvnd-devel mesa-libGL-devel`; Debian /
@@ -146,11 +147,13 @@ if the host lacks any member the AppImage carries, the whole bundled set is used
 supplied on stderr and lists every library loaded (`libraries`). The smoke test checks this on every host it runs on
 (`--expect-fallback LIBS|none` asserts which copies must be used there).
 
-The AppImage also starts RNAdo, the workflow planner (milestone 7): `./MDBridge-*.AppImage rnado
-[PROJECT]`, or a symbolic link to it named `rnado` (AppRun starts RNAdo for links named `rnado*`);
-its desktop entry has an *RNAdo (workflow planner)* action, and `rnado.desktop` and RNAdo's icons are
-in the AppDir. The smoke test's `--rnado` checks RNAdo's window on a project, `rnado tools` against
-`workflow tools` and the link.
+The AppImage starts RNAdo, the workflow planner and since milestone 9 MDBridge's main window, for no
+argument or a project file (`mdbridge gui`); `./MDBridge-*.AppImage rnado [PROJECT]` or a symbolic link
+to it named `rnado` (AppRun runs `rnado` for links named `rnado*`) start it under RNAdo's own name and
+icon. Its desktop entry has an *Analysis window alone* action (`mdbridge gui --analysis`), and
+`rnado.desktop` and RNAdo's icons are in the AppDir. The smoke test's `--gui` checks RNAdo's window on a
+project (`gui PROJECT --screenshot`), `--rnado` the same for `rnado`, `rnado tools` against `workflow
+tools` and the link.
 
 ## Windows
 
@@ -163,7 +166,8 @@ packaging\windows\build_windows.ps1 -QtDir C:\Qt\6.11.3\msvc2022_64
 It configures with the Visual Studio 2022 generator, builds, runs the tests, installs into
 `build\windows\install` (Qt's DLLs via windeployqt and the MSVC runtime next to the programs, so the
 installer needs no administrator rights; the programs are `mdbridge.exe`, the command line, and
-`mdbridge-gui.exe` and RNAdo's `rnado-gui.exe`, which get Start-menu entries) and writes `dist\MDBridge-<version>-windows-x64.zip` and,
+`mdbridge-gui.exe` and RNAdo's `rnado-gui.exe`, both RNAdo since milestone 9, which get Start-menu
+entries, and `mdbridge-gui.exe --analysis`, the analysis window alone, with an entry of its own) and writes `dist\MDBridge-<version>-windows-x64.zip` and,
 with [Inno Setup 6](https://jrsoftware.org/isinfo.php), the installer `...-setup.exe`. Tests run
 from the build directory need Qt's `bin` on `PATH` (the script sets it).
 
@@ -250,7 +254,8 @@ Installed packages can be used instead with `-DMDBRIDGE_USE_SYSTEM_DEPS=ON` (zli
   | `gui.forms`, `gui.problems`, `gui.jobs` | `mdbridge_gui_forms_tests`, `..._problems_tests`, `..._jobs_tests` | field widgets, problems as you type, job runner and log view |
   | `gui.tools` | `mdbridge_gui_tools_tests` | the PDB clean-up and structure builder windows: the files they write against the commands', *Check*, the fit on a worker thread and its Cancel, closing during a build, a host other than the analysis window, names and Tab order |
   | `gui.tools.scale150`, `gui.tools.scale200` | same | the tool windows' names, column fit and screenshots at `QT_SCALE_FACTOR` 1.5 and 2 |
-  | `gui.script` | `mdbridge_gui_script_tests` | `mdbridge gui PROJECT --script FILE`, the action scripts of the smoke test |
+  | `gui.script` | `mdbridge_gui_script_tests` | `mdbridge gui --analysis PROJECT --script FILE`, the action scripts of the smoke test |
+  | `gui.rnado` | `mdbridge_gui_rnado_tests` | RNAdo: its window, runs, output log, the analysis window as its module (one document, Save, *Analyse…*, recovery copies), a second program on the same file, and what `mdbridge gui`, `gui --analysis` and `rnado` start (the program run offscreen; on Windows also `mdbridge-gui.exe` and `rnado-gui.exe`) |
 
   Run one function: `QT_QPA_PLATFORM=offscreen build/release/tests/mdbridge_gui_window_tests
   tabOrderVisitsEveryField`. Screenshots (every page, canvas drags, result dialogs; never compared)
@@ -261,8 +266,9 @@ Installed packages can be used instead with `-DMDBRIDGE_USE_SYSTEM_DEPS=ON` (zli
   or `mdbridge.exe`): command line, project files against MDATK's reading, the figure fonts, a
   `render` of the demo project (an AV1 video read back with `mdbridge probe-video` and, when it is
   on `PATH`, `ffprobe`; charts), `charts` and `preview` without a display, and the interface with
-  the software and the automatic 3D view (screenshots that must have content), and an editing case
-  run through the window with `mdbridge gui PROJECT --script FILE` (format in
+  the software and the automatic 3D view (screenshots that must have content), RNAdo's window
+  (`mdbridge gui PROJECT --screenshot`), and an editing case run through the analysis window with
+  `mdbridge gui --analysis PROJECT --script FILE` (format in
   `src/app/gui/script_runner.hpp`): a field of the Outputs page typed in, saved (the file must
   change in exactly that line), *Render still*, a screenshot of every page. For an AppImage it
   also checks which libraries came from the AppImage's fallback copies (see "AppImage").
@@ -325,9 +331,11 @@ Installed packages can be used instead with `-DMDBRIDGE_USE_SYSTEM_DEPS=ON` (zli
   `tools/extract_arnott.py` from AmberTools' `nucgen.dat` (the last two check the download's
   SHA-256); each directory's README names the files and dates.
 
-The interface has check options for automation: `mdbridge gui PROJECT --renderer vulkan
---screenshot view.png` renders a few frames, saves the 3D view, prints a JSON report and quits;
-`--quit-after SECONDS` quits after a while; `--script FILE [--script-output DIR]` runs an action
+The interface has check options for automation: `mdbridge gui PROJECT --screenshot window.png` saves
+RNAdo's window once it is shown, prints a JSON report and quits; `mdbridge gui --analysis PROJECT
+--renderer vulkan --screenshot view.png` renders a few frames, saves the analysis window's 3D view,
+prints a JSON report and quits; `--quit-after SECONDS` quits after a while; with `--analysis`,
+`--script FILE [--script-output DIR]` runs an action
 script through the window (type values into fields, save, render a still, screenshots of every
 page; format in `src/app/gui/script_runner.hpp`), prints a JSON report and quits with 0 when every
 action succeeded. `QT_QPA_PLATFORM=offscreen` runs without a display

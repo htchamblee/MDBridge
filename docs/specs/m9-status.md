@@ -72,3 +72,34 @@ applied on the test side (`improvements_workflow.schema_0141()` / `_patch_a2()`,
   requirement cases with ANY. Test audit: A2's seven functions have counterparts (m9-test-audit.md).
 - **Inventory**: section 2.1 has 22, partly 8, lacks 47, n/a 3 (rows 9 and 26 partly: the OpenMM outputs
   with E1 / E4).
+
+## R RNAdo as the main window (2026-12-08)
+
+Section 4 of the plan, option (a) of D5; the owner's design, which no MDATK version has (MDATK keeps `mdatk gui`
+as its analysis window): DIFFERENCES "Milestone 9 wave R" (MW-01 ... MW-05).
+
+- **What opens** (MW-01, MW-02): `mdbridge gui [PROJECT]`, the AppImage (no command, a project file, links named
+  `mdbridge-gui*`), `mdbridge.desktop` and `mdbridge-gui.exe` open RNAdo under MDBridge's name and icon;
+  `mdbridge rnado`, links named `rnado*` and `rnado-gui.exe` are aliases under RNAdo's. `mdbridge gui --analysis
+  [PROJECT]` is the analysis window alone; its checks (`--preview-screenshot`, `--screenshot-frames`, `--script`,
+  `--script-output`) need `--analysis`. The desktop entry's action is *Analysis window alone*; the installer adds a
+  Start-menu entry *MDBridge analysis window*.
+- **The analysis window as a module** (MW-03 ... MW-05): opened by RNAdo's *Analysis…* (Ctrl+Shift+A), by
+  *Analyse…* on a step's trajectory output (Amber MD's trajectory and dry trajectory, GROMACS's; the analysis
+  step's *Use for analysis*), and by a project that holds analysis settings only; in RNAdo's process on RNAdo's
+  document (`gui/analysis_shell.hpp`). RNAdo saves the plan alone while the analysis settings have no unsaved
+  change, else the whole project, asking first about settings another program saved meanwhile; the file-watching
+  path stays for MDATK or a second MDBridge on the same file. Open / New / Close / Save, recent projects, the
+  project log, citations, About, the log, the questions and the recovery copies are RNAdo's; *Open in RNAdo…*
+  and `rnado/launch.*` went.
+- **Tests**: `RnadoTests::analysisWindowIsAModule`, `analysisSettingsSavedMeanwhile`,
+  `closingWithTheAnalysisWindow`, `analysisOnlyProjectOpensTheAnalysisWindow`, `analyseAStepsTrajectory`,
+  `useForAnalysisOpensTheAnalysisWindow`, `recoveryCopies`, `citations`, `launchDispatch` (the program run:
+  `gui`, `rnado`, `gui --analysis`, the refused combinations; on Windows `mdbridge-gui.exe` and `rnado-gui.exe`),
+  `aSecondProgramOnTheSameFile` (the file-watching path, milestone 7's two-window test kept),
+  `WindowTests::workflowShells`, `Process.AppRunRecordsTheQtPlatformAndStartsRnado`; the smoke test checks
+  RNAdo's window for `gui PROJECT` and `--gui-exe`, and the analysis window's checks with `--analysis`.
+- **Left for the owner** (provisional choices, see the report of wave R): the name and icon of `mdbridge gui`
+  (MDBridge's, so the window groups with the launcher that started it), the two menu entries `mdbridge.desktop`
+  and `rnado.desktop` (and *MDBridge* / *RNAdo* on Windows) that now open the same window, the analysis window's
+  checks needing `--analysis`, and what counts as a project of analysis settings only.

@@ -147,7 +147,7 @@ window driven by the same action scripts (`tests/parity/make_gui_cases.py`; 42 r
   (`%APPDATA%\MDBridge` on Windows).
 - **Packaging**: the AppImage uses the host's desktop libraries (GL, fontconfig, freetype, X11,
   xcb) and supplies its own copy only of one the host lacks (the GL dispatch libraries as one set);
-  CI's smoke test drives the shipped programs' window (`mdbridge gui PROJECT --script FILE`): a
+  CI's smoke test drives the shipped programs' window (`mdbridge gui --analysis PROJECT --script FILE`): a
   field edited and saved, a still rendered, every page photographed, on Ubuntu, a bare Rocky Linux
   9 and the installed Windows program, whose Start-menu entry is checked.
 - **Deliberate differences** (the AP items: MDATK window bugs fixed, and the window's additions) are
@@ -188,9 +188,9 @@ structure builder, restraint dictionaries and the density fit, checked against M
   The search runs on several threads; the result does not depend on their number.
 - **Windows**: *Global search* and *Refine* on the Structure view page run the fit as a job with
   progress and Cancel; the placement found is one undo step. *PDB clean-up…* and *Structure
-  builder…* (pages *Ideal helix*, *Mutate*, *Fit to map*) in RNAdo, the workflow planner (`mdbridge
-  rnado`, opened from the analysis window's *RNAdo* menu since milestone 7), write what the
-  commands write for the same options.
+  builder…* (pages *Ideal helix*, *Mutate*, *Fit to map*) in RNAdo, the workflow planner (since
+  milestone 7; MDBridge's main window since milestone 9), write what the commands write for the same
+  options.
 - **Reference data**: the builder's and the dictionaries' tables come from primary sources in
   `data/sources/` (the CCD components A, C, G, U and 0A, 0C, 0G, 0U, PDB 4JRD, the Arnott A-RNA fibre
   coordinates), checked against MDATK's embedded tables. Where they disagree MDBridge follows the
@@ -222,7 +222,7 @@ checked against MDATK itself in CI:
   and a Start-menu entry): the Project Planner's canvas, the script wizard, the PDB clean-up and the
   structure builder, and an output log of the scripts it runs. RNAdo and the analysis window can have
   the same project open: RNAdo saves only the plan, and each takes the other's changes. The analysis
-  window starts RNAdo from its *RNAdo* menu.
+  window starts RNAdo from its *RNAdo* menu. (Milestone 9 made RNAdo the main window, below.)
 - **User step types**: `.lua` files in a project's `steps/` directory, in directories the project or
   the settings list, or in the user's own directory add step types of their own, loaded when the
   project opens and sandboxed (no files outside the plan, time and memory budgets):
@@ -233,16 +233,29 @@ checked against MDATK itself in CI:
   by id with their tests in [docs/DIFFERENCES.md](docs/DIFFERENCES.md) ("Workflow", "Interface");
   the status in [docs/specs/m7-status.md](docs/specs/m7-status.md).
 
-Next, milestone 8 (docs/ARCHITECTURE.md "Migration order"), which decides whether the helper
-scripts the generated workflows carry as Python text become `mdbridge` commands
-(`docs/specs/m7-plan.md` 4.6); after parity, the features of the latest MDATK.
+**Milestone 9 (in progress), the features of MDATK 0.1.x and RNAdo as the main window**
+([docs/specs/m9-plan.md](docs/specs/m9-plan.md), status in
+[docs/specs/m9-status.md](docs/specs/m9-status.md)):
+
+- **RNAdo is the main window** (owner decision D5): `mdbridge gui`, the AppImage, the desktop entry and
+  `mdbridge-gui.exe` open it; `mdbridge rnado`, a link named `rnado` and `rnado-gui.exe` stay as
+  aliases. The analysis window is a module of RNAdo in the same program, on the same project: RNAdo's
+  *Analysis…* (Ctrl+Shift+A), *Analyse…* on a step's trajectory (Amber MD, GROMACS; *Use for
+  analysis* on the analysis step) and opening a project that holds analysis settings only open it.
+  One project, one Save, one undo history, one output log; the project log, the citations and About
+  are RNAdo's. `mdbridge gui --analysis [PROJECT]` opens the analysis window alone (MDATK keeps
+  `mdatk gui` as its analysis window: [docs/DIFFERENCES.md](docs/DIFFERENCES.md) MW-01).
+- **MDATK 0.1.4's schema and small generator changes** (wave A2): requirements with alternatives,
+  velocities and tempi, PBRadii, 55.4 M, DCD and OpenMM state files, the builder's port data, the
+  steps a step's outputs feed, OpenMM's residue numbers past the PDB field.
 
 ## Using it
 
 ```bash
 chmod +x MDBridge-0.1.0-x86_64.AppImage
-./MDBridge-0.1.0-x86_64.AppImage                          # the analysis window
+./MDBridge-0.1.0-x86_64.AppImage                          # RNAdo, the main window
 ./MDBridge-0.1.0-x86_64.AppImage project.mdatk.toml       # ... with a project
+./MDBridge-0.1.0-x86_64.AppImage gui --analysis project.mdatk.toml   # the analysis window alone
 ./MDBridge-0.1.0-x86_64.AppImage project show project.mdatk.toml   # summary on the command line
 ./MDBridge-0.1.0-x86_64.AppImage graphics                 # Vulkan devices, or why the software view is used
 ./MDBridge-0.1.0-x86_64.AppImage init run.mdatk.toml --top sys.parm7 --traj md.nc   # MDATK's commands
@@ -255,14 +268,15 @@ chmod +x MDBridge-0.1.0-x86_64.AppImage
 ./MDBridge-0.1.0-x86_64.AppImage pdb clean model.pdb --scheme amber --renumber -o clean.pdb
 ./MDBridge-0.1.0-x86_64.AppImage build helix --seq GGCAUGCC --chirality L -o l_helix.pdb
 ./MDBridge-0.1.0-x86_64.AppImage density fit -p run.mdatk.toml --map map.mrc --resolution 6 --save
-./MDBridge-0.1.0-x86_64.AppImage rnado project.mdatk.toml     # RNAdo, the workflow planner
+./MDBridge-0.1.0-x86_64.AppImage rnado project.mdatk.toml     # RNAdo under its own name (as gui)
 ./MDBridge-0.1.0-x86_64.AppImage workflow template amber -p project.mdatk.toml
 ./MDBridge-0.1.0-x86_64.AppImage workflow write -p project.mdatk.toml   # the plan's scripts
 ./MDBridge-0.1.0-x86_64.AppImage --help
 ```
 
-On Windows the installer adds MDBridge (`mdbridge-gui.exe`) and RNAdo (`rnado-gui.exe`) to the
-Start menu; `mdbridge.exe` is the command line. Builds of every push are attached to its CI run; tagged versions (`v*`) are
+On Windows the installer adds MDBridge (`mdbridge-gui.exe`, RNAdo), RNAdo (`rnado-gui.exe`, the same
+window under RNAdo's name and icon) and the MDBridge analysis window (`mdbridge-gui.exe --analysis`)
+to the Start menu; `mdbridge.exe` is the command line. Builds of every push are attached to its CI run; tagged versions (`v*`) are
 published as GitHub releases.
 
 Installing, the programs of other projects that cleaning and the workflow scripts need, where the
@@ -305,7 +319,7 @@ ctest --test-dir build
 | `src/analysis` | the analyses, their registry, the frame-parallel runner, the cache and the `analyze` pipeline (no Qt) |
 | `src/render` | figures, charts, panels, the molecule's 3D geometry, the software and Vulkan renderers, video encoding and the 3D view (`core`, `molecule`, `video`: no Qt; the rest Qt GUI, no widgets) |
 | `src/workflow` | the workflow layer: the plan engine, the runner, the Lua host and API, the bundled step types (`lua/steps/*.lua`) and user step types (no Qt) |
-| `src/app` | the Qt interface (the analysis window, `gui`; RNAdo, `rnado`; the planner, wizard and tool windows, `gui/workflow`, `gui/tools`) and the command line, thin front ends over the libraries |
+| `src/app` | the Qt interface (RNAdo, the main window, `rnado`; the analysis window, `gui`, its module; the planner, wizard and tool windows, `gui/workflow`, `gui/tools`) and the command line, thin front ends over the libraries |
 | `tests` | unit tests (GoogleTest), fixtures and MDATK's reference reading of them, parity scripts |
 | `packaging` | AppImage and Windows installer builds, the LGPL FFmpeg build, smoke test, licence texts, icon |
 | `third_party` | vendored source: SciPy's FFT (ducc0) and Lua 5.4.9, unmodified and checked by SHA-256 |

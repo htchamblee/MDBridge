@@ -2150,6 +2150,7 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | US-01 ... US-05 | Workflow: user step types (milestone 7 W3-D) | 01 one registry of step types per open project, 02 where user steps come from (D8; `[workflow] user_step_dirs`, `[user_steps] dirs`), 03 the *User step types* page, 04 paths outside the project directory (the absolute path of the project file changed), 05 the step log names the user steps |
 | WG-33, WG-34 (milestone 8, before v0.1) | Workflow: the version check and cluster mode | 33 amber-build without AMBERHOME and tleap says so, 34 the CP check in cluster mode says where and when the CP files are made |
 | WG-35 ... WG-41, LUA-22, WZ-11, RD-B14, PRJ-14 (milestone 9 A2) | MDATK 0.1.4's schema, small generator changes and readers | 35 requirements with alternatives (`schema.ANY`), 36 stage templates' velocities and tempi greyed, 37 GB radii (PBRadii) and `box_shape` / `pbradii` port data, 38 55.4 M, 39 file kinds `dcd` and `state`, 40 the builder's `hydrogens` / `phosphate5` port data, 41 `StepContext.consumers`; LUA-22 `mdb.ANY` and `ctx.consumers` added to API 1; WZ-11 feeding steps' wizards check again; RD-B14 OpenMM's residue numbers past 9999; PRJ-14 MDATK 0.1.2's checks of the analysis parameters (all 0.1.4 but PRJ-14: 0.1.2) |
+| MW-01 ... MW-05 (milestone 9 wave R) | RNAdo as the main window, the analysis window its module | 01 `mdbridge gui` and its launchers open RNAdo, `rnado` an alias, `gui --analysis` the analysis window alone (owner, D5 (a)), 02 the desktop entry, AppImage and installer, 03 the analysis window as RNAdo's module (*Analysis…*, *Analyse…*, a project of analysis settings only), 04 one project in one process (Save of the plan or of the whole project, the file-watching path kept for other programs, recovery copies), 05 one shell (log, project log, citations, About, questions are RNAdo's; *Open in RNAdo…* gone) |
 | TERM-01 ... TERM-06 | Terminology: directory, not folder; MDBridge's name | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases, 03 MDBridge's name where MDBridge does the work (owner, before v0.1), 04 the rest of MDBridge's name: the window's default file name, the builder's citation names, messages (owner, before v0.1), 05 the structure builder's empty *Python* is MDBridge's builder (owner, before v0.1), 06 `project show`'s `MDATK format` row, not `Written by` (owner) |
 
 ## Interface: 3D view and figure preview (src/app/gui, src/app/commands/project_view.cpp, src/render/view.cpp, software_view.cpp)
@@ -2358,7 +2359,8 @@ lines) and the suggested file names (`<project_name or MDATK>.mdatk.toml`,
   disk. A plan RNAdo saved is taken over; analysis settings another program saved are reloaded
   without unsaved changes here, else a bar offers *Reload them* (asking first) or *Keep mine*; a
   file whose settings did not change (a comment, a step log a run appended) says nothing; a file
-  deleted or moved keeps the old bar. *Tested:* `externalChange`, `RnadoTests::bothProgramsOnOneFile`.
+  deleted or moved keeps the old bar. *Tested:* `externalChange`, `RnadoTests::aSecondProgramOnTheSameFile`.
+  As RNAdo's module (milestone 9 wave R, MW-04) the window watches no file: RNAdo does, for both.
 - **WN-06: Close project (MDATK 0.0.13)** returns to the default settings tied to no file (`Closed
   <name>: default settings (unsaved).`). *Tested:* `closeProject`.
 - **WN-07: citations (AP-16).** *About and citations* shows MDBridge's version, licences and the
@@ -2375,7 +2377,9 @@ lines) and the suggested file names (`<project_name or MDATK>.mdatk.toml`,
   RNAdo only"); they are in RNAdo (RN-01, TW-01). Milestones 5 and 6 had the planner and the wizard
   as disabled shells. (Cancel is enabled while a job runs; the demo runs as a job; *Render*, *Open
   output directory* and *Open video* are the window's actions, WA-xx.) *Tested:* `workflowShells`,
-  `layoutAndShortcuts`, `demoProject`, `closingDuringAJob`, `RnadoTests::openInRnadoStartsTheProgram`.
+  `layoutAndShortcuts`, `demoProject`, `closingDuringAJob`. **Milestone 9 wave R (MW-05):** the *RNAdo*
+  menu went with *Open in RNAdo…*: RNAdo is the main window and opens this one; *Use the plan's files
+  as inputs* is in the main menu (and on the Input page).
 - **WN-09: what the start says (AP-12).** As MDATK 0.1.0: the window logs the error (the log
   unfolded) and names it in the status bar, besides MDATK's stderr line; no dialog. Warnings of the
   file read at the start (unknown keys, D9) go to stderr as MDATK's do (its log handler is attached
@@ -3073,12 +3077,13 @@ no planner, wizard or tool window of its own any more: its *RNAdo* menu starts R
   a check box (the questions go through the window's Prompter, which tests answer). The scripts run
   on the job thread through `workflow::runJobs` (each in the project's step log; WG-16, WR-01 ...
   WR-06), Cancel / `stopScripts` stop the running script's process group, `onState` and
-  `onFinished` come on the interface thread. `useForAnalysis` saves the plan first (asking) and says
-  how to take the files in the analysis window, as 0.1.2; `withoutEdit` leaves a project without
+  `onFinished` come on the interface thread. `useForAnalysis` saved the plan first (asking) and said
+  how to take the files in the analysis window, as 0.1.2; since milestone 9 wave R it opens the
+  analysis window in RNAdo's process with the files (MW-03); `withoutEdit` leaves a project without
   unsaved changes without them and adds no undo step (`ProjectDocument::withoutEdit`); `openWizard`
   opens W3-C's script wizard (RN-10). *Tested:*
   `RnadoTests::runScriptsMarksEveryLine`, `aFailedScriptAndTheStepsNotStarted`,
-  `confirmationAndRefusals`, `cancelAndClosingDuringARun`, `useForAnalysisSavesThePlanFirst`,
+  `confirmationAndRefusals`, `cancelAndClosingDuringARun`, `useForAnalysisOpensTheAnalysisWindow`,
   `withoutEditLeavesNoUnsavedChange`, `ProjectDocument.AdoptMarkSavedAndWithoutEdit`.
 - **RN-03: the output log panel (0.0.11 `logpanel.py` with its review fix, 0.1.2's).** Every line of
   the scripts carries its step (`[03] …`); the runner's start lines and RNAdo's *finished*, *failed*,
@@ -3124,13 +3129,19 @@ no planner, wizard or tool window of its own any more: its *RNAdo* menu starts R
   wait forever); the analysis window works out its renames from the groups it read and the groups it
   has (0.1.2's `group_renames`, which RNAdo uses too) instead of recording each rename, so undoing a
   rename is followed as well; the other program's part is taken into every undo state
-  (`ProjectDocument::adopt`), so undo never brings back a plan RNAdo replaced. *Tested:*
-  `RnadoTests::bothProgramsOnOneFile` (the plan's acceptance: both windows in one test process on one
-  file keep each other's changes through saves, renames and edits at the same time; undo in the
-  analysis window keeps RNAdo's plan), `aPlanSavedMeanwhileIsAskedAbout`, `groupRenamesWorkedOut`,
+  (`ProjectDocument::adopt`), so undo never brings back a plan RNAdo replaced. Since milestone 9 wave R
+  the analysis window opened from RNAdo shares RNAdo's document in its process (MW-04); this path stays
+  for MDATK's analysis window, or a second MDBridge, on the same file. *Tested:*
+  `RnadoTests::aSecondProgramOnTheSameFile` (milestone 7's acceptance: RNAdo and a stand-alone
+  analysis window, each with its own document, in one test process on one file keep each other's
+  changes through saves, renames and edits at the same time; undo in the analysis window keeps RNAdo's
+  plan), `aPlanSavedMeanwhileIsAskedAbout`, `groupRenamesWorkedOut`,
   `WindowTests::externalChange`, `ProjectIo.TheFileLockIsReentrantWithinTheProcess`,
   `ProjectDocument.AdoptMarkSavedAndWithoutEdit`.
-- **RN-06: starting RNAdo from the analysis window (0.1.2 `launch.py`, 0.0.11's review fixes).**
+- **RN-06: starting RNAdo from the analysis window (0.1.2 `launch.py`, 0.0.11's review fixes).
+  Removed in milestone 9 wave R (MW-05):** RNAdo is the main window and opens the analysis window in
+  its own process, so the analysis window starts no program any more (`rnado/launch.*` and the tests
+  `launchCommands`, `openInRnadoStartsTheProgram` went with it). As it was:
   The analysis window's *RNAdo* menu (header bar) has *Open in RNAdo…* (Ctrl+P), *Script wizard: open
   in RNAdo…* (Ctrl+Shift+W), *PDB clean-up: open in RNAdo…*, *Structure builder: open in RNAdo…*
   (RNAdo started with `--open wizard`, `pdb` or `builder`) and *Use the plan's files* (RN-07). Each
@@ -3142,13 +3153,14 @@ no planner, wizard or tool window of its own any more: its *RNAdo* menu starts R
   environment (CMD-07, RN-08), a session of its own, standard input from the null device and no
   other descriptor. The start is watched for 3 s: an error status (or signal) then is shown ("RNAdo
   did not start", the command, a status-bar message) instead of "Started RNAdo"; RNAdo is reaped
-  when it ends, also after the window that started it has closed. *Tested:*
+  when it ends, also after the window that started it has closed. *Tested (until wave R):*
   `RnadoTests::launchCommands`, `openInRnadoStartsTheProgram` (a stand-in RNAdo: arguments, the
   question about unsaved changes, success, an early exit status, a program that cannot start).
 - **RN-07: *Use the plan's files* (0.0.11).** The Input & cleaning page's *Use the plan's files* and
-  the RNAdo menu's *Use the plan's files as inputs* take the topology and trajectories that the
-  plan's analysis step (step type `mdatk`, "MDBridge analysis", RF-06) reads, from the plan saved in
-  the project file (looked at first); with several such steps the window asks which; cleaning is
+  the RNAdo menu's (the main menu's since wave R) *Use the plan's files as inputs* take the topology
+  and trajectories that the plan's analysis step (step type `mdatk`, "MDBridge analysis", RF-06) reads,
+  from the plan saved in the project file (looked at first; as RNAdo's module, the plan RNAdo has open,
+  saved or not); with several such steps the window asks which; cleaning is
   switched on when the step's `clean` setting says so. One undo step. Deviation: paths inside the
   project directory are stored relative, as the file pickers store them (FW-08); MDATK stores absolute
   paths. *Tested:* `RnadoTests::useThePlansFiles`.
@@ -3159,7 +3171,7 @@ no planner, wizard or tool window of its own any more: its *RNAdo* menu starts R
   `MDBRIDGE_ORIG_QT_QPA_PLATFORM` first, and `core::process::childEnvironment` gives it back (unset
   when it was unset) and leaves the record out, as it leaves out the AppImage's library paths
   (CMD-07, WR-03). *Tested:* `Process.ChildEnvironmentRestoresTheUsersQtPlatform`,
-  `Process.AppRunRecordsTheQtPlatformAndStartsRnado`, `openInRnadoStartsTheProgram`.
+  `Process.AppRunRecordsTheQtPlatformAndStartsRnado` (and, until wave R, `openInRnadoStartsTheProgram`).
 - **RN-09: plans that look compounds up are resolved on the job thread (LUA-18, LUA-11; MDBridge's
   own: MDATK 0.0.4.1 ... 0.1.2 write a plan in the window's event loop).** A plan
   whose generators may call `mdb.pubchem` is resolved and written on the host's job thread, never in
@@ -6065,6 +6077,101 @@ hold MDBridge's behaviour; the drift record (`tests/data/mdatk-0.1.4.1/workflow_
   `edit_model`, `--mdatk-0141`; on 0.1.1 before), where `problems()` has these checks. *Tested:*
   `ProjectDocument.ProblemsOfEveryValidateCaseAreLocated` (0.1.4.1's problems), `project-model/validate_cases.json`,
   `cli/cli_cases.json` (regenerated), `ProjectModel.ValidateTimeStep`.
+
+## Milestone 9 wave R: RNAdo as the main window, the analysis window its module (src/app, packaging; docs/specs/m9-plan.md section 4)
+
+The owner, 2026-11-29 (m7-plan, wave 3 decisions, item 4): "Eventually, I think the analysis window should
+be a minor module more akin to the PDB cleaner and builder, leaving RNAdo as the main window. We can do
+this after parity." Decided as option (a) of D5 (docs/specs/m9-plan.md section 6). MDATK, v0.0.4.1 to
+0.1.4.1, keeps `mdatk gui` as its analysis window and RNAdo as a program of its own started from it
+(0.0.11's *Open in RNAdo…*, 0.1.2's `launch.py`): no MDATK version has this design, which departs from
+MDATK's convention by the owner's decision. Not changed: the two windows stay two windows (no docks,
+option (b) of D5), MDATK's layout of each, the file formats, and the command line beyond what MW-01 lists.
+
+- **MW-01: what opens (owner decision D5 (a)).** `mdbridge gui [PROJECT]` opens RNAdo, the main window,
+  as do the AppImage without a command or with a project file alone, a link named `mdbridge-gui*` to it,
+  the desktop entry (`mdbridge.desktop`) and `mdbridge-gui.exe` on Windows; started this way the
+  program has MDBridge's name, icon and desktop file (X11 `mdbridge` / `MDBridge`, Wayland app id
+  `mdbridge`, the default AppUserModelID of the MDBridge shortcut), so its window groups with the
+  launcher that started it. `mdbridge rnado [PROJECT] [--open wizard|pdb|builder]`, a link named `rnado*`
+  and `rnado-gui.exe` stay as aliases under RNAdo's own name and icon (WM_CLASS `rnado` / `RNAdo`,
+  AppUserModelID `MDBridge.RNAdo`), so launchers and scripts written before keep working; `rnado ACTION
+  …` is still `workflow ACTION …`. `mdbridge gui --analysis [PROJECT]` (and `mdbridge-gui.exe
+  --analysis`) is the analysis window alone, as `mdbridge gui` was. Options: `gui` takes RNAdo's
+  `--open` (not with `--analysis`) and `--screenshot` (RNAdo's window; with `--analysis` the 3D view,
+  as before); the analysis window's checks `--preview-screenshot`, `--screenshot-frames`, `--script`
+  and `--script-output` need `--analysis` (a usage error, status 2, names it); `--renderer` is the
+  analysis window's renderer with or without `--analysis`, and `rnado` takes it too. `--screenshot`'s
+  report has `analysis_window` (whether the analysis window opened with RNAdo). RNAdo offers the
+  recovery copies at the start (MW-04). *Tested:* `RnadoTests::launchDispatch` (the program run
+  offscreen: `gui PROJECT`, `gui` on a project of analysis settings only, `rnado PROJECT`, `gui
+  --analysis PROJECT --script`, the refused `gui --script` without `--analysis` and `gui --analysis
+  --open`; on Windows also `mdbridge-gui.exe` and `rnado-gui.exe`), `Process.AppRunRecordsTheQtPlatformAndStartsRnado`,
+  the smoke test (`gui PROJECT --screenshot` and `--gui-exe GUI_EXE PROJECT`: RNAdo's window; the
+  analysis window's checks with `--analysis`).
+- **MW-02: packaging.** `mdbridge.desktop` (`Exec=mdbridge gui %f`) now opens RNAdo; its action *RNAdo
+  (workflow planner)* became *Analysis window alone* (`mdbridge gui --analysis %f`); `rnado.desktop`
+  and RNAdo's icons stay (the alias). AppRun's dispatch is unchanged (it passes `gui` and `rnado` to the
+  program, which decides). The Windows installer keeps its Start-menu entries *MDBridge*
+  (`mdbridge-gui.exe`, now RNAdo) and *RNAdo* (`rnado-gui.exe`) and adds *MDBridge analysis window*
+  (`mdbridge-gui.exe --analysis`). *Tested:* `Process.AppRunRecordsTheQtPlatformAndStartsRnado`, CI's
+  Windows job (the Start-menu entries, `--gui-exe`, `--rnado-exe`).
+- **MW-03: the analysis window as RNAdo's module.** It opens from RNAdo's *Analysis…* (header button
+  and menu, Ctrl+Shift+A); from a step's trajectory: *Analyse…* in the box's menu and the details pane
+  for each output port of a trajectory kind the analysis reads (nc, xtc, dcd: Amber MD's trajectory and
+  dry trajectory, GROMACS's, later OpenMM's), with the topology port of the same prefix (`dry_trajectory`
+  -> `dry_topology`), else the step's `topology` output, else its first output of a topology kind, else
+  the topology it reads; cleaning is switched on for a trajectory that is not a dry one; a step with
+  several trajectories has one menu item per port (*Analyse: Dry trajectory…*) and the details pane's
+  *Analyse…* asks which; the analysis step keeps *Use for MDBridge analysis* / *Use for analysis*
+  (its inputs, its `clean` setting), which now opens the analysis window too
+  (`workflow_gui::analysisSources`); and from a project file that holds analysis settings only (a run's
+  parameter log, or a plan without steps and an analysis with a topology or trajectory:
+  `coedit::holdsAnalysisOnly`), opened at the start or with *Open*. The files go into its inputs as one
+  undo step (`applyInputs`, paths inside the project directory relative, FW-08); nothing is saved or
+  asked first (0.1.2 saved the plan and told the user to take the files in the other program, RN-02).
+  It is a window of its own, owned by RNAdo, closed (and deleted) before RNAdo closes; one at a time.
+  *Tested:* `RnadoTests::analysisWindowIsAModule`, `analyseAStepsTrajectory` (Amber MD with and
+  without a dry trajectory: the menu items, the question, the inputs), `useForAnalysisOpensTheAnalysisWindow`,
+  `analysisOnlyProjectOpensTheAnalysisWindow`.
+- **MW-04: one project in one process.** The analysis window edits RNAdo's `ProjectDocument`: one
+  project, one undo history (the analysis window's Undo / Redo also step through RNAdo's plan edits; RNAdo has
+  no Undo of its own), edits seen in the other window at once, no file
+  watching between them (`rnado/co_editing.hpp`'s path stays for MDATK's analysis window or a second
+  MDBridge on the same file, RN-05). RNAdo tells the plan's unsaved changes (`planChanged`) from the
+  analysis settings' (`settingsChanged`); its title marker, the question before New / Open / Close /
+  closing ("Save the changes to the project?" when the settings changed) and Save cover both. Save
+  (in either window) writes only `[workflow]` while the analysis settings have no unsaved change, as
+  before (so another program's newer settings in the file stay); otherwise the whole project, as the
+  analysis window alone saves (0.1.2 `save_project`): the questions first (*Replace them* / *Cancel*
+  for analysis settings another program saved meanwhile; the plan's *Reload theirs* / *Replace with
+  mine*, or their plan taken when the plan has no unsaved change), then re-read, compared and written
+  under the file's lock. With unsaved analysis settings, settings another program saved are offered in
+  a bar (*Reload them*: taken into every undo state; *Keep mine*: saving replaces them without asking;
+  WN-05's bar in RNAdo), and a plan another program saved is taken into the document instead of the
+  document reopened, so the unsaved settings stay. The analysis window's typed text goes into the
+  document before RNAdo saves or asks (Save refuses with "Some settings are invalid" as the analysis
+  window does). Closing the analysis window asks only about a running job and invalid typed text; the
+  project stays open in RNAdo, which asks when it closes. Recovery copies (D6, WN-04) are RNAdo's: of
+  any unsaved change, every 2 minutes, dropped by Save or Don't save, offered at RNAdo's start (the
+  recovered changes count as unsaved against the file; the analysis window opens when they include
+  analysis settings); the analysis window alone keeps its own as before. *Tested:*
+  `RnadoTests::analysisWindowIsAModule`, `analysisSettingsSavedMeanwhile`, `closingWithTheAnalysisWindow`,
+  `recoveryCopies`, `aSecondProgramOnTheSameFile`, `aPlanSavedMeanwhileIsAskedAbout`,
+  `saveWritesOnlyThePlan`.
+- **MW-05: one shell.** Recent projects (one list, as before), Open / New / Close / Save, the project
+  log, About, the citations and the log are RNAdo's: the analysis window's header *Open* (its recent
+  list and *Demo project…*), *Save* and *Save as…*, its *New project* and *Close project* go to RNAdo;
+  its main menu drops *Project log…*, *Export citations (BibTeX)…*, *Citations…* and *About*, which RNAdo's
+  menu has (*Citations…*, *Export citations (BibTeX)…* new there, with the project's step types, CIT-07);
+  its lines (messages and jobs) go to RNAdo's output log, its own log view is hidden, and Ctrl+L shows
+  RNAdo's; its questions are RNAdo's (`AnalysisShell`, `gui/analysis_shell.hpp`; RNAdo's side in
+  `rnado/rnado_host.hpp`). The analysis window's *RNAdo* menu (*Open in RNAdo…*, *Script wizard / PDB
+  clean-up / Structure builder: open in RNAdo…*) went (RN-06, WN-08); *Use the plan's files as inputs*
+  moved to its main menu. The PDB clean-up and structure builder windows are RNAdo's as before (TW-01),
+  and later windows (PDB hygiene, cluster profiles) attach to RNAdo's menu. MDBridge has no settings
+  window of its own to move. Its title says "MDBridge analysis". *Tested:* `RnadoTests::analysisWindowIsAModule`,
+  `citations`, `layoutMenuAndShortcuts`, `WindowTests::workflowShells`.
 
 ## Planned (from the improvement register; add each entry here when it lands)
 

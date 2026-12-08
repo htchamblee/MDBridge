@@ -84,7 +84,7 @@ Each module is a library with a C++ API; only `app` depends on Qt widgets.
 | `analysis` | RMSD, contacts, H-bonds, Mg/O-Mg-O, stacking, energy, trace/proximity; parallel over frames; result cache | core, io, chem |
 | `render` | Vulkan scene (trace, cartoon, licorice, surfaces, density shadow), panels and charts, video encoding; usable headless for batch videos | core, io, analysis, chem, numerics |
 | `workflow` | `src/workflow` (target `mdbridge_workflow`, no Qt): the plan engine (`plan.hpp`: resolution, writing, master script, summary, templates, graph edits, stamps; `context.hpp`: the step context and port values), the runner (`runner.hpp`), `rna.hpp`, `restraints.hpp`, the tables of `data/sources` (`tables.inc`), the six helper texts (`helpers/`), the paths outside the project directory (`outside_paths.hpp`). `src/workflow/lua`: the Lua host (`mdbridge_lua_host`: the sandboxed state, limits, `Value` <-> Lua, the determinism lint `mdbridge_lua_lint`) on the vendored Lua (`mdbridge_lua`, `third_party/lua`), the API of the generators (`mdbridge_lua_api`: `api.hpp`, `step.hpp`'s `LuaStep`), the 16 bundled step types (`steps/*.lua`, compiled in) and the user step types (`user_steps.hpp`: `ProjectSteps`, one registry of step types per open project) | core (the Lua API also chem) |
-| `app` | Qt GUI and the CLI: thin front ends over the same libraries. `gui`: the analysis window; `rnado`: RNAdo, the workflow planner (a second program, `mdbridge rnado`, `rnado-gui.exe` on Windows: window, output log panel, co-editing, its host); `gui/tools`: the host interface (`tools/host.hpp`) and the PDB clean-up and structure builder windows; `gui/workflow/planner` (the Project Planner widget), `gui/workflow/wizard` (the script wizard), `gui/workflow/user_steps` (the *User step types* page, the prompt about paths outside the project directory); `commands`: the command line, with the `workflow` commands | all |
+| `app` | Qt GUI and the CLI: thin front ends over the same libraries. `rnado`: RNAdo, the workflow planner and since milestone 9 the main window (`mdbridge gui`, `mdbridge rnado`, `mdbridge-gui.exe` / `rnado-gui.exe` on Windows: window, output log panel, co-editing with other programs, its host and the analysis window's shell); `gui`: the analysis window, RNAdo's module in the same process on its document (`gui/analysis_shell.hpp`), or alone (`mdbridge gui --analysis`); `gui/tools`: the host interface (`tools/host.hpp`) and the PDB clean-up and structure builder windows; `gui/workflow/planner` (the Project Planner widget), `gui/workflow/wizard` (the script wizard), `gui/workflow/user_steps` (the *User step types* page, the prompt about paths outside the project directory); `commands`: the command line, with the `workflow` commands | all |
 
 The workflow GUI parts know their window only through `tools::Host` (MDATK 0.1.2's `gui/host.py`):
 the project document (every plan edit is an edit of it, so undo and the modified marker cover it), the
@@ -92,15 +92,21 @@ step log, messages and questions (a `Prompter` that tests answer), Save, backgro
 script runs (`runScripts` / `stopScripts` through `workflow::runJobs`), *Use for analysis*, the wizard,
 and the open project's step types (`Host::stepTypes()`). RNAdo implements it (`rnado/rnado_host.hpp`)
 and puts the planner in its central area, the wizards and the tool windows above it; tests host the
-same widgets with stand-ins (owner decision D7; wave-3 decision 4: the analysis window only starts
-RNAdo, from its *RNAdo* menu). When a project opens, RNAdo loads its user steps
+same widgets with stand-ins (owner decision D7; wave-3 decision 4). Since milestone 9 (wave R, owner
+decision D5) RNAdo is the main window and the analysis window its module: opened from RNAdo
+(*Analysis…*, *Analyse…* on a step's trajectory through `Host::useForAnalysis`, a project of analysis
+settings only), it edits RNAdo's document and leaves the program's parts to RNAdo through
+`AnalysisShell` (`gui/analysis_shell.hpp`: Open, New, Save, the project log, citations, About, the
+log, the questions). When a project opens, RNAdo loads its user steps
 (`workflow::lua::loadProjectSteps`: the project's `steps/`, the directories it lists, the settings'
 directories, the user directory) into a registry of its own that starts from the program's built-in
-generators; plans of that project resolve against it, and closing the project drops it. Both programs
-can have one project file open: RNAdo saves only `[workflow]`, re-reading the file under its lock
-first and taking the analysis settings another program saved (`core::editProjectWorkflow`); the
-analysis window saves the plan it finds in the file, and each program notices the other's saves
-(`docs/DIFFERENCES.md` RN-05). The `workflow` commands use the same engine, runner and registry.
+generators; plans of that project resolve against it, and closing the project drops it. Another
+program (MDATK's analysis window, a second MDBridge) can have the same project file open: RNAdo saves
+only `[workflow]` while the analysis settings have no unsaved change here, re-reading the file under
+its lock first and taking the analysis settings the other program saved (`core::editProjectWorkflow`),
+and the whole project otherwise, asking before it replaces settings saved meanwhile; the analysis
+window alone saves the plan it finds in the file, and each program notices the other's saves
+(`docs/DIFFERENCES.md` RN-05, MW-04). The `workflow` commands use the same engine, runner and registry.
 
 Analyses run in one pass over the frames, frame-parallel (`runAnalyses`, `analysis.hpp`): one
 thread reads the trajectory in order, worker threads run each analysis' per-frame step, and
