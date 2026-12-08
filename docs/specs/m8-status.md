@@ -3,6 +3,15 @@
 The plan: `docs/specs/m8-plan.md` (owner decisions D1 ... D12 of 2026-11-30, all decided). The test
 audit: `docs/specs/m8-test-audit.md`.
 
+## W2-A: parity declared, v0.1.0
+
+Every CI job passed on 7a57b0f (runs 47985754821, 47995165357 and 48008648162: Linux, both AppImages,
+md-tools with real AmberTools and GROMACS, the three sanitizer shards, parity, regeneration, and
+Windows / MSVC after two fixes: MSVC C4456 in src/workflow/cluster.cpp and a POSIX path in
+AmberMdatkTests.AmberBuildFiles). The Windows-risk lists below needed nothing else. Parity with MDATK
+v0.0.4.1 is declared; the release is tag v0.1.0 (owner D8: "Call the first release after parity
+version 0.1"). Milestone 8 is done; milestone 9: `docs/specs/m9-plan.md`.
+
 ## Wave 0: done
 
 - **W0-A citations (CIT-07).** A project cites its planner steps (the plan resolved in preview, no

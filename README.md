@@ -8,7 +8,7 @@ manage a language runtime: a Linux AppImage and a Windows installer.
 The plan (modules, libraries, migration order, definition of done) is in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Status: milestone 7 (`workflow`, RNAdo) done but for the items in docs/specs/m7-status.md ("Open")
+## Status: v0.1.0, parity with MDATK v0.0.4.1 (milestone 8 done; milestone 9, the features of MDATK 0.1.x, in `docs/specs/m9-plan.md`)
 
 **Milestone 1, the skeleton**, proved the delivery path before any science moved:
 

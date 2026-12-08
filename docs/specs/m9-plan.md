@@ -480,7 +480,10 @@ added to it in C. That puts the headline feature first at the cost of revisiting
    lines, MDBridge takes the numbers from the paper (facts) and a test keeps the helper's text equal to
    the extract.
 
-## 6. Owner decisions needed
+## 6. Owner decisions
+
+Decided 2026-12-08: the owner answered "Yes to both" to tagging v0.1 and to taking every
+recommendation below as written (D1 ... D12 as recommended).
 
 - **D1 Version naming after v0.1.** (a) MDBridge's own numbers: v0.2, v0.3 ... at the end of each
   group of waves (e.g. v0.2 with cluster jobs and OpenMM on the Amber topology, v0.3 with AMOEBA and
