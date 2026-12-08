@@ -14,7 +14,9 @@
 ; RNAdo, the workflow planner (milestone 7 W3-A; MDATK 0.0.11's installer): the Start-menu entry
 ; "RNAdo" starts bin\rnado-gui.exe (its own icon and AppUserModelID MDBridge.RNAdo, so Windows groups
 ; its windows apart from MDBridge's), with an optional desktop shortcut and an optional start after
-; installing.
+; installing. Since milestone 9 wave R both open RNAdo, MDBridge's main window (mdbridge-gui.exe under
+; MDBridge's name and icon, rnado-gui.exe an alias under RNAdo's); "MDBridge analysis window" starts
+; bin\mdbridge-gui.exe --analysis, the analysis window alone (docs/DIFFERENCES.md MW-02).
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -71,6 +73,8 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 Name: "{group}\MDBridge"; Filename: "{app}\bin\mdbridge-gui.exe"
 Name: "{group}\RNAdo"; Filename: "{app}\bin\rnado-gui.exe"; Comment: "RNAdo, the workflow planner of MDBridge"; \
     AppUserModelID: "MDBridge.RNAdo"
+Name: "{group}\MDBridge analysis window"; Filename: "{app}\bin\mdbridge-gui.exe"; Parameters: "--analysis"; \
+    Comment: "The analysis window of MDBridge alone, without RNAdo"
 Name: "{group}\MDBridge command prompt"; Filename: "{cmd}"; Parameters: "/k ""{app}\bin\mdbridge.exe"" --help"; \
     WorkingDir: "{%USERPROFILE}"
 Name: "{group}\Licences"; Filename: "{app}\THIRD_PARTY_NOTICES.txt"

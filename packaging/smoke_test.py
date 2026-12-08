@@ -26,14 +26,17 @@ Runs, in order:
   ``EXE probe-video`` (the bundled FFmpeg libraries) and, when it is on PATH, ``ffprobe``; ``EXE
   charts --from-cache`` (PNG, SVG, PDF) and ``EXE preview`` (PNG, PDF); ``--screenshot-dir`` keeps
   the preview image
-* ``--gui``: ``EXE gui PROJECT --screenshot --preview-screenshot`` on a project of the demo system
+* ``--gui``: ``EXE gui PROJECT --screenshot PNG`` shows RNAdo, the main window (milestone 9 wave R),
+  on a project of the demo system, which holds analysis settings only, so the analysis window opens
+  with it; then the analysis window alone:
+  ``EXE gui --analysis PROJECT --screenshot --preview-screenshot`` on a project of the demo system
   (tests/data) with the software view and the automatic choice (``--expect-renderer``: what the
   automatic choice must give; ``vulkan`` also forces a Vulkan run), checking that the 3D view shows
   the project's structure, not the placeholder (the program says so, and a good part of the pixels
   differ from the background), and that the figure preview was drawn; then
   ``EXE gui PROJECT --quit-after 5`` on a project whose input files are missing (the interface
   reports it and keeps running). On a headless Linux machine run it under ``xvfb-run -a``.
-  Then the editing case: ``EXE gui PROJECT --renderer software --script FILE`` (an action script,
+  Then the editing case: ``EXE gui --analysis PROJECT --renderer software --script FILE`` (an action script,
   src/app/gui/script_runner.hpp) saves the demo project, enters a new frame rate into the Outputs
   page's field (typed, as a user would), saves again, renders a still (*Render still*) and takes a
   screenshot of every page; the saved file must differ from the first save in exactly that line
@@ -42,9 +45,11 @@ Runs, in order:
   ``--screenshot-dir``: keep the screenshots there (CI uploads them for review).
 * ``--gui-exe GUI_EXE``: the program a desktop shortcut starts (Windows: the Start-menu entry's
   target, mdbridge-gui.exe), started as a double-click on a project or "Open with" does:
-  ``GUI_EXE PROJECT`` (with a short script that checks the project was opened and takes a
-  screenshot).
-* ``--rnado``: RNAdo, the workflow planner (milestone 7 W3-A): ``EXE rnado PROJECT --screenshot PNG``
+  ``GUI_EXE PROJECT --screenshot PNG`` (RNAdo's window on the project, as ``--rnado``), and
+  ``GUI_EXE --analysis PROJECT`` with a short script that checks the analysis window opened the
+  project and takes a screenshot.
+* ``--rnado``: RNAdo under its own name (milestone 7 W3-A; an alias of ``gui`` since milestone 9
+  wave R): ``EXE rnado PROJECT --screenshot PNG``
   shows RNAdo's window on the project (its title names the file; the window drawn); ``EXE rnado
   tools`` prints what ``EXE workflow tools`` prints; for an AppImage also a link named ``rnado`` to it
   (AppRun starts RNAdo for links named rnado*). ``--rnado-exe RNADO_EXE``: the program RNAdo's
@@ -313,7 +318,7 @@ def render_check(exe):
 def screenshot(exe, renderer: str, work: str):
     png = os.path.join(work, f"view-{renderer}.png")
     preview_png = os.path.join(work, f"preview-{renderer}.png")
-    r = run(exe, "gui", demo_project(work), "--renderer", renderer, "--screenshot", png,
+    r = run(exe, "gui", "--analysis", demo_project(work), "--renderer", renderer, "--screenshot", png,
             "--preview-screenshot", preview_png)
     lines = [line for line in r.stdout.splitlines() if line.startswith("{")]
     report = json.loads(lines[-1]) if lines else {}
@@ -376,8 +381,8 @@ def gui_edit_check(exe, appimage: bool):
             {"action": "render_still", "frame": 3, "to": "still.png", "screenshot": "edit-still-dialog"},
             {"action": "screenshot", "name": "edit-page", "pages": True},
         ])
-        r = run(exe, "gui", project, "--renderer", "software", "--script", script, "--script-output", shots,
-                timeout=900, extra_env={**gui_config_env(work), **APPRUN_DEBUG})
+        r = run(exe, "gui", "--analysis", project, "--renderer", "software", "--script", script, "--script-output",
+                shots, timeout=900, extra_env={**gui_config_env(work), **APPRUN_DEBUG})
         report = last_json_line(r.stdout)
         detail = f"exit {r.returncode}; {report.get('problem')}; {r.stderr.strip()[-900:]}"
         check(f"gui --script: {len(report.get('actions', []))} actions through the window "
@@ -413,7 +418,10 @@ def gui_edit_check(exe, appimage: bool):
 
 
 def gui_exe_check(gui_exe):
-    """The shortcut's program started on a project file, as a double-click or "Open with" does."""
+    """The shortcut's program started on a project file, as a double-click or "Open with" does: RNAdo,
+    and with --analysis the analysis window alone."""
+    with tempfile.TemporaryDirectory() as work:
+        rnado_window_check(os.path.basename(gui_exe), [gui_exe], work, analysis=True)
     with tempfile.TemporaryDirectory() as work:
         project = demo_project(work)
         shots = SCREENSHOT_DIR or os.path.join(work, "shots")
@@ -421,26 +429,29 @@ def gui_exe_check(gui_exe):
             {"action": "wait"},
             {"action": "screenshot", "name": "shortcut-window"},
         ])
-        r = run(gui_exe, project, "--script", script, "--script-output", shots, timeout=600,
+        r = run(gui_exe, "--analysis", project, "--script", script, "--script-output", shots, timeout=600,
                 extra_env=gui_config_env(work))
         report = last_json_line(r.stdout)
         opened = report.get("project") or ""
         same = bool(opened) and os.path.normcase(os.path.abspath(opened)) == os.path.normcase(os.path.abspath(project))
-        check(f"{os.path.basename(gui_exe)} PROJECT: the window opens the project ({opened or '?'})",
+        check(f"{os.path.basename(gui_exe)} --analysis PROJECT: the analysis window opens the project ({opened or '?'})",
               r.returncode == 0 and report.get("ok") is True and same and not report.get("messages"),
               f"exit {r.returncode}; {report}; {r.stderr.strip()[-600:]}")
 
 
-def rnado_window_check(label: str, command, work: str):
-    """RNAdo's window on a project, photographed: the report of ``--screenshot``."""
+def rnado_window_check(label: str, command, work: str, analysis=None):
+    """RNAdo's window on a project, photographed: the report of ``--screenshot``; ``analysis``: whether
+    the analysis window must have opened with it (the demo project holds analysis settings only)."""
     project = demo_project(work)
     png = os.path.join(work, f"rnado-{len(os.listdir(work))}.png")
     r = subprocess.run([*command, project, "--screenshot", png], capture_output=True, encoding="utf-8",
                        errors="replace", timeout=300, env=env(**gui_config_env(work)))
     report = last_json_line(r.stdout)
-    check(f"{label} PROJECT: RNAdo's window on the project ({report.get('width')} x {report.get('height')})",
+    check(f"{label} PROJECT: RNAdo's window on the project ({report.get('width')} x {report.get('height')})"
+          + ("" if analysis is None else ", the analysis window " + ("opened" if analysis else "not opened")),
           r.returncode == 0 and report.get("program") == "rnado" and os.path.basename(project) in report.get("title", "")
-          and os.path.isfile(png) and os.path.getsize(png) > 5000,
+          and os.path.isfile(png) and os.path.getsize(png) > 5000
+          and (analysis is None or report.get("analysis_window") is analysis),
           f"exit {r.returncode}; {report}; {r.stderr.strip()[-600:]}")
     if SCREENSHOT_DIR and os.path.isfile(png):
         os.makedirs(SCREENSHOT_DIR, exist_ok=True)
@@ -573,6 +584,8 @@ def main(argv=None) -> int:
     render_check(exe)
 
     if args.gui:
+        with tempfile.TemporaryDirectory() as work:  # RNAdo, the main window (wave R)
+            rnado_window_check(f"{os.path.basename(exe)} gui", [exe, "gui"], work, analysis=True)
         with tempfile.TemporaryDirectory() as work:
             screenshot(exe, "software", work)
             auto = screenshot(exe, "auto", work)

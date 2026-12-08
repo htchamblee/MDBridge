@@ -1,14 +1,15 @@
 #!/bin/sh
 # MDBridge AppImage entry point.
 #
-#   ./MDBridge-x86_64.AppImage                      the interface
+#   ./MDBridge-x86_64.AppImage                      the interface: RNAdo, the main window (`mdbridge gui`)
 #   ./MDBridge-x86_64.AppImage project.mdatk.toml   the interface with that project
-#   ./MDBridge-x86_64.AppImage COMMAND ...           the command line (--help lists the commands)
-#   ./MDBridge-x86_64.AppImage rnado [PROJECT]       RNAdo, the workflow planner (rnado ACTION ...:
+#   ./MDBridge-x86_64.AppImage COMMAND ...           the command line (--help lists the commands;
+#                                                    `gui --analysis [PROJECT]`: the analysis window alone)
+#   ./MDBridge-x86_64.AppImage rnado [PROJECT]       RNAdo under its own name, an alias (rnado ACTION ...:
 #                                                    the workflow commands)
 #
 # A symbolic link to the AppImage named "mdbridge-gui" always starts the interface, one named "rnado"
-# (or rnado-anything) RNAdo (`mdbridge rnado ARGS`).
+# (or rnado-anything) RNAdo under its own name (`mdbridge rnado ARGS`).
 HERE="$(dirname "$(readlink -f "$0")")"
 MDBRIDGE="$HERE/usr/bin/mdbridge"
 
@@ -96,6 +97,7 @@ export MDBRIDGE_ORIG_QT_QPA_PLATFORM
 QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
 export QT_QPA_PLATFORM
 
+# Milestone 9 wave R: `gui` is RNAdo (the analysis window a module of it); the dispatch is unchanged
 case "$(basename "${ARGV0:-$0}")" in
     rnado*) exec "$MDBRIDGE" rnado "$@" ;;
     mdbridge-gui*) exec "$MDBRIDGE" gui "$@" ;;

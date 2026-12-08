@@ -1,16 +1,16 @@
 [Desktop Entry]
 Type=Application
 Name=MDBridge
-GenericName=MD trajectory analysis
-Comment=Analyse MD trajectories of RNA systems and render multi-panel videos (successor of MDATK)
+GenericName=RNA simulation workflows and MD trajectory analysis
+Comment=Plan and run RNA simulations from sequence to MD ensemble, analyse the trajectories and render multi-panel videos (successor of MDATK)
 Exec=mdbridge gui %f
 Icon=mdbridge
 Terminal=false
 Categories=Science;Chemistry;Education;
 MimeType=application/toml;
-Actions=rnado;
+Actions=analysis;
 
-[Desktop Action rnado]
-Name=RNAdo (workflow planner)
-Exec=mdbridge rnado %f
-Icon=rnado
+[Desktop Action analysis]
+Name=Analysis window alone
+Exec=mdbridge gui --analysis %f
+Icon=mdbridge

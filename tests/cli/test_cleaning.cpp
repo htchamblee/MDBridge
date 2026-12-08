@@ -332,7 +332,8 @@ TEST(Process, ChildEnvironmentRestoresTheUsersQtPlatform) {
 }
 
 // W3-A: packaging/linux/AppRun records the user's QT_QPA_PLATFORM (set or not) before it sets xcb,
-// and runs RNAdo for a first argument `rnado` and for links named rnado*
+// and runs RNAdo for a first argument `rnado` and for links named rnado*; `gui` (no argument, a project
+// file, links named mdbridge-gui*) is RNAdo too since milestone 9 wave R (inside the program)
 TEST(Process, AppRunRecordsTheQtPlatformAndStartsRnado) {
     test::TempDir work;
     const fs::path appdir = work / "AppDir";
@@ -372,6 +373,9 @@ TEST(Process, AppRunRecordsTheQtPlatformAndStartsRnado) {
     EXPECT_EQ(run({appRun, project}, {}), "args=gui " + project + "\nqpa=xcb\norig=\n");
     EXPECT_EQ(run({appRun, "--help"}, {{"ARGV0", "/somewhere/mdbridge-gui"}}), "args=gui --help\nqpa=xcb\norig=\n");
     EXPECT_EQ(run({appRun, "--version"}, {}), "args=--version\nqpa=xcb\norig=\n");
+    // milestone 9 wave R: `gui` is RNAdo (the program decides); the analysis window alone is passed through
+    EXPECT_EQ(run({appRun, "gui", "--analysis", project}, {}), "args=gui --analysis " + project + "\nqpa=xcb\norig=\n");
+    EXPECT_EQ(run({appRun, project}, {{"ARGV0", "/somewhere/rnado"}}), "args=rnado " + project + "\nqpa=xcb\norig=\n");
     EXPECT_EQ(run({appRun, "demo", "out"}, {}), "args=demo out\nqpa=xcb\norig=\n");
 }
 
