@@ -22,6 +22,14 @@ as packages take 0.1.x's changes.
 372 of the 411 cases differ somewhere. Texts (generated files, master scripts and summaries) that are not
 **same**: drift 594, kept 202, converged 197, new 138.
 
+*After A2* (the record regenerated with A2's changes and its 12 new cases): 349 of the 423 cases differ;
+texts drift 623, kept 209, converged 204, new 145. The table below is A1's, with A2's numbers where they
+changed: amber-build 86 cases (issues converged 47, drift 35; texts converged 97, drift 343, kept 79, new
+116; the step outputs' port data drift in 14 cases, from 78), amber-md 69 (texts drift 65), input-file 21,
+mdatk 3, vmd 37 (the trajectory ports converged: 0 drift, from 35). A2's own texts: the `set default PBRadii`
+hunk of every `tool:amber-build:pbradii=*` case's `tleap.leap` is held (1 of its 2 hunks; the other is the
+default `LE` type, D1), and its port data are 0.1.4.1's.
+
 | Step type (case group) | cases | 0.1.4.1 crashes | issues | texts |
 |---|---|---|---|---|
 | amber-build | 79 | 1 | converged 41, drift 35 | converged 90, drift 315, kept 72, new 109 |
@@ -143,7 +151,7 @@ which MDBridge handles.
 
 | Wave | Drift it takes |
 |---|---|
-| A2 | port data `pbradii`, `box_shape` (row 38), `dcd` port kinds (row 9), the builder's port data (row 30), tempi greying (row 14) |
+| A2 | port data `pbradii`, `box_shape` (row 38), `dcd` port kinds (row 9), the builder's port data (row 30), tempi greying (row 14): taken (WG-35 ... WG-40); the builder's `build` / `rna` / `dna` / `l_rna` / `l_dna` keys stay with P18 |
 | B1 | Amber MD's and GROMACS's unbundled production and waiting exit, `MDATK_LOCAL`, their planner checks (P14, P17) |
 | D1 | the topology check (P1, row 50), L names in the topology (row 49), `solute_residues`, ions of the input (row 46), and the decision on 0.0.5's default Mg²⁺ twins and `LE` (D9 (2) of milestone 7) |
 | F1 | LINK records and the rest of `pdbtools.py` (P20, rows 41-45), the Coot / Phenix messages |

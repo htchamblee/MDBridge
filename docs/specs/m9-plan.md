@@ -86,13 +86,13 @@ runs; section 2.3), **GUI**, **docs**.
 | 6 | The run helper (`openmm_md.py`): Amber masks, ASCII / NetCDF restarts, DCD frames, checkpoints and continuation, final state, rst7 with velocities and box, final and dry PDB, log of platform, device, speed (42-45) | lacks | L | 4 | Py |
 | 7 | Platforms CUDA / OpenCL / CPU / Reference, precision, device index; Environment (module / conda); separate production script, segments, waiting exit, *Cluster job* section as in Amber MD (46-48) | lacks | M | 4, P14, P17, 68 | Lua + Py |
 | 8 | Optional single-point check: OpenMM's energy terms against sander's when sander is found (48-49) | lacks | M | 6 | Py |
-| 9 | Outputs topology, rst7, final PDB, DCD (new file kind `dcd`, taken by the analysis and VMD steps), dry PDB / topology / production trajectory by cpptraj (50-52) | partly: DCD is read (`src/io/dcd.cpp`), VMD maps `.dcd` (vmd.lua:27); no `dcd` port kind for the `mdatk` analysis step (misc.lua:72) | S | 4 | Lua |
+| 9 | Outputs topology, rst7, final PDB, DCD (new file kind `dcd`, taken by the analysis and VMD steps), dry PDB / topology / production trajectory by cpptraj (50-52) | partly: the kind `dcd`, taken by the analysis and VMD steps (A2, WG-39); the OpenMM step's outputs with E1 | S | 4 | Lua |
 | 10 | Cluster profiles learn OpenMM GPU speeds by engine (older profiles read as pmemd.cuda); OpenMM CUDA / OpenCL jobs get a wall-time estimate (53-54) | lacks | S | 4, 69, 70 | C++ |
 | 11 | Environment example (Grace's module line); helper tested with OpenMM 8.3.1 and 8.6.1 (55-56) | lacks | S | 7 | Lua |
 | 12 | Cites OpenMM 8 (Eastman et al. 2024) (57) | lacks | S | 4 | C++ (citation table) |
 | | **0.1.4 MD stages: velocities and tempi** | | | | |
-| 13 | Heat stage and templates *Velocities: New*, equilibration and production *Continue*, in Amber MD and OpenMM; mdin unchanged (60-62) | partly: the per-stage velocity choice exists with Auto (amber-md.lua:64-74, step_types.inc "auto: new velocities ..."), every default stage on Auto | S | - (OpenMM part: 4) | Lua |
-| 14 | *tempi* greyed when the stage continues velocities unless ramped; options may require one of several conditions (`schema.ANY`) (63-64) | lacks: `requirements` are all-of (step_types.inc `.requirements`) | M | - | C++ + GUI |
+| 13 | Heat stage and templates *Velocities: New*, equilibration and production *Continue*, in Amber MD and OpenMM; mdin unchanged (60-62) | has for Amber MD (A2, WG-36); the OpenMM step's templates with E1 | S | - (OpenMM part: 4) | Lua |
+| 14 | *tempi* greyed when the stage continues velocities unless ramped; options may require one of several conditions (`schema.ANY`) (63-64) | has (A2, WG-35, WG-36, LUA-22: `core::kAnyRequirement`, `mdb.ANY`) | M | - | C++ + GUI |
 | | **0.1.4 Cluster profiles: module lines per program** | | | | |
 | 15 | A module line per program family (Amber / AmberTools, OpenMM, GROMACS, NAMD); a job loads only its step's; planner warns about modules in the header and programs without a line (69-73) | lacks: no profiles (`clusters.toml`, `job_header`: 0 hits in `src`) | M | 68, 69 | C++ + Lua |
 | 16 | New profiles start with TAMU HPRC Grace's lines; header keeps `module purge` (74-76) | lacks | S | 15 | C++ |
@@ -107,11 +107,11 @@ runs; section 2.3), **GUI**, **docs**.
 | 23 | Solvation (truncated octahedron default, cube, dodecahedron; 13 Å); every ion placed by replacing waters with one seed: Mg²⁺ with 2 Cl⁻, counter-ions, 0.1 M salt; *Na⁺ / K⁺ / Cl⁻ from other ions*, *Ion placement seed* (105-109) | lacks | M | 20 | Py |
 | 24 | Mutual polarisation (1e-5 D), PME 7 Å / vdW 12 Å, no constraints, 1 fs, 2 fs with MTS; the step's stages leave `dt` empty for the system's time step (110-115) | lacks | M | 5, 20 | Py + Lua |
 | 25 | Positional restraints by mask on the system PDB; DISANG restraints found by names in its comments (116-117) | lacks | S | 5, 20 | Py |
-| 26 | Outputs System PDB, OpenMM state XML (new kind `state`), final PDB, DCD, dry PDB; every force's energy logged (118-119) | lacks | S | 9, 20 | Lua + Py |
+| 26 | Outputs System PDB, OpenMM state XML (new kind `state`), final PDB, DCD, dry PDB; every force's energy logged (118-119) | partly: the kind `state` (A2, WG-39); the outputs with E4 | S | 9, 20 | Lua + Py |
 | 27 | OpenMM 8.0 and later; water placed with amber14's radii and ions by the helper, so the same box on every version (120-123) | lacks | S | 23 | Py |
 | 28 | *Check the GPU against the CPU* (default on CUDA / OpenCL): every force's energy and the forces against the Reference platform, relative tolerance 1e-3 (124-126) | lacks | S | 20 | Py (review: 5.4) |
 | 29 | Speeds of AMOEBA runs as engine `openmm-amoeba` (127) | lacks | S | 10 | C++ |
-| 30 | Structure builder's port data say whether the PDB has hydrogens and 5'-phosphates (128) | partly: `chirality`, `protonated_c` only (structure-builder.lua:183-192) | S | - | Lua |
+| 30 | Structure builder's port data say whether the PDB has hydrogens and 5'-phosphates (128) | has (A2, WG-40; `build`, `rna`, `dna`, `l_rna`, `l_dna` with P18) | S | - | Lua |
 | 31 | Cites Shi 2013, Zhang 2018, Ren & Ponder 2003, Laury 2015 (129) | lacks | S | 20 | C++ |
 | | **0.1.4 OpenMM · implicit solvent** | | | | |
 | 32 | *Solvent* option (explicit / implicit); stages get *Ensemble: Auto* (NPT explicit, NVT implicit); hand-set NPT refused under implicit solvent (133-137) | lacks | S | 5 | Lua |
@@ -121,26 +121,26 @@ runs; section 2.3), **GUI**, **docs**.
 | 36 | Cites HCT, OBC, GBn, GBn2, ACE, generalized Kirkwood papers by setting (155-157) | lacks | S | 33, 34 | C++ |
 | 37 | OpenMM machine errors explained (PTX version, old driver, no GPU, full GPU, compiler) (159-163) | lacks | S | 6 | Py |
 | | **0.1.4 Amber build** | | | | |
-| 38 | *GB radii (PBRadii)* option written as `set default PBRadii` before loadpdb; the topology's data carry the set (166-167) | lacks (`PBRadii`: 0 hits) | S | - | Lua |
+| 38 | *GB radii (PBRadii)* option written as `set default PBRadii` before loadpdb; the topology's data carry the set (166-167) | has (A2, WG-37) | S | - | Lua |
 | 39 | AMOEBA *Salt* (Li⁺ ... Cs⁺ with F⁻ ... I⁻) and *Divalent ion* (Mg, Ca, Zn, Sr, Ba; Sr / Ba need OpenMM 8.4); masks and the System output carry the ions (171-175) | lacks | S | 23 | Py + Lua |
 | 40 | *Trajectory format* DCD or XTC (OpenMM 8.1+); continuation cuts frames; kind `xtc` read by analysis, VMD, cpptraj (179-181) | partly: XTC is read (`src/io/gromacs.cpp`), kind `xtc` exists (gromacs.lua:115); the writer is the helper's | S | 6 | Py + Lua |
 | | **0.1.4 PDB hygiene (new step type)** | | | | |
 | 41 | `pdb-hygiene` step: *Prepare for* Auto from the connected steps' settings; several consumers get what all accept; conflicts and impossible values are errors naming them (185-189) | lacks | L | 42, 44 | Lua + C++ |
 | 42 | Operations: model, alternate locations (occupancy rule), chains, waters / ions / ligands, modified nucleotides to their CCD parent (39 codes, PSU relabelled), CH, PDB v2 names, hydrogens (strip, keep, OpenMM), missing heavy atoms for each residue's hand, TER, 5'-phosphates, name schemes, records, LINK, CRYST1; a report residue by residue (190-195) | partly: `pdb clean` / `pdb prep` (chem::pdbtools, prep.cpp: first alternate location, waters, VRT / XXX, CH warning, phosphate-only residues), the name schemes, LINK records; lacks the CCD-parent table, the occupancy rule, missing heavy atoms, the report, OpenMM hydrogens | L | 19 (hydrogen branch) | C++ (`pdb hygiene`) + Py (hydrogens) |
 | 43 | The planner scans an existing input and says what the script will do; port data describe the result (195-196) | lacks | M | 42 | C++ |
-| 44 | `StepContext.consumers` (a step knows the steps its outputs feed); open wizards of the feeding steps re-check when settings change (198-199) | lacks (`consumers`: 0 hits in `src/workflow`) | M | - | C++ + Lua API + GUI |
+| 44 | `StepContext.consumers` (a step knows the steps its outputs feed); open wizards of the feeding steps re-check when settings change (198-199) | has (A2, WG-41, WZ-11, LUA-22) | M | - | C++ + Lua API + GUI |
 | 45 | Phenix / Coot and the AMOEBA source name the hygiene step in their messages about unusable PDBs (201) | lacks | S | 41 | Lua |
 | | **0.1.4 Amber build: ions, L names** | | | | |
 | 46 | *Ions of the input* keep / remove; the planner counts the input's ions and warns when the build adds Mg²⁺ or salt on top, with the estimated concentration (204-209) | partly: the input's ions are kept (MDATK's default; WG-25's HG rule); no option, count or warning | M | - | Lua + C++ |
 | 47 | Mg²⁺ and extra salt as concentrations (10 mM, 150 mM): a first tleap run saves the solvated box, a helper counts its waters N and writes `addIonsRand` lines, round(c × N / 55.4 M); *Count the input's Mg²⁺*; the build log lists them (210-215) | lacks | M | 46 | C++ (`amber ions`) + Lua; cluster mode: D7 |
-| 48 | Water molarity 55.4 M (the *Extra salt pairs* tooltip said 55.5) (215-217) | lacks: the tooltip still says 55.5 (step_types.inc:351) | S | - | C++ (schema text) |
+| 48 | Water molarity 55.4 M (the *Extra salt pairs* tooltip said 55.5) (215-217) | has (A2, WG-38) | S | - | C++ (schema text) |
 | 49 | *L names in the topology* (L-RNA; Automatic with own L-RNA files): RESIDUE_LABEL rewritten to LG5 / LC / LC3 (L-DNA LDA) after tleap and ParmEd, and on the dry topology before ambpdb in a two-pass build; stops when the PDB does not match (218-223) | lacks | M | W0-D's Amber layer (has), a parm7 section writer | C++ (`amber lrna-labels`) + Lua; cluster mode: D7 |
 | 50 | The topology check reports the box's ions with concentrations, residues whose label disagrees with their sugar's hand, and whether waters and added ions add up (224-226) | lacks: no topology check (m7-plan: "later") | M | P1, 47, 49 | C++ (`amber topcheck`) |
 | 51 | NAMD MDFF: no *L residues* needed for a topology with L names; suggests the build option when names and geometry disagree (227-228) | lacks | S | P3, 49 | Lua |
 | 52 | Builds by numbers without the new options write the same scripts and inputs (229-230) | n/a (a convention MDBridge keeps: default plans stay byte-identical) | - | - | - |
 | | **0.1.4 Large systems** | | | | |
 | 53 | The OpenMM helper writes System, final and dry PDBs past 9 999 residues renumbered 1 ... 9 999 in chains after a TER; serials wrap, CONECT left out (233-237) | lacks | S | 6 | Py |
-| 54 | MDATK's PDB reader reads OpenMM's hexadecimal residue numbers, hybrid-36 and the water tiles' ids; `pdb check` of earlier PDBs (237-238) | partly: hybrid-36 atom serials are read (pdb_topology.cpp:373-398); residue numbers only as integers, otherwise resid 1 with a warning (pdb_topology.cpp:455-485) | S | - | C++ |
+| 54 | MDATK's PDB reader reads OpenMM's hexadecimal residue numbers, hybrid-36 and the water tiles' ids; `pdb check` of earlier PDBs (237-238) | has (A2, RD-B14: both PDB readers, `io::pdbNumber`) | S | - | C++ |
 | 55 | README: AMOEBA speed of a first GPU run and what to trade for speed (239-241) | lacks | S | 20 | docs |
 | | **0.1.3** | | | | |
 | 56 | Watson-Crick A-RNA from the crystal-derived unit (115) (247-261) | has (CH-26) | - | - | - |
@@ -172,8 +172,8 @@ runs; section 2.3), **GUI**, **docs**.
 | 79 | Fixes: cluster jobs (580-585) | lacks (comes with 68-71) | S | 68 | Lua + C++ |
 | 80 | Fixes: RNAdo and the analysis window (587-605) | has (AP-11, AP-12, AP-15 and others); the profile-window items come with 69 | - | 69 | - |
 
-**Counts:** has 15, partly 10, lacks 52, n/a 3. Every *lacks* row except 73 and the NAMD rows (3, 18,
-51) is 0.1.4 or 0.1.0's cluster jobs.
+**Counts:** has 22, partly 8, lacks 47, n/a 3 (after A2; before: has 15, partly 10, lacks 52). Every
+*lacks* row except 73 and the NAMD rows (3, 18, 51) is 0.1.4 or 0.1.0's cluster jobs.
 
 ### 2.2 What 0.1.x builds on: 0.0.5 ... 0.0.19 (27 rows)
 

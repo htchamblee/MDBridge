@@ -35,20 +35,20 @@ importing `gi`), 0 failed.
 
 | Wave | functions | has | partly | lacks | n/a |
 |---|---|---|---|---|---|
-| A2 | 9 | 0 | 3 | 6 | 0 |
+| A2 | 7 | 7 | 0 | 0 | 0 |
 | R | 84 | 44 | 40 | 0 | 0 |
 | B1 | 42 | 0 | 36 | 6 | 0 |
 | C1 | 15 | 0 | 0 | 15 | 0 |
 | C2 | 22 | 0 | 0 | 22 | 0 |
 | D1 | 32 | 0 | 5 | 27 | 0 |
-| E1 | 41 | 0 | 0 | 41 | 0 |
+| E1 | 43 | 0 | 0 | 43 | 0 |
 | E2 | 31 | 0 | 0 | 31 | 0 |
 | E3 | 7 | 0 | 0 | 7 | 0 |
 | E4 | 34 | 0 | 0 | 34 | 0 |
 | F1 | 55 | 0 | 25 | 30 | 0 |
 | G | 608 | 0 | 155 | 453 | 0 |
 | - (none: MDBridge has it or n/a) | 334 | 324 | 0 | 0 | 10 |
-| **total** | **1314** | **368** | **264** | **672** | **10** |
+| **total** | **1314** | **375** | **261** | **668** | **10** |
 
 By the MDATK version whose tests first hold the function: 0.0.5 12, 0.0.5.1 5, 0.0.6 1, 0.0.7 11, 0.0.8 59, 0.0.10 118, 0.0.11 47, 0.0.12 315, 0.0.13 195, 0.0.14 19, 0.0.15 26, 0.0.16 3, 0.0.18 12, 0.0.19 2, 0.1.0 112, 0.1.1 7, 0.1.2 154, 0.1.3 39, 0.1.4 177.
 
@@ -70,7 +70,7 @@ By the MDATK version whose tests first hold the function: 0.0.5 12, 0.0.5.1 5, 0
 | test_hygienestep.py | 13 | 0.1.4 | F1 |
 | test_hygiene_gui.py | 1 | 0.1.4 | F1 |
 | test_amber_ions_labels.py | 15 | 0.1.4 | D1 |
-| test_pdb_large_systems.py | 3 | 0.1.4 | A2 |
+| test_pdb_large_systems.py | 3 | 0.1.4 | A2 (1), E1 (2) |
 | test_plan_consumers.py | 5 | 0.1.4 | A2 |
 | test_workflow_gui.py | 10 | 0.0.6 (1), 0.0.7 (3), 0.0.10 (2), 0.0.12 (1), 0.0.13 (1), 0.1.0 (1), 0.1.4 (1) | A2 (1), B1 (2), G (6), - (1) |
 | test_launchers.py | 24 | 0.0.12 | R |
@@ -212,15 +212,16 @@ Each group: wave · feature (m9-plan row) · MDBridge now · planned counterpart
 
 #### test_pdb_large_systems.py (3)
 
-- **A2** · 53, 54 large systems · partly · tests/io/test_pdb.cpp; make_openmm_cases.py (MDATK's test on the helper text MDBridge writes, regenerate step on 0.1.4.1): `test_the_reader_reads_numbers_past_the_field` (0.1.4), `test_the_writer_numbers_overflowing_chains_again` (0.1.4), `test_a_large_system_pdb_is_read_whole` (0.1.4)
+- **A2** · 54 the reader's numbers past the field · has · tests/io/test_pdb.cpp `Pdb.ReadsNumbersPastTheField` (RD-B14; also `Loader.OpenmmResidueNumbersPastTheField`): `test_the_reader_reads_numbers_past_the_field` (0.1.4)
+- **E1** · 53 the helper's renumbering of large systems · lacks · make_openmm_cases.py (MDATK's test on the helper text MDBridge writes, regenerate step on 0.1.4.1); tests/cli/test_openmm_tools.cpp: `test_the_writer_numbers_overflowing_chains_again` (0.1.4), `test_a_large_system_pdb_is_read_whole` (0.1.4)
 
 #### test_plan_consumers.py (5)
 
-- **A2** · 44 StepContext.consumers · lacks · tests/workflow/test_plan.cpp; tests/workflow/test_lua_api.cpp: `test_consumers_name_each_step_its_port_and_settings` (0.1.4), `test_consumers_follow_changes_of_the_plan` (0.1.4), `test_consumer_settings_are_a_copy` (0.1.4), `test_no_consumers_without_a_plan` (0.1.4), `test_invalid_connections_feed_nothing` (0.1.4)
+- **A2** · 44 StepContext.consumers · has · tests/workflow/test_plan.cpp `StepConsumers.*` (WG-41; the Lua side `LuaStep.ContextNamesTheStepsItsOutputsFeed`, the wizards `WizardTests::feedingStepsCheckAgain`): `test_consumers_name_each_step_its_port_and_settings` (0.1.4) `NameEachStepItsPortAndSettings`, `test_consumers_follow_changes_of_the_plan` (0.1.4) `FollowChangesOfThePlan`, `test_consumer_settings_are_a_copy` (0.1.4) `SettingsAreACopy`, `test_no_consumers_without_a_plan` (0.1.4) `NoneWithoutAPlan`, `test_invalid_connections_feed_nothing` (0.1.4) `InvalidConnectionsFeedNothing`
 
 #### test_workflow_gui.py (10)
 
-- **A2** · 14 tempi greyed · lacks · tests/gui/test_wizard.cpp: `test_tempi_is_greyed_out_when_a_stage_continues_the_velocities` (0.1.4)
+- **A2** · 14 tempi greyed · has · tests/gui/test_wizard.cpp `WizardTests::tempiGreyedWhileAStageContinuesVelocities` (WG-36; the Amber MD step, the OpenMM step's half with E1): `test_tempi_is_greyed_out_when_a_stage_continues_the_velocities` (0.1.4)
 - **B1** · P14 stage options in the wizard, waiting runs · lacks · tests/gui/test_wizard.cpp; tests/gui/test_rnado.cpp: `test_wizard_stage_editor_offers_the_dry_and_script_options_of_md_stages` (0.0.13), `test_run_scripts_waiting_and_the_separate_scripts_option` (0.0.10)
 - **G** · P12 script wizard: commands · lacks · milestone 10 (wave G, D12): `test_wizard_commands_tab` (0.0.12)
 - **G** · P2, P6 run a selection, parallel runs, previous runs · partly · milestone 10 (wave G, D12): `test_planner_run_selected_steps` (0.0.6), `test_planner_running_marks_and_parallel_setting` (0.0.7), `test_run_scripts_end_to_end_with_running_marks` (0.0.7), `test_planner_ignores_callbacks_of_an_older_run` (0.0.7), `test_planner_check_previous_runs_adopt_and_run_selected` (0.0.10)
@@ -452,7 +453,7 @@ Each group: wave · feature (m9-plan row) · MDBridge now · planned counterpart
 #### test_bugreport_analysis.py (35)
 
 - **none** · 61-65 MDATK-BUG-011 · has · DIFFERENCES SEL-13: `test_bug011_an_atoms_element_does_not_depend_on_the_group_it_is_evaluated_in` (0.1.2)
-- **none** · 61-65 MDATK-BUG-012 · has · DIFFERENCES PRJ-01: `test_bug012_cutoffs_radii_and_the_dielectric_must_be_finite_and_positive` (0.1.2), `test_bug012_angles_must_lie_between_0_and_180_degrees` (0.1.2), `test_bug012_a_wrong_cutoff_stops_the_run_instead_of_giving_numbers` (0.1.2)
+- **none** · 61-65 MDATK-BUG-012 · has · DIFFERENCES PRJ-01, PRJ-14 (0.1.2's checks and words since A2; edit-model/edit_model_cases.json on 0.1.4.1): `test_bug012_cutoffs_radii_and_the_dielectric_must_be_finite_and_positive` (0.1.2), `test_bug012_angles_must_lie_between_0_and_180_degrees` (0.1.2), `test_bug012_a_wrong_cutoff_stops_the_run_instead_of_giving_numbers` (0.1.2)
 - **none** · 61-65 MDATK-BUG-013 · has · DIFFERENCES PRJ-03: `test_bug013_two_rmsd_targets_with_the_same_data_key_are_refused` (0.1.2)
 - **none** · 61-65 MDATK-BUG-014 · has · DIFFERENCES LD-04: `test_bug014_a_negative_or_non_finite_time_step_override_is_refused` (0.1.2)
 - **none** · 61-65 MDATK-BUG-015 · has · DIFFERENCES AN-16, AN-17: `test_bug015_rmsd_of_one_atom_is_zero_and_of_two_atoms_exact` (0.1.2), `test_bug015_rigid_copies_have_rmsd_zero` (0.1.2)

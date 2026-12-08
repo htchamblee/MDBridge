@@ -35,3 +35,40 @@ decided 2026-12-08 as recommended).
   confirmed yet: counterparts are planned or named from MDBridge's records).
 - **Provenance check of 5.4.3**: `docs/specs/m9-amoeba14-provenance.md`; for the owner: section 4's choice
   and section 5's questions on Table 1.
+
+## A2 Schema and small generator changes (2026-12-08)
+
+MDATK 0.1.4's (and for PRJ-14 0.1.2's) design, ported from MDATK's own code; DIFFERENCES "Milestone 9 A2"
+(WG-35 ... WG-41, LUA-22, WZ-11, RD-B14, PRJ-14). The parity data keep v0.0.4.1 as the reference, these items
+applied on the test side (`improvements_workflow.schema_0141()` / `_patch_a2()`, `improvements_cli.py`,
+`improvements_chem.py`, `improvements_readers_pdb.py`); the drift record compares the recorded plans with 0.1.4.1.
+
+- **Row 14 `schema.ANY`**: `core::kAnyRequirement` ("__any__") in `core::requirementsMet` (the wizard's greying
+  and hiding), the step-type table (`tools/gen_step_types.py` writes the alternatives as tables), the Lua API
+  (`mdb.ANY`, checked when a file loads; an addition to API 1, D6 of milestone 8 kept: LUA-22) and
+  docs/user-steps.md (WG-35).
+- **Rows 13, 14 velocities and tempi** (Amber MD): the templates' *Velocities* New (heating) / Continue
+  (equilibration, production), tempi greyed unless new velocities or a ramp, 0.1.4's tooltip, and the info
+  "tempi is ignored" no longer for a ramped stage (WG-36). The OpenMM step's half comes with E1.
+- **Row 38 PBRadii**: the option, the leap line, the `box_shape` / `pbradii` port data (WG-37). **Row 48**:
+  55.4 M (WG-38). **Rows 9, 26**: the kinds `dcd`, `state`, DCD for the analysis and VMD steps (WG-39;
+  0.1.4's `table` waits for the steps that use it). **Row 30**: the builder's `hydrogens` / `phosphate5`
+  port data (WG-40).
+- **Row 44 `StepContext.consumers`**: the plan engine, `ctx.consumers([port])` in Lua (LUA-22), and the
+  wizards: MDBridge's wizards already follow every change of the plan, so a feeding step's open wizard checks
+  again (WG-41, WZ-11).
+- **Row 54 OpenMM's residue numbers**: `io::pdbNumber` (0.1.4's `pdb_number`) in both PDB readers (RD-B14).
+  The helper's renumbering (row 53) and two of `test_pdb_large_systems.py`'s tests move to E1.
+- **MDATK-BUG-012 (A1's open decision)**: MDBridge's validate() takes 0.1.2's checks and words for the analysis
+  parameters and the time step override (PRJ-14; MDBridge keeps its inner <= outer check for valid cutoffs
+  only), so the edit model's parity step `edit_model` moved to the 0.1.4.1 reference (`--mdatk-0141`;
+  `improvements_terms`' `_from_plain` passes 0.1.4's `unknown` argument on). `--mdatk-latest` (0.1.1) now
+  serves `mdatk_latest` alone.
+- **Tests**: `StepTypeSchema.MdatkLaterSchema`, `StepConsumers.*` (MDATK's five consumer tests),
+  `LuaStep.RequirementsWithAlternatives`, `LuaStep.ContextNamesTheStepsItsOutputsFeed`,
+  `WizardTests::tempiGreyedWhileAStageContinuesVelocities`, `WizardTests::feedingStepsCheckAgain`,
+  `Pdb.ReadsNumbersPastTheField`, `Loader.OpenmmResidueNumbersPastTheField`; new workflow cases
+  (`pbradii=mbondi3+leap-lines`, `pbradii=mbondi3+water=none`, `vmd` / `mdatk` `trajectory=dcd`) and the
+  requirement cases with ANY. Test audit: A2's seven functions have counterparts (m9-test-audit.md).
+- **Inventory**: section 2.1 has 22, partly 8, lacks 47, n/a 3 (rows 9 and 26 partly: the OpenMM outputs
+  with E1 / E4).

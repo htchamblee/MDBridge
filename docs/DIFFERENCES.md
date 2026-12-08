@@ -268,8 +268,9 @@ never rewrapped in MDAnalysis' "Failed to construct topology ..." / ChainReader 
 - **GROMACS .top (LD-02).** `.top` stays parm7 (MDATK's mapping), but a file whose first line is not
   `%VE` gives `<file>: not an Amber parm7 topology (GROMACS .top files are not supported)`. *Tested:*
   test_loader.cpp GromacsTopFile.
-- **Time step validation (LD-04).** validate() reports `inputs.dt_ps must be positive (0: the
-  trajectory's own time step).` for NaN, infinite and negative values, and loadSystem() rejects them
+- **Time step validation (LD-04).** validate() reports `The time step override must be a positive number of
+  ps (not set or 0: the times stored in the trajectory).` (MDATK 0.1.2's words since PRJ-14) for NaN, infinite
+  and negative values, and loadSystem() rejects them
   (MDATK passed them on: NaN or decreasing times). *Tested:* test_project_model.cpp ValidateTimeStep,
   test_loader.cpp InvalidTimeStep, loader_cases.json.
 - **The time step override replaces the files' times (LD-05).** With `inputs.dt_ps` set, frame k of
@@ -599,7 +600,8 @@ test_selections.cpp; cli_cases.json (`info_groups`); framework_cases.json (cache
   cutoff, radius and tolerance to be a finite number > 0 ("H-bond distance cutoff must be
   positive." / "... must be finite."), the H-bond and stacking angle cutoffs to lie in [0, 180]
   ("... must be between 0 and 180 degrees."), and keeps the Mg inner <= outer check for valid
-  cutoffs; the checks stand where MDATK's two did (core::analysisParameterProblems). *Why:* silent
+  cutoffs; the checks stand where MDATK's two did (core::analysisParameterProblems; milestone 9 A2 took
+  MDATK 0.1.2's checks and words for them, PRJ-14). *Why:* silent
   nonsense results. *Tested:* project-model/validate_cases.json (new cases), cli_cases.json
   (info_invalid_parameters, analyze_invalid_parameters); tests/parity/improvements_cli.py applies
   the same checks to MDATK's validate().
@@ -2147,6 +2149,7 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | WC-01 ... WC-05 | Workflow: the commands | 01 the hint names `mdbridge workflow tools`, 02 Ctrl-C stops what runs, 03 `template` and the stamp under one lock (0.1.2), 04 amber-md's topology quoted for the shell (owner), 05 the DISANG file with LF line ends |
 | US-01 ... US-05 | Workflow: user step types (milestone 7 W3-D) | 01 one registry of step types per open project, 02 where user steps come from (D8; `[workflow] user_step_dirs`, `[user_steps] dirs`), 03 the *User step types* page, 04 paths outside the project directory (the absolute path of the project file changed), 05 the step log names the user steps |
 | WG-33, WG-34 (milestone 8, before v0.1) | Workflow: the version check and cluster mode | 33 amber-build without AMBERHOME and tleap says so, 34 the CP check in cluster mode says where and when the CP files are made |
+| WG-35 ... WG-41, LUA-22, WZ-11, RD-B14, PRJ-14 (milestone 9 A2) | MDATK 0.1.4's schema, small generator changes and readers | 35 requirements with alternatives (`schema.ANY`), 36 stage templates' velocities and tempi greyed, 37 GB radii (PBRadii) and `box_shape` / `pbradii` port data, 38 55.4 M, 39 file kinds `dcd` and `state`, 40 the builder's `hydrogens` / `phosphate5` port data, 41 `StepContext.consumers`; LUA-22 `mdb.ANY` and `ctx.consumers` added to API 1; WZ-11 feeding steps' wizards check again; RD-B14 OpenMM's residue numbers past 9999; PRJ-14 MDATK 0.1.2's checks of the analysis parameters (all 0.1.4 but PRJ-14: 0.1.2) |
 | TERM-01 ... TERM-06 | Terminology: directory, not folder; MDBridge's name | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases, 03 MDBridge's name where MDBridge does the work (owner, before v0.1), 04 the rest of MDBridge's name: the window's default file name, the builder's citation names, messages (owner, before v0.1), 05 the structure builder's empty *Python* is MDBridge's builder (owner, before v0.1), 06 `project show`'s `MDATK format` row, not `Written by` (owner) |
 
 ## Interface: 3D view and figure preview (src/app/gui, src/app/commands/project_view.cpp, src/render/view.cpp, software_view.cpp)
@@ -5967,6 +5970,101 @@ directory and subdirectory, not folder; names MDATK's file formats store keep lo
   file; `mdbridge project show` run in-process through `app::cliMain`, on Linux and macOS: the padded `MDATK format`
   line, no `Written by`). No generated data has the row (MDATK has no `project show`; `cli_parity.py` and the
   parity data compare only `--json`), so nothing was regenerated.
+
+## Milestone 9 A2: MDATK 0.1.4's schema, small generator changes and readers (src/core/step_types*, src/workflow, src/io/pdb*.cpp; docs/specs/m9-plan.md 5.1)
+
+Features of MDATK 0.1.4 (and, for PRJ-14, 0.1.2) that MDATK v0.0.4.1 lacks, ported from MDATK's own code
+(m9-plan rows 9, 13, 14, 26, 30, 38, 44, 48, 54). The parity data keep v0.0.4.1 as the reference: the test side
+applies these items to v0.0.4.1 as patches of MDATK's code (`tests/parity/improvements_workflow.py`
+`schema_0141()` and `_patch_a2()`, `improvements_cli.py`, `improvements_readers_pdb.py`), so the recorded cases
+hold MDBridge's behaviour; the drift record (`tests/data/mdatk-0.1.4.1/workflow_drift.json`,
+`docs/specs/m9-drift.md`) compares them with MDATK 0.1.4.1's own generators on the recorded plans.
+
+- **WG-35: requirements with alternatives (`schema.ANY`, MDATK 0.1.4).** An option's or section's requirements
+  are all-of conditions; the key `__any__` (`core::kAnyRequirement`; MDATK's `schema.ANY`) holds a list of
+  alternatives, tables of conditions of which one must hold (none, or anything that is not such a list: never
+  met). `core::requirementsMet` decides it for the wizard's greying and hiding (`OptionForm`), the step-type
+  table carries it (`tools/gen_step_types.py` writes tables), and user steps declare it as
+  `requires = {kind = "md", [mdb.ANY] = {{restart = {"auto", "new"}}, {ramp = true}}}` (LUA-22). *Tested:*
+  `step-types/requirements_cases.json` (0.1.4's `requirements_met` with ANY: empty, single, nested
+  alternatives), `StepTypeSchema.RequirementsMatchMdatk`, `LuaStep.RequirementsWithAlternatives`.
+- **WG-36: velocities of the stage templates, tempi greyed while a stage continues them (MDATK 0.1.4).** The
+  Amber MD templates *Heating* / *Heating with a ramp* set *Velocities: New*, the equilibration and production
+  templates *Continue* (0.0.4.1: every template *Auto*); the default stages therefore write the same mdin
+  files as before (Auto gave the same choice), and a list that starts with an equilibration or production stage
+  now asks for input velocities, as 0.1.4 does. *Initial temperature (tempi)* requires an MD stage with new
+  velocities (Auto or New) or a temperature ramp (`schema.ANY`), so the wizard greys it out where pmemd
+  ignores it, with 0.1.4's tooltip; and the planner's info "tempi is ignored when velocities are continued" is
+  no longer given for a ramped stage, which starts its ramp at tempi (0.1.1's condition, the rule the greying
+  follows; the rest of 0.0.13's ramp checks comes with wave B1). The OpenMM step's part is wave E1. *Tested:*
+  `StepTypeSchema.MdatkLaterSchema`, `WizardTests::tempiGreyedWhileAStageContinuesVelocities` (MDATK's
+  `test_tempi_is_greyed_out_when_a_stage_continues_the_velocities`), the workflow cases (`stages=[eq]` ...,
+  `segments:eq=2+ramp-continued`), the GUI cases of the stage editor (regenerated).
+- **WG-37: GB radii (PBRadii) of the Amber build (MDATK 0.1.4).** The option *GB radii (PBRadii)* (solvent
+  section, after the Mg²⁺-Cl⁻ pair term; tleap's default, mbondi3, mbondi2, mbondi, bondi, amber6) writes
+  `set default PBRadii <set>` into every tleap input after the libraries and before the leap commands before
+  loadpdb; *Default* writes nothing, so every existing build writes what it wrote. The outputs' port data carry
+  `box_shape` (the box of a solvated build, else "") and `pbradii` (the option's set, tleap's mbondi for the
+  default, a `set default PBRadii` line of the step's own leap commands winning), after `four_site_water`, as
+  0.1.4's. The tooltip's "MDATK's leaprc files" reads "the leaprc files the build sources" (TERM-03). *Tested:*
+  the workflow cases `tool:amber-build:pbradii=*`, `pbradii=mbondi3+leap-lines`, `pbradii=mbondi3+water=none`
+  and every amber-build case's port data (regenerated; the drift record holds them against 0.1.4.1).
+- **WG-38: 55.4 M (MDATK 0.1.4).** The *Extra salt pairs* tooltip divides by 55.4 (the water molarity OpenMM's
+  Modeller and MDATK's OpenMM step use, ≈ water at 20 °C), not 55.5. *Tested:* `step-types/setting_comments.json`,
+  `StepTypeSchema.MdatkLaterSchema`.
+- **WG-39: the file kinds `dcd` and `state` (MDATK 0.1.4).** `dcd` (DCD trajectory, `.dcd`) and `state` (OpenMM
+  state, `.xml`) join the file kinds after `nc` (the *Existing file* step offers them); the analysis step's and
+  VMD's trajectory inputs take `dcd` (VMD reads it as `dcd`). 0.1.4's `table` kind comes with the steps that
+  use it (wave G). *Tested:* `step-types/registry_cases.json` (`guess_kind` of `.dcd`, `.xml`),
+  `StepTypeSchema.MdatkLaterSchema`, the workflow cases `tool:vmd:trajectory=dcd`, `tool:mdatk:trajectory=dcd`.
+- **WG-40: the structure builder's port data say hydrogens and 5'-phosphates (MDATK 0.1.4 `model_data`).** A
+  helix built with *Hydrogens* or *5'-phosphate* has `hydrogens` / `phosphate5` true in its PDB's port data
+  (after `chirality` and `protonated_c`); 0.1.4's other keys (`build`, `rna`, `dna`, `l_rna`, `l_dna`) come with
+  the DNA and chimera builds (P18, wave G). *Tested:* the workflow cases `tool:structure-builder:hydrogens=True`,
+  `phosphate5=True` (regenerated).
+- **WG-41: a step knows the steps its outputs feed (`StepContext.consumers`, MDATK 0.1.4).** The plan gives each
+  step's context the steps its outputs feed over valid connections, in the order of the connections: node id,
+  label, step type, their input port, the output port, and their settings as normalised (a copy);
+  `StepContext::consumers()` / `consumers(port)`, Lua `ctx.consumers([port])` (LUA-22). The stand-alone wizard's
+  plan and a context made without a plan have none. The open wizards of the steps that feed a step check again
+  when its settings change (0.1.4's planner refreshes the feeding steps' wizards); MDBridge's wizards already
+  follow every change of the plan (WZ-07), so this holds without a change of the window (WZ-11 records it).
+  *Tested:* `StepConsumers.*` (MDATK's five tests of `tests/test_plan_consumers.py`, on the stub step types),
+  `LuaStep.ContextNamesTheStepsItsOutputsFeed`, `WizardTests::feedingStepsCheckAgain`.
+- **LUA-22: additions to API version 1 (owner decision D6 of milestone 8 kept).** `mdb.ANY` (the key of a
+  requirement's alternatives, WG-35) and `ctx.consumers([port])` (WG-41); files written for version 1 keep
+  working, `api = 1` stays. A `requires[mdb.ANY]` that is not a non-empty list of tables is refused when the file
+  loads: "'requires' [mdb.ANY] is not a list of alternatives (tables of settings)". *Tested:*
+  `LuaStep.RequirementsWithAlternatives`, `LuaStep.ContextNamesTheStepsItsOutputsFeed`; docs/user-steps.md.
+- **WZ-11: the wizards of feeding steps check again (MDATK 0.1.4).** See WG-41. *Tested:*
+  `WizardTests::feedingStepsCheckAgain`.
+- **RD-B14: OpenMM's residue numbers past 9999 (MDATK 0.1.4 `pdbtools.pdb_number`).** Past 9999 residues OpenMM
+  writes residue numbers in hexadecimal (10000 is `A000`) and repeats its water-box tiles' ids (`9`, `A`,
+  `100A`). Both PDB readers now read such a field as 0.1.4's reader does: a decimal number, else OpenMM's
+  hexadecimal when the field is full of upper-case hexadecimal digits starting with A-F, else hybrid-36
+  (`A00G` = 10016, lower case after `ZZZZ`), else base 36 for any other id of ASCII letters and digits
+  (`io::pdbNumber`). The PDB tools (`read_pdb`'s port, src/io/pdb.cpp) stopped with "unreadable residue
+  number 'A000'" (MDATK 0.1.3); the topology reader (src/io/pdb_topology.cpp, MDAnalysis' behaviour) gave every
+  such atom resid 1 with a warning, so the waters merged into one residue (MDATK's 21,005 residues read for
+  90,345); now each keeps its residue (the resid wrapping rule unchanged), and only a blank or unreadable field
+  gets resid 1 with the warning. MDATK accepts non-ASCII letters and digits (Python's `str.isalnum`); MDBridge
+  reads ASCII ones only. The helper's renumbering of such PDBs (`fit_pdb_numbers`) comes with the OpenMM step
+  (E1). *Tested:* `Pdb.ReadsNumbersPastTheField` (MDATK's `test_the_reader_reads_numbers_past_the_field`),
+  `Loader.OpenmmResidueNumbersPastTheField`, `Loader.ReaderWarnings` (`resid_wrap.pdb`: `  x ` is residue 33);
+  the expected data through `improvements_readers_pdb.equivalent_pdb_text` (such numbers written in decimal for
+  MDAnalysis).
+- **PRJ-14: the analysis parameters checked as MDATK 0.1.2 checks them (MDATK-BUG-012).** MDBridge's validate()
+  (PRJ-01) already refused NaN, infinite and non-positive cutoffs; it now uses 0.1.2's checks and words, so the
+  edit model locates them as 0.1.2 does: a distance, radius or the dielectric constant that is not finite "...
+  must be a finite number.", one that is not positive "... must be positive." ("Dielectric constant", not
+  "Energy dielectric constant"); the H-bond and stacking angle cutoffs and the Mg angle tolerance must be finite
+  and between 0 and 180 degrees (the tolerance was required positive: 0 is now allowed, above 180 refused); the
+  time step override "The time step override must be a positive number of ps (not set or 0: the times stored
+  in the trajectory)." (LD-04's words before). MDBridge keeps its own refinement: the Mg inner > outer check
+  only when both cutoffs are valid. The edit model's parity data are recorded on MDATK 0.1.4.1 now (the step
+  `edit_model`, `--mdatk-0141`; on 0.1.1 before), where `problems()` has these checks. *Tested:*
+  `ProjectDocument.ProblemsOfEveryValidateCaseAreLocated` (0.1.4.1's problems), `project-model/validate_cases.json`,
+  `cli/cli_cases.json` (regenerated), `ProjectModel.ValidateTimeStep`.
 
 ## Planned (from the improvement register; add each entry here when it lands)
 
