@@ -870,6 +870,106 @@ TEST(PlanWizard, ScratchNodesAndSingleStepPlans) {
     EXPECT_EQ(plan.generate(std::vector<std::string>{"wizard-amber-md"}).at(0).second.size(), 3u);
 }
 
+// ---- StepContext.consumers (MDATK 0.1.4 tests/test_plan_consumers.py; WG-41) --------------------------------------
+
+// MDATK's plan with the stub step types: a build whose topology feeds the MD step and VMD, and whose coordinates feed
+// the MD step (MDATK's: a builder whose PDB feeds an Amber build and a model check, its secondary structure the check)
+struct ConsumerPlan {
+    std::shared_ptr<wf::Generators> registry = stubRegistry();
+    core::WorkflowParams w;
+    core::PlanNode build, md, vmd;
+    ConsumerPlan() {
+        w.project_name = "p";
+        build = wf::addNode(w, "amber-build", 40, 40, std::nullopt, {}, {}, registry.get());
+        md = wf::addNode(w, "amber-md", 300, 40, std::nullopt, {}, {}, registry.get());
+        vmd = wf::addNode(w, "vmd", 300, 240, std::nullopt, {}, {}, registry.get());
+        wf::connect(w, build.id, "topology", md.id, "topology", registry.get());
+        wf::connect(w, build.id, "topology", vmd.id, "topology", registry.get());
+        wf::connect(w, build.id, "coordinates", md.id, "coordinates", registry.get());
+    }
+    core::PlanNode& node(const std::string& id) {
+        return *std::find_if(w.nodes.begin(), w.nodes.end(), [&](const core::PlanNode& n) { return n.id == id; });
+    }
+};
+
+std::vector<std::string> consumerTools(const std::vector<wf::Consumer>& consumers) {
+    std::vector<std::string> out;
+    for (const wf::Consumer& c : consumers) out.push_back(c.tool);
+    return out;
+}
+
+TEST(StepConsumers, NameEachStepItsPortAndSettings) {  // test_consumers_name_each_step_its_port_and_settings
+    ConsumerPlan p;
+    const wf::Plan plan(p.w, options(*p.registry));
+    const wf::StepContext& ctx = *plan.at(p.build.id).ctx;
+    const std::vector<wf::Consumer> got = ctx.consumers("topology");
+    ASSERT_EQ(got.size(), 2u);
+    EXPECT_EQ((std::vector<std::string>{got[0].nodeId, got[0].tool, got[0].input, got[0].output}),
+              (std::vector<std::string>{p.md.id, "amber-md", "topology", "topology"}));
+    EXPECT_EQ((std::vector<std::string>{got[1].nodeId, got[1].tool, got[1].input, got[1].output}),
+              (std::vector<std::string>{p.vmd.id, "vmd", "topology", "topology"}));
+    // normalised settings: every option of the consumer, defaults filled in
+    EXPECT_EQ(got[0].settings, core::stepType("amber-md").normalise({}));
+    EXPECT_EQ(*setting(got[0].settings, "engine"), Value("pmemd.cuda"));
+    EXPECT_EQ(got[0].label, plan.at(p.md.id).label);
+    std::vector<std::string> outputs;
+    for (const wf::Consumer& c : ctx.consumers()) outputs.push_back(c.output);
+    EXPECT_EQ(outputs, (std::vector<std::string>{"topology", "topology", "coordinates"}));
+    EXPECT_EQ(ctx.consumers("coordinates").at(0).input, "coordinates");
+    // steps without consumers, and the steps at the end of the plan
+    EXPECT_TRUE(plan.at(p.md.id).ctx->consumers().empty());
+    EXPECT_TRUE(plan.at(p.vmd.id).ctx->consumers("image").empty());
+    EXPECT_TRUE(ctx.consumers("pdb").empty());
+}
+
+TEST(StepConsumers, FollowChangesOfThePlan) {  // test_consumers_follow_changes_of_the_plan
+    ConsumerPlan p;
+    EXPECT_EQ(*setting(wf::Plan(p.w, options(*p.registry)).at(p.build.id).ctx->consumers("topology")[0].settings,
+                       "engine"),
+              Value("pmemd.cuda"));
+    for (auto& [key, value] : p.node(p.md.id).settings) {  // a setting of the step downstream changes
+        if (key == "engine") value = Value("pmemd");
+    }
+    EXPECT_EQ(*setting(wf::Plan(p.w, options(*p.registry)).at(p.build.id).ctx->consumers("topology")[0].settings,
+                       "engine"),
+              Value("pmemd"));
+    wf::removeNode(p.w, p.vmd.id);  // a consumer goes
+    EXPECT_EQ(consumerTools(wf::Plan(p.w, options(*p.registry)).at(p.build.id).ctx->consumers()),
+              (std::vector<std::string>{"amber-md", "amber-md"}));
+    p.w.edges.clear();  // its connections go
+    EXPECT_TRUE(wf::Plan(p.w, options(*p.registry)).at(p.build.id).ctx->consumers().empty());
+}
+
+TEST(StepConsumers, SettingsAreACopy) {  // test_consumer_settings_are_a_copy
+    ConsumerPlan p;
+    const wf::Plan plan(p.w, options(*p.registry));
+    std::vector<wf::Consumer> got = plan.at(p.build.id).ctx->consumers("topology");
+    got[0].settings.clear();
+    EXPECT_EQ(*setting(plan.at(p.md.id).settings, "engine"), Value("pmemd.cuda"));
+    EXPECT_EQ(plan.at(p.build.id).ctx->consumers("topology")[0].settings, plan.at(p.md.id).settings);
+}
+
+TEST(StepConsumers, NoneWithoutAPlan) {  // test_no_consumers_without_a_plan
+    EXPECT_TRUE(wf::StepContext("p", 1, "s", "build").consumers().empty());
+    ConsumerPlan p;
+    const wf::Plan solo = wf::singleStepPlan(p.w, p.build, options(*p.registry));
+    EXPECT_TRUE(solo.at(p.build.id).ctx->consumers().empty());
+    // a copy of a context keeps them (MDATK: with_stamp)
+    wf::StepContext ctx("p", 1, "s", "build");
+    ctx.feeds.push_back(wf::Consumer{"n2", "02 · x", "amber-build", "structure", "pdb", {}});
+    wf::StepContext other = ctx;
+    other.stamp = "t";
+    EXPECT_EQ(other.consumers().at(0).nodeId, "n2");
+}
+
+TEST(StepConsumers, InvalidConnectionsFeedNothing) {  // test_invalid_connections_feed_nothing
+    ConsumerPlan p;
+    p.w.edges[0].output = "no-such-port";  // an edge the plan ignores (with a warning on the consumer)
+    const wf::Plan plan(p.w, options(*p.registry));
+    EXPECT_EQ(consumerTools(plan.at(p.build.id).ctx->consumers()), (std::vector<std::string>{"vmd", "amber-md"}));
+    EXPECT_TRUE(anyContains(messages(plan.at(p.md.id), wf::kWarning), "no longer produces 'no-such-port'"));
+}
+
 // ---- --set KEY=VALUE --------------------------------------------------------------------------------------
 
 std::string overrideError(const core::StepType& type, Table& s, std::string_view assignment) {

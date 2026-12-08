@@ -139,6 +139,22 @@ struct Reader {
             fail("'requires' is not a table of settings");
         }
         for (const auto& [key, wanted] : *value->get<Table>()) {
+            if (key == core::kAnyRequirement) {  // mdb.ANY: a non-empty list of tables of settings
+                const Array* alternatives = wanted.get<Array>();
+                const bool ok = alternatives != nullptr && !alternatives->empty() &&
+                                std::all_of(alternatives->begin(), alternatives->end(), [](const Value& alt) {
+                                    return alt.isTable() || (alt.isArray() && alt.size() == 0);
+                                });
+                if (!ok) {
+                    fail("'requires' [mdb.ANY] is not a list of alternatives (tables of settings)");
+                }
+                Array checked;
+                for (const Value& alt : *alternatives) {
+                    checked.push_back(alt.isTable() ? alt : Value(Table{}));
+                }
+                out.emplace_back(key, Value(std::move(checked)));
+                continue;
+            }
             out.emplace_back(key, wanted);
         }
         return out;

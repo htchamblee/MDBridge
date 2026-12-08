@@ -1,5 +1,6 @@
 #include "mdbridge/core/step_types.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <cstdint>
@@ -243,6 +244,18 @@ std::string_view optionKindName(OptionKind kind) {
 bool requirementsMet(const Requirements& requirements, const Table& values) {
     static const Value none;
     for (const auto& [key, wanted] : requirements) {
+        if (key == kAnyRequirement) {  // MDATK 0.1.4 schema.ANY: one of the alternatives
+            const Array* alternatives = wanted.get<Array>();
+            const bool any = alternatives != nullptr &&
+                             std::any_of(alternatives->begin(), alternatives->end(), [&values](const Value& alt) {
+                                 const Table* conditions = alt.get<Table>();
+                                 return conditions != nullptr && requirementsMet(*conditions, values);
+                             });
+            if (!any) {
+                return false;
+            }
+            continue;
+        }
         const Value* found = lookup(values, key);
         const Value& have = found ? *found : none;
         if (const bool* flag = wanted.get<bool>()) {

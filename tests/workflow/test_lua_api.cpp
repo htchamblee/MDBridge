@@ -1042,6 +1042,89 @@ TEST(LuaStep, FilesThatDoNotDeclareProperly) {
     EXPECT_EQ(steps[1]->describe({}), "b2");
 }
 
+// WG-35 / LUA-22: mdb.ANY (MDATK 0.1.4's schema.ANY), an addition to API version 1: a requirement whose
+// alternatives are tables of settings, one of which must hold
+TEST(LuaStep, RequirementsWithAlternatives) {
+    const auto steps = loadStepFile("u.lua", R"lua(
+return {api = 1, version = "1", name = "w9a2-any", sections = {{key = "main", options = {
+  {key = "kind", kind = "choice", default = "md", choices = {"md", "min"}},
+  {key = "restart", kind = "radio", default = "auto", choices = {"auto", "new", "continue"}},
+  {key = "ramp", kind = "bool", default = false},
+  {key = "tempi", kind = "float", default = 0.0,
+   requires = {kind = "md", [mdb.ANY] = {{restart = {"auto", "new"}}, {ramp = true}}}}}}}}
+)lua");
+    ASSERT_EQ(steps.size(), 1u);
+    EXPECT_EQ(mdbridge::core::kAnyRequirement, "__any__");
+    const mdbridge::core::Option& tempi = steps[0]->declaredType()->sections[0].options[3];
+    const auto met = [&](const char* kind, const char* restart, bool ramp) {
+        return mdbridge::core::requirementsMet(
+            tempi.requirements, Table{{"kind", Value(kind)}, {"restart", Value(restart)}, {"ramp", Value(ramp)}});
+    };
+    EXPECT_TRUE(met("md", "auto", false));
+    EXPECT_TRUE(met("md", "new", false));
+    EXPECT_FALSE(met("md", "continue", false));
+    EXPECT_TRUE(met("md", "continue", true));
+    EXPECT_FALSE(met("min", "new", true));
+    // what is not a list of alternatives is refused when the file loads
+    const auto message = [](const char* condition) -> std::string {
+        try {
+            loadStepFile("steps/bad.lua", std::string("return {api = 1, version = '1', name = 'x', sections = {{key = "
+                                                      "'m', options = {{key = 'k', kind = 'bool', requires = ") +
+                                              condition + "}}}}}");
+        } catch (const StepFileError& e) {
+            return e.what();
+        }
+        return "(no error)";
+    };
+    const std::string refused = "steps/bad.lua: option 'k' of step 'x': 'requires' [mdb.ANY] is not a list of "
+                                "alternatives (tables of settings)";
+    EXPECT_EQ(message("{[mdb.ANY] = true}"), refused);
+    EXPECT_EQ(message("{[mdb.ANY] = {}}"), refused);
+    EXPECT_EQ(message("{[mdb.ANY] = {1, 2}}"), refused);
+    EXPECT_EQ(message("{[mdb.ANY] = {{a = 1}, {}}}"), "(no error)");
+}
+
+// WG-41 / LUA-22: ctx.consumers (MDATK 0.1.4's StepContext.consumers), an addition to API version 1: the steps the
+// step's outputs feed, each a copy {node_id, label, tool, input, output, settings}
+TEST(LuaStep, ContextNamesTheStepsItsOutputsFeed) {
+    const auto steps = loadStepFile("u.lua", R"lua(
+return {api = 1, version = "1", name = "w9a2-consumers",
+  check = function(s, ctx)
+    local out = {}
+    for _, port in ipairs({mdb.null, "pdb", "secstruct"}) do
+      local found = port == mdb.null and ctx.consumers() or ctx.consumers(port)
+      local names = {}
+      for _, c in ipairs(found) do
+        c.settings.strip_5p = "changed"  -- a copy
+        names[#names + 1] = table.concat({c.node_id, c.label, c.tool, c.input, c.output,
+                                          tostring(c.settings.strip_5p)}, "|")
+      end
+      out[#out + 1] = mdb.issue("info", table.concat(names, "; "))
+    end
+    local first = ctx.consumers("pdb")[1]
+    out[#out + 1] = mdb.issue("info", tostring(first and first.settings.strip_5p))
+    return out
+  end}
+)lua");
+    workflow::StepContext ctx = demoContext();
+    ctx.feeds = {workflow::Consumer{"n4", "04 · Amber · system build", "amber-build", "structure", "pdb",
+                                    Table{{"strip_5p", Value(true)}}},
+                 workflow::Consumer{"n5", "05 · SimRNA", "simrna", "secstruct", "secstruct", Table{}}};
+    const std::vector<workflow::Issue> found = steps[0]->check({}, ctx);
+    ASSERT_EQ(found.size(), 4u);
+    EXPECT_EQ(found[0].message, "n4|04 · Amber · system build|amber-build|structure|pdb|changed; "
+                                "n5|05 · SimRNA|simrna|secstruct|secstruct|changed");
+    EXPECT_EQ(found[1].message, "n4|04 · Amber · system build|amber-build|structure|pdb|changed");
+    EXPECT_EQ(found[2].message, "n5|05 · SimRNA|simrna|secstruct|secstruct|changed");
+    EXPECT_EQ(found[3].message, "true");
+    EXPECT_EQ(ctx.feeds[0].settings, (Table{{"strip_5p", Value(true)}}));
+    // none without a plan
+    const std::vector<workflow::Issue> none = steps[0]->check({}, workflow::StepContext("p", 1, "s", "x"));
+    ASSERT_EQ(none.size(), 4u);
+    EXPECT_EQ(none[0].message, "");
+    EXPECT_EQ(none[3].message, "nil");
+}
+
 TEST(LuaStep, ErrorsOfACallBecomeTheStepsIssue) {
     const char* source = R"lua(
 return { api = 1, version = "1", name = "w1b-errors",

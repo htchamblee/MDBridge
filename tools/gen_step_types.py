@@ -174,6 +174,13 @@ def cpp_value(v, column: int = 0, indent: int = 0) -> str:
             return one
         pad = " " * (indent + 4)
         return "Value(Array{\n" + "".join(f"{pad}{x},\n" for x in items) + " " * indent + "})"
+    if isinstance(v, dict):  # the alternatives of schema.ANY (MDATK 0.1.4): tables of requirements
+        items = [f"{{{cpp_string(k, 0, 0)}, {cpp_value(x, 0, indent + 4)}}}" for k, x in v.items()]
+        one = "Value(Table{" + ", ".join(items) + "})"
+        if column + len(one) + 2 <= WIDTH:
+            return one
+        pad = " " * (indent + 4)
+        return "Value(Table{\n" + "".join(f"{pad}{x},\n" for x in items) + " " * indent + "})"
     raise TypeError(f"unsupported value {v!r}")
 
 

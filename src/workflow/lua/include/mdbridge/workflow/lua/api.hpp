@@ -4,7 +4,7 @@
 // call. Values cross as core::Value (convert.hpp); numbers reach text only through mdb.text, which
 // writes them as Python does (risk 1 of the plan).
 //
-//   mdb.api                      1 (kApiVersion)
+//   mdb.api                      1 (kApiVersion; additions to version 1 keep it: mdb.ANY, ctx.consumers)
 //   mdb.program, mdb.version     "MDBridge" and its version (generated files say "written by ...")
 //   mdb.null, mdb.sorted_pairs   (host.hpp)
 //   mdb.dict(init), mdb.list(t), mdb.tuple(...)   an insertion-ordered dict (Python's), an array,
@@ -42,6 +42,14 @@
 //                                setting of kind bool, is true), an id of digits or a short name,
 //                                the timeout 1-60 s, kPubchemPerCall lookups per call and
 //                                GeneratorLimits::pubchemLookups per plan operation
+//
+//   mdb.ANY                      "__any__", the key of a requirement's alternatives (MDATK 0.1.4's
+//                                schema.ANY, core::kAnyRequirement): requires = {kind = "md",
+//                                [mdb.ANY] = {{restart = {"auto", "new"}}, {ramp = true}}}
+//
+// ctx.consumers([port]) lists the steps the step's outputs (output `port`) feed, in the order of the plan's
+// connections, each {node_id, label, tool, input, output, settings} (MDATK 0.1.4 StepContext.consumers; the
+// settings normalised; a copy): a step can prepare its output for what reads it. None without a plan.
 //
 // ctx gives handles, never paths a generator could open (plan 4.4): ctx.existing(port) for the
 // step's inputs; ctx.existing_path(path) only for a regular file under the plan directory that is not

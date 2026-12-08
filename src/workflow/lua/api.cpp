@@ -2047,13 +2047,31 @@ int ctxSourceLabel(lua_State* L) {
     return 1;
 }
 
+// consumers([port]): MDATK 0.1.4 StepContext.consumers, the steps that read this step's outputs (output `port`
+// only), each {node_id, label, tool, input, output, settings}: a copy (the settings normalised, every option)
+int ctxConsumers(lua_State* L) {
+    int a = 0;
+    const StepContext& ctx = contextOf(L, a);
+    const std::vector<Consumer> found = isAbsent(L, a) ? ctx.consumers() : ctx.consumers(argString(L, a));
+    Array out;
+    out.reserve(found.size());
+    for (const Consumer& c : found) {
+        out.emplace_back(Table{{"node_id", Value(c.nodeId)}, {"label", Value(c.label)}, {"tool", Value(c.tool)},
+                               {"input", Value(c.input)}, {"output", Value(c.output)},
+                               {"settings", Value(c.settings)}});
+    }
+    valueToLua(L, Value(std::move(out)), Access::Mutable);
+    return 1;
+}
+
 constexpr luaL_Reg kCtxMethods[] = {{"name", ctxName},           {"own", ctxOwn},
                                     {"from_own", ctxFromOwn},    {"has", ctxHas},
                                     {"value", ctxValue},         {"rel", ctxRel},
                                     {"inp", ctxInp},             {"inps", ctxInps},
                                     {"data", ctxData},           {"existing", ctxExisting},
                                     {"existing_path", ctxExistingPath}, {"source_label", ctxSourceLabel},
-                                    {"path_kind", ctxPathKind},  {nullptr, nullptr}};
+                                    {"path_kind", ctxPathKind},  {"consumers", ctxConsumers},
+                                    {nullptr, nullptr}};
 
 char kCtxMethodsKey = 0;
 
@@ -2180,6 +2198,9 @@ void install(lua_State* L, ApiServices services) {
     lua_setfield(L, mdb, "program");
     lua_pushstring(L, kVersion);
     lua_setfield(L, mdb, "version");
+    // MDATK 0.1.4's schema.ANY: the key of a requirement's alternatives (core::kAnyRequirement)
+    lua_pushlstring(L, core::kAnyRequirement.data(), core::kAnyRequirement.size());
+    lua_setfield(L, mdb, "ANY");
     setFunctions(L, {{"dict", mdbDict}, {"list", mdbList}, {"tuple", mdbTuple}, {"issue", mdbIssue},
                      {"file", mdbFile}, {"port", mdbPort}, {"error_message", mdbErrorMessage},
                      {"helper", mdbHelper}, {"read_text", mdbReadText}, {"pubchem", mdbPubchem},

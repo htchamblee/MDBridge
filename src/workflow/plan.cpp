@@ -385,6 +385,12 @@ void Plan::resolve() {
         }
     }
 
+    // MDATK 0.1.4: the steps each step's outputs feed (StepContext.consumers), with their normalised settings
+    std::map<std::string, std::vector<Consumer>, std::less<>> feeds;
+    for (const core::PlanEdge& e : edges) {
+        const ResolvedStep& dst = *find(e.target);
+        feeds[e.source].push_back(Consumer{e.target, dst.label, dst.node.tool, e.input, e.output, dst.settings});
+    }
     for (const std::string& id : m_order) {
         std::vector<core::PlanEdge> incoming;
         for (const core::PlanEdge& e : edges) {
@@ -392,7 +398,8 @@ void Plan::resolve() {
                 incoming.push_back(e);
             }
         }
-        resolveStep(*find(id), incoming);
+        const auto fed = feeds.find(id);
+        resolveStep(*find(id), incoming, fed != feeds.end() ? std::move(fed->second) : std::vector<Consumer>{});
     }
     checkStepsAndNames();
     checkSharedOutputs();
@@ -456,7 +463,8 @@ void unknownResources(ResolvedStep& step) {
 
 }  // namespace
 
-void Plan::resolveStep(ResolvedStep& step, const std::vector<core::PlanEdge>& incoming) {
+void Plan::resolveStep(ResolvedStep& step, const std::vector<core::PlanEdge>& incoming,
+                       std::vector<Consumer> consumers) {
     if (!step.known()) {
         return;
     }
@@ -556,6 +564,7 @@ void Plan::resolveStep(ResolvedStep& step, const std::vector<core::PlanEdge>& in
     ctx.preview = m_options.preview;
     ctx.clusterMode = clusterMode();
     ctx.amberToolsHere = !m_amberhome.empty();
+    ctx.feeds = std::move(consumers);
     step.ctx = std::move(ctx);
     if (step.type->generates && node.step < 1) {
         step.issues.push_back(makeIssue(kError, "step numbers start at 1"));

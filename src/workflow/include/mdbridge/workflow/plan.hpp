@@ -206,7 +206,8 @@ private:
     ResolvedStep* find(std::string_view id);
     void resolve();
     std::vector<core::PlanEdge> validEdges();
-    void resolveStep(ResolvedStep& step, const std::vector<core::PlanEdge>& incoming);
+    void resolveStep(ResolvedStep& step, const std::vector<core::PlanEdge>& incoming,
+                     std::vector<Consumer> consumers);
     void checkStepsAndNames();
     void checkSharedOutputs();
     void generateStep(ResolvedStep& step);

@@ -76,13 +76,19 @@ return {
   `label`, `kind` (`bool`, `choice`, `radio`, `int`, `float`, `text`, `multiline`, `file`),
   `default`, `tooltip`, `choices`, `minimum`, `maximum`, `step`, `digits`, `optional`, `placeholder`,
   `unit`, `requires`; a section with `["repeat"] = true` is a list of records. `path_settings` names
-  the settings that hold paths relative to the project file.
+  the settings that hold paths relative to the project file. `requires` is a table of settings that must
+  all hold (`true`: set, `false`: not set, a list: one of its values, anything else: that value); its key
+  `mdb.ANY` holds alternatives, of which one must hold: `requires = {kind = "md", [mdb.ANY] =
+  {{restart = {"auto", "new"}}, {ramp = true}}}` (the wizard greys the option out otherwise).
 - `s` is the step's settings, checked and filled in with the defaults; `ctx` is the planner's context:
   `ctx.name(tag, ext)` / `ctx.own(tag, ext)` (file names in the step's directory), `ctx.has(port)`,
   `ctx.inp(port)` / `ctx.inps(port)` (input paths as seen from the step's directory), `ctx.data(port)`,
   `ctx.rel(path)`, `ctx.existing(port)` (a handle to an input file for `mdb.read_text` and
   `mdb.chem`), `ctx.existing_path(path)` (a handle to a regular file inside the plan directory, else
   nil), `ctx.path_kind(key)` (`"file"`, `"directory"` or `"missing"` for a setting of kind file),
+  `ctx.consumers([port])` (the steps the step's outputs, or output `port`, feed: each a table
+  `{node_id, label, tool, input, output, settings}` with the step's settings filled in, so a step can
+  prepare its output for what reads it; none in the stand-alone wizard),
   `ctx.cluster_mode` (the plan's scripts call no MDBridge, [cluster-mode.md](cluster-mode.md)) and
   `ctx.ambertools_here` (in cluster mode: AmberTools was found on this machine, so MDBridge's commands
   that read its files run when the plan is written).

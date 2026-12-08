@@ -27,6 +27,10 @@ std::string_view optionKindName(OptionKind kind);
 // A condition on other settings (schema.py requirements_met), checked in order:
 // a value of true: the setting must be truthy; false: it must not be; an array: the setting must
 // equal one of its items (Python ==, so 1 == true == 1.0); anything else: it must equal the value.
+// The key kAnyRequirement (MDATK 0.1.4's schema.ANY, "__any__") holds alternatives: an array of
+// tables of such conditions, of which at least one must hold (none, or a value that is not such an
+// array: never met), e.g. {"kind": "md", "__any__": [{"restart": ["auto", "new"]}, {"ramp": true}]}.
+inline constexpr std::string_view kAnyRequirement = "__any__";
 using Requirements = std::vector<std::pair<std::string, Value>>;
 bool requirementsMet(const Requirements& requirements, const Table& values);
 

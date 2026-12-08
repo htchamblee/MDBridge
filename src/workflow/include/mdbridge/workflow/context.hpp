@@ -149,6 +149,20 @@ private:
 
 // ---- the step context --------------------------------------------------------------------------
 
+// A step that reads one of this step's outputs (MDATK 0.1.4 base.Consumer, StepContext.consumers): a step whose
+// output is meant for what comes after it (e.g. a PDB prepared for the program it feeds) reads them when it is
+// checked; the plan is resolved again after every change, so they are always current.
+struct Consumer {
+    std::string nodeId;
+    std::string label;   // the consumer's label, "03 · Amber · system build"
+    std::string tool;    // its step type
+    std::string input;   // its input port the connection enters
+    std::string output;  // the output port of this step the connection leaves
+    core::Table settings;  // its settings as the plan normalised them (every option present), a copy
+
+    bool operator==(const Consumer&) const = default;
+};
+
 // Names and inputs of one step as seen from its own folder (base.StepContext). The plan builds one
 // per step after resolving its inputs; generators read it and never change it.
 class StepContext {
@@ -182,6 +196,9 @@ public:
     // Cluster mode: AmberTools was found on this machine (Lua: ctx.ambertools_here), so MDBridge's calls
     // that read its files run when the plan is written; without it they wait for `workflow continue`.
     bool amberToolsHere = false;
+    // The steps this step's outputs feed, in the order of the plan's valid connections (none in the stand-alone
+    // wizard and for a context made without a plan); read them with consumers().
+    std::vector<Consumer> feeds;
 
     // ---- naming
     // File name of one of this step's own files: <project>_<step>_<tag>[_<stamp>][.<ext>].
@@ -211,6 +228,12 @@ public:
     std::string existing(std::string_view port) const;
     // The source label of the port's value ("" without a value).
     std::string sourceLabel(std::string_view port) const;
+
+    // ---- outputs
+    // MDATK 0.1.4 StepContext.consumers: the steps that read any of this step's outputs, or output `port`
+    // (Lua: ctx.consumers([port])).
+    std::vector<Consumer> consumers() const { return feeds; }
+    std::vector<Consumer> consumers(std::string_view port) const;
 };
 
 // ---- generators --------------------------------------------------------------------------------

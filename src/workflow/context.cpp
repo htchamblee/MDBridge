@@ -271,6 +271,16 @@ std::string StepContext::sourceLabel(std::string_view port) const {
     return v != nullptr ? v->sourceLabel : std::string();
 }
 
+std::vector<Consumer> StepContext::consumers(std::string_view port) const {
+    std::vector<Consumer> out;
+    for (const Consumer& c : feeds) {
+        if (c.output == port) {
+            out.push_back(c);
+        }
+    }
+    return out;
+}
+
 // ---- Generator ---------------------------------------------------------------------------------
 
 Generator::Generator(std::string stepType) : m_name(std::move(stepType)) {}
