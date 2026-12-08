@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <set>
@@ -420,6 +421,25 @@ using Lines = std::vector<std::string>;
 
 }  // namespace
 
+// RD-B14 (MDATK 0.1.4's pdb_number): the waters of an OpenMM PDB past 9999 residues, numbered in hexadecimal and by
+// the ids of its water-box tiles, stay apart (MDAnalysis gave each resid 1 and merged them into one residue)
+TEST(Loader, OpenmmResidueNumbersPastTheField) {
+    TempDir dir;
+    std::string text;
+    const char* numbers[] = {"9998", "9999", "A000", "A001", "   9", "   A", "   9"};
+    for (int k = 0; k < 7; ++k) {
+        char line[128];
+        std::snprintf(line, sizeof line,
+                      "HETATM%5d  O   HOH B%s    %8.3f%8.3f%8.3f  1.00  0.00           O\n", k + 1, numbers[k],
+                      static_cast<double>(k), 0.0, 0.0);
+        text += line;
+    }
+    writeFile(dir / "openmm.pdb", text + "END\n");
+    const io::TopologyFile file = io::readTopologyFile(dir / "openmm.pdb");
+    EXPECT_EQ(file.topology->resids, (std::vector<std::int64_t>{9998, 9999, 10000, 10001, 10009, 10010, 10009}));
+    EXPECT_EQ(file.warnings, std::vector<std::string>{});
+}
+
 TEST(Loader, ReaderWarnings) {
     // LD-03: what the readers default, skip or guess is reported, once per kind, with a count and
     // the first line (RD-B04, RD-B07, RD-B09, RD-B10, RD-B11, RD-B13, RD-G06)
@@ -449,7 +469,7 @@ TEST(Loader, ReaderWarnings) {
                     " line 2: the text is not valid UTF-8; bytes that are not UTF-8 are read as Latin-1"});
     const std::string r = fileText("resid_wrap.pdb");
     EXPECT_EQ(warningsOf("resid_wrap.pdb"),
-              (Lines{r + ": 2 atoms have no residue number in columns 23-26; resid 1 is used (first: line 7)",
+              (Lines{r + ": 1 atom has no residue number in columns 23-26; resid 1 is used (line 7)",
                      r + ": no element symbols in columns 77-78; atom types and masses are guessed from the atom "
                          "names"}));
     EXPECT_EQ(warningsOf("serial_stars.pdb").front(),

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <stdexcept>
 #include <utility>
 
 #include "mdbridge/core/detail/data_tables.hpp"
@@ -15,6 +16,70 @@
 #include "text_file.hpp"
 
 namespace mdbridge::io {
+
+std::optional<std::int64_t> pdbNumber(std::string_view field) {
+    using detail::U32;
+    const U32 wide = core::decodeUtf8(field);
+    try {
+        if (const auto value = core::tryPythonInt(field)) {
+            return value;
+        }
+    } catch (const std::overflow_error&) {
+        return std::nullopt;
+    }
+    std::size_t first = 0;
+    std::size_t last = wide.size();
+    const auto space = [](char32_t c) { return c == U' ' || (c >= U'\t' && c <= U'\r') || (c >= 0x1c && c <= 0x1f); };
+    while (first < last && space(wide[first])) {
+        ++first;
+    }
+    while (last > first && space(wide[last - 1])) {
+        --last;
+    }
+    const U32 text = wide.substr(first, last - first);
+    const auto digit36 = [](char32_t c) -> int {
+        if (c >= U'0' && c <= U'9') return static_cast<int>(c - U'0');
+        if (c >= U'A' && c <= U'Z') return static_cast<int>(c - U'A') + 10;
+        if (c >= U'a' && c <= U'z') return static_cast<int>(c - U'a') + 10;
+        return -1;
+    };
+    if (text.empty() || text.size() > 12 ||
+        !std::all_of(text.begin(), text.end(), [&](char32_t c) { return digit36(c) >= 0; })) {
+        return std::nullopt;
+    }
+    const auto value = [&](int base) {
+        std::int64_t v = 0;
+        for (const char32_t c : text) {
+            v = v * base + digit36(c);
+        }
+        return v;
+    };
+    const auto power = [](std::int64_t base, std::size_t n) {
+        std::int64_t p = 1;
+        for (std::size_t k = 0; k < n; ++k) {
+            p *= base;
+        }
+        return p;
+    };
+    const std::size_t width = wide.size();
+    const bool full = text.size() == width;
+    const bool alphaFirst = digit36(text[0]) >= 10;
+    const bool upperHex = std::all_of(text.begin(), text.end(), [](char32_t c) {
+        return (c >= U'0' && c <= U'9') || (c >= U'A' && c <= U'F');
+    });
+    const bool noLower = std::none_of(text.begin(), text.end(), [](char32_t c) { return c >= U'a' && c <= U'z'; });
+    const bool noUpper = std::none_of(text.begin(), text.end(), [](char32_t c) { return c >= U'A' && c <= U'Z'; });
+    if (full && text[0] >= U'A' && text[0] <= U'F' && upperHex) {  // OpenMM's hexadecimal
+        return value(16) - 10 * power(16, width - 1) + power(10, width);
+    }
+    if (full && alphaFirst && noLower) {  // hybrid-36, upper case
+        return value(36) - 10 * power(36, width - 1) + power(10, width);
+    }
+    if (full && alphaFirst && noUpper) {  // hybrid-36, lower case
+        return value(36) + 16 * power(36, width - 1) + power(10, width);
+    }
+    return value(36);  // any other id of letters and digits (OpenMM's water-box tiles)
+}
 
 namespace detail {
 
@@ -151,6 +216,11 @@ std::optional<std::int64_t> toInt(U32View text) {
     } catch (const std::overflow_error&) {
         return std::nullopt;
     }
+}
+
+// pdbNumber of a field (U32)
+std::optional<std::int64_t> numberField(U32View field) {
+    return pdbNumber(toUtf8(field));
 }
 
 std::optional<double> toFloat(U32View text) {
@@ -435,7 +505,7 @@ ParsedAtom parseAtom(U32View raw, std::size_t lineno) {
         out.fused = true;
         const U32 rest = ljust(slice(line, fused->colon + 1), 58);
         bool ok = false;
-        if (const auto resseq = toInt(slice(rest, 0, 4))) {
+        if (const auto resseq = numberField(slice(rest, 0, 4))) {  // RD-B14 (MDATK 0.1.4)
             out.resseq = *resseq;
             out.icode = strip(slice(rest, 4, 5));
             tail = slice(rest, 5, 54);
@@ -455,7 +525,7 @@ ParsedAtom parseAtom(U32View raw, std::size_t lineno) {
         alt = slice(line, 16, 17);
         out.resname = strip(slice(line, 17, 21));
         out.chain = strip(slice(line, 21, 22));
-        const auto resseq = toInt(slice(line, 22, 26));
+        const auto resseq = numberField(slice(line, 22, 26));  // RD-B14 (MDATK 0.1.4): OpenMM's numbers too
         if (!resseq) {
             throw PdbError("line " + std::to_string(lineno) + ": unreadable residue number " +
                            repr(slice(line, 22, 26)));

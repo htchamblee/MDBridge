@@ -76,6 +76,16 @@ struct PdbStructure {
     bool operator==(const PdbStructure&) const = default;
 };
 
+// RD-B14 (MDATK 0.1.4 pdbtools.pdb_number): a residue number (or atom serial) as PDB writers print it in a field
+// of `field`'s width: a Python int, else past the field's width (9999 for a residue, 99999 for a serial)
+// OpenMM's hexadecimal (10000 is "A000": the value shifted so that it starts at A, "FFFF" 34575) when the field
+// is full of upper-case hexadecimal digits starting with A-F, else hybrid-36 ("A00G" .. "ZZZZ" from 10016, then
+// "a000" .. "zzzz"), and any other id of letters and digits (OpenMM's water-box tiles past 9999 residues: "A",
+// "100A") in base 36; all one-to-one, so residues stay apart. std::nullopt for anything else: a blank field,
+// other characters (MDATK: Python's str.isalnum, which also takes non-ASCII letters; here ASCII only), more
+// than 12 characters.
+std::optional<std::int64_t> pdbNumber(std::string_view field);
+
 // read_pdb of PDB text, with every note and PdbError message of MDATK.
 PdbStructure readPdbText(std::string_view text);
 // read_pdb of a file: strict UTF-8, universal newlines. Throws std::filesystem::filesystem_error,

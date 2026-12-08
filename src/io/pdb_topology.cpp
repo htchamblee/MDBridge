@@ -17,6 +17,7 @@
 #include "mdbridge/core/errors.hpp"
 #include "mdbridge/core/json.hpp"
 #include "mdbridge/core/python.hpp"
+#include "mdbridge/io/pdb.hpp"
 #include "mdbridge/io/warnings.hpp"
 #include "python_text.hpp"
 #include "readers.hpp"
@@ -452,7 +453,9 @@ PdbAtoms readPdbAtoms(const std::vector<U32>& lines, const std::string& fileText
         atoms.altLocs.push_back(field(16, 17));
         atoms.resnames.push_back(field(17, 21));
         atoms.chainIDs.push_back(field(21, 22));
-        if (auto resid = core::tryPythonInt(toUtf8(slice(line, 22, 26)))) {
+        // RD-B14 (MDATK 0.1.4's pdb_number): OpenMM's hexadecimal numbers past 9999, hybrid-36 and the ids of its
+        // water-box tiles are numbers too (MDAnalysis: resid 1 for each, so such waters merged into one residue)
+        if (auto resid = pdbNumber(toUtf8(slice(line, 22, 26)))) {
             while (*resid - previousResid < -5000) {
                 *resid += 10000;
             }

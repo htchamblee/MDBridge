@@ -3,8 +3,10 @@
 // inputs of tests/parity/make_pdb_cases.py (data/io/pdb, see data/README.md), byte for byte.
 
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -170,6 +172,51 @@ TEST(Pdb, WriteRefusesWhatDoesNotFitTheColumns) {
     EXPECT_NE(io::writePdb(s).find("G A2345"), std::string::npos);  // MDATK's wrap
     EXPECT_EQ(io::seqresLines({{"A", {"G", "0DC"}}}), std::vector<std::string>{"SEQRES   1 A    2    G 0DC"});
     EXPECT_THROW(io::seqresLines({{"A", {"G", "LDC3"}}}), io::PdbError);
+}
+
+// RD-B14, MDATK 0.1.4 tests/test_pdb_large_systems.py::test_the_reader_reads_numbers_past_the_field:
+// pdbtools.pdb_number, and residue numbers past 9999 in a PDB OpenMM wrote
+TEST(Pdb, ReadsNumbersPastTheField) {
+    const auto num = [](std::string_view field) { return io::pdbNumber(field); };
+    EXPECT_EQ(num("   7"), 7);
+    EXPECT_EQ(num("9999"), 9999);
+    EXPECT_EQ(num("  -3"), -3);
+    // OpenMM: 10000 + (hex value - 0xA000)
+    EXPECT_EQ(num("A000"), 10000);
+    EXPECT_EQ(num("A00F"), 10015);
+    EXPECT_EQ(num("A010"), 10016);
+    EXPECT_EQ(num("FFFF"), 10000 + 0x5FFF);
+    // hybrid-36 (not hexadecimal digits): upper case from 10000, lower case after it
+    const std::int64_t p3 = 36 * 36 * 36;
+    EXPECT_EQ(num("A00G"), 10016);
+    EXPECT_EQ(num("ZZZZ"), 10000 + 26 * p3 - 1);
+    EXPECT_EQ(num("a000"), 10000 + 26 * p3);
+    // the serials' width: hybrid-36 of five characters as the CONECT reader decodes them
+    EXPECT_EQ(num("A0000"), 100000);
+    EXPECT_EQ(num("a0000"), 43770016);
+    // the ids of OpenMM's water-box tiles: one-to-one, base 36
+    EXPECT_EQ(num("   A"), 10);
+    EXPECT_EQ(num("100A"), 36 * 36 * 36 + 10);
+    EXPECT_EQ(num("  a "), 10);
+    for (const char* bad : {"1-2 ", "  ?!", "    ", "", "  \xc3\xa9 "}) {
+        EXPECT_FALSE(num(bad).has_value()) << bad;
+    }
+    // read_pdb: such numbers are residue numbers (MDATK 0.1.3: "unreadable residue number 'A000'")
+    const io::PdbStructure s = io::readPdbText(
+        "HETATM    1  O   HOH B9999       0.000   0.000   0.000  1.00  0.00           O\n"
+        "HETATM    2  O   HOH BA000       1.000   0.000   0.000  1.00  0.00           O\n"
+        "HETATM    3  O   HOH BA001       2.000   0.000   0.000  1.00  0.00           O\n"
+        "HETATM    4  O   HOH B   9       3.000   0.000   0.000  1.00  0.00           O\n"
+        "HETATM    5  O   HOH B   A       4.000   0.000   0.000  1.00  0.00           O\n");
+    std::vector<std::int64_t> numbers;
+    for (const io::PdbResidue* r : s.residues()) numbers.push_back(r->resseq);
+    EXPECT_EQ(numbers, (std::vector<std::int64_t>{9999, 10000, 10001, 9, 10}));
+    try {
+        io::readPdbText("ATOM      1  P     G A?!?!       1.000   2.000   3.000  1.00  0.00           P\n");
+        ADD_FAILURE() << "no error";
+    } catch (const io::PdbError& e) {
+        EXPECT_STREQ(e.what(), "line 1: unreadable residue number '?!?!'");
+    }
 }
 
 TEST(Pdb, ReadFile) {

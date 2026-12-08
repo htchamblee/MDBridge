@@ -13,6 +13,8 @@ child of cli_parity.py calls both). Each patch is listed with its id:
          MDATK's wrap. Reading a line MDATK wrote that way ("A-1234" and the coordinates one column
          to the right) says so: "line 1: residue number -1234 does not fit the PDB columns (-999 to
          9999); the later columns are shifted" instead of "line 1: unreadable coordinates"
+  RD-B14 (MDATK 0.1.4 pdbtools.pdb_number) read_pdb reads OpenMM's hexadecimal residue numbers past 9999,
+         hybrid-36 and the ids of its water-box tiles (0.1.4.1's _parse_atom, ASCII letters and digits only)
   CH-02  build_helix notes "WARNING: residue numbers above 9999 wrap in the PDB columns" (the
          renumbering's warning) when a strand runs past 9999; appended after the build notes
   CH-03  combine_chains(into=...) with more than one character: PDBError("chain ids must be single
@@ -154,6 +156,47 @@ def _ccd_component(info) -> str:
     if info.sugar == "dna":
         return ("0D" if info.chirality == "L" else "D") + info.base
     return pdbtools.scheme_name(info.base, info.chirality, "", "ccd")
+
+
+def _parse_atom_0141(pt):
+    """RD-B14: MDATK 0.1.4.1's pdbtools._parse_atom (MDATK's own code), whose residue numbers are pdb_number's
+    (OpenMM's hexadecimal, hybrid-36, the water-box tiles' ids; improvements_readers_pdb.pdb_number, ASCII only)."""
+    from improvements_readers_pdb import pdb_number
+
+    def _parse_atom(line, lineno):
+        line = line.ljust(80)
+        fused = pt._fused_field(line)
+        element = charge = ""
+        if fused:
+            alt, resname, chain, colon = fused
+            rest = line[colon + 1:].ljust(58)  # aligned like columns 23-80 when the shift is uniform
+            try:
+                resseq, icode, tail = pdb_number(rest[0:4]), rest[4].strip(), rest[5:54]
+                element, charge = rest[54:56].strip(), rest[56:58].strip()
+                if not pt._coords_ok(tail):
+                    raise ValueError
+            except ValueError:
+                resseq, icode, tail, element = pt._tokens_tail(rest, lineno)
+                charge = ""
+        else:
+            alt, resname, chain = line[16], line[17:21].strip(), line[21]
+            try:
+                resseq = pdb_number(line[22:26])
+            except ValueError:
+                raise pt.PDBError(f"line {lineno}: unreadable residue number {line[22:26]!r}") from None
+            icode, tail = line[26].strip(), line[27:76]
+            element, charge = line[76:78].strip(), line[78:80].strip()
+            if not pt._coords_ok(tail):
+                raise pt.PDBError(f"line {lineno}: unreadable coordinates")
+        try:
+            serial = int(line[6:11])
+        except ValueError:
+            serial = None
+        atom = pt.Atom(record=line[:6].strip(), name=line[12:16].strip(), alt=alt.strip(), tail=tail,
+                       element=element, charge=charge, serial=serial)
+        return atom, resname, chain.strip(), resseq, icode, bool(fused)
+
+    return _parse_atom
 
 
 def apply_mdatk():
@@ -342,6 +385,9 @@ def _patch_pdbtools():
 
     pt._id_columns = _id_columns
 
+    if not getattr(pt, "_mdbridge_rd_b14", False):  # RD-B14 (MDATK 0.1.4 _parse_atom: pdb_number)
+        pt._mdbridge_rd_b14 = True
+        pt._parse_atom = _parse_atom_0141(pt)
     parse_atom = pt._parse_atom
 
     def _parse_atom(line, lineno):  # CH-01 when reading: what MDATK wrote for such numbers

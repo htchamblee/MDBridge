@@ -198,11 +198,55 @@ def _slices_agree(line: str) -> bool:
     return True
 
 
+def pdb_number(field: str) -> int:
+    """RD-B14: MDATK 0.1.4's pdbtools.pdb_number (MDATK's own code), ASCII letters and digits only."""
+    text = field.strip()
+    try:
+        return int(text)
+    except ValueError:
+        pass
+    width = len(field)
+    if not text or not text.isascii() or not text.isalnum() or len(text) > 12:
+        raise ValueError(field)
+    if len(text) == width and text[0] in "ABCDEF" and all(c in "0123456789ABCDEF" for c in text):
+        return int(text, 16) - 10 * 16 ** (width - 1) + 10 ** width
+    if len(text) == width and text[0].isalpha() and text.upper() == text:
+        return int(text, 36) - 10 * 36 ** (width - 1) + 10 ** width
+    if len(text) == width and text[0].isalpha() and text.lower() == text:
+        return int(text, 36) + 16 * 36 ** (width - 1) + 10 ** width
+    return int(text, 36)
+
+
+def _decimal_residue_numbers(lines):
+    """RD-B14: residue numbers MDBridge reads as MDATK 0.1.4's pdb_number does (OpenMM's hexadecimal, hybrid-36,
+    the water-box tiles' ids), written in decimal, which MDAnalysis reads as MDBridge reads the original (only
+    numbers that fit columns 23-26)."""
+    out = []
+    for line in lines:
+        text = body(line)
+        if is_atom_record(line) and len(text.rstrip()) > 22:
+            field = text.strip()[22:26]
+            try:
+                int(field)
+            except ValueError:
+                try:
+                    number = pdb_number(field)
+                except ValueError:
+                    number = None
+                if number is not None:
+                    if not -999 <= number <= 9999:
+                        raise AssertionError(f"no equivalent PDB for residue number {field!r} ({number})")
+                    line = text[:22] + f"{number:>4}" + text[26:] + line[len(text):]
+        out.append(line)
+    return out
+
+
 def equivalent_pdb_text(raw: bytes) -> list:
-    """The original's lines after the text-level rewrites (RD-B07, RD-B04, RD-B03, CONECT)."""
+    """The original's lines after the text-level rewrites (RD-B07, RD-B04, RD-B03, CONECT, RD-B14)."""
     lines = lines_of(decode(raw))
     lines = [line for line in lines
              if is_atom_record(line) or not line.strip().startswith(("ATOM", "HETATM"))]
+    lines = _decimal_residue_numbers(lines)
     lines = _move_preamble_cryst(lines)
     # MDAnalysis decodes byte slices of these records (a cut character fails); MDBridge slices the
     # decoded line: patch_reader() takes their texts from the original
