@@ -91,6 +91,20 @@
    ]
   ],
   [
+   "dcd",
+   "DCD trajectory",
+   [
+    ".dcd"
+   ]
+  ],
+  [
+   "state",
+   "OpenMM state (XML)",
+   [
+    ".xml"
+   ]
+  ],
+  [
    "dist",
    "Amber distance restraints (DISANG)",
    [
@@ -981,7 +995,7 @@
         "t": "int",
         "v": "0"
        },
-       "tooltip": "Additional cation/Cl⁻ pairs (≈ concentration [M] × number of waters / 55.5).",
+       "tooltip": "Additional cation/Cl⁻ pairs (≈ concentration [M] × number of waters / 55.4).",
        "choices": [],
        "minimum": 0.0,
        "maximum": 100000.0,
@@ -1185,6 +1199,50 @@
          }
         ]
        ]
+      },
+      {
+       "key": "pbradii",
+       "label": "GB radii (PBRadii)",
+       "kind": "choice",
+       "default": {
+        "t": "str",
+        "v": "default"
+       },
+       "tooltip": "The intrinsic radii tleap writes into the topology (RADII, named in RADIUS_SET) for generalized Born implicit solvent; explicit-water runs do not use them. Each GB model was parametrised with one set (Amber manual): mbondi3 for GBn2 (igb=8, with parameters refined for nucleic acids), mbondi2 for OBC (igb=2 / 5), mbondi for HCT (igb=1), bondi for GBn (igb=7). Written as 'set default PBRadii …' before loadpdb. Default: no line, tleap's own default (mbondi; the leaprc files the build sources do not change it). For an implicit-solvent run choose the water model 'none'.",
+       "choices": [
+        [
+         "default",
+         "tleap's default (mbondi)"
+        ],
+        [
+         "mbondi3",
+         "mbondi3 (GBn2, igb=8)"
+        ],
+        [
+         "mbondi2",
+         "mbondi2 (OBC, igb=2 / 5)"
+        ],
+        [
+         "mbondi",
+         "mbondi (HCT, igb=1)"
+        ],
+        [
+         "bondi",
+         "bondi (GBn, igb=7)"
+        ],
+        [
+         "amber6",
+         "amber6 (old)"
+        ]
+       ],
+       "minimum": null,
+       "maximum": null,
+       "step": null,
+       "digits": 0,
+       "optional": false,
+       "placeholder": "",
+       "unit": "",
+       "requires": []
       }
      ],
      "templates": [],
@@ -2591,7 +2649,7 @@
         "t": "float",
         "hex": "0x0.0p+0"
        },
-       "tooltip": "Temperature of the new velocities (K).",
+       "tooltip": "Temperature of the new velocities (K). Unused, and greyed out, when the stage continues the previous stage's velocities (Velocities: Continue), unless the temperature is ramped: the ramp starts at tempi.",
        "choices": [],
        "minimum": 0.0,
        "maximum": 1000.0,
@@ -2606,6 +2664,47 @@
          {
           "t": "str",
           "v": "md"
+         }
+        ],
+        [
+         "__any__",
+         {
+          "t": "array",
+          "v": [
+           {
+            "t": "table",
+            "v": [
+             [
+              "restart",
+              {
+               "t": "array",
+               "v": [
+                {
+                 "t": "str",
+                 "v": "auto"
+                },
+                {
+                 "t": "str",
+                 "v": "new"
+                }
+               ]
+              }
+             ]
+            ]
+           },
+           {
+            "t": "table",
+            "v": [
+             [
+              "ramp",
+              {
+               "t": "bool",
+               "v": true
+              }
+             ]
+            ]
+           }
+          ]
          }
         ]
        ]
@@ -3475,6 +3574,13 @@
         "t": "table",
         "v": [
          [
+          "restart",
+          {
+           "t": "str",
+           "v": "new"
+          }
+         ],
+         [
           "name",
           {
            "t": "str",
@@ -3553,6 +3659,13 @@
        "values": {
         "t": "table",
         "v": [
+         [
+          "restart",
+          {
+           "t": "str",
+           "v": "new"
+          }
+         ],
          [
           "name",
           {
@@ -3640,6 +3753,13 @@
         "t": "table",
         "v": [
          [
+          "restart",
+          {
+           "t": "str",
+           "v": "continue"
+          }
+         ],
+         [
           "name",
           {
            "t": "str",
@@ -3690,6 +3810,13 @@
        "values": {
         "t": "table",
         "v": [
+         [
+          "restart",
+          {
+           "t": "str",
+           "v": "continue"
+          }
+         ],
          [
           "name",
           {
@@ -3748,6 +3875,13 @@
        "values": {
         "t": "table",
         "v": [
+         [
+          "restart",
+          {
+           "t": "str",
+           "v": "continue"
+          }
+         ],
          [
           "name",
           {
@@ -3820,6 +3954,13 @@
        "values": {
         "t": "table",
         "v": [
+         [
+          "restart",
+          {
+           "t": "str",
+           "v": "continue"
+          }
+         ],
          [
           "name",
           {
@@ -8342,6 +8483,14 @@
          "Amber trajectory"
         ],
         [
+         "dcd",
+         "DCD trajectory"
+        ],
+        [
+         "state",
+         "OpenMM state (XML)"
+        ],
+        [
          "dist",
          "Amber distance restraints (DISANG)"
         ],
@@ -8413,7 +8562,8 @@
      "label": "Trajectory",
      "kinds": [
       "nc",
-      "xtc"
+      "xtc",
+      "dcd"
      ],
      "optional": false,
      "multiple": true,
@@ -10971,7 +11121,8 @@
      "label": "Trajectory",
      "kinds": [
       "nc",
-      "xtc"
+      "xtc",
+      "dcd"
      ],
      "optional": true,
      "multiple": true,

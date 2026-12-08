@@ -16,11 +16,10 @@ Outputs:
 - topology: `/golden/inputs/topology.parm7`
 - restart: `03_amber-md/golden_03_prod_20261015-1432.rst7`
 - trajectory: `03_amber-md/golden_03_prod_20261015-1432.nc`
-
-Files written: `golden_03_prod_20261015-1432.in`, `golden_03_amber-md_20261015-1432.sh`, `golden_03_amber-prod_20261015-1432.sh`
+- dry_pdb: `03_amber-md/golden_03_dry_20261015-1432.pdb`
 
 Checks:
 - WARNING: Topology (parm7): file not found (yet): /golden/inputs/topology.parm7
 - WARNING: Coordinates (rst7): file not found (yet): /golden/inputs/coordinates.rst7
 - WARNING: Restraints (DISANG): file not found (yet): /golden/inputs/restraints.dist
-- WARNING: stage prod: heating from 0 K at constant pressure can collapse the box; heat in NVT first
+- ERROR: stage eq: cannot continue velocities after a minimisation (use Auto or New)

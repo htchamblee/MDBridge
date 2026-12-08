@@ -188,6 +188,12 @@ function step.output_values(s, ctx)
             third_of(s), s.chirality)
         data = plus > 0 and mdb.dict { { "chirality", s.chirality }, { "protonated_c", plus } }
             or mdb.dict { { "chirality", s.chirality } }
+        -- WG-40 (MDATK 0.1.4 model_data): a model with hydrogens or 5'-phosphates says so
+        for _, key in ipairs({ "hydrogens", "phosphate5" }) do
+            if s[key] then
+                data[key] = true
+            end
+        end
     end
     local out = { pdb = mdb.port({ ctx.own(out_tag(s), "pdb") }, "pdb", data) }
     local model = ss_model(s)

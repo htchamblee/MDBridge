@@ -44,6 +44,7 @@ import improvements_workflow  # noqa: E402
 
 improvements_workflow.nbfix19_texts()  # AM-06: the NBfix19 option's comment (its help) as MDBridge writes it
 improvements_workflow.mdbridge_schema_texts()  # TERM-03: the options' comments (their help) as MDBridge writes them
+improvements_workflow.schema_0141_texts()  # WG-36, WG-38: MDATK 0.1.4's help of tempi and the extra salt pairs
 
 HERE = os.path.abspath(sys.argv[2])
 os.makedirs(HERE, exist_ok=True)

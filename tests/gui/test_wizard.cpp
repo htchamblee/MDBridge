@@ -44,6 +44,7 @@
 #include <QRadioButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSignalSpy>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
@@ -597,6 +598,8 @@ private slots:
     void openFolder();
     void followsThePlannersEdits();
     void laterSettingsAreKept();
+    void tempiGreyedWhileAStageContinuesVelocities();
+    void feedingStepsCheckAgain();
     void oneWizardPerStep();
     void everyControlIsNamedAndReachable();
     void valueWidgetsIgnoreTheMouseWheel();
@@ -1234,6 +1237,65 @@ void WizardTests::followsThePlannersEdits() {
     doc.edit("delete", [&](core::Project& p) { workflow::removeNode(p.workflow, md); });
     QVERIFY(QTest::qWaitFor([&] { return w.isNull(); }, 5000));
     QVERIFY(host.log.last().contains(QStringLiteral("no longer in the plan")));
+}
+
+// WG-36, MDATK 0.1.4 tests/test_workflow_gui.py::test_tempi_is_greyed_out_when_a_stage_continues_the_velocities:
+// tempi is used only for new velocities or as the start of a ramp, so it is greyed out on a stage that continues
+// them; the default heat stage takes new velocities, the equilibration and production stages continue them
+void WizardTests::tempiGreyedWhileAStageContinuesVelocities() {
+    FakeHost host;
+    core::ProjectDocument& doc = host.document();
+    doc.edit("plan", [](core::Project& p) { workflow::addNode(p.workflow, "amber-md", 300, 100); });
+    Wizard w(new WizardWindow(host, doc.project().workflow.nodes[0].id));
+    app::wizard::RecordEditor* stages = w->records("stages");
+    QVERIFY(stages != nullptr);
+    const core::Array records = stages->records();
+    std::vector<std::string> names;
+    std::vector<std::string> restarts;
+    for (const Value& r : records) {
+        names.push_back(r.find("name")->stringOr());
+        if (r.find("kind")->stringOr() == "md") restarts.push_back(r.find("restart")->stringOr());
+    }
+    QCOMPARE(restarts, (std::vector<std::string>{"new", "continue", "continue", "continue"}));
+    const auto at = [&](const std::string& name) {
+        return static_cast<int>(std::find(names.begin(), names.end(), name) - names.begin());
+    };
+    for (const auto& [name, sensitive] : {std::pair<std::string, bool>{"heat", true}, {"eq", false}, {"prod", false}}) {
+        stages->select(at(name));
+        QApplication::processEvents();
+        app::forms::FieldWidget* tempi = w->field("stages", "tempi");
+        QVERIFY(tempi != nullptr);
+        QVERIFY2(tempi->isEnabled() == sensitive, name.c_str());
+    }
+    // a continued stage whose temperature is ramped starts the ramp at tempi: enabled again
+    enter(*w, "stages", "ramp", Value(true));
+    QApplication::processEvents();
+    QVERIFY(w->field("stages", "tempi")->isEnabled());
+}
+
+// WG-41 (MDATK 0.1.4 planner._wizard_changed): a step's checks read the steps its outputs feed
+// (StepContext.consumers), so the open wizard of a step that feeds another one checks again when the other step's
+// settings change (MDBridge: every open wizard follows every change of the plan)
+void WizardTests::feedingStepsCheckAgain() {
+    FakeHost host;
+    core::ProjectDocument& doc = host.document();
+    doc.edit("plan", [](core::Project& p) {
+        workflow::addNode(p.workflow, "amber-build", 40, 40);
+        workflow::addNode(p.workflow, "amber-md", 300, 40);
+        workflow::connect(p.workflow, p.workflow.nodes[0].id, "topology", p.workflow.nodes[1].id, "topology",
+                          &app::wizard::defaultGenerators());
+    });
+    Wizard feeding(new WizardWindow(host, doc.project().workflow.nodes[0].id));
+    QVERIFY(!feeding->previewPending());
+    QSignalSpy shown(feeding.w.data(), &WizardWindow::previewShown);
+    doc.edit("engine", [](core::Project& p) {
+        for (auto& [key, value] : p.workflow.nodes[1].settings) {
+            if (key == "engine") value = Value("pmemd");
+        }
+    });
+    QVERIFY(feeding->previewPending());
+    feeding.settle();
+    QCOMPARE(shown.count(), 1);
 }
 
 // WZ-06 (PRJ-09): settings a later MDATK wrote into a step (keys its step type does not know) stay,

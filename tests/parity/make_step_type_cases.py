@@ -20,7 +20,7 @@ Writes into OUT_DIR (tests/data/step-types), JSON, UTF-8:
                                character (through an int option without limits)
 * ``normalise_cases.json``     Tool.normalise of settings per step type: the result, the issues and
                                the log lines with an issue list, the result and log lines without one
-* ``requirements_cases.json``  schema.requirements_met
+* ``requirements_cases.json``  schema.requirements_met (with MDATK 0.1.4's schema.ANY, WG-35)
 * ``setting_comments.json``    projectfile._settings_doc for every key of every step type, of unknown
                                keys and step types, and of synthetic step types (search order)
 * ``option_text_cases.json``   projectfile._option_text of synthetic labels, tooltips and choices
@@ -311,6 +311,21 @@ def requirements_cases():
                     vals = {"y": v2, "x": v1}
                     out.append({"requires": enc(req), "values": enc(vals),
                                 "met": schema.requirements_met(req, vals)})
+    # WG-35: schema.ANY of MDATK 0.1.4 (amber-md's tempi: an MD stage with new velocities or a ramp), and
+    # alternatives that are empty, one, several, nested
+    ANY = schema.ANY
+    anys = [{"kind": "md", ANY: ({"restart": ("auto", "new")}, {"ramp": True})},
+            {ANY: ({"restart": ("auto", "new")}, {"ramp": True})}, {ANY: ()}, {ANY: ({},)},
+            {ANY: ({"a": 1, "b": True},)}, {ANY: ({"a": (1, 2)}, {ANY: ({"b": False}, {"c": "x"})})},
+            {"a": 1, ANY: ({"b": True},), "c": False}]
+    for req in anys:
+        for kind in ("md", "min", None):
+            for restart in ("auto", "new", "continue", None):
+                for ramp in (False, True, 0, None):
+                    vals = {"kind": kind, "restart": restart, "ramp": ramp, "a": 1 if ramp else 2,
+                            "b": bool(ramp), "c": "x" if restart == "new" else ""}
+                    out.append({"requires": enc(req), "values": enc(vals),
+                                "met": schema.requirements_met(req, vals)})
     dump("requirements_cases.json", out)
     return len(out)
 
@@ -445,7 +460,8 @@ def registry_cases():
     paths = ["a.pdb", "A.PDB", "x.fa", "x.FASTA", "x.dbn", "x.ss", "x.map", "x.ccp4", "x.cif", "x.smi",
              "x.out", "x.prmtop", "x.parm7", "x.rst7", "x.ncrst", "x.inpcrd", "x.crd", "x.nc", "x.mdcrd",
              "x.RST", "x.rst", "x.dist", "x.top", "x.gro", "x.xtc", "x.trr", "x.trafl", "x.png", "x.tga",
-             "x.mp4", "x.txt", "x.dat", "x", "", ".pdb", "pdb", "x.pdb.gz", "x.pdbx", "dir.pdb/x",
+             "x.mp4", "x.txt", "x.dat", "x", "", ".pdb", "pdb", "x.pdb.gz", "x.pdbx", "dir.pdb/x", "x.dcd", "x.DCD",
+             "state.xml", "x.XML", "x.tsv",
              "x.K", "É.PDB", "x.Mrc", "a.b.c.ccp4", "x.secstruct", "x.mdcrd.nc"]
     kinds = list(schema.FILE_KINDS) + ["", "PDB", "unknown"]
     dump("registry_cases.json", {

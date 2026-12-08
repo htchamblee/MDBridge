@@ -440,6 +440,7 @@ def apply(app, W, config, PF, n_slots, harness):
     improvements_terms.apply_mdatk()
     improvements_workflow.nbfix19_texts()
     improvements_workflow.mdbridge_schema_texts()  # TERM-03
+    improvements_workflow.schema_0141_texts()  # WG-36, WG-38: MDATK 0.1.4's help texts
     Binder = W.Binder
 
     # --- AP-01 ... AP-05: lossless fields ------------------------------------------------------

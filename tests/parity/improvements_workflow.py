@@ -246,6 +246,7 @@ def apply_mdatk():
     _patch_subcommands()
     _patch_wg33()
     _patch_term03()
+    _patch_a2()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -313,6 +314,7 @@ def apply_schema_defaults():
             if opt.key == "env_setup" and opt.placeholder == RESTRAINTS_ENV_OLD:
                 opt.placeholder = RESTRAINTS_ENV_NEW
     misc.AnalysisTool.label = "MDBridge analysis"  # RF-06
+    schema_0141()  # WG-35 ... WG-39 (milestone 9 A2: MDATK 0.1.4's schema)
     nbfix19_texts()  # AM-06
     mdbridge_schema_texts()  # TERM-03 (before TERM-01: a replaced text may have said "folder")
     _schema_terms()
@@ -344,6 +346,8 @@ SCHEMA_TEXTS = [
      "One representation per residue group of the project in its colour"),
     ("amber-build", "lrna", "tooltip", "Runs the PDB tools that MDATK copies into the step folder (replaces "
      "to_lrna.sh)", "Runs 'mdbridge pdb clean --scheme amber' (replaces to_lrna.sh)"),
+    ("amber-build", "pbradii", "tooltip", "MDATK's leaprc files do not change it",  # WG-37 (MDATK 0.1.4's option)
+     "the leaprc files the build sources do not change it"),
 ]
 
 
@@ -354,13 +358,123 @@ def mdbridge_schema_texts():
 
     for tool, key, field, old, new in SCHEMA_TEXTS:
         t = registry.TOOLS[tool]
-        target = type(t) if not key else next(o for sec in t.sections for o in sec.options if o.key == key)
+        target = type(t) if not key else next((o for sec in t.sections for o in sec.options if o.key == key), None)
+        if target is None:  # an option of a later MDATK that schema_0141() adds (WG-37), not added here
+            continue
         text = getattr(target, field)
         if new in text:
             continue
         if old not in text:
             raise AssertionError(f"MDATK's text changed: {tool} {key} {field}: {old!r} not found")
         setattr(target, field, text.replace(old, new))
+
+
+# Milestone 9 A2 (MDATK 0.1.4.1's schema, its own code ported; docs/DIFFERENCES.md WG-35 ... WG-39)
+ANY = "__any__"  # schema.ANY of 0.1.4: a requirement that holds when any one of its alternatives does
+
+
+def requirements_met(requires, values):
+    """schema.requirements_met of MDATK 0.1.4 (with ANY)."""
+    for key, wanted in requires.items():
+        if key == ANY:
+            if not any(requirements_met(alt, values) for alt in wanted):
+                return False
+            continue
+        have = values.get(key)
+        if wanted is True:
+            if not have:
+                return False
+        elif wanted is False:
+            if have:
+                return False
+        elif isinstance(wanted, (tuple, list, set, frozenset)):
+            if have not in wanted:
+                return False
+        elif have != wanted:
+            return False
+    return True
+
+
+# WG-36: the tempi option of 0.1.4 (amber.py STAGE_OPTIONS)
+TEMPI_TOOLTIP = ("Temperature of the new velocities (K). Unused, and greyed out, when the stage continues the previous "
+                 "stage's velocities (Velocities: Continue), unless the temperature is ramped: the ramp starts at tempi.")
+TEMPI_REQUIRES = {"kind": "md", ANY: ({"restart": ("auto", "new")}, {"ramp": True})}
+# WG-36: the stage templates' velocities of 0.1.4 (heating New, equilibration and production Continue)
+STAGE_RESTART = {"heat": "new", "heat-ramp": "new", "eq": "continue", "eq-free": "continue", "prod": "continue",
+                 "prod-free": "continue"}
+# WG-37: the amber-build option of 0.1.4 (amber.py PBRADII_CHOICES and the option), after mg_cl_pair
+PBRADII_CHOICES = [("default", "tleap's default (mbondi)"), ("mbondi3", "mbondi3 (GBn2, igb=8)"),
+                   ("mbondi2", "mbondi2 (OBC, igb=2 / 5)"), ("mbondi", "mbondi (HCT, igb=1)"),
+                   ("bondi", "bondi (GBn, igb=7)"), ("amber6", "amber6 (old)")]
+LEAP_DEFAULT_PBRADII = "mbondi"
+PBRADII = ("pbradii", "GB radii (PBRadii)", "choice", "default",
+           "The intrinsic radii tleap writes into the topology (RADII, named in RADIUS_SET) for generalized "
+           "Born implicit solvent; explicit-water runs do not use them. Each GB model was parametrised with "
+           "one set (Amber manual): mbondi3 for GBn2 (igb=8, with parameters refined for nucleic acids), mbondi2 "
+           "for OBC (igb=2 / 5), mbondi for HCT (igb=1), bondi for GBn (igb=7). Written as 'set default "
+           "PBRadii …' before loadpdb. Default: no line, tleap's own default (mbondi; MDATK's leaprc files "
+           "do not change it). For an implicit-solvent run choose the water model 'none'.")
+PBRADII_LINE = re.compile(r"^\s*set\s+default\s+PBRadii\s+(\w+)", re.I | re.M)
+# WG-38: 0.1.4's water molarity in the Extra salt pairs tooltip (55.5 M before)
+SALT_TOOLTIP_OLD = "Additional cation/Cl⁻ pairs (≈ concentration [M] × number of waters / 55.5)."
+SALT_TOOLTIP_NEW = "Additional cation/Cl⁻ pairs (≈ concentration [M] × number of waters / 55.4)."
+# WG-39: the file kinds of 0.1.4 (schema.FILE_KINDS), after nc; 0.1.4's `table` comes with the steps that use it
+NEW_FILE_KINDS = [("dcd", ("DCD trajectory", (".dcd",))), ("state", ("OpenMM state (XML)", (".xml",)))]
+
+
+def schema_0141_texts():
+    """The help texts of schema_0141() alone (the comments of options 0.0.4.1 has, as MDBridge writes them; for the
+    generators that record MDATK's project files with MDBridge's comments): tempi (WG-36) and 55.4 M (WG-38).
+    Idempotent."""
+    from mdatk.workflows import amber
+
+    for opt in amber.STAGE_OPTIONS:
+        if opt.key == "tempi":
+            opt.tooltip = TEMPI_TOOLTIP
+    for section in amber.AmberBuildTool.sections:
+        for opt in section.options:
+            if opt.key == "salt_pairs" and opt.tooltip == SALT_TOOLTIP_OLD:
+                opt.tooltip = SALT_TOOLTIP_NEW
+
+
+def schema_0141():
+    """MDATK 0.1.4's schema in 0.0.4.1's step types (idempotent): schema.ANY in requirements_met (WG-35), tempi
+    greyed while a stage continues the velocities and the stage templates' velocities (WG-36), amber-build's GB
+    radii (WG-37), 55.4 M (WG-38), the file kinds dcd and state, DCD trajectories for the analysis and VMD steps
+    (WG-39)."""
+    from mdatk.workflows import amber, misc, schema, vmd
+    from mdatk.workflows.schema import Option
+
+    if getattr(schema, "ANY", None) != ANY:
+        schema.ANY = ANY
+        schema.requirements_met = requirements_met  # Option.is_enabled reads the module's name
+    schema_0141_texts()
+    for opt in amber.STAGE_OPTIONS:
+        if opt.key == "tempi":
+            opt.requires = dict(TEMPI_REQUIRES)
+    for section in amber.AmberMDTool.sections:
+        if section.key == "stages":
+            section.templates = [(tid, label, values if "restart" in values or tid not in STAGE_RESTART
+                                  else dict(restart=STAGE_RESTART[tid], **values))
+                                 for tid, label, values in section.templates]
+    for section in amber.AmberBuildTool.sections:
+        keys = [o.key for o in section.options]
+        if "mg_cl_pair" in keys and "pbradii" not in keys:
+            section.options.insert(keys.index("mg_cl_pair") + 1, Option(*PBRADII, choices=PBRADII_CHOICES))
+    if "dcd" not in schema.FILE_KINDS:
+        items = list(schema.FILE_KINDS.items())
+        at = [k for k, _v in items].index("nc") + 1
+        items[at:at] = NEW_FILE_KINDS
+        schema.FILE_KINDS.clear()  # in place: the modules hold the dict
+        schema.FILE_KINDS.update(items)
+        for section in misc.InputFileTool.sections:
+            for opt in section.options:
+                if opt.key == "kind":
+                    opt.choices = [(k, v[0]) for k, v in schema.FILE_KINDS.items()]
+    for tool in (misc.AnalysisTool, vmd.VMDTool):
+        for port in tool.inputs:
+            if port.name == "trajectory" and "dcd" not in port.kinds:
+                port.kinds = tuple(port.kinds) + ("dcd",)
 
 
 # AM-06 (MDATK 0.1.3, amber.py): the NBfix19 option's help and the ParmEd comment name the paper of the pair values
@@ -1069,6 +1183,11 @@ def _patch_amber_md():
         stages = s["stages"]
         if not stages:
             return out
+        # WG-36 (MDATK 0.1.1's condition, the rule of 0.1.4's greyed tempi): a ramp starts at tempi, so tempi is
+        # not "ignored when velocities are continued" on a ramped stage
+        ramped = {(f"stages.{k}.tempi",) for k, st in enumerate(stages) if st["kind"] == "md" and st["ramp"]}
+        out = [i for i in out if not (tuple(i.keys) in ramped
+                                      and i.message.endswith(": tempi is ignored when velocities are continued"))]
         tags = [self.stage_tag(st, k) for k, st in enumerate(stages)]
         modes = self._restart_modes(s, ctx)
         # WG-05 (MDATK 0.1.0)
@@ -1828,6 +1947,66 @@ def _patch_builder():
         return out
 
     B.output_values = output_values_ch24
+
+
+# ---------------------------------------------------------------------------------------------
+# Milestone 9 A2: MDATK 0.1.4's generator changes (its own code, ported): GB radii (WG-37), the builder's port
+# data (WG-40)
+
+def pbradii(s):
+    """WG-37 (MDATK 0.1.4 AmberBuildTool.pbradii): the generalized Born radii set the topology will carry: the
+    option's, else tleap's default; a 'set default PBRadii' in the step's own leap commands wins."""
+    own = PBRADII_LINE.findall("\n".join(s.get(k, "") for k in ("leap_before_params", "leap_before_load",
+                                                                   "leap_after_load")))
+    if own:
+        return own[-1].lower()
+    return LEAP_DEFAULT_PBRADII if s.get("pbradii", "default") == "default" else s["pbradii"]
+
+
+def _patch_a2():
+    from mdatk.workflows import amber, buildstep
+    from mdatk.workflows.base import extra_lines
+
+    A = amber.AmberBuildTool
+    leap = A._leap
+
+    def leap_wg37(self, s, ctx, title, pdb_in, stem, wet, save_pdb):
+        """0.1.4: 'set default PBRadii <set>' after the libraries, before the leap commands before loadpdb."""
+        text = leap(self, s, ctx, title, pdb_in, stem, wet, save_pdb)
+        if s.get("pbradii", "default") == "default":
+            return text
+        lines = text.split("\n")
+        at = lines.index(f'mol = loadpdb "{pdb_in}"') - len(extra_lines(s["leap_before_load"]))
+        lines.insert(at, f"set default PBRadii {s['pbradii']}")
+        return "\n".join(lines)
+
+    A._leap = leap_wg37
+    output_values = A.output_values
+
+    def output_values_wg37(self, s, ctx):
+        """0.1.4: every output's data carries box_shape and pbradii after four_site_water."""
+        out = output_values(self, s, ctx)
+        more = {"box_shape": s["box"] if s["water"] != "none" else "", "pbradii": pbradii(s)}
+        for value in out.values():
+            items = list(value.data.items())
+            at = [k for k, _v in items].index("four_site_water") + 1
+            value.data = dict(items[:at] + list(more.items()) + items[at:])
+        return out
+
+    A.output_values = output_values_wg37
+    B = buildstep.StructureBuilderTool
+    output_values_b = B.output_values
+
+    def output_values_wg40(self, s, ctx):
+        """0.1.4 (model_data): a helix with hydrogens or 5'-phosphates says so in its PDB's port data."""
+        out = output_values_b(self, s, ctx)
+        if s["mode"] == "helix":
+            for key in ("hydrogens", "phosphate5"):
+                if s.get(key):
+                    out["pdb"].data[key] = True
+        return out
+
+    B.output_values = output_values_wg40
 
 
 def protonated_cytidines(sequence, partner="auto", pairing="wc", triplex=None, third="auto", chirality="D"):

@@ -690,7 +690,7 @@ cation = "Na+"
 mg_count = 4
 # Balance Mg²⁺ with Cl⁻: Add two Cl⁻ per Mg²⁺ so the box stays neutral.
 mg_balance = true
-# Extra salt pairs: Additional cation/Cl⁻ pairs (≈ concentration [M] × number of waters / 55.5).
+# Extra salt pairs: Additional cation/Cl⁻ pairs (≈ concentration [M] × number of waters / 55.4).
 salt_pairs = 0
 # Mg²⁺ Lennard-Jones model: 12-6: the Li & Merz parameters loaded with the water model. 12-6-4 (Li &
 # Merz): loads frcmod.ions234lm_1264_<water> and adds the C4 terms with ParmEd add12_6_4 (Amber

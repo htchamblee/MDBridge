@@ -504,6 +504,62 @@ TEST(StepTypeSchema, KindsMatchMdatk) {
     }
 }
 
+namespace {
+const Value* lookup(const Table& table, std::string_view key) {
+    for (const auto& [k, v] : table) {
+        if (k == key) return &v;
+    }
+    return nullptr;
+}
+}  // namespace
+
+// WG-35 ... WG-39 (milestone 9 A2): MDATK 0.1.4's schema in the built-in step types
+TEST(StepTypeSchema, MdatkLaterSchema) {
+    // WG-36: the default stages: heating takes new velocities, equilibration and production continue them; tempi
+    // is greyed out (its requirement unmet) on a stage that continues them, unless it is ramped
+    const Section& stages = *stepType("amber-md").section("stages");
+    const Array records = stages.defaultRecords();
+    std::vector<std::string> restarts;
+    const Option& tempi = *stages.option("tempi");
+    std::vector<bool> enabled;
+    for (const Value& r : records) {
+        const Table& rec = *r.get<Table>();
+        if (lookup(rec, "kind")->stringOr() == "md") restarts.push_back(lookup(rec, "restart")->stringOr());
+        enabled.push_back(requirementsMet(tempi.requirements, rec));
+    }
+    EXPECT_EQ(restarts, (std::vector<std::string>{"new", "continue", "continue", "continue"}));
+    EXPECT_EQ(enabled, (std::vector<bool>{false, false, true, false, false, false}));  // min1 min2 heat eq eq-free prod
+    Table prod = *records.back().get<Table>();
+    for (auto& [key, value] : prod) {
+        if (key == "ramp") value = Value(true);
+    }
+    EXPECT_TRUE(requirementsMet(tempi.requirements, prod));
+    EXPECT_EQ(stages.recordTemplate("heat-ramp").size(), stages.recordDefaults().size());
+    EXPECT_EQ(*lookup(stages.recordTemplate("heat-ramp"), "restart"), Value("new"));
+    EXPECT_EQ(*lookup(stages.recordTemplate("min-all"), "restart"), Value("auto"));
+    // WG-37, WG-38: GB radii after the Mg2+-Cl- pair term, 55.4 M
+    const StepType& build = stepType("amber-build");
+    const Section& solvent = *build.section("solvent");
+    ASSERT_GE(solvent.options.size(), 2u);
+    EXPECT_EQ(solvent.options.back().key, "pbradii");
+    EXPECT_EQ(solvent.options[solvent.options.size() - 2].key, "mg_cl_pair");
+    const Option& radii = *build.flatOption("pbradii");
+    EXPECT_EQ(radii.defaultValue, Value("default"));
+    std::vector<std::string> choices;
+    for (const Choice& c : radii.choices) choices.push_back(c.value);
+    EXPECT_EQ(choices, (std::vector<std::string>{"default", "mbondi3", "mbondi2", "mbondi", "bondi", "amber6"}));
+    EXPECT_TRUE(radii.requirements.empty());
+    EXPECT_NE(build.flatOption("salt_pairs")->tooltip.find("/ 55.4)"), std::string::npos);
+    // WG-39: the file kinds dcd and state; DCD trajectories for the analysis and VMD steps
+    EXPECT_EQ(guessKind("run.dcd"), "dcd");
+    EXPECT_EQ(guessKind("final.XML"), "state");
+    EXPECT_EQ(kindLabel("state"), "OpenMM state (XML)");
+    for (const char* tool : {"mdatk", "vmd"}) {
+        const std::vector<Port>& inputs = stepType(tool).inputs;
+        EXPECT_EQ(inputs.at(1).kinds, (std::vector<std::string>{"nc", "xtc", "dcd"})) << tool;
+    }
+}
+
 TEST(StepTypeSchema, RequirementsMatchMdatk) {
     const Value data = cases("requirements_cases.json");
     for (const Value& c : *data.get<Array>()) {

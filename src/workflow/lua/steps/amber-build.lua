@@ -67,6 +67,29 @@ local function solvated(s)
     return common.solvated(s)
 end
 
+-- WG-37 (MDATK 0.1.4 AmberBuildTool.pbradii): the generalized Born radii set the topology will carry: the
+-- option's, else tleap's default (mbondi); a 'set default PBRadii' line of the step's own leap commands wins (it
+-- comes later). Python's re.I | re.M "^\s*set\s+default\s+PBRadii\s+(\w+)" on each line (ASCII white space
+-- and \x1c-\x1f as \s; a word of letters, digits, _ and non-ASCII characters), the last one lower-cased.
+local LEAP_DEFAULT_PBRADII = "mbondi"
+local SPACE = "[%s\28-\31]"
+
+local function pbradii(s)
+    local found = nil
+    local all = s.leap_before_params .. "\n" .. s.leap_before_load .. "\n" .. s.leap_after_load
+    for line in (all .. "\n"):gmatch("([^\n]*)\n") do
+        local first, last = line:lower():match("^" .. SPACE .. "*set" .. SPACE .. "+default" .. SPACE
+            .. "+pbradii" .. SPACE .. "+()[%w_\128-\255]+()")
+        if first then
+            found = text.lower(line:sub(first, last - 1))
+        end
+    end
+    if found then
+        return found
+    end
+    return s.pbradii == "default" and LEAP_DEFAULT_PBRADII or s.pbradii
+end
+
 local function mg_model_name(model)
     return mdb.mg.model_name(model)
 end
@@ -956,7 +979,8 @@ local function output_values(s, ctx)
                            {"mg_pairs", mg_pairs(s) and mg_model_name(s.mg_model) or ""},
                            {"box", solvated(s)}, {"solute_residues", nres or mdb.null},
                            {"forcefield", s.rna_ff}, {"water", s.water},
-                           {"four_site_water", common.four_site(s.water)}}
+                           {"four_site_water", common.four_site(s.water)},
+                           {"box_shape", solvated(s) and s.box or ""}, {"pbradii", pbradii(s)}}
         for _, kv in ipairs(more or {}) do
             d[kv[1]] = kv[2]
         end
@@ -1026,6 +1050,9 @@ local function leap(s, ctx, title, pdb_in, stem, wet, save_pdb)
     end
     for _, f in ipairs(extra_lines(s.extra_libs)) do
         lines[#lines + 1] = "loadOff " .. strip(f)
+    end
+    if s.pbradii ~= "default" then  -- WG-37 (MDATK 0.1.4)
+        lines[#lines + 1] = "set default PBRadii " .. s.pbradii
     end
     extend(lines, extra_lines(s.leap_before_load))
     lines[#lines + 1] = 'mol = loadpdb "' .. pdb_in .. '"'

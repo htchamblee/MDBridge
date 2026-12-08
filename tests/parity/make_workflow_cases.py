@@ -265,6 +265,15 @@ def extra_tool_cases(tool_case, add, TOOLS):
     colour_groups = [{"name": f"g{k}", "residues": str(k), "selection": "", "color": color}
                      for k, color in enumerate(("#2a78d6", "#abc", "red", "#zz0000", "", "##FF8000", "#12345g"), 1)]
     tool_case("vmd", "group-colours", {}, items=["GV-01"], groups_=colour_groups)
+    # WG-39 (MDATK 0.1.4): a DCD trajectory for VMD and the analysis step
+    for name in ("vmd", "mdatk"):
+        tool_case(name, "trajectory=dcd", {}, files={"topology": f"{DUMMY}/topology.parm7",
+                                                     "trajectory": f"{DUMMY}/run.dcd"}, items=["WG-39"])
+    # WG-37 (MDATK 0.1.4): GB radii with the step's own leap commands (their PBRadii line wins in the port data)
+    tool_case("amber-build", "pbradii=mbondi3+leap-lines",
+              {"pbradii": "mbondi3", "leap_before_load": "set default PBRadii mbondi2\nsaveamberparm x",
+               "leap_after_load": "  SET Default pbradii Bondi  # later"}, items=["WG-37"])
+    tool_case("amber-build", "pbradii=mbondi3+water=none", {"pbradii": "mbondi3", "water": "none"}, items=["WG-37"])
     tool_case("farfar2-models", "n_models=105+json", {"n_models": 105, "dssr_json": True}, items=["WG-19"])
 
     # amber-md: segments, production, continuation, ramps (WG-04, WG-05)

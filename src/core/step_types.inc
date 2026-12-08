@@ -348,7 +348,7 @@ StepType stepTypeAmberBuild() {
                         .defaultValue = Value(std::int64_t{0}),
                         .tooltip =
                             "Additional cation/Cl\342\201\273 pairs (\342\211\210 concentration "
-                            "[M] \303\227 number of waters / 55.5).",
+                            "[M] \303\227 number of waters / 55.4).",
                         .minimum = 0.0,
                         .maximum = 100000.0,
                         .requirements = {
@@ -424,6 +424,30 @@ StepType stepTypeAmberBuild() {
                                 Value("tip4p2005"),
                             })},
                             {"mg_model", Value(Array{Value("micro"), Value("nano")})},
+                        },
+                    },
+                    Option{
+                        .key = "pbradii",
+                        .label = "GB radii (PBRadii)",
+                        .kind = OptionKind::Choice,
+                        .defaultValue = Value("default"),
+                        .tooltip =
+                            "The intrinsic radii tleap writes into the topology (RADII, named in "
+                            "RADIUS_SET) for generalized Born implicit solvent; explicit-water "
+                            "runs do not use them. Each GB model was parametrised with one set "
+                            "(Amber manual): mbondi3 for GBn2 (igb=8, with parameters refined for "
+                            "nucleic acids), mbondi2 for OBC (igb=2 / 5), mbondi for HCT (igb=1), "
+                            "bondi for GBn (igb=7). Written as 'set default PBRadii \342\200\246' "
+                            "before loadpdb. Default: no line, tleap's own default (mbondi; the "
+                            "leaprc files the build sources do not change it). For an "
+                            "implicit-solvent run choose the water model 'none'.",
+                        .choices = {
+                            {"default", "tleap's default (mbondi)"},
+                            {"mbondi3", "mbondi3 (GBn2, igb=8)"},
+                            {"mbondi2", "mbondi2 (OBC, igb=2 / 5)"},
+                            {"mbondi", "mbondi (HCT, igb=1)"},
+                            {"bondi", "bondi (GBn, igb=7)"},
+                            {"amber6", "amber6 (old)"},
                         },
                     },
                 },
@@ -1110,13 +1134,23 @@ StepType stepTypeAmberMd() {
                         .label = "Initial temperature (tempi)",
                         .kind = OptionKind::Float,
                         .defaultValue = Value(0.0),
-                        .tooltip = "Temperature of the new velocities (K).",
+                        .tooltip =
+                            "Temperature of the new velocities (K). Unused, and greyed out, when "
+                            "the stage continues the previous stage's velocities (Velocities: "
+                            "Continue), unless the temperature is ramped: the ramp starts at "
+                            "tempi.",
                         .minimum = 0.0,
                         .maximum = 1000.0,
                         .step = 10.0,
                         .digits = 1,
                         .unit = "K",
-                        .requirements = {{"kind", Value("md")}},
+                        .requirements = {
+                            {"kind", Value("md")},
+                            {"__any__", Value(Array{
+                                Value(Table{{"restart", Value(Array{Value("auto"), Value("new")})}}),
+                                Value(Table{{"ramp", Value(true)}}),
+                            })},
+                        },
                     },
                     Option{
                         .key = "temp0",
@@ -1417,6 +1451,7 @@ StepType stepTypeAmberMd() {
                         {"ntpr", Value(std::int64_t{100})},
                     }},
                     RecordTemplate{"heat", "Heating (NVT, Langevin)", Table{
+                        {"restart", Value("new")},
                         {"name", Value("heat")},
                         {"title", Value("Heat 0 -> 300 K, helix pairs held")},
                         {"kind", Value("md")},
@@ -1429,6 +1464,7 @@ StepType stepTypeAmberMd() {
                         {"distres", Value(true)},
                     }},
                     RecordTemplate{"heat-ramp", "Heating with a temperature ramp", Table{
+                        {"restart", Value("new")},
                         {"name", Value("heat")},
                         {"title", Value("Heat 0 -> 300 K (ramp), helix pairs held")},
                         {"kind", Value("md")},
@@ -1442,6 +1478,7 @@ StepType stepTypeAmberMd() {
                         {"distres", Value(true)},
                     }},
                     RecordTemplate{"eq", "NPT equilibration", Table{
+                        {"restart", Value("continue")},
                         {"name", Value("eq")},
                         {"title", Value("NPT eq, light restraint")},
                         {"kind", Value("md")},
@@ -1450,6 +1487,7 @@ StepType stepTypeAmberMd() {
                         {"distres", Value(true)},
                     }},
                     RecordTemplate{"eq-free", "NPT equilibration (no positional restraints)", Table{
+                        {"restart", Value("continue")},
                         {"name", Value("eq-free")},
                         {"title", Value("Unrestrained NPT eq")},
                         {"kind", Value("md")},
@@ -1459,6 +1497,7 @@ StepType stepTypeAmberMd() {
                         {"listout", Value(true)},
                     }},
                     RecordTemplate{"prod", "Production (NPT, helix pairs held)", Table{
+                        {"restart", Value("continue")},
                         {"name", Value("prod")},
                         {"title", Value("Production, helix pairs held")},
                         {"kind", Value("md")},
@@ -1470,6 +1509,7 @@ StepType stepTypeAmberMd() {
                         {"production", Value(true)},
                     }},
                     RecordTemplate{"prod-free", "Production (NPT, unrestrained)", Table{
+                        {"restart", Value("continue")},
                         {"name", Value("prod")},
                         {"title", Value("Production")},
                         {"kind", Value("md")},
@@ -3349,6 +3389,8 @@ StepType stepTypeInputFile() {
                             {"parm7", "Amber topology"},
                             {"rst7", "Amber coordinates / restart"},
                             {"nc", "Amber trajectory"},
+                            {"dcd", "DCD trajectory"},
+                            {"state", "OpenMM state (XML)"},
                             {"dist", "Amber distance restraints (DISANG)"},
                             {"top", "GROMACS topology"},
                             {"gro", "GROMACS coordinates"},
@@ -3383,7 +3425,7 @@ StepType stepTypeMdatk() {
             Port{
                 .name = "trajectory",
                 .label = "Trajectory",
-                .kinds = {"nc", "xtc"},
+                .kinds = {"nc", "xtc", "dcd"},
                 .multiple = true,
             },
         },
@@ -4630,7 +4672,7 @@ StepType stepTypeVmd() {
             Port{
                 .name = "trajectory",
                 .label = "Trajectory",
-                .kinds = {"nc", "xtc"},
+                .kinds = {"nc", "xtc", "dcd"},
                 .optional = true,
                 .multiple = true,
             },
@@ -5001,6 +5043,8 @@ std::vector<FileKindInfo> builtinFileKinds() {
         {"parm7", "Amber topology", {".parm7", ".prmtop"}},
         {"rst7", "Amber coordinates / restart", {".rst7", ".ncrst", ".inpcrd", ".crd"}},
         {"nc", "Amber trajectory", {".nc", ".mdcrd"}},
+        {"dcd", "DCD trajectory", {".dcd"}},
+        {"state", "OpenMM state (XML)", {".xml"}},
         {"dist", "Amber distance restraints (DISANG)", {".dist", ".RST"}},
         {"top", "GROMACS topology", {".top"}},
         {"gro", "GROMACS coordinates", {".gro"}},

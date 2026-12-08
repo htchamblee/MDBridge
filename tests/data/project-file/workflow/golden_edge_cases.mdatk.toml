@@ -780,7 +780,7 @@ files = {}
 # File: The existing file. Relative paths are read from the directory of the saved preset.
 path = "maps/x.mrc"
 # Type: What the file contains; decides which inputs it can feed. Choices: pdb, fasta, secstruct,
-# map, cif, smiles, silent, parm7, rst7, nc, dist, top, gro, xtc, trafl, image, text.
+# map, cif, smiles, silent, parm7, rst7, nc, dcd, state, dist, top, gro, xtc, trafl, image, text.
 kind = "map"
 
 [[workflow.nodes]]

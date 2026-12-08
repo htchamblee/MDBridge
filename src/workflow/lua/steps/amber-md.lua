@@ -223,7 +223,8 @@ local function check(s, ctx)
                         .. "below the current temperature", {key .. "ramp"})
                 end
             end
-            if irest == 1 and st.tempi ~= 0.0 and st.tempi ~= st.temp0 and st.restart ~= "new" then
+            -- WG-36 (MDATK 0.1.1's condition; 0.1.4 greys tempi out by the same rule): a ramp starts at tempi
+            if irest == 1 and not st.ramp and st.tempi ~= 0.0 and st.tempi ~= st.temp0 and st.restart ~= "new" then
                 issue(out, "info", label .. ": tempi is ignored when velocities are continued", {key .. "tempi"})
             end
             if st.ntwx == 0 and st.production then

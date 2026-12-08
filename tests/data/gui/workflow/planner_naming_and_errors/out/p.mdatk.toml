@@ -563,7 +563,7 @@ cation = "Na+"
 mg_count = 0
 # Balance Mg²⁺ with Cl⁻: Add two Cl⁻ per Mg²⁺ so the box stays neutral.
 mg_balance = true
-# Extra salt pairs: Additional cation/Cl⁻ pairs (≈ concentration [M] × number of waters / 55.5).
+# Extra salt pairs: Additional cation/Cl⁻ pairs (≈ concentration [M] × number of waters / 55.4).
 salt_pairs = 0
 # Mg²⁺ Lennard-Jones model: 12-6: the Li & Merz parameters loaded with the water model. 12-6-4 (Li &
 # Merz): loads frcmod.ions234lm_1264_<water> and adds the C4 terms with ParmEd add12_6_4 (Amber
@@ -578,6 +578,14 @@ mg_model = "126"
 # with the optimised Mg²⁺, which is not a published combination and gives much too strong Mg²⁺-Cl⁻
 # contacts.
 mg_cl_pair = true
+# GB radii (PBRadii): The intrinsic radii tleap writes into the topology (RADII, named in
+# RADIUS_SET) for generalized Born implicit solvent; explicit-water runs do not use them. Each GB
+# model was parametrised with one set (Amber manual): mbondi3 for GBn2 (igb=8, with parameters
+# refined for nucleic acids), mbondi2 for OBC (igb=2 / 5), mbondi for HCT (igb=1), bondi for GBn
+# (igb=7). Written as 'set default PBRadii …' before loadpdb. Default: no line, tleap's own default
+# (mbondi; the leaprc files the build sources do not change it). For an implicit-solvent run choose
+# the water model 'none'. Choices: default, mbondi3, mbondi2, mbondi, bondi, amber6.
+pbradii = "default"
 # NBfix19 (gHBfix19 as LJ pairs): Off-diagonal Lennard-Jones terms for -NH...N- and
 # -OH...O(phosphate) pairs with the pair values of Mlýnský et al., JCTC 2026, replacing gHBfix19
 # (Kührová et al., JCTC 2019); see docs/NBFIX19.md. The masks assume OL3 + CP.
@@ -829,7 +837,7 @@ ncyc = 500
 ntmin = "1"
 nstlim = 25000
 dt = 0.002
-restart = "auto"
+restart = "new"
 ensemble = "nvt"
 thermostat = "langevin"
 gamma_ln = 1.0
@@ -871,7 +879,7 @@ ncyc = 500
 ntmin = "1"
 nstlim = 50000
 dt = 0.002
-restart = "auto"
+restart = "continue"
 ensemble = "npt"
 thermostat = "langevin"
 gamma_ln = 1.0
@@ -912,7 +920,7 @@ ncyc = 500
 ntmin = "1"
 nstlim = 50000
 dt = 0.002
-restart = "auto"
+restart = "continue"
 ensemble = "npt"
 thermostat = "langevin"
 gamma_ln = 1.0
@@ -953,7 +961,7 @@ ncyc = 500
 ntmin = "1"
 nstlim = 150000000
 dt = 0.002
-restart = "auto"
+restart = "continue"
 ensemble = "npt"
 thermostat = "langevin"
 gamma_ln = 1.0
