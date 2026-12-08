@@ -1,18 +1,30 @@
 #pragma once
-// RNAdo, MDBridge's workflow planner, a program of its own (milestone 7 W3-A, owner decision D7 and
-// the wave-3 decisions; MDATK 0.0.11 gui/rnado.py with its release-review fixes, 0.1.2 where it
-// fixed them). It works on the same project files as the analysis window and owns their [workflow]
-// part: saving writes only that (core::editProjectWorkflow), so both programs can have a project
-// open at the same time (rnado/co_editing.hpp).
+// RNAdo, MDBridge's workflow planner and, since milestone 9 wave R, its main window (owner decision D5
+// (a) of milestone 9; docs/DIFFERENCES.md MW-01; before: a program of its own, milestone 7 W3-A, owner
+// decision D7 and the wave-3 decisions; MDATK 0.0.11 gui/rnado.py with its release-review fixes, 0.1.2
+// where it fixed them). `mdbridge gui`, the desktop entry, the AppImage and mdbridge-gui.exe open it;
+// `mdbridge rnado` and rnado-gui.exe are aliases.
 //
-//   header      Open (+ drop-down: recent projects, Browse…), Save, Script wizard, PDB clean-up,
-//               Structure builder, the menu (New project, Open project…, Save, Save as…, Close
-//               project, the three tools, Show the output log, Project log…, About RNAdo)
-//   change bar  another program saved a different plan: Reload it / Keep mine
-//   central     the planner (W3-B's widget, setPlannerWidget(); a placeholder until it is wired in)
-//               above the output log panel (rnado/log_panel.hpp; folded with Ctrl+L)
+//   header      Open (+ drop-down: recent projects, Browse…), Save, Analysis, Script wizard, PDB
+//               clean-up, Structure builder, the menu (New project, Open project…, Save, Save as…,
+//               Close project, Analysis…, the three tools, User step types…, Continue…, Show the
+//               output log, Project log…, Citations…, Export citations (BibTeX)…, About RNAdo)
+//   change bars another program saved a different plan: Reload it / Keep mine; other analysis
+//               settings while the analysis window has unsaved ones: Reload them / Keep mine
+//   central     the planner above the output log panel (rnado/log_panel.hpp; folded with Ctrl+L)
 //   status bar  the planner's status line, the progress bar, Cancel (the host's jobs::JobRunner)
-// Shortcuts: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S, Ctrl+Shift+W (script wizard), Ctrl+L (log).
+// Shortcuts: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S, Ctrl+Shift+A (analysis), Ctrl+Shift+W (script
+// wizard), Ctrl+L (log).
+//
+// The analysis window is a module (wave R): *Analysis…*, *Analyse…* on a step's trajectory (the host's
+// useForAnalysis) and a project file that holds analysis settings only open it, in this process on
+// this window's document (gui/analysis_shell.hpp; rnado_host.hpp implements the shell). The project is
+// then one document edited by both windows: its unsaved changes are the plan's (planChanged()) and the
+// analysis settings' (settingsChanged()); Save writes only [workflow] while the analysis settings have
+// no unsaved change (core::editProjectWorkflow, so MDATK's analysis window, or a second MDBridge, on
+// the same file keeps its settings), else the whole project, asking first when another program saved
+// other analysis settings meanwhile (rnado/co_editing.hpp: the file-watching path stays for them).
+// Recovery copies of unsaved changes (D6) are written and offered here.
 //
 // The window is the tools' host (tools::Host, rnado/rnado_host.hpp): the planner, the script wizard
 // (W3-C, setWizardOpener()), the PDB clean-up and the structure builder (owner decision 4: they are
@@ -32,6 +44,7 @@
 #include <QString>
 
 #include "gui/tools/host.hpp"
+#include "mdbridge/render/view.hpp"
 #include "mdbridge/core/project_document.hpp"
 #include "mdbridge/core/value.hpp"
 #include "rnado/co_editing.hpp"
@@ -43,6 +56,7 @@ class QLabel;
 class QMenu;
 class QProgressBar;
 class QSplitter;
+class QTimer;
 class QToolButton;
 
 namespace mdbridge::workflow::lua {
@@ -51,6 +65,8 @@ class ProjectSteps;
 
 namespace mdbridge::app {
 
+class AnalysisShell;
+class MainWindow;
 class Prompter;
 
 namespace jobs {
@@ -82,9 +98,18 @@ public:
     // ---- start-up (`mdbridge rnado [PROJECT] [--open TOOL]`) ----
 
     // Opens the project named on the command line; when it does not load, says so on stderr
-    // (`warning: could not load <path>: <reason>`) and in the log, with an empty unsaved plan.
+    // (`warning: could not load <path>: <reason>`) and in the log, with an empty unsaved plan. A file
+    // that holds analysis settings only (holdsAnalysisOnly) opens the analysis window as well.
     bool startWith(const std::filesystem::path& path);
-    // `--open NAME`: "wizard", "pdb" or "builder" (rnado::kTools); false for another name.
+    // Offers the recovery copies of a session that ended without saving (D6), newest first.
+    void offerRecoveries();
+    // Writes the recovery copy of the unsaved changes now (the timer's work, every 2 minutes), and the
+    // copy written ("" when none).
+    void writeRecoveryNow();
+    const std::filesystem::path& recoveryFile() const { return m_recoveryFile; }
+    // The 3D renderer of the analysis window opened from here (`--renderer`).
+    void setAnalysisRenderer(render::Renderer renderer) { m_renderer = renderer; }
+    // `--open NAME`: "wizard", "pdb" or "builder" (kRnadoTools); false for another name.
     bool openTool(const QString& name);
 
     // ---- the user's actions ----
@@ -101,6 +126,10 @@ public:
     // project without a file writes a complete project file. False when nothing was saved.
     bool saveProject(bool saveAs = false);
     void closeProject();
+    // *Analysis…* (Ctrl+Shift+A): the analysis window on this project, opened (or raised).
+    MainWindow* openAnalysis();
+    // The analysis window while it is open (null otherwise).
+    MainWindow* analysisWindow() const;
     void openWizard(const std::string& nodeId = {});    // Ctrl+Shift+W
     void openPdbTools();
     void openBuilder();
@@ -108,6 +137,8 @@ public:
     void toggleLog();       // Ctrl+L
     void showProjectLog();  // the step log in the output log
     void showAbout();
+    void showCitations();     // the project's references (the analysis window's, wave R)
+    void exportCitations();   // ... as a BibTeX file
     void cancel();          // the status bar's Cancel
     // The project file changed on disk (file watcher, activation): take the analysis settings,
     // reload the plan when it has no unsaved edits, otherwise offer to (the change bar).
@@ -115,6 +146,10 @@ public:
     // The change bar's buttons.
     void reloadPlanFromDisk();
     void keepMyPlan();
+    // The settings bar's buttons (another program saved other analysis settings while the analysis
+    // settings have unsaved changes here).
+    void reloadSettingsFromDisk();
+    void keepMySettings();
 
     // ---- the host's services (rnado_host.cpp forwards to these) ----
 
@@ -136,6 +171,7 @@ public:
                     std::function<void(tools::RunOutcome outcome)> onFinished);
     bool scriptsRunning() const { return m_running; }
     void stopScripts();
+    // Opens the analysis window with these inputs (its applyInputs: one undo step; wave R).
     void useForAnalysis(const std::string& topology, const std::vector<std::string>& trajectories, bool clean);
     // The open project's step types (W3-D): the built-ins and the user steps of its directories, the
     // user's settings and config directory (workflow::lua::loadProjectSteps); the built-ins alone while
@@ -164,11 +200,17 @@ public:
     // The plan has edits that are not saved (0.1.2 plan_changed: compared with the plan as last
     // loaded or saved).
     bool planChanged() const;
+    // The analysis settings (everything but the plan) have edits that are not saved: the analysis
+    // window's, in this process (wave R).
+    bool settingsChanged() const;
+    bool unsaved() const { return planChanged() || settingsChanged(); }
     OutputLogPanel* logPanel() const { return m_log; }
     QAction* action(const QString& name) const;  // "action.save", "save", "wizard", ...
     QMenu* mainMenu() const { return m_menu; }
     bool changeBarShown() const;
     QString changeBarText() const;
+    bool settingsBarShown() const;
+    QString settingsBarText() const;
     // The stored log of the last run of `step` (the one titled `title` when there are several), as
     // *Last run* shows it ("" when none).
     QString storedLog(int step, const QString& title) const;
@@ -188,6 +230,7 @@ private:
     void createActions();
     void createHeader();
     QWidget* createChangeBar();
+    QWidget* createSettingsBar();
     QWidget* createStatusBar();
     void fillOpenMenu();
     void updateTitle();
@@ -217,7 +260,13 @@ private:
     bool agreed(const std::optional<std::pair<core::Value, std::vector<core::ResidueGroup>>>& agreedPlan,
                 const coedit::DiskState& state, const core::Project& disk) const;
     void reopen(const std::filesystem::path& path);
+    // The file's plan as RNAdo's: reopen() when nothing else is unsaved, else the plan taken into the
+    // document (adopt), so the analysis window's unsaved settings stay.
+    void takePlan(const coedit::DiskState& state, const core::Project& disk);
     void hideChangeBar();
+    // Save of the whole project (the analysis settings changed here): asks, merges, writes under the lock.
+    bool saveWhole(const std::filesystem::path& file);
+    void dropRecovery();
 
     core::ProjectDocument m_document;
     std::unique_ptr<tools::ToolWindows> m_tools;
@@ -240,6 +289,15 @@ private:
     std::function<void(const std::string&)> m_wizardOpener;
     std::optional<coedit::DiskState> m_disk;  // the project file as last read or written
     core::Value m_memWorkflow;                // the plan as last loaded or saved
+    core::Value m_memOther;                   // the analysis settings as last loaded, taken or saved
+    std::optional<core::Value> m_offeredOther;  // other settings the settings bar offered (saving replaces them)
+    QFrame* m_settingsBar = nullptr;
+    QLabel* m_settingsText = nullptr;
+    std::unique_ptr<AnalysisShell> m_shell;   // the analysis window's view of this window
+    QPointer<MainWindow> m_analysis;          // the analysis window while open
+    render::Renderer m_renderer = render::Renderer::Auto;
+    QTimer* m_recoveryTimer = nullptr;
+    std::filesystem::path m_recoveryFile;
     bool m_running = false;                   // a run of runScripts is going
     bool m_closing = false;
 };

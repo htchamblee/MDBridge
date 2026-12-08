@@ -777,6 +777,17 @@ std::unique_ptr<QMenu> PlannerCanvas::contextMenu(QPointF model) {
             item(*menu, QStringLiteral("Edit in wizard…"), "planner.menu.wizard", [this, id] { m_planner.openWizard(id); });
             item(*menu, QStringLiteral("Write this step's files"), "planner.menu.write",
                  [this, id] { m_planner.write(std::vector<std::string>{id}); });
+            // milestone 9 wave R (MW-03): the step's trajectories into the analysis window
+            const std::vector<AnalysisSource> sources = m_planner.analysisSourcesOf(id);
+            for (const AnalysisSource& source : sources) {
+                const std::string port = source.port;
+                QAction* analyseAction = item(*menu,
+                                  sources.size() == 1 ? QStringLiteral("Analyse…")
+                                                      : QStringLiteral("Analyse: %1…").arg(qs(source.label)),
+                                  "planner.menu.analyse", [this, id, port] { m_planner.analyse(id, port); });
+                if (sources.size() > 1) analyseAction->setObjectName(QStringLiteral("planner.menu.analyse:") + qs(port));
+                analyseAction->setToolTip(QStringLiteral("Open the analysis window on this trajectory and its topology"));
+            }
         } else if (n->tool == "mdatk") {
             item(*menu, QStringLiteral("Use for MDBridge analysis"), "planner.menu.use_for_analysis",
                  [this, id] { m_planner.useForAnalysis(id); });

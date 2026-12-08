@@ -8,6 +8,11 @@
 // reload its own when both changed. A save asks its questions first, then re-reads, merges and
 // writes under the file's lock (core::ProjectFileLock, re-entrant within the process).
 //
+// Since milestone 9 wave R the analysis window opened from RNAdo is a module in RNAdo's process on
+// RNAdo's document (rnado_window.hpp): the two windows share one document and no file watching is
+// needed between them. This file-watching path stays for MDATK's analysis window, or a second MDBridge,
+// on the same file.
+//
 // Qt-free; the windows use it on the interface thread.
 
 #include <cstdint>
@@ -75,5 +80,10 @@ core::Value renamedData(const core::Value& workflowData, const std::vector<Group
 
 // "old → new, …" for the log.
 std::string renamesText(const std::vector<GroupRename>& renames);
+
+// A project file that holds analysis settings only (milestone 9 wave R: RNAdo opens the analysis window
+// with it): a run's parameter log, or a project whose plan has no step and whose analysis has an input
+// (a topology or a trajectory).
+bool holdsAnalysisOnly(const core::Project& project, bool paramsLog);
 
 }  // namespace mdbridge::app::coedit

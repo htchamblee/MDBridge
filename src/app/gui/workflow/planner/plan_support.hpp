@@ -14,6 +14,8 @@
 #include <filesystem>
 #include <functional>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include <QString>
 
@@ -48,6 +50,24 @@ workflow::PlanOptions planOptions(const core::Project& project, const workflow::
 // in the step's settings (it may look compounds up on PubChem, LUA-18), or a user step (PL-11: its
 // generator may take up to the write's time limit).
 bool mayUsePubchem(const workflow::Plan& plan, const workflow::Selection& ids = std::nullopt);
+
+// What *Analyse…* puts into the project's analysis inputs (milestone 9 wave R, docs/DIFFERENCES.md MW-03):
+// a trajectory a step makes and the topology that goes with it, as absolute paths.
+struct AnalysisSource {
+    std::string port;   // the step's output port ("trajectory", "dry_trajectory"; "" for the analysis step)
+    std::string label;  // the port's label ("Trajectory", "Dry trajectory"; the analysis step's: "Analysis inputs")
+    std::string topology;                   // "" when the step has none to give
+    std::vector<std::string> trajectories;  // the port's files, in order
+    bool clean = true;  // switch cpptraj cleaning on (not for a dry trajectory, stripped and imaged already)
+};
+
+// The analysis sources of step `nodeId` of `plan`: for the analysis step (step type `mdatk`) the
+// topology and trajectories connected to it (workflow::analysisInputs, its `clean` setting); for
+// any other step each output port of a trajectory kind the analysis reads (nc, xtc, dcd) with files,
+// with the topology port of the same prefix (`dry_trajectory` -> `dry_topology`), else the step's
+// `topology` output, else its first output of a topology kind (parm7, top, gro, pdb), else the
+// topology the step reads. Empty for an unknown step or one without such outputs.
+std::vector<AnalysisSource> analysisSources(const workflow::Plan& plan, std::string_view nodeId);
 
 // Opens `folder` in the file manager; false when it could not (no file manager). Default:
 // QDesktopServices::openUrl. Returns the previous function.

@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "rnado/log_panel.hpp"
 #include "rnado/rnado_window.hpp"
 
 namespace mdbridge::app::rnado {
@@ -43,5 +44,44 @@ void RnadoHost::useForAnalysis(const std::string& topology, const std::vector<st
 void RnadoHost::openWizard(const std::string& nodeId) { m_window.openWizard(nodeId); }
 
 const workflow::Generators& RnadoHost::stepTypes() { return m_window.stepTypes(); }
+
+// ---- the analysis window's shell (milestone 9 wave R) ----
+
+core::ProjectDocument& RnadoAnalysisShell::document() { return m_window.document(); }
+
+QWidget* RnadoAnalysisShell::shellWindow() { return &m_window; }
+
+Prompter& RnadoAnalysisShell::prompter() { return m_window.prompter(); }
+
+std::function<void(const QString&)> RnadoAnalysisShell::logSink() { return m_window.logPanel()->sink(); }
+
+void RnadoAnalysisShell::showLog() {
+    m_window.showLog();
+    m_window.raise();
+    m_window.activateWindow();
+}
+
+bool RnadoAnalysisShell::saveProject(bool saveAs) { return m_window.saveProject(saveAs); }
+
+void RnadoAnalysisShell::newProject() { m_window.newProject(); }
+
+void RnadoAnalysisShell::closeProject() { m_window.closeProject(); }
+
+void RnadoAnalysisShell::chooseAndOpen() { m_window.chooseAndOpen(); }
+
+bool RnadoAnalysisShell::openPath(const std::filesystem::path& path) { return m_window.openPath(path); }
+
+void RnadoAnalysisShell::checkDisk() { m_window.checkDisk(); }
+
+void RnadoAnalysisShell::showProjectLog() {
+    m_window.showProjectLog();
+    m_window.raise();
+}
+
+void RnadoAnalysisShell::showAbout() { m_window.showAbout(); }
+
+void RnadoAnalysisShell::showCitations() { m_window.showCitations(); }
+
+void RnadoAnalysisShell::exportCitations() { m_window.exportCitations(); }
 
 }  // namespace mdbridge::app::rnado

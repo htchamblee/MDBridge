@@ -152,4 +152,9 @@ std::string renamesText(const std::vector<GroupRename>& renames) {
     return text;
 }
 
+bool holdsAnalysisOnly(const core::Project& project, bool paramsLog) {
+    if (paramsLog) return true;
+    return project.workflow.nodes.empty() && (!project.inputs.topology.empty() || !project.inputs.trajectories.empty());
+}
+
 }  // namespace mdbridge::app::coedit

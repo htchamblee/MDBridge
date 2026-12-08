@@ -2,9 +2,12 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <exception>
+#include <fstream>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <string_view>
 #include <system_error>
@@ -12,10 +15,12 @@
 #include <utility>
 
 #include <QAction>
+#include <QClipboard>
 #include <QCloseEvent>
 #include <QEvent>
 #include <QFileSystemWatcher>
 #include <QFrame>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
@@ -32,21 +37,26 @@
 #include <QVBoxLayout>
 
 #include "citations.hpp"
+#include "gui/analysis_shell.hpp"
 #include "gui/dialogs/prompts.hpp"
 #include "gui/dialogs/text_dialog.hpp"
 #include "gui/display_path.hpp"
 #include "gui/forms/field_spec.hpp"
 #include "gui/forms/field_widgets.hpp"
 #include "gui/jobs/job_runner.hpp"
+#include "gui/main_window.hpp"
 #include "gui/tools/tool_windows.hpp"
 #include "gui/workflow/planner/planner_widget.hpp"
 #include "gui/workflow/user_steps/outside_paths_prompt.hpp"
 #include "gui/workflow/user_steps/user_steps_page.hpp"
 #include "gui/workflow/wizard/wizard_window.hpp"
+#include "mdbridge/core/citations.hpp"
+#include "mdbridge/core/json.hpp"
 #include "mdbridge/core/log.hpp"
 #include "mdbridge/core/naming.hpp"
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/project_file.hpp"
+#include "mdbridge/core/project_document.hpp"
 #include "mdbridge/core/project_io.hpp"
 #include "mdbridge/core/settings.hpp"
 #include "mdbridge/core/step_types.hpp"
@@ -59,7 +69,6 @@
 #include "mdbridge/workflow/runner.hpp"
 #include "pubchem.hpp"
 #include "pubchem_qt.hpp"
-#include "rnado/launch.hpp"
 #include "rnado/log_panel.hpp"
 #include "rnado/rnado_host.hpp"
 
@@ -71,6 +80,8 @@ namespace {
 
 constexpr int kLogHeight = 230;        // the output log panel's first height (0.1.2 LOG_HEIGHT)
 constexpr int kDiskCheckDelayMs = 300;  // after a file-watcher event (0.1.2 WATCH_DELAY_MS)
+constexpr int kRecoveryMs = 2 * 60 * 1000;            // D6: a recovery copy every 2 minutes (as the analysis window)
+constexpr auto kLiveRecovery = std::chrono::seconds(150);  // younger copies belong to a window still open
 constexpr const char* kProjectSuffix = ".mdatk.toml";
 
 QString qs(const std::string& text) { return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size())); }
@@ -149,6 +160,7 @@ RnadoWindow::RnadoWindow(QWidget* parent) : QMainWindow(parent), m_prompter(&def
     outer->setContentsMargins(0, 0, 0, 0);
     outer->setSpacing(0);
     outer->addWidget(createChangeBar());
+    outer->addWidget(createSettingsBar());
     m_split = new QSplitter(Qt::Vertical, central);
     m_split->setObjectName(QStringLiteral("split"));
     m_split->setChildrenCollapsible(false);
@@ -180,6 +192,11 @@ RnadoWindow::RnadoWindow(QWidget* parent) : QMainWindow(parent), m_prompter(&def
     });
 
     m_tools = std::make_unique<tools::ToolWindows>(std::make_unique<RnadoHost>(*this));
+    m_shell = std::make_unique<RnadoAnalysisShell>(*this);  // the analysis window's view of RNAdo (wave R)
+    m_recoveryTimer = new QTimer(this);
+    m_recoveryTimer->setInterval(kRecoveryMs);
+    connect(m_recoveryTimer, &QTimer::timeout, this, &RnadoWindow::writeRecoveryNow);
+    m_recoveryTimer->start();
     m_watcher = new QFileSystemWatcher(this);
     connect(m_watcher, &QFileSystemWatcher::fileChanged, this,
             [this] { QTimer::singleShot(kDiskCheckDelayMs, this, &RnadoWindow::checkDisk); });
@@ -203,7 +220,8 @@ RnadoWindow::RnadoWindow(QWidget* parent) : QMainWindow(parent), m_prompter(&def
 }
 
 RnadoWindow::~RnadoWindow() {
-    // the wizards and the planner use the host and the document (members): they go before them
+    // the analysis window, the wizards and the planner use the document (a member): they go before it
+    delete m_analysis.data();
     m_wizards.reset();
     delete m_planner;
     m_planner = nullptr;
@@ -237,8 +255,8 @@ void RnadoWindow::createActions() {
     connect(makeAction(QStringLiteral("browse"), tr("Browse…"), {}, tr("Choose a project file")), &QAction::triggered,
             this, &RnadoWindow::chooseAndOpen);
     connect(makeAction(QStringLiteral("save"), tr("Save"), QKeySequence(Qt::CTRL | Qt::Key_S),
-                       tr("Save the plan into the project file (Ctrl+S); the analysis settings in the file stay as "
-                          "they are")),
+                       tr("Save the project (Ctrl+S): the plan, and the analysis settings when they were changed "
+                          "here; otherwise the analysis settings in the file stay as they are")),
             &QAction::triggered, this, [this] { saveProject(false); });
     connect(makeAction(QStringLiteral("save_as"), tr("Save as…"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S),
                        tr("Save the project to a new file (Ctrl+Shift+S)")),
@@ -247,6 +265,10 @@ void RnadoWindow::createActions() {
                        tr("Close the project and return to an empty, unsaved plan (asks first when the plan has "
                           "unsaved changes)")),
             &QAction::triggered, this, &RnadoWindow::closeProject);
+    connect(makeAction(QStringLiteral("analysis"), tr("Analysis…"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_A),
+                       tr("The analysis window on this project: inputs, cleaning, analyses, the figure and its video "
+                          "(Ctrl+Shift+A)")),
+            &QAction::triggered, this, [this] { openAnalysis(); });
     connect(makeAction(QStringLiteral("wizard"), tr("Script wizard…"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W),
                        tr("Write control files and scripts for one program (Ctrl+Shift+W)")),
             &QAction::triggered, this, [this] { openWizard(); });
@@ -268,7 +290,13 @@ void RnadoWindow::createActions() {
             &QAction::triggered, this, &RnadoWindow::showLog);
     connect(makeAction(QStringLiteral("project_log"), tr("Project log…"), {}, tr("The steps run in this project")),
             &QAction::triggered, this, &RnadoWindow::showProjectLog);
-    connect(makeAction(QStringLiteral("about"), tr("About RNAdo"), {}, tr("About RNAdo, and what to cite")),
+    connect(makeAction(QStringLiteral("citations"), tr("Citations…"), {},
+                       tr("The references of the resources this project uses")),
+            &QAction::triggered, this, &RnadoWindow::showCitations);
+    connect(makeAction(QStringLiteral("export_citations"), tr("Export citations (BibTeX)…"), {},
+                       tr("Write the references of what the project uses as a BibTeX file")),
+            &QAction::triggered, this, &RnadoWindow::exportCitations);
+    connect(makeAction(QStringLiteral("about"), tr("About RNAdo"), {}, tr("About RNAdo and MDBridge, and what to cite")),
             &QAction::triggered, this, &RnadoWindow::showAbout);
     QAction* cancelAction = makeAction(QStringLiteral("cancel"), tr("Cancel"), {}, tr("Stop the running scripts"));
     connect(cancelAction, &QAction::triggered, this, &RnadoWindow::cancel);
@@ -303,6 +331,7 @@ void RnadoWindow::createHeader() {
     auto* spacer = new QWidget(bar);
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     bar->addWidget(spacer);
+    bar->addWidget(button("analysis", tr("Analysis"), action(QStringLiteral("analysis"))->toolTip()));
     bar->addWidget(button("wizard", tr("Script wizard"), action(QStringLiteral("wizard"))->toolTip()));
     bar->addWidget(button("pdb_tools", tr("PDB clean-up"), action(QStringLiteral("pdb_tools"))->toolTip()));
     bar->addWidget(button("builder", tr("Structure builder"), action(QStringLiteral("builder"))->toolTip()));
@@ -312,14 +341,15 @@ void RnadoWindow::createHeader() {
     menuButton->setText(tr("Menu"));
     menuButton->setIcon(QIcon::fromTheme(QStringLiteral("open-menu-symbolic")));
     menuButton->setAccessibleName(tr("Main menu"));
-    menuButton->setToolTip(tr("New, open, save, tools, About RNAdo"));
+    menuButton->setToolTip(tr("New, open, save, the analysis window, tools, citations, About RNAdo"));
     menuButton->setPopupMode(QToolButton::InstantPopup);
     menuButton->setFocusPolicy(Qt::TabFocus);
     m_menu = new QMenu(menuButton);
     m_menu->setObjectName(QStringLiteral("menu.main"));
     m_menu->setToolTipsVisible(true);
-    for (const char* name : {"new", "open", "save", "save_as", "close_project", "", "wizard", "pdb_tools", "builder",
-                             "user_steps", "continue", "", "show_log", "project_log", "", "about"}) {
+    for (const char* name : {"new", "open", "save", "save_as", "close_project", "", "analysis", "wizard", "pdb_tools",
+                             "builder", "user_steps", "continue", "", "show_log", "project_log", "", "citations",
+                             "export_citations", "about"}) {
         if (*name == '\0') m_menu->addSeparator();
         else m_menu->addAction(action(QString::fromLatin1(name)));
     }
@@ -355,6 +385,35 @@ QWidget* RnadoWindow::createChangeBar() {
     layout->addWidget(keep);
     m_changeBar->hide();
     return m_changeBar;
+}
+
+QWidget* RnadoWindow::createSettingsBar() {
+    m_settingsBar = new QFrame(this);
+    m_settingsBar->setObjectName(QStringLiteral("settings_change"));
+    m_settingsBar->setFrameShape(QFrame::StyledPanel);
+    m_settingsBar->setAutoFillBackground(true);
+    QPalette palette = m_settingsBar->palette();
+    palette.setColor(QPalette::Window, palette.color(QPalette::ToolTipBase));
+    palette.setColor(QPalette::WindowText, palette.color(QPalette::ToolTipText));
+    m_settingsBar->setPalette(palette);
+    auto* layout = new QHBoxLayout(m_settingsBar);
+    layout->setContentsMargins(8, 4, 8, 4);
+    m_settingsText = new QLabel(m_settingsBar);
+    m_settingsText->setObjectName(QStringLiteral("settings_change.text"));
+    m_settingsText->setWordWrap(true);
+    layout->addWidget(m_settingsText, 1);
+    auto* reload = new QPushButton(tr("Reload them"), m_settingsBar);
+    reload->setObjectName(QStringLiteral("settings_change.reload"));
+    reload->setToolTip(tr("Take the analysis settings the other program saved (your unsaved changes to them are lost)"));
+    connect(reload, &QPushButton::clicked, this, &RnadoWindow::reloadSettingsFromDisk);
+    layout->addWidget(reload);
+    auto* keep = new QPushButton(tr("Keep mine"), m_settingsBar);
+    keep->setObjectName(QStringLiteral("settings_change.keep"));
+    keep->setToolTip(tr("Go on with the settings shown; saving replaces the other program's"));
+    connect(keep, &QPushButton::clicked, this, &RnadoWindow::keepMySettings);
+    layout->addWidget(keep);
+    m_settingsBar->hide();
+    return m_settingsBar;
 }
 
 QWidget* RnadoWindow::createStatusBar() {
@@ -529,7 +588,71 @@ void RnadoWindow::showAbout() {
     if (dark) heading.replace(QStringLiteral("rnado-wordmark.png"), QStringLiteral("rnado-wordmark-dark.png"));
     auto* dialog = new TextDialog(this, tr("About RNAdo"), heading, text, false);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->addButton(QStringLiteral("bibtex"), tr("Export BibTeX…"), [this] { exportCitations(); });
     dialog->open();
+}
+
+// The analysis window's Citations… and Export citations (BibTeX)…, RNAdo's since wave R (one shell): the
+// references of the project with its step types (CIT-07)
+void RnadoWindow::showCitations() {
+    if (m_analysis) m_analysis->formContext().commitPendingEdits();
+    core::Project project;
+    try {
+        project = m_document.resolvedProject();
+    } catch (const std::exception&) {
+        project = m_document.project();
+    }
+    const auto citations = std::make_shared<ProjectCitations>(projectCitations(project, stepTypes()));
+    const QString text = qs(citationText(*citations));
+    auto* dialog = new TextDialog(this, tr("Citations"),
+                                  tr("<p>What to cite for the resources this project uses (and, after a run, the ones "
+                                     "its results record).</p>"),
+                                  text, false);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->addButton(QStringLiteral("copy"), tr("Copy"), [text] { QGuiApplication::clipboard()->setText(text); });
+    dialog->addButton(QStringLiteral("copy_json"), tr("Copy as JSON"), [citations] {
+        QGuiApplication::clipboard()->setText(qs(core::toJson(citationJson(*citations), 2)));
+    });
+    dialog->addButton(QStringLiteral("bibtex"), tr("Export BibTeX…"), [this] { exportCitations(); });
+    dialog->open();
+}
+
+void RnadoWindow::exportCitations() {
+    if (m_analysis) m_analysis->formContext().commitPendingEdits();
+    core::Project project;
+    try {
+        project = m_document.resolvedProject();
+    } catch (const std::exception&) {
+        project = m_document.project();
+    }
+    const ProjectCitations citations = projectCitations(project, stepTypes());
+    if (citations.keys.empty()) {
+        showInfo(tr("Nothing to cite yet"), tr("The project uses no external resource with a reference."));
+        return;
+    }
+    std::string base = m_document.hasPath() ? m_document.folder() : project.output.out_dir;
+    std::error_code ec;
+    if (base.empty() || !fs::is_directory(core::pathFromUtf8(base), ec)) base = m_document.folder();
+    // TERM-04: MDBridge_citations.bib without a project name (MDATK: MDATK_citations.bib)
+    const std::string name = project.workflow.project_name.empty() ? "MDBridge" : project.workflow.project_name;
+    forms::FileDialogRequest request;
+    request.mode = forms::PathMode::SaveFile;
+    request.title = tr("Export citations (BibTeX)");
+    request.start = qs(core::pathToUtf8(core::pathFromUtf8(base) / core::pathFromUtf8(name + "_citations.bib")));
+    request.filters = {tr("BibTeX files (*.bib)")};
+    const QStringList picked = forms::runFileDialog(this, request);
+    if (picked.isEmpty() || picked.front().isEmpty()) return;
+    const fs::path path = toPath(picked.front());
+    {
+        std::ofstream out(path, std::ios::binary);
+        out << core::citations::bibtex(citations.keys);
+        if (!out) {
+            showError(tr("Could not write the BibTeX file"),
+                      tr("%1: %2").arg(display(path), qs(std::generic_category().message(errno))));
+            return;
+        }
+    }
+    appendLog(tr("Wrote %1 references to %2").arg(citations.keys.size()).arg(display(path)));
 }
 
 // ---- the project -----------------------------------------------------------------------------------
@@ -537,6 +660,8 @@ void RnadoWindow::showAbout() {
 fs::path RnadoWindow::projectFile() const { return m_document.isParamsLog() ? fs::path() : m_document.path(); }
 
 bool RnadoWindow::planChanged() const { return coedit::workflowData(m_document.project()) != m_memWorkflow; }
+
+bool RnadoWindow::settingsChanged() const { return coedit::otherData(m_document.project()) != m_memOther; }
 
 void RnadoWindow::updateTitle() {
     QString name;
@@ -548,7 +673,7 @@ void RnadoWindow::updateTitle() {
         name = tr("unsaved project");
     }
     setWindowTitle(tr("%1[*] - RNAdo").arg(name));
-    setWindowModified(planChanged());
+    setWindowModified(unsaved());
 }
 
 void RnadoWindow::updateSteps() {
@@ -574,6 +699,10 @@ bool RnadoWindow::changeBarShown() const { return !m_changeBar->isHidden(); }
 
 QString RnadoWindow::changeBarText() const { return m_changeText->text(); }
 
+bool RnadoWindow::settingsBarShown() const { return !m_settingsBar->isHidden(); }
+
+QString RnadoWindow::settingsBarText() const { return m_settingsText->text(); }
+
 void RnadoWindow::adopt(const fs::path& path, std::optional<coedit::DiskState> state) {
     m_disk = std::move(state);
     std::error_code ec;
@@ -585,21 +714,28 @@ void RnadoWindow::adopt(const fs::path& path, std::optional<coedit::DiskState> s
         }
     }
     m_memWorkflow = coedit::workflowData(m_document.project());
+    m_memOther = coedit::otherData(m_document.project());
+    m_offeredOther.reset();
     watch();
     hideChangeBar();
+    m_settingsBar->hide();
     updateTitle();
     updateSteps();
 }
 
 bool RnadoWindow::confirmDiscard() {
-    if (!planChanged()) return true;
+    if (m_analysis) m_analysis->formContext().commitPendingEdits();  // the analysis window's typed text
+    if (!unsaved()) return true;
     const QString answer = ask(QStringLiteral("unsaved"), display(projectFile()), tr("Unsaved changes"),
-                               tr("Save the changes to the plan?"), tr("Your changes are lost if you do not save them."),
+                               settingsChanged() ? tr("Save the changes to the project?") : tr("Save the changes to the plan?"),
+                               tr("Your changes are lost if you do not save them."),
                                {{QStringLiteral("save"), tr("Save")},
                                 {QStringLiteral("discard"), tr("Don't save")},
                                 {QStringLiteral("cancel"), tr("Cancel")}});
     if (answer == QLatin1String("save")) return saveProject(false);
-    return answer == QLatin1String("discard");
+    if (answer != QLatin1String("discard")) return false;
+    dropRecovery();
+    return true;
 }
 
 // ---- the project's life: the one place each (milestone 7 integration: W3-D's project steps are
@@ -626,11 +762,13 @@ void RnadoWindow::loadProject(const fs::path& path, std::vector<std::string>* wa
     } else if (remember) {
         core::addRecent(path);
     }
+    if (another) dropRecovery();
     adopt(projectFile(), std::move(state));
     reloadSteps(another && elsewhere);
 }
 
 void RnadoWindow::clearProject() {
+    dropRecovery();
     closeWizards();
     m_steps.reset();
     m_document.newProject();
@@ -693,6 +831,7 @@ bool RnadoWindow::startWith(const fs::path& path) {
                       .arg(display(path), reason));
         return false;
     }
+    if (coedit::holdsAnalysisOnly(m_document.project(), m_document.isParamsLog())) openAnalysis();  // wave R
     return true;
 }
 
@@ -783,6 +922,7 @@ bool RnadoWindow::openPath(const fs::path& path) {
     } else {
         appendLog(tr("Opened project %1").arg(display(path)));
     }
+    if (coedit::holdsAnalysisOnly(m_document.project(), m_document.isParamsLog())) openAnalysis();  // wave R
     return true;
 }
 
@@ -813,6 +953,7 @@ fs::path RnadoWindow::askSavePath() {
 }
 
 bool RnadoWindow::saveProject(bool saveAs) {
+    if (m_analysis && !m_analysis->commitForSave()) return false;  // the analysis window's typed text (wave R)
     const fs::path file = projectFile();
     std::error_code ec;
     if (saveAs || file.empty() || !fs::is_regular_file(file, ec)) {
@@ -835,12 +976,15 @@ bool RnadoWindow::saveProject(bool saveAs) {
             return false;
         }
         core::addRecent(path);
+        dropRecovery();
         const bool moved = file.empty() || file.parent_path() != path.parent_path();
         adopt(path, std::move(state));
         if (moved) reloadSteps(false);  // the project's steps/ directory is the new one's (W3-D)
         appendLog(tr("Saved project %1").arg(display(path)));
         return true;
     }
+    // the analysis window changed the analysis settings: the whole project (wave R)
+    if (settingsChanged()) return saveWhole(file);
     // Save: only the plan into the open file; after any question re-read, compare and write under the
     // file's lock, so a plan or settings another program saved while the question was open are not
     // overwritten unseen (0.0.11's review fix)
@@ -901,10 +1045,99 @@ bool RnadoWindow::saveProject(bool saveAs) {
     }
     m_disk = std::move(written);
     m_memWorkflow = coedit::workflowData(m_document.project());
+    m_memOther = coedit::otherData(m_document.project());
     m_document.markSaved();
     hideChangeBar();
+    dropRecovery();
     core::addRecent(file);
     appendLog(tr("Saved the plan to %1").arg(display(file)));
+    updateTitle();
+    return true;
+}
+
+// The whole project when the analysis settings changed here (the analysis window in this process): as
+// the analysis window alone saves (0.1.2 save_project: the questions first, then re-read, merge and
+// write under the file's lock), with the plan's questions of the Save above.
+bool RnadoWindow::saveWhole(const fs::path& file) {
+    std::optional<core::Value> agreedOther = m_offeredOther;  // the other program's settings saving replaces
+    std::optional<std::pair<core::Value, std::vector<core::ResidueGroup>>> agreedPlan;
+    const auto newerOther = [&](const coedit::DiskState& state) {
+        const core::Value& base = m_disk ? m_disk->other : state.other;
+        return state.other != base && !(agreedOther && state.other == *agreedOther);
+    };
+    const auto newerPlan = [&](const coedit::DiskState& state, const core::Project& disk) {
+        const core::Value& base = m_disk ? m_disk->workflow : state.workflow;
+        return state.workflow != base && !agreed(agreedPlan, state, disk);
+    };
+    std::optional<coedit::DiskState> written;
+    for (int attempt = 0; attempt < coedit::kSaveAttempts && !written; ++attempt) {
+        coedit::DiskState state;
+        core::Project disk;
+        try {
+            std::tie(state, disk) = coedit::DiskState::read(file);
+        } catch (const std::exception& e) {
+            showError(tr("Could not read %1").arg(display(file)), describe(e));
+            return false;
+        }
+        if (newerOther(state)) {
+            if (ask(QStringLiteral("external"), display(file), tr("Another program changed the analysis settings in this project file"),
+                    tr("Another program changed the analysis settings in this project file"),
+                    tr("%1 was saved with other analysis settings after RNAdo read it. Replace them with yours?")
+                        .arg(display(file)),
+                    {{QStringLiteral("replace"), tr("Replace them")}, {QStringLiteral("cancel"), tr("Cancel")}},
+                    QStringLiteral("cancel")) != QLatin1String("replace")) {
+                return false;
+            }
+            agreedOther = state.other;
+        }
+        if (newerPlan(state, disk)) {
+            if (!planChanged()) {  // their plan with my settings: nothing of the plan to ask about
+                m_document.adopt([&disk](core::Project& p) { p.workflow = disk.workflow; });
+                m_memWorkflow = coedit::workflowData(m_document.project());
+                appendLog(tr("Kept the plan another program saved in %1").arg(display(file.filename())));
+            } else {
+                const QString answer =
+                    ask(QStringLiteral("plan_changed"), display(file), tr("Another program changed the plan in this project file"),
+                        tr("Another program changed the plan in this project file"),
+                        tr("%1 holds a plan saved after RNAdo read it. Replace it with yours, or reload it (your unsaved "
+                           "changes to the plan are lost)?")
+                            .arg(display(file)),
+                        {{QStringLiteral("cancel"), tr("Cancel")},
+                         {QStringLiteral("reload"), tr("Reload theirs")},
+                         {QStringLiteral("replace"), tr("Replace with mine")}},
+                        QStringLiteral("cancel"));
+                if (answer == QLatin1String("reload")) {
+                    reloadPlanFromDisk();
+                    return false;
+                }
+                if (answer != QLatin1String("replace")) return false;
+            }
+            agreedPlan = std::make_pair(state.workflow, disk.groups);
+        }
+        try {
+            const core::ProjectFileLock lock(file);
+            auto [now, current] = coedit::DiskState::read(file);
+            if (newerOther(now) || newerPlan(now, current)) continue;  // saved again meanwhile: ask about that
+            m_document.save();  // the step log is kept
+            written = coedit::DiskState::read(file).first;
+        } catch (const std::exception& e) {
+            showError(tr("Could not save the project"), describe(e));
+            return false;
+        }
+    }
+    if (!written) {
+        showError(tr("Could not save the project"), tr("Other programs kept saving %1; try again.").arg(display(file)));
+        return false;
+    }
+    m_disk = std::move(written);
+    m_memWorkflow = coedit::workflowData(m_document.project());
+    m_memOther = coedit::otherData(m_document.project());
+    m_offeredOther.reset();
+    hideChangeBar();
+    m_settingsBar->hide();
+    dropRecovery();
+    core::addRecent(file);
+    appendLog(tr("Saved project %1").arg(display(file)));
     updateTitle();
     return true;
 }
@@ -926,14 +1159,32 @@ void RnadoWindow::takeOther(const core::Project& disk) {
         if (m_disk) m_disk->workflow = coedit::renamedData(m_disk->workflow, renames);
         appendLog(tr("Residue groups renamed by another program, followed in the plan: %1").arg(qs(coedit::renamesText(renames))));
     }
+    m_memOther = coedit::otherData(m_document.project());  // taken: no unsaved change of the settings
     updateSteps();
     updateTitle();
 }
 
 void RnadoWindow::takeNewerOther(const coedit::DiskState& state, const core::Project& disk) {
-    if (!m_disk || state.other == m_disk->other) return;
+    if (!m_disk) return;
+    const bool newer = state.other != m_disk->other;
+    if (settingsChanged()) {
+        // the analysis window has unsaved settings (wave R): offered on the bar, as the analysis window does
+        if (newer && !(m_offeredOther && state.other == *m_offeredOther)) {
+            m_offeredOther = state.other;
+            const QString what = tr("Another program saved other analysis settings in %1.").arg(display(state.path.filename()));
+            m_settingsText->setText(what + QLatin1Char(' ') +
+                                    tr("Reload them (your unsaved changes to them are lost), or keep yours (saving "
+                                       "replaces them)?"));
+            m_settingsBar->show();
+            appendLog(what);
+        }
+        return;
+    }
+    if (!newer && !m_offeredOther) return;
     takeOther(disk);
     m_disk->other = state.other;
+    m_offeredOther.reset();
+    m_settingsBar->hide();
     appendLog(tr("%1 changed on disk: took its new analysis settings (residue groups, directories)")
                   .arg(display(state.path.filename())));
 }
@@ -973,7 +1224,7 @@ void RnadoWindow::checkDisk() {
         return;
     }
     if (!planChanged()) {
-        reopen(state.path);
+        takePlan(state, disk);
         appendLog(tr("Reloaded the plan: another program saved %1").arg(display(state.path)));
         return;
     }
@@ -985,11 +1236,64 @@ void RnadoWindow::checkDisk() {
     m_changeBar->show();
 }
 
+void RnadoWindow::takePlan(const coedit::DiskState& state, const core::Project& disk) {
+    if (!settingsChanged()) {
+        reopen(state.path);
+        return;
+    }
+    // the analysis window's unsaved settings stay: the file's plan taken into the document (wave R)
+    m_document.adopt([&disk](core::Project& p) { p.workflow = disk.workflow; });
+    m_memWorkflow = coedit::workflowData(m_document.project());
+    if (m_disk) {
+        m_disk->workflow = state.workflow;
+        m_disk->stamp = state.stamp;
+    }
+    hideChangeBar();
+    updateSteps();
+    updateTitle();
+}
+
 void RnadoWindow::reloadPlanFromDisk() {
     if (!m_disk) return;
     const fs::path path = m_disk->path;
-    reopen(path);
+    try {
+        auto [state, disk] = coedit::DiskState::read(path);
+        takePlan(state, disk);
+    } catch (const std::exception& e) {
+        showError(tr("Could not read %1").arg(display(path)), describe(e));
+        return;
+    }
     appendLog(tr("Reloaded the plan from %1").arg(display(path)));
+}
+
+void RnadoWindow::reloadSettingsFromDisk() {
+    m_settingsBar->hide();
+    if (!m_disk) return;
+    const fs::path path = m_disk->path;
+    try {
+        auto [state, disk] = coedit::DiskState::read(path);
+        takeOther(disk);  // into every undo state: undo does not bring the discarded settings back
+        m_disk->other = state.other;
+        m_offeredOther.reset();
+    } catch (const std::exception& e) {
+        showError(tr("Could not read %1").arg(display(path)), describe(e));
+        return;
+    }
+    appendLog(tr("Reloaded the analysis settings another program saved in %1").arg(display(path)));
+}
+
+void RnadoWindow::keepMySettings() {
+    m_settingsBar->hide();
+    if (!m_disk) return;
+    try {  // theirs becomes the base: saving replaces it without asking again
+        auto [state, disk] = coedit::DiskState::read(m_disk->path);
+        m_disk->other = state.other;
+        m_offeredOther.reset();
+    } catch (const std::exception& e) {
+        showError(tr("Could not read %1").arg(display(m_disk->path)), describe(e));
+        return;
+    }
+    appendLog(tr("Kept your analysis settings; saving replaces the other program's"));
 }
 
 void RnadoWindow::keepMyPlan() {
@@ -1006,9 +1310,11 @@ void RnadoWindow::keepMyPlan() {
 }
 
 void RnadoWindow::withoutEdit(const std::function<void()>& change) {
-    const bool unedited = !planChanged();
+    const bool planUnedited = !planChanged();
+    const bool settingsUnedited = !settingsChanged();
     m_document.withoutEdit(change);
-    if (unedited) m_memWorkflow = coedit::workflowData(m_document.project());
+    if (planUnedited) m_memWorkflow = coedit::workflowData(m_document.project());
+    if (settingsUnedited) m_memOther = coedit::otherData(m_document.project());
     updateTitle();
 }
 
@@ -1030,20 +1336,102 @@ void RnadoWindow::openPdbTools() { m_tools->openPdbTools(); }
 
 void RnadoWindow::openBuilder() { m_tools->openBuilder(); }
 
-void RnadoWindow::useForAnalysis(const std::string& topology, const std::vector<std::string>& trajectories, bool clean) {
-    if (planChanged() || projectFile().empty()) {
-        // the analysis window's "Use the plan's files" reads the plan from the project file
-        const QString answer = ask(QStringLiteral("save_for_analysis"), display(projectFile()),
-                                   tr("Save the plan for the analysis window?"), tr("Save the plan for the analysis window?"),
-                                   tr("The MDBridge analysis window reads the plan from the project file."),
-                                   {{QStringLiteral("save"), tr("Save")}, {QStringLiteral("cancel"), tr("Cancel")}});
-        if (answer != QLatin1String("save") || !saveProject(false)) return;
+// The analysis window, a module in this process on this document (milestone 9 wave R, MW-01 ... MW-03)
+MainWindow* RnadoWindow::openAnalysis() {
+    if (!m_analysis) {
+        auto* created = new MainWindow(m_renderer, *m_shell, this);
+        created->setAttribute(Qt::WA_DeleteOnClose);
+        m_analysis = created;
+        appendLog(tr("Opened the analysis window"));
     }
-    QString detail = tr("Topology: %1\nTrajectories: %2 file(s)").arg(display(core::pathFromUtf8(topology))).arg(trajectories.size());
-    if (clean) detail += tr("\nCleaning with cpptraj: on");
-    detail += tr("\n\nIn the MDBridge analysis window (mdbridge gui %1) choose Input & cleaning → 'Use the plan's files'.")
-                  .arg(display(projectFile().filename()));
-    showInfo(tr("Files for the MDBridge analysis"), detail);
+    m_analysis->show();
+    m_analysis->raise();
+    m_analysis->activateWindow();
+    return m_analysis.data();
+}
+
+MainWindow* RnadoWindow::analysisWindow() const { return m_analysis.data(); }
+
+// Analyse… / Use for analysis: the files into the analysis window's inputs, one undo step there (its
+// applyInputs); nothing to save first, the analysis window works on this document (0.1.2 saved the plan
+// and told the user to take the files in the other program)
+void RnadoWindow::useForAnalysis(const std::string& topology, const std::vector<std::string>& trajectories, bool clean) {
+    if (MainWindow* analysis = openAnalysis()) analysis->applyInputs(topology, trajectories, clean);
+}
+
+// ---- recovery copies (D6; the analysis window's, RNAdo's since wave R) -------------------------------
+
+void RnadoWindow::writeRecoveryNow() {
+    if (!unsaved()) return;
+    try {
+        const fs::path file = core::writeRecovery(m_document);
+        if (!m_recoveryFile.empty() && m_recoveryFile != file) core::removeRecovery(m_recoveryFile);
+        m_recoveryFile = file;
+    } catch (const std::exception& e) {
+        core::logWarning(std::string("could not write a recovery copy: ") + e.what());
+    }
+}
+
+void RnadoWindow::dropRecovery() {
+    if (!m_recoveryFile.empty()) {
+        core::removeRecovery(m_recoveryFile);
+        m_recoveryFile.clear();
+    }
+}
+
+void RnadoWindow::offerRecoveries() {
+    const auto now = fs::file_time_type::clock::now();
+    for (const core::RecoveryFile& r : core::findRecoveries()) {
+        if (r.file == m_recoveryFile) continue;
+        std::error_code ec;
+        const auto writtenAt = fs::last_write_time(r.file, ec);
+        if (!ec && now - writtenAt < kLiveRecovery) continue;  // probably another window's, still open
+        const QString what = r.original.empty() ? tr("a new project") : display(r.original);
+        std::string saved = r.saved.isoformat();
+        if (saved.size() > 10 && saved[10] == 'T') saved[10] = ' ';
+        const QString when = qs(saved);
+        const QString answer = ask(QStringLiteral("recover"), display(r.original), tr("Recover unsaved changes"),
+                                   tr("MDBridge kept a copy of the unsaved changes of %1.").arg(what),
+                                   tr("The copy was written at %1 by a window that was not closed normally.").arg(when),
+                                   {{QStringLiteral("recover"), tr("Recover")},
+                                    {QStringLiteral("discard"), tr("Discard the copy")},
+                                    {QStringLiteral("later"), tr("Not now")}});
+        if (answer == QLatin1String("discard")) {
+            core::removeRecovery(r.file);
+            continue;
+        }
+        if (answer != QLatin1String("recover")) continue;
+        if (!confirmDiscard()) return;
+        try {
+            std::vector<std::string> warnings;
+            closeWizards();
+            m_steps.reset();
+            core::openRecovery(m_document, r, &warnings);
+            for (const std::string& warning : warnings) appendLog(QStringLiteral("WARNING: ") + qs(warning));
+        } catch (const std::exception& e) {
+            reloadSteps(false);
+            showError(tr("Could not recover %1").arg(display(r.file)), describe(e));
+            continue;
+        }
+        // the base is the file as saved (its plan and settings), so the recovered changes count as unsaved
+        adopt(projectFile(), std::nullopt);
+        if (m_disk) {
+            m_memWorkflow = m_disk->workflow;
+            m_memOther = m_disk->other;
+        } else {
+            const core::Project defaults{};
+            m_memWorkflow = coedit::workflowData(defaults);
+            m_memOther = coedit::otherData(defaults);
+        }
+        reloadSteps(false);
+        updateTitle();
+        core::removeRecovery(r.file);
+        m_recoveryFile.clear();
+        writeRecoveryNow();
+        appendLog(tr("Recovered the unsaved changes of %1 (copy of %2).").arg(what, when));
+        if (coedit::holdsAnalysisOnly(m_document.project(), m_document.isParamsLog()) || settingsChanged()) openAnalysis();
+        return;
+    }
 }
 
 // ---- running scripts ------------------------------------------------------------------------------
@@ -1233,10 +1621,15 @@ void RnadoWindow::closeEvent(QCloseEvent* event) {
         event->ignore();
         return;
     }
+    if (m_analysis && !m_analysis->close()) {  // its job and its invalid typed text ask first (wave R)
+        event->ignore();
+        return;
+    }
     if (!confirmDiscard()) {
         event->ignore();
         return;
     }
+    dropRecovery();
     // the tool windows and the wizards close with RNAdo; their host stays, as the planner holds it
     closeWizards();
     m_tools->closeAll();

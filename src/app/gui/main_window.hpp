@@ -3,13 +3,9 @@
 // decision D4 as amended) around one core::ProjectDocument and its forms::FormContext.
 //
 //   header      Open (+ drop-down: recent projects, Demo project…, Browse…), Save, Save as…,
-//               RNAdo (milestone 7 W3-A: Open in RNAdo… Ctrl+P; Script wizard / PDB clean-up /
-//               Structure builder: open in RNAdo… (Ctrl+Shift+W for the wizard), which start the
-//               RNAdo program on the project file, rnado/launch.hpp; Use the plan's files as
-//               inputs), Undo / Redo (D5), the main
-//               menu (New project (defaults), Close project, Create
-//               demo system…, Project log…, Export citations (BibTeX)…, Citations…, Graphics…,
-//               About MDBridge)
+//               Undo / Redo (D5), the main menu (New project (defaults), Close project, Create
+//               demo system…, Project log…, Use the plan's files as inputs (milestone 7 W3-A),
+//               Export citations (BibTeX)…, Citations…, Graphics…, About MDBridge)
 //   page bar    six page buttons (Ctrl+1 .. Ctrl+6), the canvas hint, Refresh (F5)
 //   side bar    520 px: the page title and the page (pages/page_registry.hpp) in a scroll area
 //   canvas      the figure canvas (PreviewWidget): MDATK's layout editor, its structure panel the
@@ -24,6 +20,15 @@
 // closing the window ask Save / Discard / Cancel; a recovery copy of a modified project is written
 // every 2 minutes (core::writeRecovery) and offered at the next start (offerRecoveries()).
 //
+// A module of RNAdo (milestone 9 wave R, owner decision D5 (a); gui/analysis_shell.hpp): constructed
+// with an AnalysisShell, the window edits the shell's document in the same process, and the shell does
+// what belongs to the program: Open, New, Close and Save (with the co-editing below), recent projects,
+// the project log, About and the citations, the questions; the window's log lines go to the shell's
+// output log (its own log view is hidden, Ctrl+L shows the shell's), and it keeps no recovery copy and
+// watches no file of its own. Closing it asks only about a running job and invalid typed text: the
+// project stays open in the shell. Without a shell (`mdbridge gui --analysis`) it is the program, as
+// below.
+//
 // Both programs on one file (milestone 7 W3-A; MDATK 0.0.11, 0.1.2 gui/app.py, rnado/co_editing.hpp):
 // RNAdo owns the file's plan. A plan RNAdo saved is taken over (the file watcher, activation), with
 // this window's residue-group renames replayed on it; analysis settings another program saved are
@@ -35,6 +40,7 @@
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -47,6 +53,7 @@
 #include <QTimer>
 
 #include "background.hpp"
+#include "gui/analysis_shell.hpp"
 #include "gui/dialogs/text_dialog.hpp"
 #include "gui/forms/form_context.hpp"
 #include "gui/pages/page_registry.hpp"
@@ -101,7 +108,16 @@ public:
     // `renderer`: the 3D renderer of the canvas's structure panel while dragging (Auto / Vulkan: the
     // GPU renderer when this machine has a GPU, D4; Software: never the GPU), shown by Graphics….
     explicit MainWindow(render::Renderer renderer = render::Renderer::Auto, QWidget* parent = nullptr);
+    // The analysis window as a module of `shell` (RNAdo): a window of its own (top level, `parent` its
+    // owner) on the shell's document, which outlives it.
+    MainWindow(render::Renderer renderer, AnalysisShell& shell, QWidget* parent = nullptr);
     ~MainWindow() override;
+
+    // The shell the window is a module of (null: the analysis window alone).
+    AnalysisShell* shell() const { return m_shell; }
+    // Before the shell saves: the typed text not yet in the document goes in; false (and the error
+    // shown) when a field holds text it cannot take ("Some settings are invalid").
+    bool commitForSave();
 
     // ---- start-up (`mdbridge gui [PROJECT]`) ----
 
@@ -155,16 +171,12 @@ public:
     const std::vector<Page>& pages() const { return m_pages; }
     // The problems list (W1-D), shown by the header's problems button.
     problems::ProblemsPanel* problemsPanel() const { return m_problems; }
-    // ---- RNAdo (milestone 7 W3-A) ----
+    // ---- the plan (milestone 7 W3-A; RNAdo's *Open in RNAdo…* went with wave R of milestone 9) ----
 
-    // *Open in RNAdo…* and *… open in RNAdo…*: saves the project first when it has unsaved changes
-    // (asks), then starts the RNAdo program on its file, opening `tool` ("wizard", "pdb",
-    // "builder"; "" for the plan) as well; the start is watched for 3 s and an error shown instead of
-    // "Started RNAdo". False when it was not started.
-    bool openInRnado(const QString& tool = QString());
     // *Use the plan's files*: the topology and trajectories the plan's analysis step (step type
-    // `mdatk`, "MDBridge analysis") reads, from the plan saved in the file (asks which step when
-    // there are several; `nodeId` names one). False when nothing was taken.
+    // `mdatk`, "MDBridge analysis") reads, from the plan saved in the file (as a module of RNAdo: the
+    // plan RNAdo has open; asks which step when there are several; `nodeId` names one). False when
+    // nothing was taken.
     bool usePlanInputs(const std::string& nodeId = {});
     // Takes `topology` and `trajectories` as the analysis inputs (cleaning on with `clean`).
     bool applyInputs(const std::string& topology, const std::vector<std::string>& trajectories, bool clean = true);
@@ -181,7 +193,8 @@ public:
     bool revealField(const QString& path);
 
     // The questions and messages (tests replace them; the default shows dialogs). Not owned.
-    Prompter& prompter() const { return *m_prompter; }
+    // As a module: the shell's unless one was set here.
+    Prompter& prompter() const;
     void setPrompter(Prompter* prompter);
 
     // An informational line in the log (as MDATK's append_log).
@@ -286,8 +299,13 @@ private:
     TextDialog* openTextDialog(const QString& title, const QString& heading, const QString& text, bool monospace);
     struct CitationsOf;
 
+    MainWindow(render::Renderer renderer, AnalysisShell* shell, QWidget* parent);
+
     render::Renderer m_renderer;
-    core::ProjectDocument m_document;
+    AnalysisShell* m_shell = nullptr;
+    std::function<void(const QString&)> m_shellLog;          // the shell's output log (as a module)
+    std::unique_ptr<core::ProjectDocument> m_ownDocument;   // without a shell
+    core::ProjectDocument& m_document;
     std::unique_ptr<forms::FormContext> m_context;
     Prompter* m_prompter = nullptr;
 

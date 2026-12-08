@@ -1,5 +1,6 @@
 // `mdbridge` (console: the command line, `mdbridge gui` and `mdbridge rnado`) and, on Windows,
-// `mdbridge-gui` (no console window: the interface) and `rnado-gui` (no console window: RNAdo).
+// `mdbridge-gui` (no console window: the interface, RNAdo since milestone 9 wave R) and `rnado-gui` (no
+// console window: RNAdo with its own name and icon).
 #include "cli.hpp"
 #include "mdbridge/render/panels/vulkan_stage.hpp"
 

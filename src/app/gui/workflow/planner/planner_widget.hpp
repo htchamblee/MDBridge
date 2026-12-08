@@ -6,7 +6,8 @@
 //                Write all files, Run…, Open directory
 //   naming bar   Project, Time stamp (and the stamp), New stamp, Step directories, Directory and Change…
 //   canvas       the plan (PlannerCanvas) | details pane: title, description, Title, Step, the note's
-//                text, Edit in wizard…, Write step, Run step…, Use for analysis, the step's files,
+//                text, Edit in wizard…, Write step, Run step…, Use for analysis (the analysis step) or
+//                Analyse… (a step that makes a trajectory, milestone 9 wave R), the step's files,
 //                its issues
 //   status line  "<n> steps · <n> connections · <n> errors · <n> warnings · directory <plan directory>", or
 //                the last action's message
@@ -38,6 +39,7 @@
 #include <QTimer>
 #include <QWidget>
 
+#include "gui/workflow/planner/plan_support.hpp"
 #include "gui/workflow/planner/planner_geometry.hpp"
 #include "mdbridge/core/project.hpp"
 #include "mdbridge/core/project_document.hpp"
@@ -167,6 +169,12 @@ public:
     void openFolder();
     // use_for_analysis: the analysis step's topology and trajectories to the host.
     void useForAnalysis(const std::string& nodeId);
+    // *Analyse…* (milestone 9 wave R, DIFFERENCES MW-03): the trajectory of output `port` of step `nodeId`
+    // and its topology to the host (host.useForAnalysis: RNAdo opens the analysis window with them);
+    // `port` "" asks which when the step makes several trajectories. False when nothing was given.
+    bool analyse(const std::string& nodeId, const std::string& port = {});
+    // The step's analysis sources (plan_support.hpp) in the plan as it is now.
+    std::vector<AnalysisSource> analysisSourcesOf(const std::string& nodeId);
     // open_wizard: host.openWizard for a box that has one (not a note or an unknown step type).
     void openWizard(const std::string& nodeId);
     // _save: host.saveProject().

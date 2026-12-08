@@ -615,17 +615,26 @@ if(MDBRIDGE_BUILD_APP)
                              ENVIRONMENT "${MDBRIDGE_QT_TEST_ENVIRONMENT};QT_SCALE_FACTOR=${scale_whole}.${scale_part}")
     endforeach()
 
-    # RNAdo, the workflow planner (src/app/rnado, milestone 7 W3-A): the window, the host (runs with
-    # their confirmation, the output log's step marks, Cancel, closing during a run), the output log
-    # panel (Step, Last run, bounded under 10^6 lines and `seq 1 1000000`), both programs on one
-    # project file, Use the plan's files, Open in RNAdo… with a stand-in program. Qt Test, offscreen.
+    # RNAdo, the workflow planner and main window (src/app/rnado, milestone 7 W3-A, milestone 9 wave R):
+    # the window, the host (runs with their confirmation, the output log's step marks, Cancel, closing
+    # during a run), the output log panel (Step, Last run, bounded under 10^6 lines and `seq 1
+    # 1000000`), the analysis window as its module (one document, Save, Analyse…, recovery copies), a
+    # second program on the same project file, Use the plan's files, and what `mdbridge gui` / `rnado` /
+    # `gui --analysis` (and on Windows mdbridge-gui.exe, rnado-gui.exe) start. Qt Test, offscreen.
     add_executable(mdbridge_gui_rnado_tests gui/test_rnado.cpp)
     set_target_properties(mdbridge_gui_rnado_tests PROPERTIES AUTOMOC ON)
     target_include_directories(mdbridge_gui_rnado_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
     target_link_libraries(mdbridge_gui_rnado_tests PRIVATE mdbridge_app mdbridge::render_panels_vulkan Qt6::Test)
     target_compile_definitions(mdbridge_gui_rnado_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
                                MDBRIDGE_GUI_SCREENSHOT_DIR="${CMAKE_BINARY_DIR}/gui-screenshots"
-                               MDBRIDGE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+                               MDBRIDGE_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+                               MDBRIDGE_PROGRAM="$<TARGET_FILE:mdbridge>")
+    add_dependencies(mdbridge_gui_rnado_tests mdbridge)
+    if(WIN32)
+        target_compile_definitions(mdbridge_gui_rnado_tests PRIVATE MDBRIDGE_GUI_PROGRAM="$<TARGET_FILE:mdbridge-gui>"
+                                   MDBRIDGE_RNADO_PROGRAM="$<TARGET_FILE:rnado-gui>")
+        add_dependencies(mdbridge_gui_rnado_tests mdbridge-gui rnado-gui)
+    endif()
     mdbridge_target_warnings(mdbridge_gui_rnado_tests)
     add_test(NAME gui.rnado COMMAND mdbridge_gui_rnado_tests)
     set_tests_properties(gui.rnado PROPERTIES LABELS gui ENVIRONMENT "${MDBRIDGE_QT_TEST_ENVIRONMENT}" TIMEOUT 900)

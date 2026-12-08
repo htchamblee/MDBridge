@@ -80,7 +80,6 @@
 #include "log_capture.hpp"
 #include "preview_widget.hpp"
 #include "project_view.hpp"
-#include "rnado/launch.hpp"
 #include "rnado/plan_jobs.hpp"
 
 namespace mdbridge::app {
@@ -188,11 +187,21 @@ struct MainWindow::CitationsOf {
 
 // ---- construction ------------------------------------------------------------------------------
 
-MainWindow::MainWindow(render::Renderer renderer, QWidget* parent)
-    : QMainWindow(parent), m_renderer(renderer), m_prompter(&defaultPrompter()) {
+MainWindow::MainWindow(render::Renderer renderer, QWidget* parent) : MainWindow(renderer, nullptr, parent) {}
+
+MainWindow::MainWindow(render::Renderer renderer, AnalysisShell& shell, QWidget* parent)
+    : MainWindow(renderer, &shell, parent) {}
+
+MainWindow::MainWindow(render::Renderer renderer, AnalysisShell* shell, QWidget* parent)
+    : QMainWindow(parent, shell != nullptr ? Qt::WindowFlags(Qt::Window) : Qt::WindowFlags()),
+      m_renderer(renderer),
+      m_shell(shell),
+      m_ownDocument(shell != nullptr ? nullptr : std::make_unique<core::ProjectDocument>()),
+      m_document(shell != nullptr ? shell->document() : *m_ownDocument) {
     setObjectName(QStringLiteral("mainWindow"));
     setAcceptDrops(true);
     resize(1320, 920);  // MDATK's default size
+    if (m_shell) m_shellLog = m_shell->logSink();
     m_context = std::make_unique<forms::FormContext>(m_document);
 
     m_log = new jobs::LogView;
@@ -203,22 +212,33 @@ MainWindow::MainWindow(render::Renderer renderer, QWidget* parent)
     if constexpr (gui::kNativePathStyle != gui::PathStyle::Posix) {
         m_log->setLineTransform([](const QString& line) { return gui::displayPathsIn(line); });  // WN-12
     }
-    m_jobs = new jobs::JobRunner(m_log->sink(), this);
+    if (m_shellLog) {  // a module: the job's lines in the shell's output log as well
+        m_jobs = new jobs::JobRunner(
+            [own = m_log->sink(), shellLog = m_shellLog](const QString& line) {
+                own(line);
+                shellLog(line);
+            },
+            this);
+    } else {
+        m_jobs = new jobs::JobRunner(m_log->sink(), this);
+    }
 
-    // WARNING and above of the libraries' messages go to the log too (MDATK's GuiLogHandler)
+    // WARNING and above of the libraries' messages go to the log too (MDATK's GuiLogHandler); as a
+    // module the shell's handler (the one before) puts them into its output log
     {
+        const bool own = m_shell == nullptr;
         auto sink = m_log->sink(jobs::LogView::Kind::Plain);
         auto previous = std::make_shared<core::LogSink>();
         m_previousSink = core::setLogSink({});
         *previous = m_previousSink;
-        core::setLogSink([sink, previous](core::LogLevel level, std::string_view message) {
+        core::setLogSink([sink, previous, own](core::LogLevel level, std::string_view message) {
             if (std::vector<std::string>* captured = ThreadLogCapture::current()) {  // the preview's drawing
                 if (level >= core::LogLevel::Warning) {
                     captured->push_back(std::string(core::logLevelName(level)) + ": " + std::string(message));
                 }
                 return;
             }
-            if (level >= core::LogLevel::Warning) {
+            if (own && level >= core::LogLevel::Warning) {
                 sink(qs(std::string(core::logLevelName(level))) + QStringLiteral(": ") + qs(std::string(message)));
             }
             if (*previous) {
@@ -254,7 +274,14 @@ MainWindow::MainWindow(render::Renderer renderer, QWidget* parent)
     outer->addWidget(m_log);
     outer->addWidget(createActionBar());
     setCentralWidget(central);
-    addAction(m_log->foldAction());  // Ctrl+L (as RNAdo)
+    if (m_shell) {  // the shell's output log instead of the window's own (wave R)
+        m_log->hide();
+        connect(makeAction(QStringLiteral("show_log"), tr("Show the output log"), QKeySequence(Qt::CTRL | Qt::Key_L),
+                           tr("The output log is RNAdo's (Ctrl+L)")),
+                &QAction::triggered, this, [this] { m_shell->showLog(); });
+    } else {
+        addAction(m_log->foldAction());  // Ctrl+L (as RNAdo)
+    }
 
     connect(m_context.get(), &forms::FormContext::documentChanged, this, &MainWindow::onDocumentChanged);
     // a drawing's warnings are logged when they change after an edit; those of a project as opened
@@ -289,7 +316,7 @@ MainWindow::MainWindow(render::Renderer renderer, QWidget* parent)
 
     m_recoveryTimer.setInterval(kRecoveryMs);
     connect(&m_recoveryTimer, &QTimer::timeout, this, &MainWindow::writeRecoveryNow);
-    m_recoveryTimer.start();
+    if (!m_shell) m_recoveryTimer.start();  // as a module the shell keeps the recovery copies
     m_previewTimer.setSingleShot(true);
     m_previewTimer.setInterval(kPreviewDelayMs);
     connect(&m_previewTimer, &QTimer::timeout, this, &MainWindow::updatePreview);
@@ -298,7 +325,7 @@ MainWindow::MainWindow(render::Renderer renderer, QWidget* parent)
     connect(&m_reloadTimer, &QTimer::timeout, this, &MainWindow::startLoad);
 
     showPage(QStringLiteral("input"));
-    showStatus(tr("Open a project (Ctrl+O), or start from these default settings."));
+    if (!m_shell) showStatus(tr("Open a project (Ctrl+O), or start from these default settings."));
     afterReplace({});
 }
 
@@ -366,7 +393,9 @@ void MainWindow::createActions() {
             &QAction::triggered, this, &MainWindow::showGraphics);
     connect(makeAction(QStringLiteral("about"), tr("About and citations"), {}, tr("About MDBridge, and what to cite")),
             &QAction::triggered, this, &MainWindow::showAbout);
-    connect(makeAction(QStringLiteral("quit"), tr("Quit"), QKeySequence(Qt::CTRL | Qt::Key_Q), tr("Close the window (Ctrl+Q)")),
+    connect(makeAction(QStringLiteral("quit"), m_shell ? tr("Close the analysis window") : tr("Quit"),
+                       QKeySequence(Qt::CTRL | Qt::Key_Q),
+                       m_shell ? tr("Close this window; the project stays open in RNAdo (Ctrl+Q)") : tr("Close the window (Ctrl+Q)")),
             &QAction::triggered, this, &QWidget::close);
 
     QAction* undo = makeAction(QStringLiteral("undo"), tr("Undo"), QKeySequence(Qt::CTRL | Qt::Key_Z), tr("Undo (Ctrl+Z)"));
@@ -385,26 +414,10 @@ void MainWindow::createActions() {
                        tr("Redraw the layout preview with the current settings (F5)")),
             &QAction::triggered, this, &MainWindow::refreshPreview);
 
-    // RNAdo, the workflow planner, a program of its own (milestone 7 W3-A, MDATK 0.0.11): the planner,
-    // the script wizard, the PDB clean-up and the structure builder are there (owner decision 4)
-    for (const auto& [name, text, key, tip, tool] :
-         {std::tuple<QString, QString, QKeySequence, QString, QString>{
-              QStringLiteral("rnado"), tr("Open in RNAdo…"), QKeySequence(Qt::CTRL | Qt::Key_P),
-              tr("Start RNAdo, the workflow planner, on this project file (Ctrl+P); saves it first when it has "
-                 "unsaved changes (asks)"),
-              QString()},
-          {QStringLiteral("rnado_wizard"), tr("Script wizard: open in RNAdo…"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W),
-           tr("Start RNAdo on this project file with the script wizard open (Ctrl+Shift+W)"), QStringLiteral("wizard")},
-          {QStringLiteral("rnado_pdb"), tr("PDB clean-up: open in RNAdo…"), QKeySequence(),
-           tr("Start RNAdo on this project file with the PDB clean-up open"), QStringLiteral("pdb")},
-          {QStringLiteral("rnado_builder"), tr("Structure builder: open in RNAdo…"), QKeySequence(),
-           tr("Start RNAdo on this project file with the structure builder open"), QStringLiteral("builder")}}) {
-        const QString which = tool;
-        connect(makeAction(name, text, key, tip), &QAction::triggered, this, [this, which] { openInRnado(which); });
-    }
     connect(makeAction(QStringLiteral("use_plan_files"), tr("Use the plan's files as inputs"), {},
-                       tr("Take the topology and trajectories that the plan's MDBridge analysis step reads (the plan "
-                          "RNAdo saved in this project file)")),
+                       m_shell ? tr("Take the topology and trajectories that the plan's MDBridge analysis step reads")
+                               : tr("Take the topology and trajectories that the plan's MDBridge analysis step reads (the "
+                                    "plan RNAdo saved in this project file)")),
             &QAction::triggered, this, [this] { usePlanInputs(); });
     // the action bar's jobs (connected by WindowActions, W2-B)
     makeAction(QStringLiteral("render"), tr("Render"), QKeySequence(Qt::CTRL | Qt::Key_R),
@@ -449,21 +462,6 @@ QWidget* MainWindow::createHeader() {
     bar->addAction(action(QStringLiteral("save")));
     bar->addAction(action(QStringLiteral("save_as")));
 
-    auto* rnadoButton = new QToolButton(bar);
-    rnadoButton->setObjectName(QStringLiteral("header.rnado"));
-    rnadoButton->setText(tr("RNAdo"));
-    rnadoButton->setToolTip(tr("RNAdo, the workflow planner: the plan, the script wizard, the PDB clean-up and the "
-                               "structure builder, in a program of its own on this project file"));
-    rnadoButton->setPopupMode(QToolButton::InstantPopup);
-    auto* rnadoMenu = new QMenu(rnadoButton);
-    rnadoMenu->setObjectName(QStringLiteral("menu.rnado"));
-    rnadoMenu->setToolTipsVisible(true);
-    for (const char* name : {"rnado", "", "rnado_wizard", "rnado_pdb", "rnado_builder", "", "use_plan_files"}) {
-        if (*name == '\0') rnadoMenu->addSeparator();
-        else rnadoMenu->addAction(action(QString::fromLatin1(name)));
-    }
-    rnadoButton->setMenu(rnadoMenu);
-    bar->addWidget(rnadoButton);
     bar->addSeparator();
     bar->addAction(action(QStringLiteral("undo")));
     bar->addAction(action(QStringLiteral("redo")));
@@ -506,8 +504,12 @@ QWidget* MainWindow::createHeader() {
     auto* menu = new QMenu(menuButton);
     menu->setObjectName(QStringLiteral("menu.main"));
     menu->setToolTipsVisible(true);
-    for (const char* name : {"new", "close_project", "", "create_demo", "project_log", "", "export_citations",
-                             "citations", "graphics", "about", "", "quit"}) {
+    // as a module the project log, the citations and About are RNAdo's (one shell, wave R)
+    const std::vector<const char*> items =
+        m_shell ? std::vector<const char*>{"new", "close_project", "", "create_demo", "use_plan_files", "", "graphics", "", "quit"}
+                : std::vector<const char*>{"new", "close_project", "", "create_demo", "project_log", "use_plan_files", "",
+                                           "export_citations", "citations", "graphics", "about", "", "quit"};
+    for (const char* name : items) {
         if (*name == '\0') menu->addSeparator();
         else menu->addAction(action(QString::fromLatin1(name)));
     }
@@ -674,7 +676,12 @@ void MainWindow::fillOpenMenu() {
     m_openMenu->addAction(action(QStringLiteral("browse")));
 }
 
-void MainWindow::setPrompter(Prompter* prompter) { m_prompter = prompter ? prompter : &defaultPrompter(); }
+void MainWindow::setPrompter(Prompter* prompter) { m_prompter = prompter; }
+
+Prompter& MainWindow::prompter() const {
+    if (m_prompter) return *m_prompter;
+    return m_shell ? m_shell->prompter() : defaultPrompter();
+}
 
 // ---- pages ---------------------------------------------------------------------------------------
 
@@ -751,7 +758,10 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
 
 // ---- log and messages ------------------------------------------------------------------------------
 
-void MainWindow::appendLog(const QString& text) { m_log->feed(text); }
+void MainWindow::appendLog(const QString& text) {
+    m_log->feed(text);
+    if (m_shellLog) m_shellLog(text);
+}
 
 void MainWindow::showError(const QString& text, const QString& detail) {
     appendLog(QStringLiteral("ERROR: ") + text + (detail.isEmpty() ? QString() : QStringLiteral(": ") + detail));
@@ -796,7 +806,7 @@ void MainWindow::updateTitle() {
     } else {
         name = tr("unsaved project");
     }
-    setWindowTitle(tr("%1[*] - MDBridge").arg(name));
+    setWindowTitle(m_shell ? tr("%1[*] - MDBridge analysis").arg(name) : tr("%1[*] - MDBridge").arg(name));
     setWindowModified(m_document.isModified());
 }
 
@@ -876,12 +886,17 @@ void MainWindow::afterReplace(const fs::path& /*opened*/) {
 
 void MainWindow::watchFile() {
     if (!m_watcher->files().isEmpty()) m_watcher->removePaths(m_watcher->files());
+    if (m_shell) return;  // the shell watches the file
     const fs::path file = projectFile();
     std::error_code ec;
     if (!file.empty() && fs::exists(file, ec)) m_watcher->addPath(stored(file));
 }
 
 void MainWindow::checkDisk() {
+    if (m_shell) {
+        m_shell->checkDisk();
+        return;
+    }
     const fs::path file = projectFile();
     if (file.empty()) return;
     std::error_code ec;
@@ -918,6 +933,7 @@ void MainWindow::rememberFile() {
     m_offered.reset();
     m_disk.reset();
     m_diskGroups.clear();
+    if (m_shell) return;  // the shell remembers the file's state
     const fs::path file = projectFile();
     std::error_code ec;
     if (file.empty() || !fs::is_regular_file(file, ec)) return;
@@ -1024,74 +1040,7 @@ void MainWindow::keepMine() {
     appendLog(tr("Kept your analysis settings; saving replaces the other program's"));
 }
 
-// ---- RNAdo (milestone 7 W3-A; MDATK 0.1.2 gui/app.py open_in_rnado, use_plan_inputs) ----------------
-
-bool MainWindow::openInRnado(const QString& tool) {
-    m_context->commitPendingEdits();
-    fs::path file = projectFile();
-    QString what = tr("the plan");
-    if (tool == QLatin1String("wizard")) what = tr("the script wizard");
-    else if (tool == QLatin1String("pdb")) what = tr("the PDB clean-up");
-    else if (tool == QLatin1String("builder")) what = tr("the structure builder");
-    if (file.empty()) {
-        const QString answer = ask(QStringLiteral("rnado_save"), QString(), tr("Save the project for RNAdo?"),
-                                   tr("Save the project for RNAdo?"),
-                                   tr("RNAdo opens %1 on the project file; this project has not been saved yet.").arg(what),
-                                   {{QStringLiteral("save"), tr("Save…")},
-                                    {QStringLiteral("without"), tr("Open RNAdo without it")},
-                                    {QStringLiteral("cancel"), tr("Cancel")}});
-        if (answer == QLatin1String("save")) {
-            if (!save()) return false;
-            file = projectFile();
-        } else if (answer != QLatin1String("without")) {
-            return false;
-        }
-    } else if (m_document.isModified()) {
-        const QString answer =
-            ask(QStringLiteral("rnado_save"), display(file), tr("Save the changes first?"), tr("Save the changes first?"),
-                tr("RNAdo reads %1; it does not see the unsaved changes of this window (they stay here, and saving later "
-                   "keeps the plan RNAdo saves).")
-                    .arg(display(file.filename())),
-                {{QStringLiteral("save"), tr("Save")},
-                 {QStringLiteral("discard"), tr("Don't save")},
-                 {QStringLiteral("cancel"), tr("Cancel")}});
-        if (answer == QLatin1String("save")) {
-            if (!save()) return false;
-        } else if (answer != QLatin1String("discard")) {
-            return false;
-        }
-    }
-    rnado::LaunchCommand command;
-    try {
-        command = rnado::rnadoCommand(file, utf8(tool));
-    } catch (const std::exception& e) {
-        showError(tr("Could not start RNAdo"), describe(e));
-        return false;
-    }
-    const QString started = tr("Started RNAdo") + (tool.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(what)) +
-                            (file.empty() ? QString() : tr(" on %1").arg(display(file)));
-    const QPointer<MainWindow> self(this);
-    try {
-        // reported once RNAdo still runs a moment later; an error status before that is shown instead
-        rnado::RnadoProcess::start(
-            command,
-            [self, started] {
-                if (!self) return;
-                self->appendLog(started);
-                self->showStatus(started, 5000);
-            },
-            [self](const QString& why) {
-                if (!self) return;
-                self->showStatus(tr("RNAdo did not start"));
-                self->showError(tr("RNAdo did not start"), why);
-            });
-    } catch (const std::exception& e) {
-        showError(tr("Could not start RNAdo"), describe(e));
-        return false;
-    }
-    showStatus(tr("Starting RNAdo …"));
-    return true;
-}
+// ---- the plan (milestone 7 W3-A; MDATK 0.1.2 gui/app.py use_plan_inputs) ----------------------------
 
 bool MainWindow::usePlanInputs(const std::string& nodeId) {
     m_context->commitPendingEdits();
@@ -1108,8 +1057,10 @@ bool MainWindow::usePlanInputs(const std::string& nodeId) {
     }
     if (boxes.empty()) {
         showError(tr("The plan has no MDBridge analysis step"),
-                  tr("Add an 'MDBridge analysis' step in RNAdo (Open in RNAdo…), connect a topology and trajectories to "
-                     "it and save the plan."));
+                  m_shell ? tr("Add an 'MDBridge analysis' step to the plan in RNAdo and connect a topology and "
+                               "trajectories to it, or choose Analyse… on a step's trajectory.")
+                          : tr("Add an 'MDBridge analysis' step in RNAdo (mdbridge gui), connect a topology and "
+                               "trajectories to it and save the plan."));
         return false;
     }
     const core::PlanNode* node = boxes.front();
@@ -1272,7 +1223,7 @@ void MainWindow::offerRecoveries() {
 }
 
 void MainWindow::writeRecoveryNow() {
-    if (!m_document.isModified()) return;
+    if (m_shell || !m_document.isModified()) return;
     try {
         const fs::path file = core::writeRecovery(m_document);
         if (!m_recoveryFile.empty() && m_recoveryFile != file) core::removeRecovery(m_recoveryFile);
@@ -1292,6 +1243,11 @@ void MainWindow::dropRecovery() {
 // ---- new, open, close -------------------------------------------------------------------------------
 
 void MainWindow::newProject() {
+    if (m_shell) {
+        m_context->commitPendingEdits();
+        m_shell->newProject();
+        return;
+    }
     if (!confirmUnsaved(tr("start a new project"))) return;
     dropRecovery();
     m_document.newProject();
@@ -1299,6 +1255,11 @@ void MainWindow::newProject() {
 }
 
 void MainWindow::closeProject() {
+    if (m_shell) {
+        m_context->commitPendingEdits();
+        m_shell->closeProject();
+        return;
+    }
     const fs::path file = projectFile();
     if (!confirmUnsaved(tr("close it"))) return;
     dropRecovery();
@@ -1308,6 +1269,11 @@ void MainWindow::closeProject() {
 }
 
 void MainWindow::chooseAndOpen() {
+    if (m_shell) {
+        m_context->commitPendingEdits();
+        m_shell->chooseAndOpen();
+        return;
+    }
     if (!confirmUnsaved(tr("open another project"))) return;
     forms::FileDialogRequest request;
     request.mode = forms::PathMode::OpenFile;
@@ -1320,6 +1286,10 @@ void MainWindow::chooseAndOpen() {
 }
 
 bool MainWindow::openPath(const fs::path& path, bool askUnsaved) {
+    if (m_shell) {  // the shell asks about unsaved changes (of the plan too)
+        m_context->commitPendingEdits();
+        return m_shell->openPath(path);
+    }
     if (askUnsaved && !confirmUnsaved(tr("open another project"))) return false;
     m_context->commitPendingEdits();
     const fs::path previousRecovery = m_recoveryFile;
@@ -1371,6 +1341,25 @@ void MainWindow::reloadFromDisk() {
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+    if (m_shell) {  // the project stays open in the shell, which asks about unsaved changes when it closes
+        m_context->commitPendingEdits();
+        if (const QString errors = formErrorText();
+            !errors.isEmpty() &&
+            ask(QStringLiteral("invalid_close"), display(projectFile()), tr("Close the analysis window?"),
+                tr("Some settings are invalid and are not kept:"), errors,
+                {{QStringLiteral("close"), tr("Close")}, {QStringLiteral("cancel"), tr("Cancel")}},
+                QStringLiteral("cancel")) != QLatin1String("close")) {
+            event->ignore();
+            return;
+        }
+        if (!m_jobs->confirmClose(this)) {  // AP-14
+            event->ignore();
+            return;
+        }
+        cancelLoad();
+        event->accept();
+        return;
+    }
     if (!confirmUnsaved(tr("close the window"))) {
         event->ignore();
         return;
@@ -1417,7 +1406,17 @@ fs::path MainWindow::askSavePath() {
     return path;
 }
 
+bool MainWindow::commitForSave() {
+    m_context->commitPendingEdits();
+    if (const QString errors = formErrorText(); !errors.isEmpty()) {
+        showError(tr("Some settings are invalid"), errors);
+        return false;
+    }
+    return true;
+}
+
 bool MainWindow::save() {
+    if (m_shell) return commitForSave() && m_shell->saveProject(false);
     m_context->commitPendingEdits();
     if (const QString errors = formErrorText(); !errors.isEmpty()) {
         showError(tr("Some settings are invalid"), errors);
@@ -1431,6 +1430,7 @@ bool MainWindow::save() {
 }
 
 bool MainWindow::saveAs() {
+    if (m_shell) return commitForSave() && m_shell->saveProject(true);
     m_context->commitPendingEdits();
     if (const QString errors = formErrorText(); !errors.isEmpty()) {
         showError(tr("Some settings are invalid"), errors);
@@ -1515,6 +1515,10 @@ TextDialog* MainWindow::openTextDialog(const QString& title, const QString& head
 
 void MainWindow::showProjectLog() {
     m_context->commitPendingEdits();
+    if (m_shell) {
+        m_shell->showProjectLog();
+        return;
+    }
     const fs::path file = projectFile();
     if (file.empty()) {
         showInfo(QStringLiteral("The project has no file yet"),
@@ -1558,6 +1562,10 @@ QString aboutHeading() {
 
 void MainWindow::showCitations() {
     m_context->commitPendingEdits();
+    if (m_shell) {
+        m_shell->showCitations();
+        return;
+    }
     auto of = std::make_shared<CitationsOf>();
     try {
         of->project = m_document.resolvedProject();
@@ -1579,6 +1587,10 @@ void MainWindow::showCitations() {
 
 void MainWindow::showAbout() {
     m_context->commitPendingEdits();
+    if (m_shell) {
+        m_shell->showAbout();
+        return;
+    }
     core::Project project;
     try {
         project = m_document.resolvedProject();
@@ -1595,6 +1607,10 @@ void MainWindow::showAbout() {
 
 void MainWindow::exportCitations() {
     m_context->commitPendingEdits();
+    if (m_shell) {
+        m_shell->exportCitations();
+        return;
+    }
     core::Project project;
     try {
         project = m_document.resolvedProject();

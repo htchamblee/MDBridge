@@ -39,43 +39,71 @@ std::string versionText(const char* program) {
     return std::string(program) + " " + kVersion + " (reads MDATK " + kMdatkReference + " project files)";
 }
 
+const char* kRendererHelp = "3D view of the analysis window: auto (Vulkan 1.3 when available), vulkan or software";
+
+// `mdbridge gui [PROJECT]` and mdbridge-gui.exe: RNAdo, the main window (milestone 9 wave R, owner
+// decision D5 (a)); `--analysis`: the analysis window alone, with its checks (--preview-screenshot,
+// --screenshot-frames, --script and --script-output need it; --screenshot is the 3D view's with it and
+// RNAdo's window's without it).
 struct GuiArguments {
     GuiOptions options;
+    std::string tool;
     std::string renderer = "auto";
+    bool analysis = false;
 };
 
 void addGuiOptions(CLI::App& command, GuiArguments& args) {
     command.add_option("project", args.options.project,
                        "project file to open (.mdatk.toml, or a run's MDATK_params_log.toml)");
-    command.add_option("--renderer", args.renderer, "3D view: auto (Vulkan 1.3 when available), vulkan or software")
+    CLI::Option* analysis =
+        command.add_flag("--analysis", args.analysis, "the analysis window alone, without RNAdo (the main window)");
+    command.add_option("--open", args.tool, "open a tool next to the plan: wizard, pdb (the PDB clean-up) or builder")
+        ->check(CLI::IsMember({"wizard", "pdb", "builder"}))
+        ->excludes(analysis);
+    command.add_option("--renderer", args.renderer, kRendererHelp)
         ->check(CLI::IsMember({"auto", "vulkan", "software"}))
         ->capture_default_str();
     command.add_option("--screenshot", args.options.screenshot,
-                       "check: save the 3D view to this PNG once the project's structure and preview are loaded "
-                       "and a few frames drawn, print a JSON report and quit");
+                       "check: save the window to this PNG once it is shown (with --analysis: the 3D view, once the "
+                       "project's structure and preview are loaded and a few frames drawn), print a JSON report and "
+                       "quit");
     command.add_option("--preview-screenshot", args.options.previewScreenshot,
-                       "check: with --screenshot, also save the figure preview to this PNG");
-    command.add_option("--screenshot-frames", args.options.screenshotFrames, "frames to render before --screenshot")
+                       "check: with --analysis and --screenshot, also save the figure preview to this PNG")
+        ->needs(analysis);
+    command.add_option("--screenshot-frames", args.options.screenshotFrames,
+                       "frames to render before --screenshot (with --analysis)")
         ->check(CLI::PositiveNumber)
-        ->capture_default_str();
+        ->capture_default_str()
+        ->needs(analysis);
     command.add_option("--quit-after", args.options.quitAfter, "check: quit after this many seconds")
         ->check(CLI::NonNegativeNumber);
-    CLI::Option* script = command.add_option("--script", args.options.script,
-                                             "check: run this action script (JSON) in the window, print a report and quit");
+    CLI::Option* script =
+        command.add_option("--script", args.options.script,
+                           "check: with --analysis, run this action script (JSON) in the window, print a report and quit")
+            ->needs(analysis);
     command.add_option("--script-output", args.options.scriptOutput,
                        "check: with --script, the directory for its screenshots (default: the script's directory)")
         ->needs(script);
     script->excludes("--screenshot");
 }
 
-// `mdbridge rnado [PROJECT] [--open TOOL]` and rnado-gui.exe (milestone 7 W3-A)
-void addRnadoOptions(CLI::App& command, RnadoOptions& options) {
+// `mdbridge rnado [PROJECT] [--open TOOL]` and rnado-gui.exe (milestone 7 W3-A): since wave R aliases
+// of `mdbridge gui` (RNAdo's name and icon)
+void addRnadoOptions(CLI::App& command, RnadoOptions& options, std::string& renderer) {
     command.add_option("project", options.project, "project file to open (.mdatk.toml, or a run's MDATK_params_log.toml)");
     command.add_option("--open", options.tool, "open a tool next to the plan: wizard, pdb (the PDB clean-up) or builder")
         ->check(CLI::IsMember({"wizard", "pdb", "builder"}));
+    command.add_option("--renderer", renderer, kRendererHelp)
+        ->check(CLI::IsMember({"auto", "vulkan", "software"}))
+        ->capture_default_str();
     command.add_option("--screenshot", options.screenshot,
                        "check: save the window to this PNG once it is shown, print a JSON report and quit");
     command.add_option("--quit-after", options.quitAfter, "check: quit after this many seconds")->check(CLI::NonNegativeNumber);
+}
+
+int startRnado(RnadoOptions& options, const std::string& renderer, int& argc, char** argv) {
+    options.renderer = *render::rendererFromName(renderer);
+    return runRnado(options, argc, argv);
 }
 
 // `mdbridge rnado ACTION ...` is `mdbridge workflow ACTION ...` (MDATK 0.0.11's `rnado ACTION`): the
@@ -89,7 +117,15 @@ bool isWorkflowAction(std::string_view word) {
 
 int startGui(GuiArguments& args, int& argc, char** argv) {
     args.options.renderer = *render::rendererFromName(args.renderer);
-    return runGui(args.options, argc, argv);  // Qt reads its own options (-platform ...) from argv
+    if (args.analysis) return runGui(args.options, argc, argv);  // Qt reads its own options (-platform ...) from argv
+    RnadoOptions rnado;
+    rnado.project = args.options.project;
+    rnado.tool = args.tool;
+    rnado.renderer = args.options.renderer;
+    rnado.asMdbridge = true;
+    rnado.screenshot = args.options.screenshot;
+    rnado.quitAfter = args.options.quitAfter;
+    return runRnado(rnado, argc, argv);
 }
 
 int projectShow(const std::string& file, bool json) {
@@ -209,17 +245,20 @@ int cliMain(int argc, char** argv) {
     }
     app.set_version_flag("--version", versionText("mdbridge"));
     app.require_subcommand(0, 1);
-    app.footer("Without a command the AppImage starts the interface. Licence: all rights reserved (see LICENSE).");
+    app.footer("Without a command the AppImage starts the interface (RNAdo). Licence: all rights reserved (see LICENSE).");
 
     GuiArguments guiArgs;
-    CLI::App* gui = app.add_subcommand("gui", "start the interface");
+    CLI::App* gui = app.add_subcommand(
+        "gui", "start the interface: RNAdo, the main window (planner, analysis window, tools); --analysis: the "
+               "analysis window alone");
     addGuiOptions(*gui, guiArgs);
 
     RnadoOptions rnadoOptions;
+    std::string rnadoRenderer = "auto";
     CLI::App* rnadoCommand = app.add_subcommand(
-        "rnado", "start RNAdo, the workflow planner (`rnado ACTION ...` is `workflow ACTION ...`: tools, check, write, "
-                 "run, generate, template, restraints)");
-    addRnadoOptions(*rnadoCommand, rnadoOptions);
+        "rnado", "start RNAdo, as `gui` does (`rnado ACTION ...` is `workflow ACTION ...`: tools, check, write, run, "
+                 "generate, template, restraints)");
+    addRnadoOptions(*rnadoCommand, rnadoOptions, rnadoRenderer);
 
     CLI::App* project = app.add_subcommand("project", "project files (.mdatk.toml)");
     project->require_subcommand(1);
@@ -265,7 +304,7 @@ int cliMain(int argc, char** argv) {
         return startGui(guiArgs, argc, argv);
     }
     if (rnadoCommand->parsed()) {
-        return runRnado(rnadoOptions, argc, argv);
+        return startRnado(rnadoOptions, rnadoRenderer, argc, argv);
     }
     if (show->parsed()) {
         return projectShow(file, showJson);
@@ -302,17 +341,18 @@ int guiEntryMain(int argc, char** argv) {
 }
 
 int rnadoEntryMain(int argc, char** argv) {
-    CLI::App app("RNAdo, MDBridge's workflow planner", "rnado-gui");
+    CLI::App app("RNAdo, MDBridge's workflow planner and main window", "rnado-gui");
     char** utf8 = app.ensure_utf8(argv);
     app.set_version_flag("--version", versionText("rnado-gui"));
     RnadoOptions options;
-    addRnadoOptions(app, options);
+    std::string renderer = "auto";
+    addRnadoOptions(app, options, renderer);
     try {
         app.parse(argc, utf8);
     } catch (const CLI::ParseError& error) {
         return app.exit(error);
     }
-    return runRnado(options, argc, argv);
+    return startRnado(options, renderer, argc, argv);
 }
 
 }  // namespace mdbridge::app

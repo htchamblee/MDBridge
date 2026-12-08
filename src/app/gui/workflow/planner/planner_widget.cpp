@@ -515,8 +515,11 @@ QWidget* PlannerWidget::buildDetails() {
                     QStringLiteral("Write this step's files, then run its main script on this computer"),
                     [this] { write(std::vector<std::string>{m_detailsNode}, true); });
     m_dUse = button(QStringLiteral("d_use"), QStringLiteral("Use for analysis"),
-                    QStringLiteral("Copy the topology / trajectory paths into Input & cleaning"),
-                    [this] { useForAnalysis(m_detailsNode); });
+                    QStringLiteral("Copy the topology / trajectory paths into Input & cleaning"), [this] {
+                        const core::PlanNode* shown = node(m_detailsNode);
+                        if (shown != nullptr && shown->tool != "mdatk") analyse(m_detailsNode);  // wave R: Analyse…
+                        else useForAnalysis(m_detailsNode);
+                    });
     box->addWidget(buttons);
 
     m_dFiles = new WrappedText(body);
@@ -911,7 +914,13 @@ void PlannerWidget::showDetails() {
     m_dWizard->setEnabled(type != nullptr && n->tool != "note");
     m_dWrite->setEnabled(gen);
     m_dRun->setEnabled(gen);
-    m_dUse->setEnabled(n->tool == "mdatk");
+    // the analysis step's Use for analysis; Analyse… on a step whose outputs hold a trajectory (wave R)
+    const bool analysable = n->tool != "mdatk" && m_plan && m_plan->step(n->id) != nullptr &&
+                            !analysisSources(*m_plan, n->id).empty();
+    m_dUse->setEnabled(n->tool == "mdatk" || analysable);
+    m_dUse->setText(analysable ? QStringLiteral("Analyse…") : QStringLiteral("Use for analysis"));
+    m_dUse->setToolTip(analysable ? QStringLiteral("Open the analysis window on the step's trajectory and its topology")
+                                  : QStringLiteral("Copy the topology / trajectory paths into Input & cleaning"));
     if (n->tool == "note") {
         QString text;
         for (const auto& [key, value] : n->settings) {
@@ -1450,6 +1459,49 @@ void PlannerWidget::useForAnalysis(const std::string& nodeId) {
     setStatus(QStringLiteral("Analysis inputs set: %1 + %2 trajectory file(s)")
                   .arg(QFileInfo(qs(top)).fileName())
                   .arg(static_cast<qulonglong>(trajectories.size())));
+}
+
+std::vector<AnalysisSource> PlannerWidget::analysisSourcesOf(const std::string& nodeId) {
+    settle();
+    if (!m_plan || m_plan->step(nodeId) == nullptr) return {};
+    return analysisSources(*m_plan, nodeId);
+}
+
+bool PlannerWidget::analyse(const std::string& nodeId, const std::string& port) {
+    const std::vector<AnalysisSource> sources = analysisSourcesOf(nodeId);
+    if (sources.empty()) {
+        m_host.info(QStringLiteral("No trajectory"), QStringLiteral("This step makes no trajectory to analyse."));
+        return false;
+    }
+    const AnalysisSource* source = nullptr;
+    if (!port.empty() || sources.size() == 1) {
+        for (const AnalysisSource& s : sources) {
+            if (port.empty() || s.port == port) source = &s;
+        }
+    } else {
+        Question q;
+        q.kind = QStringLiteral("analyse_port");
+        q.title = QStringLiteral("Analyse");
+        q.text = QStringLiteral("Which trajectory?");
+        q.detail = QStringLiteral("%1 makes several trajectories.").arg(qs(title(*node(nodeId))));
+        for (const AnalysisSource& s : sources) q.choices.emplace_back(qs(s.port), qs(s.label));
+        q.choices.emplace_back(QStringLiteral("cancel"), QStringLiteral("Cancel"));
+        q.defaultId = q.choices.front().first;
+        const QString answer = m_host.prompter().ask(this, q);
+        for (const AnalysisSource& s : sources) {
+            if (qs(s.port) == answer) source = &s;
+        }
+    }
+    if (source == nullptr) return false;
+    if (source->topology.empty()) {
+        m_host.info(QStringLiteral("No topology"), QStringLiteral("Connect a topology to the step first."));
+        return false;
+    }
+    m_host.useForAnalysis(source->topology, source->trajectories, source->clean);
+    setStatus(QStringLiteral("Analysis inputs set: %1 + %2 trajectory file(s)")
+                  .arg(QFileInfo(qs(source->topology)).fileName())
+                  .arg(static_cast<qulonglong>(source->trajectories.size())));
+    return true;
 }
 
 void PlannerWidget::openWizard(const std::string& nodeId) {

@@ -218,8 +218,6 @@ void WindowTests::layoutAndShortcuts() {
         {"undo", QKeySequence(Qt::CTRL | Qt::Key_Z)},
         {"redo", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z)},
         {"refresh", QKeySequence(Qt::Key_F5)},
-        {"rnado", QKeySequence(Qt::CTRL | Qt::Key_P)},
-        {"rnado_wizard", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W)},
         {"page.input", QKeySequence(Qt::CTRL | Qt::Key_1)},
         {"page.outputs", QKeySequence(Qt::CTRL | Qt::Key_6)},
     };
@@ -590,21 +588,26 @@ void WindowTests::aboutAndGraphics() {
 
 void WindowTests::workflowShells() {
     Fixture f;
-    // milestone 7 W3-A: the Workflow menu became "RNAdo", which starts the RNAdo program
-    // (tests/gui/test_rnado.cpp); the planner, the wizard and the tools are there (owner decision 4)
-    auto* menu = f.window->findChild<QMenu*>(QStringLiteral("menu.rnado"));
+    // milestone 7 W3-A: the Workflow menu became "RNAdo", which started the RNAdo program; milestone 9
+    // wave R: RNAdo is the main window and opens this one as a module (tests/gui/test_rnado.cpp), so the
+    // analysis window alone has no RNAdo menu; Use the plan's files as inputs is in its main menu
+    QVERIFY(!f.window->findChild<QMenu*>(QStringLiteral("menu.rnado")));
+    QVERIFY(!f.window->findChild<QWidget*>(QStringLiteral("header.rnado")));
+    for (const char* gone : {"rnado", "rnado_wizard", "rnado_pdb", "rnado_builder", "planner", "wizard", "pdb_tools", "builder"}) {
+        QVERIFY2(!f.window->action(QString::fromLatin1(gone)), gone);
+    }
+    QVERIFY(!f.window->findChild<QWidget*>(QStringLiteral("header.workflow")));
+    QVERIFY(f.window->shell() == nullptr);
+    auto* menu = f.window->findChild<QMenu*>(QStringLiteral("menu.main"));
     QVERIFY(menu);
     QStringList names;
     for (QAction* a : menu->actions()) {
         if (!a->isSeparator()) names << a->objectName();
     }
-    QCOMPARE(names, (QStringList{QStringLiteral("action.rnado"), QStringLiteral("action.rnado_wizard"),
-                                 QStringLiteral("action.rnado_pdb"), QStringLiteral("action.rnado_builder"),
-                                 QStringLiteral("action.use_plan_files")}));
-    for (QAction* a : menu->actions()) QVERIFY(a->isEnabled());
-    QCOMPARE(f.window->action(QStringLiteral("rnado"))->text(), QStringLiteral("Open in RNAdo…"));
-    for (const char* gone : {"planner", "wizard", "pdb_tools", "builder"}) QVERIFY2(!f.window->action(QString::fromLatin1(gone)), gone);
-    QVERIFY(!f.window->findChild<QWidget*>(QStringLiteral("header.workflow")));
+    QCOMPARE(names, (QStringList{"action.new", "action.close_project", "action.create_demo", "action.project_log",
+                                 "action.use_plan_files", "action.export_citations", "action.citations", "action.graphics",
+                                 "action.about", "action.quit"}));
+    QVERIFY(f.window->action(QStringLiteral("use_plan_files"))->isEnabled());
 }
 
 void WindowTests::demoProject() {
@@ -1118,7 +1121,7 @@ void WindowTests::everyControlTakesTheKeyboardFocus() {
         if (QApplication::focusWidget() == start) break;
     }
     QCOMPARE(QApplication::focusWidget(), start);
-    QStringList expected{QStringLiteral("header.open"), QStringLiteral("header.rnado"), QStringLiteral("header.menu"),
+    QStringList expected{QStringLiteral("header.open"), QStringLiteral("header.menu"),
                          QStringLiteral("page:input"), QStringLiteral("pagebar.refresh"), QStringLiteral("groups"),
                          QStringLiteral("preview"), QStringLiteral("log.text"), QStringLiteral("actionbar.render"),
                          QStringLiteral("actionbar.open_video")};

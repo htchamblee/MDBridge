@@ -12,6 +12,7 @@ add_library(mdbridge_app STATIC
     loaded_libraries.hpp
     gui/actions/window_actions.cpp
     gui/actions/window_actions.hpp
+    gui/analysis_shell.hpp
     gui/background.hpp
     gui/dialogs/image_dialog.cpp
     gui/dialogs/image_dialog.hpp
@@ -106,11 +107,9 @@ add_library(mdbridge_app STATIC
     pubchem_qt.hpp
     render_backend_qt.cpp
     render_backend_qt.hpp
-    # RNAdo, the workflow planner (milestone 7 W3-A)
+    # RNAdo, the workflow planner (milestone 7 W3-A) and main window (milestone 9 wave R)
     rnado/co_editing.cpp
     rnado/co_editing.hpp
-    rnado/launch.cpp
-    rnado/launch.hpp
     rnado/log_panel.cpp
     rnado/log_panel.hpp
     rnado/plan_jobs.cpp
