@@ -587,7 +587,9 @@ TEST(AmberMdatkTests, AmberBuildFiles) {
     // D3: MDBridge's pdb clean instead of the embedded pdbtools.py; WG-29: pdb prep instead of prep.py
     const std::string& sh = content(files, "apt1_01_amber-build_20261015-1432.sh");
     std::vector<std::size_t> order;
-    for (const char* part : {"\"$MDBRIDGE\" pdb prep /data/model.pdb apt1_01_prep_20261015-1432.pdb\n",
+    // the input path as the plan writes it: a drive path on Windows (WG-17)
+    EXPECT_TRUE(contains(sh, "\"$MDBRIDGE\" pdb prep " + onDrive("/data/model.pdb") + " apt1_01_prep_20261015-1432.pdb\n"));
+    for (const char* part : {"\"$MDBRIDGE\" pdb prep ",
                              "ERROR: mdbridge pdb prep did not write apt1_01_prep_20261015-1432.pdb",
                              "\"$MDBRIDGE\" pdb clean apt1_01_prep", "tleap -f apt1_01_tleap-dry",
                              "parmed -O apt1_01_tleap-dry", "ambpdb -p apt1_01_parmed-dry",
