@@ -11,6 +11,8 @@
   code to see whether and how it was handled there, and prefer that design unless there is a
   reason not to (say which version it follows in `docs/DIFFERENCES.md`). After 0.0.4.1 parity,
   the plan is to add the features of the latest MDATK. Tests keep v0.0.4.1 as the reference.
+  For the features v0.0.4.1 lacks, MDATK 0.1.4.1 (`f346738`) is a second pinned reference
+  (`regenerate_all.py --mdatk-0141`), moved only by owner decision.
 - **Clean room for MDAnalysis (LGPL).** Never copy or translate MDAnalysis code. Spec writers
   read and run it and write behaviour-only specs in `docs/specs/`; implementers of that behaviour
   never open MDAnalysis or the code a rewrite replaces (`docs/specs/README.md`, `LICENSING.md`).

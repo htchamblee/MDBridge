@@ -1473,6 +1473,30 @@ python3 -I -B tests/parity/make_amber_cases.py /tmp/mdatk tests/data/amber
 
 Standard library only (it re-runs itself with `-X utf8`: the helpers open files with the locale's encoding).
 
+## mdatk-0.1.4.1: records of MDATK 0.1.4.1, the second reference (milestone 9, A1)
+
+MDATK 0.1.4.1 (tag `v0.1.4.1`, commit `f346738`, `regenerate_all.py` `MDATK_0141_COMMIT`) is the second
+pinned reference (owner decision D2 of milestone 9): for the features v0.0.4.1 does not have; v0.0.4.1
+stays the reference for everything it has. Its steps run only with `--mdatk-0141` (an MDATK checkout or
+`git archive` copy at that commit; `regenerate_all.py` refuses one of another version) and are skipped
+without it, their files then not compared. Its dependencies are v0.0.4.1's
+(`tests/parity/requirements-regenerate.txt`: MDAnalysis, numpy, scipy, matplotlib; 0.1.4.1's own test suite
+passes in that environment without OpenMM, GTK or AmberTools, whose tests it skips), so the same `--python`
+runs both.
+
+| File | Content |
+|---|---|
+| `mdatk-0.1.4.1/workflow_drift.json` | the drift record of `docs/specs/m9-drift.md`: every case of `workflow/cases/` run through MDATK v0.0.4.1 and 0.1.4.1 unchanged (`make_workflow_cases.py`'s worker and masking) and compared with MDBridge's expected result there; per step type and file the count of each status (`same`, `converged`: 0.1.4.1 as MDBridge, `kept`: 0.1.4.1 as v0.0.4.1, `drift`, `new`, `gone`), and per case the issues, step records and texts that are not `same`, with 0.1.4.1's text hash, the lines it adds and drops, and for a drift the hunks of v0.0.4.1 -> 0.1.4.1 that MDBridge's text already has |
+
+```bash
+python3 -I -B tests/parity/make_drift_cases.py /tmp/mdatk /tmp/mdatk-0141 tests/data/workflow tests/data/mdatk-0.1.4.1
+```
+
+Standard library only (the workers import MDATK as `make_workflow_cases.py`'s do). It reads MDBridge's
+expected data (`workflow/`), so a change of a step type's expected texts changes this record too: rerun
+it (`regenerate_all.py --only workflow_cases drift_0141 --mdatk-0141 ...`) in the same commit. No test
+reads it; it says which recorded behaviour 0.1.x changed, for the packages that take those changes.
+
 ## Checking that the data is reproducible
 
 `tests/parity/regenerate_all.py` runs every generator above (and `tools/gen_*.py`) in this order
@@ -1483,6 +1507,10 @@ runs it on every push with Python 3.13, MDATK `v0.0.4.1` and the environment pin
 ```bash
 python3 tests/parity/regenerate_all.py --mdatk /tmp/mdatk --out /tmp/fresh --python /tmp/regen/bin/python
 ```
+
+The steps on later MDATK versions need their checkouts: `--mdatk-latest` (0.1.1: `mdatk_latest`,
+`edit_model`) and `--mdatk-0141` (0.1.4.1: `drift_0141`); `--list` names each step's reference, and a step
+whose reference is not given is skipped and its files are not compared.
 
 The step `gui` (make_gui_cases.py) needs PyGObject and pycairo too (`tests/parity/requirements-gui.txt`,
 built against the system's GTK 3; `--gui-python` names another interpreter for it) and Xvfb.

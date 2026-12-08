@@ -2,7 +2,7 @@
 """Regenerate every committed reference file and compare it with the committed one, byte for byte.
 
     python3 tests/parity/regenerate_all.py --mdatk MDATK_CHECKOUT --out FRESH_DIR \\
-        [--mdatk-latest MDATK_LATEST] [--python PY] [--pytest-python PY] [--gui-python PY]
+        [--mdatk-latest MDATK_LATEST] [--mdatk-0141 MDATK_0141] [--python PY] [--pytest-python PY] [--gui-python PY]
         [--only STEP ...] [--list]
 
 Runs every generator of tests/data/README.md (tests/parity/*.py and tools/gen_*.py) in the
@@ -29,7 +29,10 @@ packages plus PyGObject and pycairo built against the system's GTK 3 (tests/pari
 and Xvfb on PATH unless DISPLAY is set. MDATK_CHECKOUT is a checkout of MDATK v0.0.4.1; nothing is written into it. MDATK_LATEST is MDATK
 0.1.1 (commit LATEST_COMMIT, read only), for the steps that record what a later MDATK does
 (make_mdatk_latest_projects.py, make_edit_model_cases.py); without it those steps are skipped and their
-files are not compared. FRESH_DIR must not
+files are not compared. MDATK_0141 is MDATK 0.1.4.1 (tag v0.1.4.1, commit MDATK_0141_COMMIT, read only),
+the second pinned reference (owner decision D2 of milestone 9) for what v0.0.4.1 does not have, and the
+source of the drift record (make_drift_cases.py); without it its steps are skipped and their files are not
+compared, likewise. Each step names its reference (--list); a step never runs on another one. FRESH_DIR must not
 exist or be empty. Standard library only.
 
 --only runs the named steps alone (see --list), on a tree seeded with the committed files the
@@ -100,6 +103,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 DATA = "tests/data"
 # MDATK 0.1.1 (main after the version commit; not tagged): --mdatk-latest, the CI checkout
 LATEST_COMMIT = "1efa0ef44e9cb0d04b9c04a409919f7913f59fdb"
+# MDATK 0.1.4.1 (tag v0.1.4.1): --mdatk-0141, the second pinned reference (milestone 9, D2)
+MDATK_0141_COMMIT = "f3467382935056cc611578e021259cb1ef15ea6e"
+# the references a step can run on: its option, and the MDATK version the checkout must be
+REFERENCES = {"0.0.4.1": ("--mdatk", "0.0.4.1"), "0.1.1": ("--mdatk-latest", "0.1.1"),
+              "0.1.4.1": ("--mdatk-0141", "0.1.4.1")}
 
 # committed files no generator writes (inputs and hand-made goldens); copied where a step reads them
 HANDMADE_PROJECTS = ["handwritten.mdatk.toml", "datetimes.mdatk.toml", "empty_params_log.toml",
@@ -249,7 +257,7 @@ OFFSETS_RE = re.compile(r"^\..+_offsets\.(npz|lock)$")  # MDAnalysis' hidden XTC
 
 class Step:
     def __init__(self, name, script, args, outputs, *, flags=("-I", "-B"), pytest=False, cwd=None,
-                 mdatk_path=False, before=None, after=None, latest=False, gui=False):
+                 mdatk_path=False, before=None, after=None, reference="0.0.4.1", gui=False):
         self.name = name
         self.script = script          # relative to the root of the tree
         self.args = args              # function(ctx) -> list of arguments
@@ -260,7 +268,7 @@ class Step:
         self.mdatk_path = mdatk_path  # MDATK importable through PYTHONPATH (scripts without -I)
         self.before = before
         self.after = after
-        self.latest = latest          # runs on MDATK_LATEST (--mdatk-latest), not on v0.0.4.1
+        self.reference = reference    # the MDATK version it records (REFERENCES; 0.1.1: --mdatk-latest)
         self.gui = gui                # runs with --gui-python (GTK 3, PyGObject, pycairo; Xvfb)
 
 
@@ -376,11 +384,11 @@ STEPS = [
     # project files a later MDATK (0.1.1) writes: keys 0.0.4.1 does not know, its step log (D9)
     Step("mdatk_latest", "tests/parity/make_mdatk_latest_projects.py",
          lambda ctx: [ctx["mdatk_latest"], d(ctx, "project-file/mdatk-0.1.1")], [f"{DATA}/project-file/mdatk-0.1.1"],
-         latest=True),
+         reference="0.1.1"),
     # the GUI's edit model follows 0.1.1: group renames and references, located problems (milestone 5 W0-B)
     Step("edit_model", "tests/parity/make_edit_model_cases.py",
          lambda ctx: [ctx["mdatk_latest"], d(ctx, "project-model/validate_cases.json"), d(ctx, "edit-model")],
-         [f"{DATA}/edit-model"], latest=True),
+         [f"{DATA}/edit-model"], reference="0.1.1"),
     Step("step_type_cases", "tests/parity/make_step_type_cases.py", lambda ctx: [M(ctx), d(ctx, "step-types")],
          [f"{DATA}/step-types/{n}" for n in ("coerce_cases.json", "digit_cases.json", "normalise_cases.json",
                                              "requirements_cases.json", "setting_comments.json",
@@ -428,6 +436,11 @@ STEPS = [
     # every template and step type with one change at a time, the plan-time checks on fixtures it writes
     # (and on topology/demo_dry.parm7), plan-level cases and graph edits; texts stored once by SHA-256
     case_step("workflow_cases", "make_workflow_cases.py", "workflow"),
+    # milestone 9 A1: MDATK 0.1.4.1's generators on every recorded workflow case against MDBridge's expected
+    # results (and v0.0.4.1's): the drift record behind docs/specs/m9-drift.md
+    Step("drift_0141", "tests/parity/make_drift_cases.py",
+         lambda ctx: [M(ctx), ctx["mdatk_0141"], d(ctx, "workflow"), d(ctx, "mdatk-0.1.4.1")],
+         [f"{DATA}/mdatk-0.1.4.1/workflow_drift.json"], reference="0.1.4.1"),
     # the Lua API of the generators (milestone 7 W1-B): Python's format specs, base.py's helpers, rna.py,
     # mg_params.py's texts and the helper scripts as embed writes them
     case_step("lua_api", "make_lua_api_cases.py", "lua-api"),
@@ -991,11 +1004,23 @@ def run_step(step: Step, ctx: dict, logs: str) -> tuple[bool, float]:
     return ok, elapsed
 
 
+def mdatk_version(checkout: str) -> str:
+    """mdatk.__version__ of a checkout, read from its text (nothing imported); "" if there is none."""
+    try:
+        with open(os.path.join(checkout, "mdatk", "__init__.py"), encoding="utf-8") as fh:
+            found = re.search(r'^__version__ = "([^"]+)"', fh.read(), re.MULTILINE)
+    except OSError:
+        return ""
+    return found.group(1) if found else ""
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--mdatk", help="MDATK checkout at v0.0.4.1 (read only)")
     parser.add_argument("--mdatk-latest", help=f"MDATK checkout at 0.1.1, commit {LATEST_COMMIT} (read only); "
-                                               "without it the step mdatk_latest is skipped")
+                                               "without it the steps on 0.1.1 are skipped")
+    parser.add_argument("--mdatk-0141", help=f"MDATK checkout at 0.1.4.1, commit {MDATK_0141_COMMIT} (read only); "
+                                             "without it the steps on 0.1.4.1 are skipped")
     parser.add_argument("--out", help="new folder for the fresh tree (must not exist or be empty)")
     parser.add_argument("--python", default=sys.executable,
                         help="interpreter of the generators: Python 3.13 with MDAnalysis 2.11.0, numpy, scipy")
@@ -1011,7 +1036,7 @@ def main(argv=None) -> int:
 
     if args.list:
         for step in STEPS:
-            print(f"{step.name:<20} {step.script}  ->  {', '.join(step.outputs)}")
+            print(f"{step.name:<20} [MDATK {step.reference}] {step.script}  ->  {', '.join(step.outputs)}")
         print("not generated (not compared):", ", ".join(NOT_GENERATED))
         return 0
     if not args.mdatk or not args.out:
@@ -1025,6 +1050,11 @@ def main(argv=None) -> int:
     mdatk_latest = os.path.abspath(args.mdatk_latest) if args.mdatk_latest else None
     if mdatk_latest and not os.path.isfile(os.path.join(mdatk_latest, "mdatk", "projectfile.py")):
         parser.error(f"{mdatk_latest} is not an MDATK checkout")
+    mdatk_0141 = os.path.abspath(args.mdatk_0141) if args.mdatk_0141 else None
+    given = {"0.0.4.1": mdatk, "0.1.1": mdatk_latest, "0.1.4.1": mdatk_0141}
+    for reference, (option, version) in REFERENCES.items():  # a step never runs on another reference
+        if given[reference] and mdatk_version(given[reference]) != version:
+            parser.error(f"{option} {given[reference]} is MDATK {mdatk_version(given[reference]) or '?'}, not {version}")
     steps = STEPS
     if args.only:
         names = {s.name for s in STEPS}
@@ -1032,11 +1062,11 @@ def main(argv=None) -> int:
         if unknown:
             parser.error(f"unknown steps {unknown}; --list shows them")
         steps = [s for s in STEPS if s.name in args.only]
-    if not mdatk_latest:
-        skipped = [s.name for s in steps if s.latest]
-        steps = [s for s in steps if not s.latest]
+    for reference, (option, _version) in REFERENCES.items():
+        skipped = [s.name for s in steps if s.reference == reference and not given[reference]]
+        steps = [s for s in steps if s.reference != reference or given[reference]]
         if skipped:
-            print(f"(no --mdatk-latest: {', '.join(skipped)} skipped, its files not compared)")
+            print(f"(no {option}: {', '.join(skipped)} skipped, its files not compared)")
 
     analysis_versions = _parity_module("analysis_versions")
     try:  # the test side's analysis versions are the C++ ones (cache keys in the expected data)
@@ -1048,13 +1078,14 @@ def main(argv=None) -> int:
     logs = os.path.join(root, "logs")
     os.makedirs(logs)
     prepare(root, steps, bool(args.only))
-    ctx = {"root": root, "mdatk": mdatk, "mdatk_latest": mdatk_latest, "python": args.python,
+    ctx = {"root": root, "mdatk": mdatk, "mdatk_latest": mdatk_latest, "mdatk_0141": mdatk_0141, "python": args.python,
            "pytest_python": args.pytest_python or args.python, "gui_python": args.gui_python or args.python}
     for key in ("python", "pytest_python", "gui_python"):
         version = subprocess.run([ctx[key], "-I", "-c", "import sys; print(sys.version.split()[0])"],
                                  capture_output=True, text=True)
         print(f"{key.replace('_', ' ')}: {ctx[key]} (Python {version.stdout.strip() or '?'})")
-    print(f"MDATK: {mdatk}" + (f"\nMDATK latest: {mdatk_latest}" if mdatk_latest else "") + f"\nfresh tree: {root}\n")
+    print(f"MDATK: {mdatk}" + (f"\nMDATK latest: {mdatk_latest}" if mdatk_latest else "")
+          + (f"\nMDATK 0.1.4.1: {mdatk_0141}" if mdatk_0141 else "") + f"\nfresh tree: {root}\n")
 
     total = time.monotonic()
     failed = []

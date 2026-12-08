@@ -703,8 +703,8 @@ jobs:
       # tests/parity), their sources (data), the committed data they must write (tests/data, the
       # generated tables src/**/*.inc and src/workflow/helpers) or this workflow. C++ / Lua sources,
       # the C++ tests, CMake, packaging, third_party and documentation are not read by any generator
-      # (no build here), and MDATK is pinned (v0.0.4.1, 0.1.1's commit; the owner keeps MDATK
-      # unchanged until parity). Every other file counts as an input; tags, manual runs
+      # (no build here), and MDATK is pinned (v0.0.4.1, 0.1.1's commit, v0.1.4.1's commit; the owner moves a
+      # pin only by decision, D2 of milestone 9). Every other file counts as an input; tags, manual runs
       # (workflow_dispatch), pull requests and pushes without such a commit (among the branch's last
       # 30 finished runs, or when the API cannot be read) run everything.
       - name: Whether the generators' inputs changed
@@ -766,6 +766,15 @@ jobs:
           ref: 1efa0ef44e9cb0d04b9c04a409919f7913f59fdb
           path: mdatk-latest
 
+      # the second pinned reference (milestone 9, D2): MDATK 0.1.4.1; tests/parity/regenerate_all.py MDATK_0141_COMMIT
+      - name: MDATK 0.1.4.1
+        if: steps.decide.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: htchamblee/MDATK
+          ref: f3467382935056cc611578e021259cb1ef15ea6e
+          path: mdatk-0141
+
       # Python 3.13: textwrap, json's messages and the Unicode tables depend on the version
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
         if: steps.decide.outputs.run == 'true'
@@ -819,10 +828,11 @@ jobs:
           # one interpreter for every step: MDAnalysis, numpy and scipy (also for the MDATK 0.1.1 steps
           # mdatk_latest and edit_model, whose density checks import scipy), pytest, PyGObject / pycairo
           venv="$RUNNER_TEMP/venv/bin/python"
-          python tests/parity/regenerate_all.py --mdatk mdatk --mdatk-latest mdatk-latest \
+          python tests/parity/regenerate_all.py --mdatk mdatk --mdatk-latest mdatk-latest --mdatk-0141 mdatk-0141 \
             --out "$RUNNER_TEMP/fresh" --python "$venv" --pytest-python "$venv" --gui-python "$venv"
           test -z "$(git -C mdatk status --porcelain)"  # nothing was written into the checkouts
           test -z "$(git -C mdatk-latest status --porcelain)"
+          test -z "$(git -C mdatk-0141 status --porcelain)"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: failure() && steps.decide.outputs.run == 'true'
