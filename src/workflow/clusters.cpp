@@ -1083,7 +1083,7 @@ std::optional<Estimate> estimate(const Profile& profile, std::int64_t atoms, con
         if (!got) return std::nullopt;
         mdSeconds += stage.ns * got->secondsPerNs;
         totalNs += stage.ns;
-        used = std::move(got->near);
+        used = std::move(got->runs);
     }
     const double overhead = (kOverheadMin + kPerMinStage * minimisations) * 60;
     const double cushion = clampCushion(profile.cushion);

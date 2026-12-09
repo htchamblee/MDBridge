@@ -188,7 +188,7 @@ struct Estimate {
 
 struct Speed {
     double secondsPerNs = 0.0;
-    std::vector<Benchmark> near;  // the runs it came from
+    std::vector<Benchmark> runs;  // the runs it came from (not `near`: a macro of <windows.h>)
 };
 
 // Seconds per ns of a system of `atoms` atoms at time step `dt` on the profile's GPU with `engine`: the

@@ -105,9 +105,9 @@ TEST(ClusterRecord, Speeds) {
         }
         ASSERT_TRUE(got.has_value());
         EXPECT_EQ(got->secondsPerNs, num(expected, "s_per_ns"));
-        std::vector<clusters::Benchmark> near;
-        for (const Value& b : list(expected, "near")) near.push_back(benchmarkOf(b));
-        EXPECT_EQ(got->near, near);
+        std::vector<clusters::Benchmark> nearest;
+        for (const Value& b : list(expected, "near")) nearest.push_back(benchmarkOf(b));
+        EXPECT_EQ(got->runs, nearest);
     }
 }
 
@@ -448,7 +448,8 @@ TEST(ClusterProfiles, OpenmmSpeedsAreLearntApartFromPmemdByEngine) {
     }
     writeFile(tmp / "clusters.toml", text);
     std::size_t pmemd = 0;
-    for (const clusters::Benchmark& b : clusters::loadProfiles(tmp / "clusters.toml").front().benchmarks) {
+    const std::vector<clusters::Profile> reread = clusters::loadProfiles(tmp / "clusters.toml");
+    for (const clusters::Benchmark& b : reread.front().benchmarks) {
         pmemd += b.engine == "pmemd";
     }
     EXPECT_EQ(pmemd, 7u);
