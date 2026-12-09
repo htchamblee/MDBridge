@@ -159,8 +159,13 @@ TEST(WorkflowText, BaseHelpersAsMdatk) {
         EXPECT_EQ(text::extraLines(t), strings(*c.find("lines"))) << t;
         EXPECT_EQ(text::extraFlags(t), strings(*c.find("flags"))) << t;
     }
+    const auto flag = [](const Value& c, const char* key) {  // milestone 9 B1 (WG-45): a separately run script
+        const Value* v = c.find(key);
+        return v != nullptr && v->get<bool>() != nullptr && *v->get<bool>();
+    };
     for (const Value& c : group("text_cases.json", "env_lines")) {
-        EXPECT_EQ(text::envLines(c.find("conda_env")->stringOr(), c.find("env_setup")->stringOr()),
+        EXPECT_EQ(text::envLines(c.find("conda_env")->stringOr(), c.find("env_setup")->stringOr(), flag(c, "separate"),
+                                 flag(c, "conda_separate")),
                   strings(*c.find("lines")));
     }
     for (const Value& c : group("text_cases.json", "script_header")) {
@@ -168,7 +173,8 @@ TEST(WorkflowText, BaseHelpersAsMdatk) {
         const std::vector<std::string> notes = strings(*c.find("notes"));
         std::vector<std::string> lines =
             text::scriptHeader(c.find("title")->stringOr(), names, c.find("conda_env")->stringOr(),
-                               c.find("env_setup")->stringOr(), c.find("script")->stringOr(), notes);
+                               c.find("env_setup")->stringOr(), c.find("script")->stringOr(), notes, flag(c, "separate"),
+                               flag(c, "conda_separate"));
         for (std::string& line : lines) {
             line = masked(line);
         }

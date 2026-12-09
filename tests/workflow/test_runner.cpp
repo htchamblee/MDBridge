@@ -67,7 +67,11 @@ std::string field(const Value& entry, std::string_view key) {
 }
 
 wf::ScriptJob job(std::int64_t step, std::string title, const fs::path& path) {
-    return wf::ScriptJob{"", step, std::move(title), utf8(path), {}};
+    wf::ScriptJob out;
+    out.step = step;
+    out.title = std::move(title);
+    out.path = utf8(path);
+    return out;
 }
 
 #ifndef _WIN32

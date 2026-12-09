@@ -599,6 +599,7 @@ private slots:
     void followsThePlannersEdits();
     void laterSettingsAreKept();
     void tempiGreyedWhileAStageContinuesVelocities();
+    void stageEditorOffersTheDryAndScriptOptionsOfMdStages();
     void feedingStepsCheckAgain();
     void oneWizardPerStep();
     void everyControlIsNamedAndReachable();
@@ -1271,6 +1272,66 @@ void WizardTests::tempiGreyedWhileAStageContinuesVelocities() {
     enter(*w, "stages", "ramp", Value(true));
     QApplication::processEvents();
     QVERIFY(w->field("stages", "tempi")->isEnabled());
+}
+
+// test_wizard_stage_editor_offers_the_dry_and_script_options_of_md_stages (MDATK 0.0.13; milestone 9 B1, WG-42): the
+// stage editor offers 'Run in the separate script', 'Pass the trajectory on', 'Dry trajectory label' and 'Dry PDB of its
+// last frame' for MD stages (hidden for a minimisation), the label's help names the reserved labels, and a label the
+// check refuses is an error of that stage's field until it is fixed
+void WizardTests::stageEditorOffersTheDryAndScriptOptionsOfMdStages() {
+    FakeHost host;
+    core::ProjectDocument& doc = host.document();
+    doc.edit("plan", [](core::Project& p) { workflow::addNode(p.workflow, "amber-md", 300, 100); });
+    Wizard w(new WizardWindow(host, doc.project().workflow.nodes[0].id));
+    app::wizard::RecordEditor* stages = w->records("stages");
+    QVERIFY(stages != nullptr);
+    const std::vector<std::string> added{"separate", "export", "dry", "dry_pdb"};
+    stages->select(0);  // a minimisation stage: MD-only options hidden
+    QApplication::processEvents();
+    for (const std::string& key : added) {
+        app::forms::FieldWidget* f = w->field("stages", key);
+        QVERIFY2(f != nullptr, key.c_str());
+        QVERIFY2(f->isHidden(), key.c_str());
+    }
+    const core::Array records = stages->records();
+    int k = 0;
+    while (k < static_cast<int>(records.size()) && records[static_cast<std::size_t>(k)].find("kind")->stringOr() != "md") ++k;
+    QVERIFY(k < static_cast<int>(records.size()));
+    stages->select(k);
+    QApplication::processEvents();
+    for (const std::string& key : added) {
+        QVERIFY2(!w->field("stages", key)->isHidden() && w->field("stages", key)->isEnabled(), key.c_str());
+    }
+    bool named = false;  // the reserved labels are named
+    for (const QLabel* label : w->findChildren<QLabel*>()) {
+        if (label->text().startsWith(QStringLiteral("Dry trajectory label"))) named = named || label->toolTip().contains(QStringLiteral("pdb_"));
+    }
+    QVERIFY(named);
+    enter(*w, "stages", "separate", Value("yes"));
+    enter(*w, "stages", "dry", Value("bad label"));
+    w.settle();
+    const auto record = [&]() {
+        for (const auto& [key, value] : nodeOf(host, *w)->settings) {
+            if (key == "stages") return (*value.get<core::Array>())[static_cast<std::size_t>(k)];
+        }
+        return Value();
+    };
+    QCOMPARE(record().find("separate")->stringOr(), std::string("yes"));
+    QCOMPARE(record().find("dry")->stringOr(), std::string("bad label"));
+    const auto dryErrors = [&]() {
+        std::vector<core::Issue> out;
+        for (const core::Issue& i : w->issues()) {
+            if (i.message.find("dry label") != std::string::npos) out.push_back(i);
+        }
+        return out;
+    };
+    QVERIFY(!dryErrors().empty());
+    const std::string key = "stages." + std::to_string(k) + ".dry";
+    for (const core::Issue& i : dryErrors()) QVERIFY(std::find(i.keys.begin(), i.keys.end(), key) != i.keys.end());
+    enter(*w, "stages", "dry", Value("relax1"));
+    w.settle();
+    QCOMPARE(record().find("dry")->stringOr(), std::string("relax1"));
+    QVERIFY(dryErrors().empty());
 }
 
 // WG-41 (MDATK 0.1.4 planner._wizard_changed): a step's checks read the steps its outputs feed

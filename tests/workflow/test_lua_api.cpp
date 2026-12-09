@@ -294,9 +294,14 @@ TEST(LuaApiText, BaseHelpersAsMdatk) {
         EXPECT_EQ(api.eval1("return mdb.text.extra_lines(" + t + ")"), *c.find("lines"));
         EXPECT_EQ(api.eval1("return mdb.text.extra_flags(" + t + ")"), *c.find("flags"));
     }
+    const auto flag = [](const Value& c, const char* key) {  // milestone 9 B1 (WG-45): a separately run script
+        const Value* v = c.find(key);
+        return v != nullptr && v->get<bool>() != nullptr && *v->get<bool>() ? std::string("true") : std::string("false");
+    };
     for (const Value& c : group("text_cases.json", "env_lines")) {
-        EXPECT_EQ(api.eval1("return mdb.text.env_lines{conda_env = " + luaString(c.find("conda_env")->stringOr()) +
-                            ", env_setup = " + luaString(c.find("env_setup")->stringOr()) + "}"),
+        EXPECT_EQ(api.eval1("return mdb.text.env_lines({conda_env = " + luaString(c.find("conda_env")->stringOr()) +
+                            ", env_setup = " + luaString(c.find("env_setup")->stringOr()) + ", conda_separate = " +
+                            flag(c, "conda_separate") + "}, " + flag(c, "separate") + ")"),
                   *c.find("lines"));
     }
     for (const Value& c : group("text_cases.json", "script_header")) {
@@ -310,7 +315,7 @@ TEST(LuaApiText, BaseHelpersAsMdatk) {
             luaString(c.find("project")->stringOr()) + ", step = " + std::to_string(*c.find("step")->get<std::int64_t>()) +
             ", today = '<DATE>'}, {conda_env = " + luaString(c.find("conda_env")->stringOr()) + ", env_setup = " +
             luaString(c.find("env_setup")->stringOr()) + "}, " + luaString(c.find("script")->stringOr()) + ", " +
-            notes + ")");
+            notes + ", " + flag(c, "separate") + ")");
         std::vector<std::string> got;
         for (const Value& line : *lines.get<Array>()) {
             got.push_back(masked(line.stringOr()));

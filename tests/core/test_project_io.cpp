@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <sstream>
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
@@ -891,3 +892,35 @@ TEST(ProjectSave, GivesUpOnAFileHeldOpen) {
     EXPECT_FALSE(fs::exists(dir / "p.mdatk.toml.tmp"));
 }
 #endif
+
+// test_a_step_option_and_a_stage_option_of_one_key_keep_their_own_comments (MDATK 0.1.4.1 test_projectfile.py; milestone
+// 9 B1, WG-47): amber-md has 'dry_pdb' at step level (the dry PDB before production) and in its stage records (a
+// stage's own dry PDB): the step's value is commented with the step option, not with the stage option of that key
+TEST(ProjectIo, AStepOptionAndAStageOptionOfOneKeyKeepTheirOwnComments) {
+    EXPECT_EQ(settingComment("amber-md", "dry_pdb").value_or("").rfind("Dry PDB before production:", 0), 0u);
+    EXPECT_EQ(settingComment("amber-md", "maxcyc"), std::nullopt);  // a stage option, not a step one
+    EXPECT_TRUE(settingComment("amber-md", "stages").has_value());
+    TempDir dir;
+    Project p;
+    PlanNode n;
+    n.id = "m";
+    n.tool = "amber-md";
+    n.step = 1;
+    n.settings = Table{{"dry_pdb", Value(true)},
+                       {"stages", Value(Array{Value(Table{{"name", Value("eq")}, {"kind", Value("md")}, {"dry_pdb", Value(true)}})})}};
+    p.workflow.nodes.push_back(n);
+    const fs::path path = dir / "x.mdatk.toml";
+    saveProject(path, p);
+    std::vector<std::string> lines;
+    std::istringstream text(readFile(path));
+    for (std::string line; std::getline(text, line);) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();  // Windows: the platform's line ends
+        lines.push_back(line);
+    }
+    const auto k = std::find(lines.begin(), lines.end(), "dry_pdb = true");  // the step's (the stage records come after)
+    ASSERT_NE(k, lines.end());
+    auto first = k;
+    while (first != lines.begin() && (first - 1)->rfind("#", 0) == 0) --first;
+    ASSERT_NE(first, k);
+    EXPECT_EQ(first->rfind("# Dry PDB before production: cpptraj strips water", 0), 0u) << *first;
+}

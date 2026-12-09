@@ -161,7 +161,11 @@ struct Fixture {
     }
     workflow::ScriptJob job(std::int64_t step, const std::string& title, const std::string& name, const std::string& body) {
         writeFile(dir / name, body);
-        return workflow::ScriptJob{"", step, title, core::pathToUtf8(dir / name), {}};
+        workflow::ScriptJob out;
+        out.step = step;
+        out.title = title;
+        out.path = core::pathToUtf8(dir / name);
+        return out;
     }
 };
 
@@ -228,6 +232,7 @@ private slots:
     void runScriptsMarksEveryLine();
     void aFailedScriptAndTheStepsNotStarted();
     void confirmationAndRefusals();
+    void runScriptsWaitingAndTheSeparateScriptsOption();
     void cancelAndClosingDuringARun();
     void logPanelStepFilterAndLastRun();
     void logPanelStaysBounded();
@@ -526,6 +531,53 @@ void RnadoTests::confirmationAndRefusals() {
     f.prompter.answers[QStringLiteral("run")] = QStringLiteral("cancel");
     QVERIFY(!w.host().runScripts(request, nullptr));
     QVERIFY(f.prompter.questions.back().detail.contains(QStringLiteral("The project has not been saved, so the runs are not logged")));
+}
+
+// test_run_scripts_waiting_and_the_separate_scripts_option (MDATK 0.0.10 / 0.0.13; milestone 9 B1, WG-46): a step whose
+// main script waits for its separately run script (exit status 75) is no failure: the run ends with "Waiting for
+// separately run scripts" naming that script; with "Also run the scripts marked 'run separately'" the separate
+// script runs after the main script, which then runs again and completes the step
+void RnadoTests::runScriptsWaitingAndTheSeparateScriptsOption() {
+    SKIP_WITHOUT_BASH();
+    Fixture f;
+    RnadoWindow& w = *f.rnado;
+    workflow::ScriptJob main = f.job(1, "md", "main.sh", "cd \"$(dirname \"$0\")\"\nif [ -f prod.done ]; then exit 0; fi\nexit 75\n");
+    workflow::ScriptJob separate = f.job(1, "md", "prod.sh", "cd \"$(dirname \"$0\")\"\ntouch prod.done\n");
+    main.nodeId = separate.nodeId = "md";
+    main.separate = separate.separate = {separate.path};
+    separate.role = "run-separate";
+    workflow::ScriptJob again = main;
+    again.again = true;
+    app::tools::ScriptRunRequest request;
+    request.jobs = {main};
+    request.separate = {separate.path};
+    request.withSeparate = {main, separate, again};
+    std::vector<workflow::JobState> seen;
+    std::optional<app::tools::RunOutcome> outcome;
+    QSignalSpy finished(&w, &RnadoWindow::scriptsFinished);
+    f.prompter.answers[QStringLiteral("run")] = QStringLiteral("run");
+    QVERIFY(w.host().runScripts(request, nullptr, [&](const workflow::ScriptJob&, workflow::JobState s) { seen.push_back(s); },
+                                [&](app::tools::RunOutcome o) { outcome = o; }));
+    QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 60000);
+    QCOMPARE(outcome, std::optional<app::tools::RunOutcome>(app::tools::RunOutcome::Succeeded));
+    QTRY_VERIFY(std::find(seen.begin(), seen.end(), workflow::JobState::Waiting) != seen.end());
+    QVERIFY2(f.prompter.lastMessage().startsWith(QStringLiteral("info: Waiting for separately run scripts | Step 01 (md) is "
+                                                                "complete once its separately run script has finished: run ")),
+             qPrintable(f.prompter.lastMessage()));
+    QVERIFY(f.prompter.lastMessage().contains(QStringLiteral("prod.sh")));
+    QVERIFY(f.lines().contains(QStringLiteral("Run finished: 0 script(s) ok, 1 waiting, 0 not started")));
+    QVERIFY(f.lines().contains(QStringLiteral("==== step 01: md - waiting for a separately run script: prod.sh")));
+    QVERIFY(!fs::exists(f.dir / "prod.done"));
+    QCOMPARE(core::readLog(f.project).back().find("status")->stringOr(), std::string("waiting"));
+    // "Also run the scripts marked 'run separately'": the separate script runs, then the main script again
+    seen.clear();
+    f.prompter.answers[QStringLiteral("run")] = QStringLiteral("run_separate");
+    QVERIFY(w.host().runScripts(request, nullptr, [&](const workflow::ScriptJob&, workflow::JobState s) { seen.push_back(s); }));
+    QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 2, 60000);
+    QVERIFY2(f.prompter.lastMessage().startsWith(QStringLiteral("info: Scripts finished")), qPrintable(f.prompter.lastMessage()));
+    QVERIFY(fs::exists(f.dir / "prod.done"));
+    QTRY_VERIFY(std::count(seen.begin(), seen.end(), workflow::JobState::Ok) == 3);
+    QVERIFY(f.lines().contains(QStringLiteral("Run finished: 3 script(s) ok, 0 waiting, 0 not started")));
 }
 
 // Cancel / stopScripts stop the running script (its process group); closing during a run asks first

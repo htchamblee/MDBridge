@@ -155,12 +155,15 @@ TEST(KeyVersions, EveryWrittenKeyHasAVersion) {
 TEST(KeyVersions, RequiredVersionOfAProject) {
     EXPECT_EQ(requiredMdatkVersion(Project{}), mdbridge::kMdatkReference);
     EXPECT_EQ(std::string(mdbridge::kMdatkReference), "0.0.4.1");
-    for (const StepType& type : stepTypes()) {  // every step type but amber-build and its defaults
-        if (type.name != "amber-build") {
+    for (const StepType& type : stepTypes()) {  // every step type but amber-build, amber-md, gromacs and their defaults
+        if (type.name != "amber-build" && type.name != "amber-md" && type.name != "gromacs") {
             EXPECT_EQ(requiredMdatkVersion(withNode(type.name)), "0.0.4.1") << type.name;
         }
     }
     EXPECT_EQ(requiredMdatkVersion(withNode("amber-build")), "0.1.4");  // pbradii (0.1.4), drop_virtual (0.0.12)
+    // milestone 9 B1: the waiting exit and the separate script's conda option (0.0.13), and amber-md's stage options
+    EXPECT_EQ(requiredMdatkVersion(withNode("amber-md")), "0.0.13");
+    EXPECT_EQ(requiredMdatkVersion(withNode("gromacs")), "0.0.13");
     Project p = withNode("input-file");
     EXPECT_EQ(requiredMdatkVersion(p), "0.0.4.1");
     for (auto& [key, value] : p.workflow.nodes[0].settings) {

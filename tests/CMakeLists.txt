@@ -107,7 +107,8 @@ add_test(NAME lua_lint_bundled_generators COMMAND mdbridge_lua_lint "${PROJECT_S
 # step types and what they share (test_amber.cpp, milestone 7 W2-A)
 add_executable(mdbridge_workflow_tests workflow/test_plan.cpp workflow/test_plan_cases.cpp workflow/test_amber.cpp
                                        workflow/test_plan_security.cpp
-                                       workflow/test_restraints.cpp)  # milestone 8 W0-B: WG-23, the pairs file
+                                       workflow/test_restraints.cpp  # milestone 8 W0-B: WG-23, the pairs file
+                                       workflow/test_amber_stages.cpp)  # milestone 9 B1: the Amber MD stage model
 target_link_libraries(mdbridge_workflow_tests PRIVATE mdbridge::workflow mdbridge::lua_api GTest::gtest_main)
 target_compile_definitions(mdbridge_workflow_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
                            MDBRIDGE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")  # docs/NBFIX19.md (AM-06)

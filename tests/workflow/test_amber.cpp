@@ -796,7 +796,8 @@ TEST(AmberMdatkTests, AmberMdSegmentsAndEngines) {
     EXPECT_TRUE(contains(prod, "-o apt1_04_prod-002_20261015-1432.out") && contains(prod, "-c apt1_04_prod-002_20261015-1432.rst7"));
     EXPECT_FALSE(contains(prod, "finished"));
     const std::string& main = content(files, "apt1_04_amber-md_20261015-1432.sh");
-    EXPECT_TRUE(contains(main, "\npmemd -O -i apt1_04_min1") && contains(main, "$PMEMD -O -i apt1_04_heat"));
+    // inside the block skipped once production has finished (MDATK 0.0.10, WG-44; 0.1.4.1's test says the same)
+    EXPECT_TRUE(contains(main, "\n  pmemd -O -i apt1_04_min1") && contains(main, "$PMEMD -O -i apt1_04_heat"));
     std::vector<std::string> want;
     for (int k = 1; k <= 3; ++k) {
         want.push_back("04_amber-md/apt1_04_prod-00" + std::to_string(k) + "_20261015-1432.nc");
