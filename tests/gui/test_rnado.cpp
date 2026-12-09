@@ -234,6 +234,7 @@ private slots:
     void aMillionLinesFromAScript();
     void aSecondProgramOnTheSameFile();
     void aPlanSavedMeanwhileIsAskedAbout();
+    void aPlanResavedWithResolvedPathsIsTheSamePlan();
     void analysisWindowIsAModule();
     void analysisSettingsSavedMeanwhile();
     void closingWithTheAnalysisWindow();
@@ -746,6 +747,37 @@ void RnadoTests::aSecondProgramOnTheSameFile() {
 }
 
 // RNAdo with unsaved plan edits when another program saved a different plan: the bar, then Save asks
+// Another program that reads and saves the file writes the plan's paths resolved (relative ones made
+// absolute; on Windows also normalised, with backslashes): the same plan, so neither a change bar nor a
+// question on Save (found on Windows CI).
+void RnadoTests::aPlanResavedWithResolvedPathsIsTheSamePlan() {
+    Fixture f;
+    RnadoWindow& w = *f.rnado;
+    writeFile(f.dir / "sys.parm7", "x");
+    const std::string unresolved = "sub/../sys.parm7";  // relative to the project file
+    w.document().edit("Plan", [&](core::Project& p) {
+        core::PlanNode a;
+        a.id = "t";
+        a.tool = "input-file";
+        a.settings = core::Table{{"path", unresolved}, {"kind", std::string("parm7")}};
+        p.workflow.nodes.push_back(a);
+    });
+    QVERIFY(w.saveProject());
+    w.document().edit("Add", [](core::Project& p) { p.workflow.nodes.push_back(noteNode("n", "b")); });
+    core::saveProject(f.project, onDisk(f.project));  // another program: read (paths resolved) and saved
+    {
+        std::ifstream in(f.project, std::ios::binary);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        QVERIFY(text.find("sub/../sys.parm7") == std::string::npos);  // written resolved
+    }
+    w.checkDisk();
+    QVERIFY(!w.changeBarShown());  // with unsaved plan edits: no "another program saved a different plan"
+    const qsizetype asked = f.prompter.asked.size();
+    QVERIFY2(w.saveProject(), qPrintable(f.prompter.asked.join(QStringLiteral("; "))));
+    QCOMPARE(f.prompter.asked.size(), asked);
+    QCOMPARE(noteText(onDisk(f.project), "n"), std::string("b"));
+}
+
 void RnadoTests::aPlanSavedMeanwhileIsAskedAbout() {
     Fixture f;
     RnadoWindow& w = *f.rnado;

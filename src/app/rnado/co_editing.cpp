@@ -4,8 +4,10 @@
 #include <cstddef>
 #include <exception>
 #include <map>
+#include <string>
 #include <system_error>
 
+#include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/project_document.hpp"
 #include "mdbridge/core/project_file.hpp"
 
@@ -27,6 +29,21 @@ core::Value workflowData(const core::Project& project) {
     const core::Value plain = core::toPlain(project);
     const core::Value* workflow = plain.find("workflow");
     return workflow ? *workflow : core::Value();
+}
+
+bool samePlan(const core::Value& a, const core::Value& b, const fs::path& file) {
+    if (a == b) return true;
+    std::error_code ec;
+    fs::path dir = fs::absolute(file, ec).parent_path();
+    if (ec) dir = file.parent_path();
+    const std::string base = core::pathToUtf8(dir);
+    try {
+        const core::Project left = core::projectFromPlain(core::Value(core::Table{{"workflow", a}}), base);
+        const core::Project right = core::projectFromPlain(core::Value(core::Table{{"workflow", b}}), base);
+        return workflowData(left) == workflowData(right);
+    } catch (const std::exception&) {
+        return false;
+    }
 }
 
 core::Value otherData(const core::Project& project) {

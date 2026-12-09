@@ -36,6 +36,11 @@ FileStamp fileStamp(const std::filesystem::path& path);
 
 // The plan as plain data (to compare two versions; workflow_data).
 core::Value workflowData(const core::Project& project);
+// Whether two plans as read from `file` (workflowData, paths as written) are the same plan: equal, or
+// equal once their paths are resolved against the file's directory as a reader resolves them. Another
+// program that reads and saves the file writes its paths resolved and normalised ("a/../b" as "b"; on
+// Windows with backslashes), which is no change of the plan (wave R, found on Windows CI).
+bool samePlan(const core::Value& a, const core::Value& b, const std::filesystem::path& file);
 // Everything but the plan as plain data (other_data).
 core::Value otherData(const core::Project& project);
 

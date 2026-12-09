@@ -1001,7 +1001,7 @@ bool RnadoWindow::saveProject(bool saveAs) {
         }
         takeNewerOther(state, disk);  // renamed groups first: a plan renamed only is no conflict
         const core::Value base = m_disk ? m_disk->workflow : state.workflow;
-        if (state.workflow != base && !agreed(agreedPlan, state, disk)) {
+        if (!coedit::samePlan(state.workflow, base, file) && !agreed(agreedPlan, state, disk)) {
             // another program saved a plan since RNAdo read the file
             if (!planChanged()) {
                 reopen(file);
@@ -1030,7 +1030,7 @@ bool RnadoWindow::saveProject(bool saveAs) {
             auto [now, current] = coedit::DiskState::read(file);
             takeNewerOther(now, current);
             const core::Value nowBase = m_disk ? m_disk->workflow : now.workflow;
-            if (now.workflow != nowBase && !agreed(agreedPlan, now, current)) continue;  // a newer plan: ask about it
+            if (!coedit::samePlan(now.workflow, nowBase, file) && !agreed(agreedPlan, now, current)) continue;  // a newer plan: ask about it
             const core::WorkflowParams mine = m_document.project().workflow;
             core::editProjectWorkflow(file, [&mine](core::WorkflowParams& workflow) { workflow = mine; });
             written = coedit::DiskState::read(file).first;  // what was merged and written
@@ -1067,7 +1067,7 @@ bool RnadoWindow::saveWhole(const fs::path& file) {
     };
     const auto newerPlan = [&](const coedit::DiskState& state, const core::Project& disk) {
         const core::Value& base = m_disk ? m_disk->workflow : state.workflow;
-        return state.workflow != base && !agreed(agreedPlan, state, disk);
+        return !coedit::samePlan(state.workflow, base, file) && !agreed(agreedPlan, state, disk);
     };
     std::optional<coedit::DiskState> written;
     for (int attempt = 0; attempt < coedit::kSaveAttempts && !written; ++attempt) {
@@ -1219,7 +1219,7 @@ void RnadoWindow::checkDisk() {
         m_watcher->addPath(qs(core::pathToUtf8(state.path)));  // an atomic save replaced the file watched
     }
     takeNewerOther(state, disk);
-    if (state.workflow == m_disk->workflow) {  // also when the plan changed only by group renames
+    if (coedit::samePlan(state.workflow, m_disk->workflow, state.path)) {  // also when the plan changed only by group renames
         m_disk = state;
         return;
     }
