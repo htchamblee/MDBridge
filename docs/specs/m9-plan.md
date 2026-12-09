@@ -585,7 +585,8 @@ Decided 2026-12-09, after wave B1 (owner's answers to its questions):
   caches, cleaning keys) records `mdbridge_version`, the MDBridge version that wrote it; a file MDATK
   wrote has its `mdatk_version` replaced when MDBridge saves it (read, never written), so D3's table of
   key versions goes; and the MDATK side (accept `mdbridge_version` as a meta entry in each format and
-  keep it on save) is written up for MDATK in `docs/specs/mdatk-mdbridge-version.md`.
+  keep it on save) is written up for MDATK in `docs/specs/mdatk-mdbridge-version.md`. Done 2026-12-09: m9-status
+  "D17 `mdbridge_version`" (DIFFERENCES PRJ-16).
 
 ### 6.1 The settings window (D16)
 

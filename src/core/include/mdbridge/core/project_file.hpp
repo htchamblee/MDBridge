@@ -43,13 +43,41 @@ enum class FileKind { Project, ParamsLog };
 struct ProjectFile {
     std::filesystem::path path;
     FileKind kind = FileKind::Project;
-    // Entries about the file rather than the project: format, format_version, mdatk_version,
-    // saved, log_file (project file); format, mdatk_version, created, run (parameter log).
+    // Entries about the file rather than the project: format, format_version, mdbridge_version
+    // (or MDATK's mdatk_version), saved, log_file (project file); format, mdbridge_version (or
+    // mdatk_version), created, run (parameter log).
     Value header = Table{};
     // The project settings exactly as mdatk.projectfile.read() returns them: meta entries and
     // the step log removed; for a parameter log, its "parameters" table.
     Value settings = Table{};
 };
+
+// The program that wrote a project file or parameter log (owner decision D17 of milestone 9,
+// DIFFERENCES PRJ-16): MDBridge stamps every file it writes with mdbridge_version, its own version,
+// and never writes mdatk_version; MDATK writes mdatk_version. Read from the file's header: "MDATK"
+// and its mdatk_version when it has one (MDATK wrote it last, also when it kept an mdbridge_version
+// it read), else "MDBridge" and its mdbridge_version, else an empty program (neither entry: made by
+// hand). The version is "" when the entry is no string.
+struct FileWriter {
+    std::string program;
+    std::string version;
+    bool operator==(const FileWriter&) const = default;
+};
+FileWriter fileWriter(const Value& header);
+
+// "MDBridge 0.1.0", "MDATK 0.1.4.1" ("?" for an empty version); "" for an empty program.
+std::string fileWriterText(const FileWriter& writer);
+
+// True when `version` is a later version than `than`. Versions compare component by component
+// (split at '.'), each by its leading number and then the rest as text ("0.0.3d" > "0.0.3"), a
+// missing component lowest ("0.0.4" < "0.0.4.1"); a text without a leading number is no version
+// and compares as neither.
+bool laterVersion(std::string_view version, std::string_view than);
+
+// A file a later program wrote than this one reads: an MDATK later than the release MDBridge
+// reproduces (kMdatkReference, 0.0.4.1), or an MDBridge later than this one (kVersion). Its
+// comments are kept when the window saves it (ED-07).
+bool writtenByLaterProgram(const FileWriter& writer);
 
 // Reads a project file, or a run's parameter log (which opens like a project, to replay the run).
 // Throws ProjectError for JSON presets, unreadable files, invalid TOML and other formats.

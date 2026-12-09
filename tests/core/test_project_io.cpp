@@ -32,6 +32,7 @@
 #include "mdbridge/core/step_log.hpp"
 #include "mdbridge/core/step_types.hpp"
 #include "mdbridge/core/toml_writer.hpp"
+#include "mdbridge/version.hpp"
 #include "test_support.hpp"
 
 using namespace mdbridge::core;
@@ -682,10 +683,9 @@ TEST(ProjectCompat, MdatkLatestProjectsSurviveASave) {
         const Array log = readLog(path);
         std::vector<std::string> warnings;
         Project project = projectFromPlain(settings, {}, &warnings);  // as `init -p` and a GUI save
-        project.mdatkVersion = "0.1.1";  // what loadProject sets from the file
         saveProject(path, project);
         EXPECT_EQ(warnings, std::vector<std::string>{}) << name;
-        EXPECT_EQ(*readProject(path).header.find("mdatk_version"), Value("0.1.1")) << name;
+        EXPECT_EQ(fileWriter(readProject(path).header), (FileWriter{"MDBridge", mdbridge::kVersion})) << name;
         EXPECT_EQ(readProject(path).settings, withRenamedKeys(settings)) << name;
         EXPECT_EQ(readLog(path), log) << name;
         EXPECT_EQ(logFileName(path), logFileName(kLatest / name)) << name;
@@ -813,31 +813,73 @@ TEST(ProjectCompat, MissingSeparateLogStartsAgain) {
               0u);
 }
 
-// PRJ-09: the mdatk_version of a later MDATK's file is kept on save; files without one, or of
-// 0.0.4.1 and older, are written as 0.0.4.1 (PRJ-15: as the version their keys need).
-TEST(ProjectCompat, MdatkVersionOfALaterMdatkIsKept) {
+// PRJ-16 (D17): every file MDBridge writes is stamped mdbridge_version, its own version, where MDATK
+// writes mdatk_version, also when MDATK (of any version) wrote the file; the stamp is an entry about the
+// file, not a setting, in either name: no unknown-key warning, never saved back as a setting.
+TEST(ProjectCompat, SavesAreStampedMdbridgeVersion) {
     TempDir dir;
     const fs::path path = dir / "plan.mdatk.toml";
     fs::copy_file(kLatest / "plan.mdatk.toml", path);
-    Project p = loadProject(path);
-    EXPECT_EQ(p.mdatkVersion, "0.1.1");
+    EXPECT_EQ(fileWriter(readProject(path).header), (FileWriter{"MDATK", "0.1.1"}));
+    std::vector<std::string> warnings;
+    const Project p = loadProject(path, &warnings);
+    EXPECT_EQ(warnings, std::vector<std::string>{});
     saveProject(dir / "copy.mdatk.toml", p);
-    EXPECT_EQ(*readProject(dir / "copy.mdatk.toml").header.find("mdatk_version"), Value("0.1.1"));
-    const auto written = [](const std::string& version) {
-        Project q;
-        q.mdatkVersion = version;
-        return writtenMdatkVersion(q);
-    };
+    const ProjectFile copy = readProject(dir / "copy.mdatk.toml");
+    EXPECT_EQ(copy.header.find("mdatk_version"), nullptr);
+    EXPECT_EQ(*copy.header.find("mdbridge_version"), Value(std::string(mdbridge::kVersion)));
+    EXPECT_EQ(fileWriter(copy.header), (FileWriter{"MDBridge", mdbridge::kVersion}));
+    const std::string text = readFile(dir / "copy.mdatk.toml");
+    EXPECT_NE(text.find("\nformat_version = 1\n# MDBridge version that wrote this file.\nmdbridge_version = \""),
+              std::string::npos);
+    EXPECT_EQ(text.find("mdatk_version"), std::string::npos);
+    loadProject(dir / "copy.mdatk.toml", &warnings);  // MDBridge's own file reads back without a warning
+    EXPECT_EQ(warnings, std::vector<std::string>{});
+    EXPECT_TRUE(projectFromPlain(Value(Table{{"mdbridge_version", "0.1.0"}, {"mdatk_version", "0.0.4.1"}}), {},
+                                 &warnings) == Project{});
+    EXPECT_EQ(warnings, std::vector<std::string>{});
+    // editProjectWorkflow and parameter logs too
+    editProjectWorkflow(path, [](WorkflowParams& w) { w.project_name = "edited"; });
+    EXPECT_EQ(fileWriter(readProject(path).header), (FileWriter{"MDBridge", mdbridge::kVersion}));
+    writeParamsLog(dir / "MDATK_params_log.toml", p, Value(Table{}));
+    const ProjectFile log = readProject(dir / "MDATK_params_log.toml");
+    EXPECT_EQ(fileWriter(log.header), (FileWriter{"MDBridge", mdbridge::kVersion}));
+    EXPECT_EQ(log.header.find("mdatk_version"), nullptr);
+    EXPECT_NE(readFile(dir / "MDATK_params_log.toml")
+                  .find("# MDBridge version that wrote this file.\nmdbridge_version = \""),
+              std::string::npos);
+}
+
+// D17: which program wrote a file, by its header; versions as they compare.
+TEST(ProjectCompat, FileWriterAndVersions) {
+    EXPECT_EQ(fileWriter(Value(Table{})), FileWriter{});
+    EXPECT_EQ(fileWriterText(FileWriter{}), "");
+    EXPECT_EQ(fileWriter(Value(Table{{"mdatk_version", "0.0.4.1"}})), (FileWriter{"MDATK", "0.0.4.1"}));
+    EXPECT_EQ(fileWriter(Value(Table{{"mdbridge_version", "0.1.0"}})), (FileWriter{"MDBridge", "0.1.0"}));
+    // MDATK keeping an mdbridge_version it read: MDATK wrote the file last
+    EXPECT_EQ(fileWriter(Value(Table{{"mdbridge_version", "0.1.0"}, {"mdatk_version", "0.1.5"}})),
+              (FileWriter{"MDATK", "0.1.5"}));
+    EXPECT_EQ(fileWriter(Value(Table{{"mdbridge_version", std::int64_t{3}}})), (FileWriter{"MDBridge", ""}));
+    EXPECT_EQ(fileWriterText(FileWriter{"MDBridge", "0.1.0"}), "MDBridge 0.1.0");
+    EXPECT_EQ(fileWriterText(FileWriter{"MDATK", ""}), "MDATK ?");
+    EXPECT_TRUE(laterVersion("0.0.4.1", "0.0.4"));
+    EXPECT_TRUE(laterVersion("0.1.4", "0.0.13"));
+    EXPECT_TRUE(laterVersion("0.0.13", "0.0.7"));
+    EXPECT_TRUE(laterVersion("0.0.3d", "0.0.3"));
+    EXPECT_FALSE(laterVersion("0.1.4", "0.1.4.1"));
+    EXPECT_FALSE(laterVersion("0.1.4", "0.1.4"));
+    EXPECT_FALSE(laterVersion("x", "0.0.1"));
+    EXPECT_FALSE(laterVersion("0.0.1", "x"));
     for (const char* older : {"", "0.0.4.1", "0.0.4", "0.0.3d", "0.0.1", "x", ".1", "abc.0.2"}) {
-        EXPECT_EQ(written(older), "0.0.4.1") << older;
+        EXPECT_FALSE(writtenByLaterProgram(FileWriter{"MDATK", older})) << older;
     }
     for (const char* newer : {"0.1.1", "0.0.10", "0.0.4.2", "0.0.4.1a", "1", "0.1.1.dev3"}) {
-        EXPECT_EQ(written(newer), newer) << newer;
+        EXPECT_TRUE(writtenByLaterProgram(FileWriter{"MDATK", newer})) << newer;
     }
-    p.mdatkVersion.clear();
-    saveProject(path, p);
-    // PRJ-15: without a version of its own the file declares what its keys need (last_node: 0.0.13)
-    EXPECT_EQ(*readProject(path).header.find("mdatk_version"), Value("0.0.13"));
+    EXPECT_FALSE(writtenByLaterProgram(FileWriter{"MDBridge", mdbridge::kVersion}));
+    EXPECT_FALSE(writtenByLaterProgram(FileWriter{"MDBridge", "0.0.1"}));
+    EXPECT_TRUE(writtenByLaterProgram(FileWriter{"MDBridge", "999.0"}));
+    EXPECT_FALSE(writtenByLaterProgram(FileWriter{"", "999.0"}));
 }
 
 // PRJ-13: a save that cannot replace the file leaves the old file as it was and no <name>.tmp.

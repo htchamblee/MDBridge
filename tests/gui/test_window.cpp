@@ -165,7 +165,7 @@ private slots:
     void projectLog();
     void citations();
     void projectSummaryNamesMdbridge();
-    void projectSummaryMdatkFormat();
+    void projectSummaryWrittenBy();
     void aboutAndGraphics();
     void workflowShells();
     void demoProject();
@@ -522,10 +522,9 @@ void WindowTests::projectSummaryNamesMdbridge() {
     QCOMPARE(row("Type"), std::string("MDATK project"));
 }
 
-// TERM-06: the file's mdatk_version is the MDATK version whose file format it follows (MDBridge saves
-// the version it is compatible with), so the row says "MDATK format", not "Written by" (owner: "Reword
-// it to "MDATK format".")
-void WindowTests::projectSummaryMdatkFormat() {
+// D17 (PRJ-16): the row says which program wrote the file, by its mdbridge_version or MDATK's mdatk_version
+// ("Written by"; it was "MDATK format" while MDBridge wrote an MDATK version there, TERM-06).
+void WindowTests::projectSummaryWrittenBy() {
     const auto rowsOf = [](const fs::path& path) { return app::summarize(app::openProject(path)); };
     const auto row = [](const std::vector<app::SummaryRow>& rows, const std::string& label) {
         for (const app::SummaryRow& r : rows) {
@@ -533,22 +532,19 @@ void WindowTests::projectSummaryMdatkFormat() {
         }
         return std::string("(no row)");
     };
-    const auto noWrittenBy = [](const std::vector<app::SummaryRow>& rows) {
-        for (const app::SummaryRow& r : rows) {
-            if (r.label == "Written by") return false;
-        }
-        return true;
-    };
     const std::vector<app::SummaryRow> saved = rowsOf(kData / "projects/full.mdatk.toml");
-    QCOMPARE(row(saved, "MDATK format"), std::string("0.0.4.1, saved 2026-10-24T06:39:23"));
+    QCOMPARE(row(saved, "Written by"), std::string("MDATK 0.0.4.1, saved 2026-10-24T06:39:23"));
     QCOMPARE(row(saved, "Type"), std::string("MDATK project (file layout 1)"));
-    QVERIFY(noWrittenBy(saved));
+    QCOMPARE(row(saved, "MDATK format"), std::string("(no row)"));
     const std::vector<app::SummaryRow> log = rowsOf(kData / "projects/MDATK_params_log.toml");
-    QCOMPARE(row(log, "MDATK format"), std::string("0.0.4.1, run finished 2026-10-24T06:39:23"));
-    QVERIFY(noWrittenBy(log));
+    QCOMPARE(row(log, "Written by"), std::string("MDATK 0.0.4.1, run finished 2026-10-24T06:39:23"));
     const std::vector<app::SummaryRow> byHand = rowsOf(kData / "projects/handwritten.mdatk.toml");
-    QCOMPARE(row(byHand, "MDATK format"), std::string("(no version recorded: written by hand?)"));
-    QVERIFY(noWrittenBy(byHand));
+    QCOMPARE(row(byHand, "Written by"), std::string("(no version recorded: written by hand?)"));
+    QTemporaryDir tmp;
+    const fs::path own = core::pathFromUtf8(tmp.path().toStdString()) / "own.mdatk.toml";
+    core::saveProject(own, core::Project{});
+    const std::string ownRow = row(rowsOf(own), "Written by");
+    QVERIFY2(ownRow.rfind("MDBridge " + std::string(mdbridge::kVersion) + ", saved ", 0) == 0, ownRow.c_str());
 
 #ifdef _WIN32
     // cliMain parses the process's own command line on Windows (CLI11's ensure_utf8 reads it in UTF-16),
@@ -565,10 +561,10 @@ void WindowTests::projectSummaryMdatkFormat() {
     std::cout.rdbuf(previous);
     QCOMPARE(code, 0);
     const QString shown = QString::fromStdString(out.str());
-    const QString pad(QString::fromLatin1("Project Planner").size() + 2 - QString::fromLatin1("MDATK format").size(), QLatin1Char(' '));
-    QVERIFY2(shown.contains(QStringLiteral("\nMDATK format") + pad + QStringLiteral("0.0.4.1, saved 2026-10-24T06:39:23\n")),
+    const QString pad(QString::fromLatin1("Project Planner").size() + 2 - QString::fromLatin1("Written by").size(), QLatin1Char(' '));
+    QVERIFY2(shown.contains(QStringLiteral("\nWritten by") + pad + QStringLiteral("MDATK 0.0.4.1, saved 2026-10-24T06:39:23\n")),
              qPrintable(shown));
-    QVERIFY(!shown.contains(QStringLiteral("Written by")));
+    QVERIFY(!shown.contains(QStringLiteral("MDATK format")));
 #endif
 }
 

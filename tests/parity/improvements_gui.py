@@ -30,8 +30,8 @@ W1 / W2 pages and canvas); where a later MDATK fixed the item, its design is fol
   AP-12  a project that fails to load at the start is named in the window's log (MDATK 0.1.0,
          13d4fea: "ERROR: Could not open ...", "These are the default settings instead (unsaved).")
   AP-13  unsaved changes: New, Open and closing ask Save / Discard / Cancel (D6)
-  PRJ-09 a later MDATK's file keeps its mdatk_version and its comments when the window saves it
-         (W0-B's edit model writes it back byte for byte); PRJ-10 a step-log
+  PRJ-09 a later MDATK's file keeps its comments when the window saves it (ED-07: W0-B's edit model
+         writes it back as it was, but for its stamp, mdbridge_version since D17 / PRJ-16); PRJ-10 a step-log
          marker inside the notes does not start the log (MDATK 0.1.1 _log_start)
   AP-17  the recent list keeps the settings file's other keys (MDATK 0.0.14 add_recent; MDBridge
          also writes atomically, which a file comparison cannot show)
@@ -241,7 +241,7 @@ def rebase(project, old_dir, new_dir):
 # PRJ-09 / PRJ-10 in the window's saves
 
 def later_version(path):
-    """The mdatk_version of a project file a later MDATK wrote (MDBridge keeps it on save, PRJ-09),
+    """The mdatk_version of a project file a later MDATK wrote (MDBridge keeps its comments on save, ED-07),
     else None."""
     if not path or not os.path.isfile(path):
         return None
@@ -544,9 +544,8 @@ def apply(app, W, config, PF, n_slots, harness):
         rebased = bool(base) and os.path.normpath(base) != new_base
         if rebased:
             project = rebase(project, base, new_base)
-        version, project_text = PF.__version__, PF.project_text
-        if getattr(self, "_mdb_version", None):  # PRJ-09: a later MDATK's file keeps its mdatk_version
-            PF.__version__ = self._mdb_version   # and the comments it had
+        project_text = PF.project_text
+        if getattr(self, "_mdb_version", None):  # ED-07: a later MDATK's file keeps the comments it had
             source = self._mdb_source
             PF.project_text = lambda p, log_file="": keep_file_comments(project_text(p, log_file), source)
         try:
@@ -555,7 +554,7 @@ def apply(app, W, config, PF, n_slots, harness):
             self.error("Could not save the project", str(exc))
             return False
         finally:
-            PF.__version__, PF.project_text = version, project_text
+            PF.project_text = project_text
         self._mdb_base = new_base
         if rebased:  # the fields show the rebased paths
             self.load_project(project, path)

@@ -20,10 +20,10 @@
 // made absolute, as loadProject() gives it, for running. Save keeps them; Save As to another directory
 // rebases the relative ones so that they still name the same files.
 //
-// Comments: a save writes MDBridge's comments (MDATK 0.0.4.1's), except for a file a later MDATK
-// wrote (its mdatk_version is kept, PRJ-09; later than the version its keys need, D3 / PRJ-15, which
-// MDBridge's own saves declare): there each entry the file had keeps the comment the file had above
-// it, so such a file comes back byte for byte.
+// Comments: a save writes MDBridge's comments (MDATK 0.0.4.1's), except for a file a later program
+// wrote (an MDATK later than 0.0.4.1 or an MDBridge later than this one: writtenByLaterProgram,
+// ED-07): there each entry the file had keeps the comment the file had above it, so such a file
+// comes back as it was but for its version stamp (mdbridge_version, D17 / PRJ-16) and `saved`.
 //
 // Undo (owner decision D5): every change is one step holding a snapshot of the whole project
 // (Project values are small); beginGroup / endGroup make a drag one step. Undo is not saved.
@@ -351,7 +351,7 @@ private:
     std::filesystem::file_time_type m_diskTime{};
     std::string m_diskBytes;
     // the comment above each entry of the opened file (key: path without list indices, planner
-    // settings with "@<tool>"), written again while the project says a later MDATK wrote it
+    // settings with "@<tool>"), written again; only for a file a later program wrote (ED-07)
     std::vector<std::pair<std::string, std::string>> m_fileComments;
 };
 
@@ -396,7 +396,9 @@ std::optional<std::string> relativePath(std::string_view path, std::string_view 
 
 // A recovery copy is a project file (it opens as a project) with two leading entries,
 // recovery_of (the project file, "" for a new project) and recovery_folder (the directory its relative
-// paths are relative to), written atomically; the project file itself is never written.
+// paths are relative to), and recovery_comments = true when its comments are those of the file a later
+// program wrote (ED-07: kept when the copy is opened), written atomically; the project file itself is
+// never written.
 
 // <mdbridgeConfigDir()>/recovery
 std::filesystem::path recoveryDir();

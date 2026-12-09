@@ -137,7 +137,7 @@ def apply_project():
     @classmethod
     def from_dict(cls, data, base_dir=None):
         data = dict(data)
-        for meta_key in ("format", "format_version", "mdatk_version", "saved", "log", "log_file"):
+        for meta_key in ("format", "format_version", "mdatk_version", "mdbridge_version", "saved", "log", "log_file"):
             data.pop(meta_key, None)
         project = C._from_plain(cls, data, "project")
         paths = unknown_key_paths(project, tomlio)

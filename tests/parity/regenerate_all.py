@@ -381,15 +381,6 @@ STEPS = [
                            f"{DATA}/project-file/vectors/unicode_classes.json")),
     case_step("workflow_goldens", "make_workflow_goldens.py", "project-file/workflow"),
     case_step("model", "make_model_cases.py", "project-model"),
-    # the keys each MDATK release writes (D3 of milestone 9: the mdatk_version a saved file declares, PRJ-15)
-    Step("key_set", "tests/parity/make_key_sets.py",
-         lambda ctx: [M(ctx), d(ctx, "key-versions/mdatk-0.0.4.1.json")], [f"{DATA}/key-versions/mdatk-0.0.4.1.json"]),
-    Step("key_set_011", "tests/parity/make_key_sets.py",
-         lambda ctx: [ctx["mdatk_latest"], d(ctx, "key-versions/mdatk-0.1.1.json")],
-         [f"{DATA}/key-versions/mdatk-0.1.1.json"], reference="0.1.1"),
-    Step("key_set_0141", "tests/parity/make_key_sets.py",
-         lambda ctx: [ctx["mdatk_0141"], d(ctx, "key-versions/mdatk-0.1.4.1.json")],
-         [f"{DATA}/key-versions/mdatk-0.1.4.1.json"], reference="0.1.4.1"),
     # project files a later MDATK (0.1.1) writes: keys 0.0.4.1 does not know, its step log (D9)
     Step("mdatk_latest", "tests/parity/make_mdatk_latest_projects.py",
          lambda ctx: [ctx["mdatk_latest"], d(ctx, "project-file/mdatk-0.1.1")], [f"{DATA}/project-file/mdatk-0.1.1"],
@@ -1081,7 +1072,7 @@ def main(argv=None) -> int:
     analysis_versions = _parity_module("analysis_versions")
     try:  # the test side's analysis versions are the C++ ones (cache keys in the expected data)
         analysis_versions.check_cpp(ROOT)
-        _parity_module("improvements_versions").check_cpp(ROOT)  # D3's key table (PRJ-15) too
+        _parity_module("improvements_stamp").check_cpp(ROOT)  # and MDBridge's version (D17, PRJ-16)
     except RuntimeError as exc:
         parser.error(str(exc))
 

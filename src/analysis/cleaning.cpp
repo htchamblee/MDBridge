@@ -13,7 +13,6 @@
 #include "mdbridge/core/clock.hpp"
 #include "mdbridge/core/conda.hpp"
 #include "mdbridge/core/json.hpp"
-#include "mdbridge/core/key_versions.hpp"
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/process.hpp"
 #include "mdbridge/core/python.hpp"
@@ -433,17 +432,15 @@ CleanResult clean(const core::CleaningParams& params, const std::string& topolog
     for (const std::string& t : trajectories) {
         trajectoriesIn.emplace_back(abspath(t));
     }
-    // D3 (PRJ-15): the MDATK version that has every key of the parameters (the project's cleaning.*)
-    Value paramsPlain = paramsTable(params);
-    const std::string version = core::requiredMdatkVersion(Value(Table{{"cleaning", paramsPlain}}));
-    writeJson(l.marker, Table{{"project", "MDATK"},
-                              {"mdatk_version", version},
+    // D17 (PRJ-16): stamped by the program that wrote it, as the analysis cache is (MDATK reads the key only)
+    writeJson(l.marker, Table{{"project", kName},
+                              {"mdbridge_version", kVersion},
                               {"key", result.key},
                               {"created", isoNow()},
                               {"cpptraj", core::process::commandLineText(command)},
                               {"topology_in", abspath(topology)},
                               {"trajectories_in", std::move(trajectoriesIn)},
-                              {"params", std::move(paramsPlain)},
+                              {"params", paramsTable(params)},
                               {"outputs", Table{{"topology", result.topology},
                                                 {"trajectory", result.trajectory},
                                                 {"reference_pdb", result.referencePdb}}}});

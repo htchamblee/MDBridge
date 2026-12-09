@@ -444,6 +444,10 @@ TEST(Cleaning, RunsReusesAndForces) {
     EXPECT_EQ(progress.back(), (std::pair<double, std::string>(1.0, "cpptraj")));
     const core::Value marker = test::readJson(fs::path(first.outDir) / "MDATK_clean.json");
     EXPECT_EQ(marker.find("key")->stringOr(), first.key);
+    // D17 (PRJ-16): stamped by MDBridge, as the analysis cache is
+    EXPECT_EQ(marker.find("project")->stringOr(), "MDBridge");
+    EXPECT_EQ(marker.find("mdbridge_version")->stringOr(), mdbridge::kVersion);
+    EXPECT_EQ(marker.find("mdatk_version"), nullptr);
     EXPECT_EQ(marker.find("cpptraj")->stringOr(), f.project.cleaning.cpptraj_path);
     EXPECT_TRUE(marker.find("params")->find("stop")->isNull());
 

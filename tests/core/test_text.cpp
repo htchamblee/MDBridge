@@ -78,8 +78,8 @@ TEST(PythonText, DirectoryTermsMatchTheParityRule) {
 }
 
 // TERM-03: the project file's comments name MDBridge's commands and say that MDBridge rewrites the file;
-// the format's names stay (format = "mdatk-project", the "MDATK project file", mdatk_version, the
-// "mdatk" chart style).
+// the format's names stay (format = "mdatk-project", the "MDATK project file", the "mdatk" chart
+// style); the stamp is MDBridge's own (mdbridge_version, D17).
 TEST(PythonText, ProjectFileCommentsNameMdbridge) {
     EXPECT_EQ(mdbridgeNames("Step type: the script generator (see 'mdatk workflow tools')"),
               "Step type: the script generator (see 'mdbridge workflow tools')");
@@ -97,6 +97,7 @@ TEST(PythonText, ProjectFileCommentsNameMdbridge) {
                         "explained by the comment above it. Edit with care; MDBridge rewrites this\n"),
               std::string::npos);
     EXPECT_NE(text.find("format = \"mdatk-project\""), std::string::npos);
+    EXPECT_NE(text.find("# MDBridge version that wrote this file.\nmdbridge_version = "), std::string::npos);
 }
 
 TEST(PythonText, CountsCharactersAndReplacesInvalidBytes) {

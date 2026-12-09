@@ -20,8 +20,8 @@ TERM-02  the project file's `[workflow] step_folders` is written `step_dirs`, an
 TERM-03  the comments of project files and parameter logs name MDBridge where MDBridge does the work and
          its commands instead of MDATK's (mdbridge_names: "see 'mdbridge workflow tools'", "Edit with care;
          MDBridge rewrites this", "generated scripts that MDBridge ran", "Per-run parameter log of MDBridge");
-         names of the format stay (format = "mdatk-project", "MDATK project file", mdatk_version, the
-         "mdatk" chart style), and so do the comments of the keys only a later MDATK uses (parallel,
+         names of the format stay (format = "mdatk-project", "MDATK project file", the "mdatk" chart
+         style; MDATK's version stamp mdatk_version became MDBridge's mdbridge_version with D17, PRJ-16), and so do the comments of the keys only a later MDATK uses (parallel,
          adopted: what MDATK does with them). The step types' texts: improvements_workflow.SCHEMA_TEXTS.
 
 directory_terms is the only rule for TERM-01: each generator applies it to the texts it records that
@@ -211,8 +211,8 @@ def apply_mdatk():
     improvements_core_io.apply_project where both apply): the plain data (_to_plain, to_dict, the project
     file) has step_dirs / dir_tag, reading takes both names (config._ALIASES; a table with both uses the
     new one, with a warning), config_doc gives the comments of the new paths, every comment in directory
-    terms. Works for MDATK 0.0.4.1 and 0.1.x (whose PlanNode has folder_tag). Applies D3's mdatk_version too
-    (improvements_versions.apply_mdatk), which is MDBridge's wherever its key names are."""
+    terms. Works for MDATK 0.0.4.1 and 0.1.x (whose PlanNode has folder_tag). Applies D17's mdbridge_version
+    too (improvements_stamp.apply_mdatk), which is MDBridge's wherever its key names are."""
     from mdatk import config, projectfile
 
     if "config" not in _applied:
@@ -289,9 +289,9 @@ def apply_mdatk():
                     fh.write(_header_terms(text))
 
         projectfile.write_params_log = write_params_log
-    import improvements_versions  # D3 (PRJ-15): the mdatk_version of the files MDBridge writes
+    import improvements_stamp  # D17 (PRJ-16): the mdbridge_version of the files MDBridge writes
 
-    improvements_versions.apply_mdatk()
+    improvements_stamp.apply_mdatk()
 
 
 def _header_terms(text: str) -> str:

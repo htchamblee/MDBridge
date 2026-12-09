@@ -5,7 +5,8 @@
 // cpptraj runs there (directly or through `conda run`) with its output streamed line by line, and
 // a marker MDATK_clean.json records the result; a later request with the same key reuses the
 // cleaned files. Directory, file names, script, marker and messages are MDATK v0.0.4.1's, so MDATK
-// and MDBridge reuse each other's cleaned files.
+// and MDBridge reuse each other's cleaned files; the marker names the program that wrote it
+// (project "MDBridge", mdbridge_version: D17, PRJ-16).
 //
 // Differences (docs/DIFFERENCES.md CMD-03 ... CMD-05): a cancel ends cpptraj within 50 ms, also
 // while it prints nothing, and ends `conda run`'s cpptraj too (MDATK checks between reads and

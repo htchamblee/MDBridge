@@ -279,7 +279,7 @@ TEST(ProjectModel, ConfigDocOfEveryPath) {
         EXPECT_EQ(*comment, c.find("doc")->stringOr()) << path;
     }
     for (const char* other :
-         {"", "format", "format_version", "mdatk_version", "saved", "log", "log_file", "project",
+         {"", "format", "format_version", "mdatk_version", "mdbridge_version", "saved", "log", "log_file", "project",
           "inputs.nope", "inputs.topology.x", "layout.panels.options.mode", "groups.0.name",
           "groups[0].name", "workflow.nodes.settings.path", "workflow.nodes.files.structure",
           "analyses.contacts.", ".notes", "Notes"}) {

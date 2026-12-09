@@ -27,8 +27,7 @@
 namespace mdbridge::core {
 
 // Project.load: readProject(path) (projects and parameter logs), then projectFromPlain with the
-// paths resolved against the file's directory; Project::mdatkVersion is the file's mdatk_version.
-// Throws ProjectError.
+// paths resolved against the file's directory. Throws ProjectError.
 Project loadProject(const std::filesystem::path& path, std::vector<std::string>* warnings = nullptr);
 
 // Project.save. Throws ProjectError for a .json path ("<path>: JSON presets are no longer
@@ -43,7 +42,7 @@ void saveProject(const std::filesystem::path& path, const Project& project, cons
 // projectfile.edit_workflow (MDATK 0.1.2; 0.0.4.1's cli._edit_project_workflow): re-reads the
 // project file under its lock, calls `edit` on its [workflow] and writes it back as saveProject
 // does, so the other settings stay as the file has them (relative paths stay relative: no path
-// resolution; the step log and a later MDATK's mdatk_version are kept) and no other save slips in
+// resolution; the step log is kept) and no other save slips in
 // between the read and the write (DIFFERENCES WC-03). Throws ProjectError (readProject's, and for a
 // .json path or a parameter log, saveProject's messages) and std::filesystem::filesystem_error.
 void editProjectWorkflow(const std::filesystem::path& path, const std::function<void(WorkflowParams&)>& edit);
@@ -65,17 +64,11 @@ private:
     std::unique_ptr<State> m_state;
 };
 
-// The settings part of a project file: the 3-line header, format, format_version, mdatk_version
-// (writtenMdatkVersion), saved (clockNow()), log_file, then toPlain(project), every entry with its
-// comment (doc, or projectDoc when empty).
+// The settings part of a project file: the 3-line header, format, format_version,
+// mdbridge_version (kVersion: D17, PRJ-16, where MDATK writes its mdatk_version), saved
+// (clockNow()), log_file, then toPlain(project), every entry with its comment (doc, or projectDoc
+// when empty).
 std::string projectText(const Project& project, std::string_view logFile = {}, const TomlDocFunction& doc = {});
-
-// The mdatk_version a save writes (D3, PRJ-15): the lowest MDATK version that has every key the
-// file uses (requiredMdatkVersion: "0.0.4.1" for a project without later keys, "0.1.4" once it
-// holds an amber-build step), or project.mdatkVersion, the file's own, when that is later (MDATK
-// 0.1.2's rule: "0.1.1" is kept; "", "0.0.3" and texts that are no version are not). Versions
-// compare as laterMdatkVersion compares them.
-std::string writtenMdatkVersion(const Project& project);
 
 // config_doc(path, stack): the comment above an entry (or table header) of a project file.
 // `path` holds the keys from the root without list indices, `stack` the enclosing tables, root
@@ -85,8 +78,8 @@ std::optional<std::string> projectDoc(const std::vector<std::string>& path,
                                       const std::vector<const Value*>& stack);
 
 // write_params_log: the per-run parameter log (MDATK_params_log.toml) with `run` (what was run,
-// written as given) and the complete settings; its mdatk_version is the project file's
-// (writtenMdatkVersion: the settings decide, D3). Atomic, not locked.
+// written as given) and the complete settings; stamped with mdbridge_version (kVersion, D17) where
+// MDATK writes mdatk_version. Atomic, not locked.
 void writeParamsLog(const std::filesystem::path& path, const Project& project, const Value& run);
 
 // Writes `bytes` unchanged (no line-end conversion) to a temporary file next to `path`

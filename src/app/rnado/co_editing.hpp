@@ -54,8 +54,8 @@ struct DiskState {
     // The state of `path` holding `project` (paths as written).
     static DiskState of(const std::filesystem::path& path, const core::Project& project, FileStamp stamp);
     // Reads `path` (the stamp first: a write during the read shows as a change next time) with the
-    // paths as the file writes them (no resolution), as ProjectDocument holds them; the project's
-    // mdatkVersion is the file's. Throws core::ProjectError.
+    // paths as the file writes them (no resolution), as ProjectDocument holds them. Throws
+    // core::ProjectError.
     static std::pair<DiskState, core::Project> read(const std::filesystem::path& path);
     // The file is not the one last read or written (another program saved it, or a run appended to
     // its step log).

@@ -5,13 +5,17 @@
 #include <fstream>
 #include <sstream>
 #include <system_error>
+#include <string>
 #include <tuple>
+#include <utility>
+#include <vector>
 
 #include <toml++/toml.hpp>
 
 #include "mdbridge/core/json.hpp"
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/toml_writer.hpp"
+#include "mdbridge/version.hpp"
 #include "project_internal.hpp"
 
 namespace mdbridge::core {
@@ -20,9 +24,35 @@ namespace {
 
 namespace fs = std::filesystem;
 
-// entries of a project file that describe the file, not the project (projectfile.read pops them)
-constexpr std::array<std::string_view, 6> kMetaKeys = {"format",   "format_version", "mdatk_version",
-                                                       "saved",    "log",            "log_file"};
+// entries of a project file that describe the file, not the project (projectfile.read pops them;
+// mdbridge_version: D17, PRJ-16)
+constexpr std::array<std::string_view, 7> kMetaKeys = {"format", "format_version", "mdatk_version", "mdbridge_version",
+                                                       "saved",  "log",            "log_file"};
+
+// A version as comparable parts: per '.'-separated component its leading number (-1: none) and the
+// rest; empty when the text has no leading number at all
+std::vector<std::pair<long long, std::string>> versionParts(std::string_view text) {
+    std::vector<std::pair<long long, std::string>> out;
+    std::size_t start = 0;
+    while (start <= text.size()) {
+        std::size_t end = text.find('.', start);
+        if (end == std::string_view::npos) {
+            end = text.size();
+        }
+        const std::string_view part = text.substr(start, end - start);
+        std::size_t digits = 0;
+        while (digits < part.size() && digits < 15 && part[digits] >= '0' && part[digits] <= '9') {
+            ++digits;
+        }
+        const long long number = digits ? std::stoll(std::string(part.substr(0, digits))) : -1;
+        if (out.empty() && number < 0) {
+            return {};
+        }
+        out.emplace_back(number, std::string(part.substr(digits)));
+        start = end + 1;
+    }
+    return out;
+}
 
 std::string display(const fs::path& path) { return pathToUtf8(path); }
 
@@ -145,6 +175,36 @@ Value parseToml(std::string_view text, std::string_view source) {
                            " (at line " + std::to_string(where.line) + ", column " +
                            std::to_string(where.column) + ")");
     }
+}
+
+FileWriter fileWriter(const Value& header) {
+    for (const auto& [key, program] : {std::pair<std::string_view, std::string_view>{"mdatk_version", "MDATK"},
+                                       std::pair<std::string_view, std::string_view>{"mdbridge_version", "MDBridge"}}) {
+        if (const Value* version = header.find(key)) {
+            return FileWriter{std::string(program), version->isString() ? version->stringOr() : std::string()};
+        }
+    }
+    return {};
+}
+
+std::string fileWriterText(const FileWriter& writer) {
+    if (writer.program.empty()) {
+        return {};
+    }
+    return writer.program + " " + (writer.version.empty() ? std::string("?") : writer.version);
+}
+
+bool laterVersion(std::string_view version, std::string_view than) {
+    const auto a = versionParts(version);
+    const auto b = versionParts(than);
+    return !a.empty() && !b.empty() && a > b;
+}
+
+bool writtenByLaterProgram(const FileWriter& writer) {
+    if (writer.program == "MDATK") {
+        return laterVersion(writer.version, kMdatkReference);
+    }
+    return writer.program == "MDBridge" && laterVersion(writer.version, kVersion);
 }
 
 ProjectFile readProject(const fs::path& path) {

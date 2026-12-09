@@ -15,6 +15,15 @@ words. MDBridge's record of where it saved a project file (`# saved_path = ...`,
 by the comparisons (`tests/parity/cli_parity.py`, `tests/cli/test_commands.cpp`,
 `tests/gui/gui_harness.cpp`, `tests/core/test_support.hpp` `withoutSavedPath`), as `saved` is.
 
+## The version stamp: `mdbridge_version` (PRJ-16)
+
+Owner decision D17 of milestone 9: every project file and parameter log MDBridge writes records
+`mdbridge_version`, its own version, where MDATK writes `mdatk_version`. `improvements_terms.apply_mdatk()`
+applies `tests/parity/improvements_stamp.py` with TERM-02 (the improved pass only), so the recorded files MDBridge
+must write have `mdbridge_version = "<MDBRIDGE_VERSION>"` and MDATK's own files keep `mdatk_version`.
+`MDBRIDGE_VERSION` is CMakeLists.txt's project version (`regenerate_all.py` checks it): a new MDBridge version
+changes it there and regenerates every recorded file that holds it.
+
 ## MDAnalysis with MDBridge's independent tables
 
 Wherever expected data comes from MDAnalysis 2.11.0, it is MDAnalysis 2.11.0's behaviour with
@@ -187,15 +196,6 @@ checks of the analysis parameters included, PRJ-14) and `problems.describe()` of
 project. Made by
 `python3 -I -B tests/parity/make_edit_model_cases.py <MDATK 0.1.4.1 checkout> tests/data/project-model/validate_cases.json tests/data/edit-model`
 (`--mdatk-0141`; numpy and scipy importable). Until milestone 9 A2 it recorded MDATK 0.1.1.
-
-`key-versions/mdatk-<version>.json` holds the keys MDATK v0.0.4.1, 0.1.1 and 0.1.4.1 write, under MDATK's
-own names (nothing of MDBridge applied): the entries about the file of a project file and of a parameter log,
-every path of the parameter model, and per step type its settings and the values of its choice settings.
-`tests/core/test_key_versions.cpp` checks MDBridge's table of the keys v0.0.4.1 lacks (`core::keyVersions`,
-owner decision D3 of milestone 9: the `mdatk_version` a saved file declares; DIFFERENCES PRJ-15) against them.
-Made by `python3 -I -B tests/parity/make_key_sets.py <MDATK checkout> tests/data/key-versions/mdatk-<version>.json`
-(steps `key_set` on v0.0.4.1, `key_set_011` on 0.1.1 with `--mdatk-latest`, `key_set_0141` on 0.1.4.1 with
-`--mdatk-0141`; MDATK's dependencies importable).
 
 `project-model/` holds what MDATK's parameter model (`mdatk/config.py`) computes, for
 `mdbridge/core/project.hpp` (`tests/core/test_project_model.cpp`, which also reuses

@@ -233,6 +233,9 @@ def whole_cases():
         ("meta keys are dropped", {"format": "mdatk-project", "format_version": 1, "mdatk_version": "0.0.4.1",
                                    "saved": dt.datetime(2026, 10, 15, 14, 32), "log": [{"step": "x"}],
                                    "log_file": "p.log.toml", "notes": "kept"}, None, ()),
+        # D17 (PRJ-16): MDBridge's stamp is an entry about the file too (improvements_stamp, improvements_core_io)
+        ("mdbridge_version is a meta key", {"format": "mdatk-project", "mdbridge_version": "0.1.0",
+                                            "notes": "kept"}, None, ()),
         ("meta keys only at the top", {"inputs": {"format": 1, "log": 2}}, None, ("inputs",)),
         ("unknown keys everywhere", {"bogus": 1, "inputs": {"nope": 2, "topology": "t"},
                                      "analyses": {"contacts": {"far": True}},

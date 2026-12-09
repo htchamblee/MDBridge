@@ -15,7 +15,6 @@
 #include <vector>
 
 #include "mdbridge/core/clock.hpp"
-#include "mdbridge/core/key_versions.hpp"
 #include "mdbridge/core/ntpath.hpp"
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/python.hpp"
@@ -504,7 +503,7 @@ namespace {
 constexpr std::array<std::pair<std::string_view, std::string_view>, 5> kMetaDocs{{
     {"format", "File type marker of an MDATK project; do not change."},
     {"format_version", "Version of the project file layout."},
-    {"mdatk_version", "Molecular Dynamic Analysis Tool Kit (MDATK) version that wrote this file."},
+    {"mdbridge_version", "MDBridge version that wrote this file."},  // D17 (PRJ-16)
     {"saved", "When the settings were last saved."},
     {"log_file",
      "File next to the project that holds its step log (\"\": the log is at the end of this file; it moves "
@@ -599,10 +598,10 @@ std::string joined(const std::vector<std::string>& path, std::size_t first = 0) 
     return out;
 }
 
-Table metaEntries(std::string_view logFile, const std::string& version) {
+Table metaEntries(std::string_view logFile) {
     return Table{{"format", std::string(kProjectFormat)},
                  {"format_version", kProjectFormatVersion},
-                 {"mdatk_version", version},
+                 {"mdbridge_version", std::string(kVersion)},  // D17 (PRJ-16): where MDATK writes mdatk_version
                  {"saved", clockNow()},
                  {"log_file", std::string(logFile)}};
 }
@@ -652,15 +651,8 @@ std::optional<std::string> projectDoc(const std::vector<std::string>& path, cons
     return std::nullopt;
 }
 
-std::string writtenMdatkVersion(const Project& project) {
-    std::string required = requiredMdatkVersion(project);  // D3 (PRJ-15)
-    // MDATK 0.1.2's saved_version: a later version the file had is not lowered (it may hold keys
-    // this program only keeps, PRJ-09)
-    return laterMdatkVersion(project.mdatkVersion, required) ? project.mdatkVersion : required;
-}
-
 std::string projectText(const Project& project, std::string_view logFile, const TomlDocFunction& doc) {
-    Table data = metaEntries(logFile, writtenMdatkVersion(project));
+    Table data = metaEntries(logFile);
     Value settings = toPlain(project);
     for (auto& entry : *settings.get<Table>()) {
         data.push_back(std::move(entry));
@@ -671,10 +663,7 @@ std::string projectText(const Project& project, std::string_view logFile, const 
 
 Project loadProject(const fs::path& path, std::vector<std::string>* warnings) {
     const ProjectFile file = readProject(path);
-    Project project = projectFromPlain(file.settings, detail::absoluteDirectory(path), warnings);
-    const Value* version = file.header.find("mdatk_version");
-    project.mdatkVersion = version && version->isString() ? version->stringOr() : std::string();
-    return project;
+    return projectFromPlain(file.settings, detail::absoluteDirectory(path), warnings);
 }
 
 void saveProject(const fs::path& path, const Project& project, const TomlDocFunction& doc) {
@@ -703,8 +692,6 @@ void editProjectWorkflow(const fs::path& path, const std::function<void(Workflow
     detail::ProjectLock lock(path);
     const ProjectFile file = readProject(path);
     Project project = projectFromPlain(file.settings);  // no path resolution: relative paths stay relative
-    const Value* version = file.header.find("mdatk_version");
-    project.mdatkVersion = version && version->isString() ? version->stringOr() : std::string();
     edit(project.workflow);
     const auto [logPart, logFile] = existingLog(path);
     std::string text = withSavedPath(projectText(project, logFile), path);  // US-04
@@ -734,7 +721,7 @@ void writeFileInside(const fs::path& root, std::string_view relative, std::strin
 
 void writeParamsLog(const fs::path& path, const Project& project, const Value& run) {
     Table data{{"format", std::string(kParamsLogFormat)},
-               {"mdatk_version", writtenMdatkVersion(project)},  // D3 (PRJ-15): as a project file
+               {"mdbridge_version", std::string(kVersion)},  // D17 (PRJ-16)
                {"created", clockNow()},
                {"run", run},
                {"parameters", toPlain(project)}};

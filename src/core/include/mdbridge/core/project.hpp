@@ -767,11 +767,6 @@ struct Project {
 
     // Keys of this table the model does not know, as read (kept and saved back; see projectFromPlain)
     Table unknownKeys{};
-    // Not a setting: the mdatk_version of the file the project was read from ("" for a new one, or
-    // when it is no string). A save writes it back when it is newer than the MDATK version MDBridge
-    // reproduces (0.0.4.1), so a later MDATK's file keeps saying it was written by that version
-    // (DIFFERENCES PRJ-09); otherwise it writes 0.0.4.1.
-    std::string mdatkVersion;
 
     bool operator==(const Project&) const = default;
 };
@@ -785,8 +780,9 @@ struct Project {
 Value toPlain(const Project& project);
 
 // Project.from_dict(data, base_dir): the meta entries (format, format_version, mdatk_version,
-// saved, log, log_file) are ignored, the rest is converted with MDATK's rules and messages, and,
-// with a non-empty baseDir, relative paths are resolved against it (resolvePaths).
+// mdbridge_version (D17), saved, log, log_file) are ignored, the rest is converted with MDATK's
+// rules and messages, and, with a non-empty baseDir, relative paths are resolved against it
+// (resolvePaths).
 //
 // Throws ProjectError with MDATK's message for the first entry (in the order of `data`) that has
 // the wrong type, e.g. "project.analyses.contacts.cutoff: expected a number, got 'far'".
@@ -817,10 +813,6 @@ std::vector<std::string> unknownKeyPaths(const Project& project);
 // output.out_dir?)". The Project properties out_dir, cache_dir and workflow_dir at the top get the
 // hint of PRJ-07.
 std::string unknownKeysWarning(const std::vector<std::string>& paths);
-
-// The path of every field of the model (list items left out, as modelComment names them), depth
-// first in declaration order, the fields written only when set included; not the unknown keys.
-std::vector<std::string> modelPaths();
 
 // The comment of a model entry in project files: `path` is the dot-joined path from the root
 // with list indices left out ("analyses.contacts.cutoff", "groups.name", "layout.panels").

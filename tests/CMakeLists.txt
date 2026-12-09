@@ -16,7 +16,6 @@ add_executable(mdbridge_core_tests
     core/test_dataset.cpp
     core/test_hash.cpp
     core/test_json.cpp
-    core/test_key_versions.cpp
     core/test_naming.cpp
     core/test_ntpath.cpp
     core/test_panels.cpp

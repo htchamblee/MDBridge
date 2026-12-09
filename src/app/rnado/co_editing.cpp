@@ -52,8 +52,7 @@ core::Value otherData(const core::Project& project) {
         table->erase(std::remove_if(table->begin(), table->end(), [](const auto& entry) { return entry.first == "workflow"; }),
                      table->end());
     }
-    // the version of the file it was read from is part of what a save writes (PRJ-09)
-    return core::Value(core::Table{{"settings", std::move(plain)}, {"mdatk_version", project.mdatkVersion}});
+    return plain;
 }
 
 DiskState DiskState::of(const fs::path& path, const core::Project& project, FileStamp stamp) {
@@ -65,8 +64,6 @@ std::pair<DiskState, core::Project> DiskState::read(const fs::path& path) {
     const core::ProjectFile file = core::readProject(path);
     std::vector<std::string> warnings;  // the unknown keys: said when the window opened the file
     core::Project project = core::projectFromPlain(file.settings, {}, &warnings);
-    const core::Value* version = file.header.find("mdatk_version");
-    project.mdatkVersion = version && version->isString() ? version->stringOr() : std::string();
     DiskState state = of(path, project, stamp);
     return {std::move(state), std::move(project)};
 }

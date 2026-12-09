@@ -642,14 +642,14 @@ test_selections.cpp; cli_cases.json (`info_groups`); framework_cases.json (cache
   before (unset means what 0.1.x reads for a file without them: `parallel` 1). Step logs of 0.1.x
   (statuses `waiting` and `stopped`, the step `workflow supersede`) are read and kept as they are.
   MDBridge still writes its own comments (0.0.4.1's, so options of step types 0.0.4.1 lacks have
-  none). `mdatk_version` stays what a later MDATK wrote (`0.1.1` is saved as `0.1.1`); files without
-  it, or of 0.0.4.1 and older, get `0.0.4.1` (core::writtenMdatkVersion; since PRJ-15 the version their
-  keys need, 0.0.4.1 for v0.0.4.1's keys). MDATK 0.1.1 only writes
+  none). `mdatk_version` stayed what a later MDATK wrote (`0.1.1` was saved as `0.1.1`), files without
+  it, or of 0.0.4.1 and older, got `0.0.4.1` (PRJ-15: the version their keys need); since PRJ-16 (D17)
+  every save writes `mdbridge_version` instead. MDATK 0.1.1 only writes
   the key and drops it when reading (config.py `from_dict`, projectfile.py `read`); nothing branches
   on it. *Tested:* project-file/mdatk-0.1.1 (files MDATK 0.1.1 writes,
   tests/parity/make_mdatk_latest_projects.py run by regenerate_all.py with `--mdatk-latest`): what
   MDBridge reads equals what 0.1.1 reads, and a save keeps every key, value and order, the step log
-  byte for byte and `mdatk_version` (test_project_io.cpp `ProjectCompat`); from_dict_cases.json and
+  byte for byte (test_project_io.cpp `ProjectCompat`; the stamp: PRJ-16); from_dict_cases.json and
   cli_cases.json with tests/parity/improvements_core_io.py applying the same rule to MDATK.
 - **PRJ-10: the step-log marker inside the settings is no log** (MDATK 0.1.0, projectfile.py
   `_log_start`, lines 399-418, and `append_log`, 488-492). MDATK 0.0.4.1 took the first marker line
@@ -2152,9 +2152,10 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | WG-33, WG-34 (milestone 8, before v0.1) | Workflow: the version check and cluster mode | 33 amber-build without AMBERHOME and tleap says so, 34 the CP check in cluster mode says where and when the CP files are made |
 | WG-35 ... WG-41, LUA-22, WZ-11, RD-B14, PRJ-14 (milestone 9 A2) | MDATK 0.1.4's schema, small generator changes and readers | 35 requirements with alternatives (`schema.ANY`), 36 stage templates' velocities and tempi greyed, 37 GB radii (PBRadii) and `box_shape` / `pbradii` port data, 38 55.4 M, 39 file kinds `dcd` and `state`, 40 the builder's `hydrogens` / `phosphate5` port data, 41 `StepContext.consumers`; LUA-22 `mdb.ANY` and `ctx.consumers` added to API 1; WZ-11 feeding steps' wizards check again; RD-B14 OpenMM's residue numbers past 9999; PRJ-14 MDATK 0.1.2's checks of the analysis parameters (all 0.1.4 but PRJ-14: 0.1.2) |
 | MW-01 ... MW-05 (milestone 9 wave R, D15) | RNAdo as the main window, the analysis window its module | 01 `mdbridge gui` and its launcher open RNAdo, `rnado` an alias on the command line, `gui --analysis` the analysis window alone (owner, D5 (a)), 02 one launcher: the desktop entry, AppImage and installer (D15: RNAdo's own launchers and the analysis-window entries removed, also on upgrade), 03 the analysis window as RNAdo's module (*Analysis…*, *Analyse…*, a project of analysis settings only), 04 one project in one process (Save of the plan or of the whole project, the file-watching path kept for other programs, recovery copies), 05 one shell (log, project log, citations, About, questions are RNAdo's; *Open in RNAdo…* gone) |
-| PRJ-15 (milestone 9 D3) | The `mdatk_version` MDBridge writes | the lowest MDATK version that has every key the file uses (owner, D3 (a)), a later file's version kept (0.1.2) |
+| PRJ-15 (milestone 9 D3) | The `mdatk_version` MDBridge writes | the lowest MDATK version that has every key the file uses (owner, D3 (a)), a later file's version kept (0.1.2); replaced by PRJ-16 |
+| PRJ-16 (milestone 9 D17) | The version stamp: `mdbridge_version` | every file MDBridge stamps records the MDBridge version that wrote it, never `mdatk_version` (owner, D17); MDATK's `mdatk_version` read as an entry about the file, replaced on save; `project show`'s `Written by` row |
 | WG-42 ... WG-47, LUA-23 (milestone 9 B1) | The Amber MD stage model, the waiting exit and separately run scripts | 42 the stage options `separate` / `export` / `dry` / `dry_pdb`, dry copies and outputs, 43 the planner's checks (a main stage between separate ones, dry labels, ramps), 44 the waiting exit (exit status 75 or exit 0 + `.waiting`; master script), 45 `MDATK_LOCAL` conda lines of the separate script (comment names MDBridge), 46 waiting steps and `--include-separate` in the runner, `workflow run` and RNAdo, 47 the stage options in project files; LUA-23 `separate` for script headers (all 0.0.10 / 0.0.13 as 0.1.4.1) |
-| TERM-01 ... TERM-06 | Terminology: directory, not folder; MDBridge's name | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases, 03 MDBridge's name where MDBridge does the work (owner, before v0.1), 04 the rest of MDBridge's name: the window's default file name, the builder's citation names, messages (owner, before v0.1), 05 the structure builder's empty *Python* is MDBridge's builder (owner, before v0.1), 06 `project show`'s `MDATK format` row, not `Written by` (owner) |
+| TERM-01 ... TERM-06 | Terminology: directory, not folder; MDBridge's name | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases, 03 MDBridge's name where MDBridge does the work (owner, before v0.1), 04 the rest of MDBridge's name: the window's default file name, the builder's citation names, messages (owner, before v0.1), 05 the structure builder's empty *Python* is MDBridge's builder (owner, before v0.1), 06 `project show`'s `MDATK format` row, not `Written by` (owner; replaced by PRJ-16) |
 
 ## Interface: 3D view and figure preview (src/app/gui, src/app/commands/project_view.cpp, src/render/view.cpp, software_view.cpp)
 
@@ -2317,9 +2318,10 @@ AP-14, AP-15, AP-16, AP-19 and AP-20 leave no trace in the recorded files and me
 packages' Qt tests above cover them.
 
 The window's saves of a file a later MDATK wrote follow the edit model (PRJ-09, ED-07): its
-`mdatk_version` and comments stay; and a step-log marker pasted into the notes starts no log
-(PRJ-10, MDATK 0.1.1's `_log_start`). improvements_gui.py applies both to MDATK's saves, so
-`roundtrip/open_save_mdatk_0_1_1` expects the file back as it was (only `saved` new).
+comments stay; and a step-log marker pasted into the notes starts no log (PRJ-10, MDATK 0.1.1's
+`_log_start`). improvements_gui.py applies both to MDATK's saves, so `roundtrip/open_save_mdatk_0_1_1`
+expects the file back as it was (only `saved` new, and the stamp `mdbridge_version` in place of
+`mdatk_version`: PRJ-16).
 
 ## Interface: the window shell (src/app/gui/main_window.cpp, gui/dialogs, gui/pages/page_registry.cpp; milestone 5 W1-A)
 
@@ -2531,14 +2533,16 @@ Its deliberate differences from MDATK v0.0.4.1:
   project are 0.1.1's), `RenameGroupIsOneStep`.
 - **ED-07: a later MDATK's file keeps its comments** (owner decision D9, with PRJ-09). MDBridge writes
   v0.0.4.1's comments, so saving a file of MDATK 0.1.1 replaced 0.1.1's comments (`# RNAdo's plan and
-  script wizard`, the options of step types 0.0.4.1 lacks) with older or no ones. For a file whose
-  `mdatk_version` is later than 0.0.4.1 (which a save keeps; since PRJ-15: later than the version its keys
-  need, which MDBridge's own saves declare), each entry the file had keeps the comment
-  above it in the file; entries it did not have get MDBridge's. Such a file comes back byte for byte;
+  script wizard`, the options of step types 0.0.4.1 lacks) with older or no ones. For a file a later
+  program wrote (`core::writtenByLaterProgram`: an `mdatk_version` later than 0.0.4.1, or, since PRJ-16, an
+  `mdbridge_version` later than this MDBridge's), each entry the file had keeps the comment
+  above it in the file; entries it did not have get MDBridge's (the stamp `mdbridge_version`, which
+  replaces the file's `mdatk_version`, PRJ-16; a recovery copy says `recovery_comments = true`, since its own
+  stamp is this MDBridge's). Such a file comes back byte for byte but for its stamp;
   the only exception is the blank line MDATK's log move leaves at the end of a project file, which
   MDATK's own next save drops too (golden/split.resaved.mdatk.toml). *Tested:*
   `EveryMdatkProjectRoundTripsByteForByte` (all 18 project files MDATK 0.0.4.1 and 0.1.1 wrote, open ->
-  save without an edit: byte for byte, step logs and log files untouched, the resolved project equal to
+  save without an edit: byte for byte but for the stamp, step logs and log files untouched, the resolved project equal to
   `loadProject`'s), `LaterMdatkCommentsAreKept` (an edit changes its line only; recovery copies keep
   them), `HandMadeProjectsKeepTheirValues`.
 - **ED-08: recovery copies and external changes** (owner decision D6; MDATK 0.0.11 notices other
@@ -5235,8 +5239,8 @@ runs them in-process, `tests/cli/test_workflow_commands.cpp` holds the counterpa
   (MDATK 0.1.2 `projectfile.edit_workflow`). MDATK 0.0.4.1's `_edit_project_workflow` read the file and
   saved it in two steps, so another save (the analysis window, a second command) could slip in between
   and be lost. `core::editProjectWorkflow` refuses a parameter log first (save()'s message), then reads,
-  edits and writes the file under the project's lock; relative paths stay as written, the step log and a
-  later MDATK's `mdatk_version` (PRJ-09) are kept. The lock file `.<name>.lock` now exists also when the
+  edits and writes the file under the project's lock; relative paths stay as written, the step log is kept
+  (the stamp is MDBridge's `mdbridge_version`: PRJ-16). The lock file `.<name>.lock` now exists also when the
   edit fails (an unknown template), as with MDATK 0.1.2. *Tested:* cli_cases.json (workflow_template_*,
   workflow_write_new_stamp*); `WorkflowCommands.TemplateEditsTheProjectUnderItsLockAndRefusesParameterLogs`.
 - **WC-04: amber-md's topology path is quoted for the shell** (owner decision of 2026-11-29; MDATK
@@ -5912,7 +5916,7 @@ directory and subdirectory, not folder; names MDATK's file formats store keep lo
   MDBridge rewrites this`, the step log's comments `generated scripts that MDBridge ran`, the parameter
   log's `Per-run parameter log of MDBridge; ...`. Kept: names of the formats and what users' files rely on
   (`format = "mdatk-project"`, the header's `Molecular Dynamic Analysis Tool Kit (MDATK) project file.`,
-  `mdatk_version` and its comment, `.mdatk.toml`, the step type `mdatk` and its tag, the `mdatk` chart
+  `.mdatk.toml`, the step type `mdatk` and its tag (and, until PRJ-16, `mdatk_version` and its comment), the `mdatk` chart
   style, option keys and values); MDATK named as MDATK: the structure builder's script when its *Python*
   runs MDATK (`# MDATK structure builder: ...`), RF-03's `MDATK's barnaba engine`, the comments of the keys
   only a later MDATK uses (`workflow.parallel`, `cpu_cores`: "the scripts MDATK runs"; `adopted`: "set by
@@ -5953,10 +5957,10 @@ directory and subdirectory, not folder; names MDATK's file formats store keep lo
     core and io libraries`.
 
   Kept: the file formats and output layout (`.mdatk.toml`, `MDATK projects` in the file dialogs, `Type:
-  MDATK project` / `MDATK parameter log of one run` and the `mdatk_version` shown in `project
-  show` (labelled `Written by` until TERM-06), the step log file's `# Step log of the MDATK project ...`, the user settings' header and
+  MDATK project` / `MDATK parameter log of one run` and the file's version stamp shown in `project
+  show` (labelled `Written by` until TERM-06 and again since PRJ-16), the step log file's `# Step log of the MDATK project ...`, the user settings' header and
   `~/.config/mdatk/settings.toml`, the `MDATK_*` output, cache and temporary file names, cpptraj's
-  `MDATKfit`, the cleaning marker's `"project": "MDATK"`), the `mdatk` chart style and the hint `mdatk:
+  `MDATKfit`, the cleaning marker's `"project": "MDATK"` (until PRJ-16: `"MDBridge"` with its stamp)), the `mdatk` chart style and the hint `mdatk:
   MDATK's chart look`, MDATK named as the origin (`--version`'s `reads MDATK 0.0.4.1 project files`, the
   About box, the desktop file's `successor of MDATK`, `from a newer MDATK, or misspelt?`), the demo's
   files (CMD-02) and what TERM-03 keeps. *Tested:* `WindowTests::saveAndSaveAs` and
@@ -5975,7 +5979,8 @@ directory and subdirectory, not folder; names MDATK's file formats store keep lo
   without errors), `StepTypeRegistry.TextsNameMdbridgeNotMdatk` (the tooltip); `improvements_workflow.py`
   `_patch_builder` drops MDATK's issue, `tools/gen_step_types.py` records the tooltip.
 
-- **TERM-06 `project show` says `MDATK format`, not `Written by`** (owner: "Reword it to "MDATK format"."; MDBridge's own:
+- **TERM-06 `project show` says `MDATK format`, not `Written by`** (*replaced by PRJ-16*: since D17 the file's stamp
+  names the program that wrote it, and the row is `Written by` again) (owner: "Reword it to "MDATK format"."; MDBridge's own:
   MDATK 0.0.4.1 and later, 0.1.2 included, have no `project show`, and their file comment still says `MDATK version that
   wrote this file`). A file's `mdatk_version` is the MDATK version whose file format the file follows: MDBridge
   saves the MDATK version it is compatible with (0.0.4.1; since PRJ-15 the lowest MDATK version that has every key
@@ -6202,6 +6207,11 @@ option (b) of D5), MDATK's layout of each, the file formats, and the command lin
 
 ## Milestone 9 D3: the `mdatk_version` MDBridge writes (src/core/key_versions.cpp, project_io.cpp; docs/specs/m9-plan.md section 6)
 
+*Replaced by PRJ-16 (owner decision D17, below): MDBridge writes `mdbridge_version` and no `mdatk_version`;
+`core::keyVersions`, `requiredMdatkVersion`, `writtenMdatkVersion`, the key-set records
+(`tests/data/key-versions`, `make_key_sets.py`) and `improvements_versions.py` are gone. Kept as the record of
+what was done.*
+
 - **PRJ-15: a saved file declares the lowest MDATK version that has every key it uses** (owner decision D3 (a),
   confirmed after wave A2: "Apply D3 as written. I'm the only user so far, so there aren't old copies of 0.0.4.1
   in the wild. No one has any use for old versions."). Until now MDBridge wrote `mdatk_version = "0.0.4.1"` into
@@ -6364,20 +6374,82 @@ scripts 0.0.12 wrote, which differ from v0.0.4.1's by the waiting exit of 0.0.10
   (tests/parity/cli_parity.py with a stand-in pmemd), `Runner.*`.
 - **WG-47: the stage options in project files (MDATK 0.0.13, as 0.1.4.1).** Amber MD's stage keys `separate`,
   `export` (`"auto"`, `"yes"`, `"no"`), `dry` and `dry_pdb` and both steps' `waiting_exit` (`"status"`, `"file"`)
-  and `conda_separate` are saved with their comments, and listed in `core::keyVersions` (MDATK 0.0.13, so under D3
-  a project with an Amber MD or GROMACS step declares 0.0.13, or 0.1.4 with an Amber build). Written by hand,
+  and `conda_separate` are saved with their comments (and were listed in D3's `core::keyVersions`, MDATK 0.0.13,
+  until PRJ-16 replaced D3). Written by hand,
   `dry = true` names the label after the stage (`false`: none) and `separate` / `export` = true / false read as
   Yes / No (`StepType::normalise` of amber-md, as 0.1.4.1's `AmberMDTool.normalise`). A step-level setting is
   commented with the step's own option, never a repeated section's option of the same key (MDATK 0.1.4.1
   `projectfile._tool_option`; v0.0.4.1 took the first option of the key, which for amber-md's `dry_pdb` is now
   the stage's). *Tested:* `AmberStages.TrueAndFalseInAProjectFileReadAsTheStageOptions`, the workflow case
   `b1:true-false-in-the-project-file`, `ProjectIo.AStepOptionAndAStageOptionOfOneKeyKeepTheirOwnComments` (MDATK's
-  `test_a_step_option_and_a_stage_option_of_one_key_keep_their_own_comments`), `KeyVersions.*`,
+  `test_a_step_option_and_a_stage_option_of_one_key_keep_their_own_comments`),
   `step-types/setting_comments.json` (regenerated), `WizardTests::stageEditorOffersTheDryAndScriptOptionsOfMdStages`.
 - **LUA-23: `separate` for script headers (an addition to API version 1, owner decision D6 of milestone 8 kept).**
   `mdb.text.script_header(title, ctx, s, script, notes, separate)` and `mdb.text.env_lines(s, separate)` write a
   separately run script's environment block (WG-45; `s.conda_separate` read); files written for version 1 keep
   working. *Tested:* `lua-api/text_cases.json`, `LuaApiText.BaseHelpersAsMdatk`; docs/user-steps.md.
+
+## Milestone 9 D17: `mdbridge_version`, the version stamp of the files MDBridge writes (src/core/project_io.cpp, project_file.cpp, project_document.cpp, src/analysis/cleaning.cpp, src/app/project_summary.cpp; docs/specs/m9-plan.md section 6)
+
+- **PRJ-16: every file MDBridge stamps records `mdbridge_version`, the MDBridge version that wrote it**
+  (owner decision D17, replacing D3 / PRJ-15; MDBridge's own: MDATK 0.1.4.1 writes `mdatk_version`). Told that
+  under D3 projects with an amber-md or gromacs step declare MDATK 0.0.13, the owner: "Should these just record
+  mdbridge_version instead? MDATK can be updated to accept this." Under PRJ-09 / PRJ-15 MDBridge wrote an
+  MDATK version it is no release of (0.0.4.1, then the lowest MDATK version that had every key of the file, or
+  a later MDATK's version the file had), so a file never said which program wrote it, and keeping D3's table of
+  key versions right took a record of three MDATK releases. Now:
+  - **Formats.** The project file (`core::projectText`, so `saveProject`, `editProjectWorkflow`, the window's
+    and RNAdo's saves, the `workflow` / `project` commands, the recovery copies) and the parameter log
+    (`writeParamsLog`) write `mdbridge_version = "<kVersion>"` (what `mdbridge --version` reports) where MDATK
+    writes `mdatk_version` (after `format_version`, resp. after `format`), with the comment `MDBridge version
+    that wrote this file.`; the cleaning marker `MDATK_clean.json` (which MDATK reads for its `key` only) has
+    `"project": "MDBridge", "mdbridge_version"` as the analysis cache files have had since milestone 2 (the
+    marker said `"MDATK"` and an MDATK version). MDBridge writes no step-folder identity files or moved-run
+    manifests yet; when it does, they record `mdbridge_version` too. No file MDBridge writes has
+    `mdatk_version`.
+  - **Reading.** `mdatk_version` and `mdbridge_version` are both entries about the file (`projectFromPlain`'s
+    and `readProject`'s meta keys): never an unknown-key warning, never kept as a setting, so a file MDATK
+    wrote is saved with `mdbridge_version` only, and MDBridge's own files read back without a warning.
+    `core::fileWriter(header)` says which program wrote a file: MDATK and its `mdatk_version` when the file has
+    one (MDATK wrote it last, also if it kept an `mdbridge_version` it read: MDBridge never writes
+    `mdatk_version`), else MDBridge and its `mdbridge_version`, else none (made by hand).
+  - **What D3's versions decided.** ED-07 (a later program's file keeps its comments) asks
+    `core::writtenByLaterProgram`: an MDATK later than 0.0.4.1 (as before PRJ-15) or an MDBridge later than
+    this one (the analogue of "a later MDATK"); MDBridge's own files and MDATK 0.0.4.1's get MDBridge's
+    comments. A recovery copy, stamped with this MDBridge's version, says `recovery_comments = true` when it
+    holds such kept comments (a copy written before D17 says so by its later `mdatk_version`). RNAdo's
+    co-editing compares everything but the plan without the file's version (MDATK 0.1.2's `other_data`), so
+    another program's save that changes nothing but the stamp is no change. The version never goes back
+    (MDATK 0.1.2's `saved_version`) no longer applies: the stamp is always the writer's.
+  - **`project show`** says which program wrote the file: `Written by  MDBridge 0.1.0, saved <date>` or
+    `Written by  MDATK 0.1.4.1, saved <date>` (a parameter log: `..., run finished <date>`; no stamp: `(no
+    version recorded: written by hand?)`). The row was `MDATK format` (TERM-06) while the version was an MDATK
+    version MDBridge wrote; it names the writer now, so it is `Written by` again.
+  - **Removed** (D3's machinery): `core::keyVersions`, `requiredMdatkVersion`, `laterMdatkVersion` (now
+    `core::laterVersion`), `writtenMdatkVersion`, `Project::mdatkVersion`, `core::modelPaths`, the key-set records
+    of MDATK v0.0.4.1, 0.1.1 and 0.1.4.1 (`tests/data/key-versions`, `tests/parity/make_key_sets.py`, steps
+    `key_set`, `key_set_011`, `key_set_0141`), `tests/parity/improvements_versions.py` and
+    `tests/core/test_key_versions.cpp`.
+  - **MDATK's side** (`docs/specs/mdatk-mdbridge-version.md`): MDATK v0.0.4.1 drops `mdbridge_version` with a
+    warning (`project: ignoring unknown key 'mdbridge_version'`), 0.1.4.1 keeps it as an unknown key with a
+    warning; the note asks MDATK to read it as an entry about the file in each format (config.py
+    `Project.from_dict`, projectfile.py `read`, workflows/supersede.py `WRITTEN_BY`) and says what its saves
+    should do with it.
+
+  *Tested:* `ProjectCompat.SavesAreStampedMdbridgeVersion` (an MDATK 0.1.1 file read without a warning and
+  saved with `mdbridge_version` only, by `saveProject`, `editProjectWorkflow` and `writeParamsLog`; both
+  entries are meta entries), `ProjectCompat.FileWriterAndVersions`, `ProjectCompat.MdatkLatestProjectsSurviveASave`,
+  `ProjectDocument.EveryMdatkProjectRoundTripsByteForByte` (MDATK's files back byte for byte but for the stamp),
+  `ProjectDocument.LaterMdatkCommentsAreKept` (with recovery copies, MDBridge's own file, a later MDBridge's
+  file), `PythonText.ProjectFileCommentsNameMdbridge`, `Cleaning.RunsReusesAndForces` (the marker),
+  `WindowTests::projectSummaryWrittenBy`. The parity data apply PRJ-16 to MDATK's saves on the test side
+  (`tests/parity/improvements_stamp.py`, applied with TERM-02 by `improvements_terms.apply_mdatk()`, off inside
+  `raw()` for the files MDATK writes as inputs; the version is CMakeLists.txt's, so a new MDBridge version
+  regenerates the files that record it): every recorded project file and parameter log MDBridge must write
+  has `mdbridge_version` (`project-file/golden/*`, `project-file/workflow/golden_*`, the `out` project files of
+  the GUI cases the window saves, `gui/harness/open_save_default.mdatk.toml`, the command-line cases' written
+  files, `project-model/from_dict_cases.json`'s new case `mdbridge_version is a meta key`; regenerated); MDATK's own files (`projects/`, `project-file/mdatk-0.1.1`,
+  the `in` / `mdatk` files of the GUI cases) keep `mdatk_version`.
 
 ## Planned (from the improvement register; add each entry here when it lands)
 

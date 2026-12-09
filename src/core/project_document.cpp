@@ -17,7 +17,6 @@
 
 #include "mdbridge/core/hash.hpp"
 #include "mdbridge/core/json.hpp"
-#include "mdbridge/core/key_versions.hpp"
 #include "mdbridge/core/ntpath.hpp"
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/project_io.hpp"
@@ -726,16 +725,10 @@ std::vector<std::pair<std::string, std::string>> fileComments(const std::string&
     return out;
 }
 
-// ED-07: a file a later MDATK wrote keeps its comments. D3 (PRJ-15): MDBridge's own saves declare
-// the version their keys need, so a file is a later MDATK's when its mdatk_version is later than that.
-bool laterMdatkFile(const Project& project) {
-    return laterMdatkVersion(project.mdatkVersion, requiredMdatkVersion(project));
-}
-
 }  // namespace
 
 TomlDocFunction ProjectDocument::comments() const {
-    if (m_fileComments.empty()) {  // kept for a later MDATK's file only (laterMdatkFile)
+    if (m_fileComments.empty()) {  // kept for a later program's file only (ED-07)
         return {};
     }
     auto entries = std::make_shared<const std::vector<std::pair<std::string, std::string>>>(m_fileComments);
@@ -831,12 +824,10 @@ void ProjectDocument::open(const fs::path& path, std::vector<std::string>* warni
     const ProjectFile file = readProject(path);
     std::vector<std::string> found;
     Project project = projectFromPlain(file.settings, {}, &found);
-    const Value* version = file.header.find("mdatk_version");
-    project.mdatkVersion = version && version->isString() ? version->stringOr() : std::string();
     Project check = project;  // what loadProject would refuse
     resolvePaths(check, detail::absoluteDirectory(path));
     std::vector<std::pair<std::string, std::string>> commentsOfFile;
-    if (laterMdatkFile(project)) {
+    if (writtenByLaterProgram(fileWriter(file.header))) {  // ED-07
         commentsOfFile = fileComments(settingsText(path));
     }
     assign(std::move(project), path, false, file.kind);
@@ -988,7 +979,6 @@ bool ProjectDocument::set(std::string_view path, const Value& value, std::string
     } catch (const ProjectError& error) {
         throw FieldError(std::string(path), withoutWhere(error.what()));
     }
-    next.mdatkVersion = m_project.mdatkVersion;
     if (sameValue(toPlain(next), before)) {
         return false;
     }
@@ -1798,6 +1788,7 @@ namespace {
 
 constexpr std::string_view kRecoveryOf = "recovery_of";
 constexpr std::string_view kRecoveryFolder = "recovery_folder";
+constexpr std::string_view kRecoveryComments = "recovery_comments";  // ED-07 with D17
 
 int processId() {
 #ifdef _WIN32
@@ -1825,7 +1816,11 @@ fs::path writeRecovery(const ProjectDocument& document, const fs::path& dir) {
     std::string text = tomlKey(kRecoveryOf) + " = " +
                        tomlQuote(document.hasPath() ? pathToUtf8(document.path()) : std::string()) + "\n" +
                        tomlKey(kRecoveryFolder) + " = " + tomlQuote(document.folder()) + "\n";
-    text += projectText(document.project(), {}, document.comments());
+    const TomlDocFunction comments = document.comments();
+    if (comments) {  // a later program's file's (ED-07); the copy is stamped mdbridge_version, so say so
+        text += tomlKey(kRecoveryComments) + " = true\n";
+    }
+    text += projectText(document.project(), {}, comments);
     detail::replaceFile(file, text);
     return file;
 }
@@ -1891,24 +1886,22 @@ void openRecovery(ProjectDocument& document, const RecoveryFile& recovery, std::
     if (!header) {
         throw ProjectError(detail::displayPath(recovery.file) + ": not a recovery copy of a project");
     }
+    // ED-07: the comments of a later program's file, which the copy holds (recovery_comments; a copy
+    // an MDBridge before D17 wrote says so by its later mdatk_version)
+    const Value* keep = data.find(kRecoveryComments);
+    const bool later = (keep && *keep == Value(true)) || writtenByLaterProgram(fileWriter(data));
     Table settings;
-    std::string version;
     for (auto& [key, value] : *data.get<Table>()) {
-        if (key == kRecoveryOf || key == kRecoveryFolder) {
+        if (key == kRecoveryOf || key == kRecoveryFolder || key == kRecoveryComments) {
             continue;
-        }
-        if (key == "mdatk_version") {
-            version = value.stringOr();
         }
         settings.emplace_back(key, std::move(value));
     }
     std::vector<std::string> found;
     Project project = projectFromPlain(Value(std::move(settings)), {}, &found);
-    project.mdatkVersion = version;
     const std::string folder =
         header->original.empty() ? detail::absolutePath(".") : detail::absoluteDirectory(header->original);
     rebasePaths(project, header->folder, folder);
-    const bool later = laterMdatkFile(project);
     document.assign(std::move(project), header->original, true, FileKind::Project);
     if (later) {
         document.m_fileComments = fileComments(detail::readTextFile(recovery.file));

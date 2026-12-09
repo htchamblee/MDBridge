@@ -26,6 +26,7 @@
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/step_log.hpp"
 #include "mdbridge/core/text.hpp"
+#include "mdbridge/version.hpp"
 #include "test_support.hpp"
 
 using namespace mdbridge::core;
@@ -153,12 +154,36 @@ std::string joinedLines(const std::vector<std::string>& lines) {
     return out;
 }
 
-// An MDATK file's text as MDBridge writes it back without an edit: the renamed keys (TERM-02), and,
-// with `keptComments` (a later MDATK's file, ProjectDocument::comments), each comment of the settings
-// (before the step log; the comment lines after a blank line or a "(not set)" line) whose words change
-// as one paragraph in directory terms and MDBridge's names, wrapped again (TERM-01, TERM-03); without,
+// An MDATK file's text with MDBridge's stamp (D17, PRJ-16): its mdatk_version line, and the comment above
+// it, become MDBridge's mdbridge_version (MDBridge's comment: the file has none for that entry).
+std::string withMdbridgeStamp(std::string text) {
+    const std::string key = "mdatk_version = \"";
+    std::size_t at = text.find('\n' + key);  // the first: the file's (no entry comes before `format`)
+    if (at == std::string::npos) {
+        return text;
+    }
+    ++at;
+    const std::size_t end = text.find('\n', at);
+    std::size_t start = at;
+    if (at >= 2) {
+        const std::size_t previous = text.rfind('\n', at - 2);
+        const std::size_t lineStart = previous == std::string::npos ? 0 : previous + 1;
+        if (text[lineStart] == '#') {
+            start = lineStart;
+        }
+    }
+    return text.replace(start, (end == std::string::npos ? text.size() : end) - start,
+                        "# MDBridge version that wrote this file.\nmdbridge_version = \"" +
+                            std::string(mdbridge::kVersion) + "\"");
+}
+
+// An MDATK file's text as MDBridge writes it back without an edit: its stamp (withMdbridgeStamp), the
+// renamed keys (TERM-02), and, with `keptComments` (a later MDATK's file, ProjectDocument::comments),
+// each comment of the settings (before the step log; the comment lines after a blank line or a "(not
+// set)" line) whose words change as one paragraph in directory terms and MDBridge's names, wrapped again (TERM-01, TERM-03); without,
 // the comment lines of the settings left out (MDBridge writes its own: compared by the goldens).
-std::string asMdbridgeWritesIt(const std::string& text, bool keptComments) {
+std::string asMdbridgeWritesIt(const std::string& given, bool keptComments) {
+    const std::string text = withMdbridgeStamp(given);
     std::vector<std::string> out;
     std::vector<std::string> run;  // the comment lines of one kept comment
     const auto flush = [&] {
@@ -269,7 +294,7 @@ struct Events {
 // ---- round trips -----------------------------------------------------------------------------
 
 // Every project file MDATK wrote (0.0.4.1 and 0.1.1) comes back byte for byte through open ->
-// save without an edit, step logs and log files included; the paths stay as written and the
+// save without an edit, but for its stamp (mdbridge_version, D17), step logs and log files included; the paths stay as written and the
 // resolved project is what loadProject reads.
 TEST(ProjectDocument, EveryMdatkProjectRoundTripsByteForByte) {
     std::size_t count = 0;
@@ -324,8 +349,9 @@ TEST(ProjectDocument, EveryMdatkProjectRoundTripsByteForByte) {
     EXPECT_GE(count, 18U);
 }
 
-// A file of a later MDATK keeps its comments (it says that MDATK wrote it, PRJ-09): an edit changes
-// only its own line; an entry the file did not have gets MDBridge's comment.
+// A file of a later MDATK keeps its comments (ED-07: its mdatk_version says that MDATK wrote it): an
+// edit changes only its own line; an entry the file did not have gets MDBridge's comment (the stamp,
+// mdbridge_version since D17); a recovery copy keeps them (recovery_comments).
 TEST(ProjectDocument, LaterMdatkCommentsAreKept) {
     TempDir dir;
     copyFolder(kLatest, dir.path());
@@ -344,15 +370,29 @@ TEST(ProjectDocument, LaterMdatkCommentsAreKept) {
     EXPECT_EQ(firstDifference(withoutSavedPath(unixLines(readFile(path))), expected), "");
     // a recovery copy keeps them too
     const fs::path copy = writeRecovery(doc, dir / "recovery");
+    EXPECT_NE(readFile(copy).find("\nrecovery_comments = true\n"), std::string::npos);
     ProjectDocument restored;
     openRecovery(restored, findRecoveries(dir / "recovery").front());
     EXPECT_EQ(fs::path(findRecoveries(dir / "recovery").front().file), copy);
     restored.save();
     EXPECT_EQ(firstDifference(withoutSavedPath(unixLines(readFile(path))), expected), "");
-    // a 0.0.4.1 file gets MDBridge's comments
+    // a 0.0.4.1 file gets MDBridge's comments, and so does one this MDBridge wrote (no recovery_comments)
     ProjectDocument old;
     old.open(kProjects / "default.mdatk.toml");
     EXPECT_FALSE(old.comments());
+    ProjectDocument own;
+    own.open(path);  // saved above: stamped with this version
+    EXPECT_FALSE(own.comments());
+    EXPECT_EQ(readFile(writeRecovery(own, dir / "recovery2")).find("recovery_comments"), std::string::npos);
+    // a later MDBridge's file keeps its comments (D17: the analogue of a later MDATK's)
+    std::string later = readFile(path);
+    const std::string stamp = "mdbridge_version = \"" + std::string(mdbridge::kVersion) + "\"";
+    ASSERT_NE(later.find(stamp), std::string::npos);
+    later.replace(later.find(stamp), stamp.size(), "mdbridge_version = \"999.0\"");
+    writeFile(dir / "later.mdatk.toml", later);
+    ProjectDocument newer;
+    newer.open(dir / "later.mdatk.toml");
+    EXPECT_TRUE(newer.comments());
 }
 
 // Every field set to the text it shows changes nothing: no undo step, not modified, and the file

@@ -134,20 +134,18 @@ std::vector<SummaryRow> summarize(const OpenedProject& project) {
     const bool paramsLog = file.kind == core::FileKind::ParamsLog;
     std::vector<SummaryRow> rows;
     rows.push_back({"File", core::pathToUtf8(file.path)});
+    // D17 (PRJ-16): the program that wrote the file, by its mdbridge_version or MDATK's mdatk_version (the
+    // row was "MDATK format" while MDBridge wrote an MDATK version there: TERM-06)
+    const std::string writer = core::fileWriterText(core::fileWriter(file.header));
     if (paramsLog) {
         rows.push_back({"Type", "MDATK parameter log of one run (opens as a project, to repeat the run)"});
-        // TERM-06: mdatk_version is the MDATK version whose file format the file follows (MDBridge writes
-        // the lowest MDATK version that has every key the file uses, D3 / PRJ-15), not necessarily the
-        // program that wrote it
-        rows.push_back({"MDATK format", text(file.header.find("mdatk_version"), "?") + ", run finished " +
-                                            text(file.header.find("created"), "?")});
+        rows.push_back({"Written by", (writer.empty() ? std::string("?") : writer) + ", run finished " +
+                                          text(file.header.find("created"), "?")});
     } else {
         const Value* version = file.header.find("format_version");
         rows.push_back({"Type", "MDATK project" + (version ? " (file layout " + text(version) + ")" : std::string())});
-        rows.push_back({"MDATK format", file.header.find("mdatk_version")
-                                            ? text(file.header.find("mdatk_version")) + ", saved " +
-                                                  text(file.header.find("saved"), "?")
-                                            : "(no version recorded: written by hand?)"});
+        rows.push_back({"Written by", writer.empty() ? std::string("(no version recorded: written by hand?)")
+                                                     : writer + ", saved " + text(file.header.find("saved"), "?")});
     }
     rows.push_back({"Notes", notesText(s.find("notes"))});
     const Value* inputs = s.find("inputs") ? s.find("inputs") : s.find("input");  // MDATK accepts both

@@ -14,7 +14,6 @@ add_library(mdbridge_core STATIC
     dataset.cpp
     hash.cpp
     json.cpp
-    key_versions.cpp
     linalg.cpp
     log.cpp
     naming.cpp
