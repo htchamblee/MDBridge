@@ -551,6 +551,11 @@ Decided 2026-12-08, after wave A1 (owner's answers to its two questions):
   adds `LE` and writes the twins (LD/LE as OS, LH as OH) in every microMg/nanoMg build. The owner: "Don't
   load the twin unless L-RNA is in the system. Extra junk like this accumulates." So D1 keeps MDBridge's
   rule (twins and L-RNA types only when the system has L-RNA) and records 0.1.x's default as a departure.
+- **D3, confirmed after wave A2.** Since A2 every amber-build step saves `pbradii`, a key 0.0.4.1 lacks,
+  so under D3 every project with an amber-build step declares 0.1.4. Asked whether to leave keys at their
+  default out of saved files instead, the owner: "Apply D3 as written. I'm the only user so far, so there
+  aren't old copies of 0.0.4.1 in the wild. No one has any use for old versions." D3 (a) is implemented
+  as written (a small package after wave R), every key written whatever its value.
 
 ## 7. Definition of done
 
