@@ -162,7 +162,7 @@ runs; section 2.3), **GUI**, **docs**.
 | 69 | Cluster profiles per user (`<config>/mdatk/clusters.toml`): header, GPU, queues, cushion, wall-time line, submit command, run speeds; RNAdo *Cluster profiles...* with *Duplicate*; `mdatk cluster list` (476-480) | lacks | M | - | C++ + GUI |
 | 70 | Estimated wall time from the three nearest earlier runs on the profile's GPU; `mdatk cluster learn` from pmemd.cuda `.out` files (480-485) | lacks | M | 69 | C++ |
 | 71 | Job file written again when the main script waits; *Write cluster jobs* / `workflow jobs`; learning only from runs newer than `.started` (486-490) | lacks | M | 68, P14 | C++ + GUI |
-| 72 | Conda lines skipped in a job (`MDATK_JOB=1`) unless *Conda in the separate script on a cluster too* (491-493) | lacks (`MDATK_JOB` / `MDATK_LOCAL`: 0 hits) | S | P17 | Lua |
+| 72 | Conda lines skipped in a job (`MDATK_JOB=1`) unless *Conda in the separate script on a cluster too* (491-493) | partly: the separate script's `MDATK_LOCAL` and *Conda in the separate script on a cluster too* (P17, B1, WG-45); `MDATK_JOB` comes with the job files (C2) | S | P17 | Lua |
 | 73 | Amber build *RNA force field: None* (no `leaprc.RNA.*`, nothing RNA-only; refused with RNA or NBfix19 / 0BPh) (494-499) | lacks: choices ol3cp ... shaw (step_types.inc:94-100) | S | P23 (a DNA force field to build anything) | Lua |
 | 74 | Fixes: analyses (triclinic imaging, distance-only H-bonds, `dt_ps`, self contacts, CONECT of a ligand, caches, CHAMBER / CMAP) (501-523) | has (DIFFERENCES "Fixes adopted from MDATK 0.1.x", AN-04, the fix comparison) | - | - | - |
 | 75 | Fixes: Amber, GROMACS and NAMD steps (524-545) | partly: WG-01, WG-04 ... WG-06, WG-10, WG-21 adopted; the NAMD, L-DNA title and single-residue L-DNA chain items wait for P3 / P23 | S | P3, P23 | Lua |
@@ -172,8 +172,9 @@ runs; section 2.3), **GUI**, **docs**.
 | 79 | Fixes: cluster jobs (580-585) | lacks (comes with 68-71) | S | 68 | Lua + C++ |
 | 80 | Fixes: RNAdo and the analysis window (587-605) | has (AP-11, AP-12, AP-15 and others); the profile-window items come with 69 | - | 69 | - |
 
-**Counts:** has 22, partly 8, lacks 47, n/a 3 (after A2; before: has 15, partly 10, lacks 52). Every
-*lacks* row except 73 and the NAMD rows (3, 18, 51) is 0.1.4 or 0.1.0's cluster jobs.
+**Counts:** has 22, partly 9, lacks 46, n/a 3 (after B1, row 72; after A2: has 22, partly 8, lacks 47; before:
+has 15, partly 10, lacks 52). Every *lacks* row except 73 and the NAMD rows (3, 18, 51) is 0.1.4 or 0.1.0's
+cluster jobs.
 
 ### 2.2 What 0.1.x builds on: 0.0.5 ... 0.0.19 (27 rows)
 
@@ -196,10 +197,10 @@ These are milestone 7's "later" rows, rechecked against MDBridge. The four rows 
 | P11 | The full set of decoys on the FARFAR2 box (0.0.12, 1709-1734) | lacks: no collection ports or listed files, no *Every decoy (PDB)* / *Decoy table* outputs (FARFAR2's ports drift, m9-drift 2) | M | P8 ... P10 (the steps that take the set) |
 | P12 | Script wizard: the commands a step runs (0.0.12, 1735-1751) | lacks | M | - |
 | P13 | MDATK and RNAdo in the applications menu (`mdatk desktop`) (0.0.12, 1603-1632) | partly: the AppImage's desktop file and the Windows installer's entries; no `desktop install` | S | section 4 |
-| P14 | Amber MD: per-stage dry trajectories, the production stage unbundled (`separate`, `export`, `dry` per stage), the waiting exit (0.0.13, 800-898) | partly: one dry trajectory and a separate production script (amber-md.lua:344-349, 577, 651); no stage options, no waiting exit | L | 4, 7, 68, 71 |
+| P14 | Amber MD: per-stage dry trajectories, the production stage unbundled (`separate`, `export`, `dry` per stage), the waiting exit (0.0.13, 800-898) | has (B1: WG-42 ... WG-44, WG-46, WG-47; the waiting exit of 0.0.10 with it, GROMACS too) | L | 4, 7, 68, 71 |
 | P15 | Folder tags, a record of the step folders, `workflow status` / `manifest` (0.0.13, 899-980) | partly: `dir_tag` / `step_dirs` read and written (TERM-02); no manifest or status | M | - |
 | P16 | Output log of each step (0.0.13, 1243-1251) | partly: a run's output reaches RNAdo's log panel (log_panel.cpp) and the step log (`LogEntry.output`, runner.cpp:515-527); no `<script>.log` beside the script with start and closing lines | S | P6 |
-| P17 | Separately run (cluster) scripts without conda (`MDATK_LOCAL`) (0.0.13, 1252-1262) | lacks | S | 72 |
+| P17 | Separately run (cluster) scripts without conda (`MDATK_LOCAL`) (0.0.13, 1252-1262) | has (B1: WG-45) | S | 72 |
 | P18 | B-form DNA helices, D/L chimeras, linked partner strands, L-DNA chain ends and junction dihedrals (0.0.13 1002-1044, 1069-1148; 0.0.17 656-664; 0.0.18 627-653; 0.0.19 609-624) | lacks (DIFFERENCES:3860-3861) | XL | - |
 | P19 | DNA and L-DNA residue names; three-character names only (0.0.13 1045-1068, 0.0.17 665-675) | has (NA-01, CH-07) | - | - |
 | P20 | PDB tools: LINK records follow the residues (0.0.13, 1167-1203) | partly: SEQRES three-character names (CH-07), the backbone-atom test for LA / LDA (mutate.cpp:163, secstruct.cpp:340); no `follow_links` (pdbtools.hpp:18 "without its LINK records"), no internal names at LINK-bonded ends, `--strip-5p` does not keep a LINKed phosphate | M | 42, P8, P18 |
@@ -211,7 +212,8 @@ These are milestone 7's "later" rows, rechecked against MDBridge. The four rows 
 | P26 | RNAdo a program of its own, logo, scripts from the menu, both programs end with their windows (0.0.11 1928-1994, 0.0.12 1752-1773, 0.0.14 786-797) | has (M7 W3-A, the owner's logo, runner environment) | - | - |
 | P27 | Helix restraints on DNA (0.0.16, 678-685); L-RNA Mg²⁺ pair twins, HO / O2 separation (0.0.5, 0.0.5.1, 2210-2238) | has (WG-23; M7 D9) | - | - |
 
-**Counts:** has 3, partly 12, lacks 12 (after A1's audit; before: partly 9, lacks 11, audit 4).
+**Counts:** has 5, partly 11, lacks 11 (after B1; after A1's audit: has 3, partly 12, lacks 12; before: partly 9,
+lacks 11, audit 4).
 
 ### 2.3 Python on the run machine, C++ in MDBridge
 

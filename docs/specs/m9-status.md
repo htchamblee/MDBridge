@@ -161,3 +161,52 @@ DIFFERENCES MW-01, MW-02.
   AppImage), the smoke test (`--rnado-exe` and the AppImage link check removed; the name checked), CI's Windows job
   (an installation over an older MDBridge's seeded shortcuts and `rnado-gui.exe` removes them, another program's
   desktop shortcut *RNAdo* stays, no removed Start-menu entry made) and `build_windows.ps1`.
+
+## B1 The Amber MD stage model (2026-12-09)
+
+Rows P14 and P17 of the plan (section 2.2), MDATK 0.0.10's waiting exit and 0.0.13's stage model as MDATK 0.1.4.1 has
+them, ported from MDATK's own code; DIFFERENCES "Milestone 9 B1" (WG-42 ... WG-47, LUA-23).
+
+- **Amber MD** (`amber-md.lua`): the stage options `separate`, `export`, `dry`, `dry_pdb` (Auto following
+  *Production stage*), the dry copies right after their stages (`.part`, held copies of the main script's stages
+  before the separate script, `STAGES_RAN`, `dry_out_of_date`), the outputs and their data (`trajectory.stages`,
+  `restart.temp0`, `dry_<label>`, `dry_pdb_<stage>`), 0.0.13's checks (a main stage between separately run ones,
+  dry labels, Pass the trajectory on, the ramp from the previous temperature, different temperatures) and the
+  separate script's title *Amber MD stages run separately*.
+- **The waiting exit** (WG-44): the main script of Amber MD and GROMACS waits for its separate script (exit status
+  75, or exit 0 and `<main script>.waiting` with the new option *While the separate script has not finished*),
+  skips the work production starts from once it has finished, and runs the stages after it; the master script
+  stops after a step that waits with exit 0 (`plan.cpp`). Shared helpers: `md_common.lua`.
+- **`MDATK_LOCAL`** (WG-45): the separate script's conda lines only when MDBridge runs it here; *Conda in the
+  separate script on a cluster too*; the runner sets `MDATK_LOCAL=1`; `script_header` / `env_lines` take
+  `separate` (LUA-23, an addition to API 1).
+- **GROMACS** (`gromacs.lua`): the same waiting exit and conda lines, the stages after production after the wait,
+  and the error for a stage of the main script between production stages.
+- **The runner** (`runner.cpp`, WG-46): `JobState::Waiting`; `Plan::jobs(ids, true)` with each step's separate
+  scripts and its main script again; the steps that read from a waiting step not started; `workflow run` /
+  `write --run` `--include-separate`, exit status 75 when a step waits; RNAdo's *Also run the scripts marked 'run
+  separately'* (and the wizard's) runs them, a run that ends waiting says *Waiting for separately run scripts*.
+  The runner stays sequential (MDATK 0.1.x's parallel runs: P2, wave G), so D16's *Running* page gets no
+  jobs-at-once setting from B1.
+- **Project files** (WG-47): the new keys with their comments and in `core::keyVersions` (0.0.13: a project with an
+  Amber MD or GROMACS step now declares 0.0.13 under D3); true / false for `dry`, `separate`, `export` in stage
+  records; a step-level setting commented with the step's option, not a stage option of the same key (0.1.4.1).
+- **Cluster mode** (D12 of milestone 8) is unchanged: MD steps never call MDBridge, so their scripts are the same
+  in both modes; a waiting step stops the master script as a cluster-mode stop does (`docs/cluster-mode.md`,
+  section *MD steps with a separately run script*). Milestone 8's rule that Amber preparation scripts need no
+  python3 of their own is untouched (B1 changes no preparation step).
+- **Parity data**: `tests/parity/improvements_workflow.py` (`schema_b1()`, `_patch_amber_md()`,
+  `_patch_b1_gromacs()`, the master script, `plan_jobs_b1` / `run_jobs_b1`), 26 new workflow cases (`b1:*`,
+  `plan:b1:*`) besides the variants of the new options, the command-line cases `workflow_run_waiting`,
+  `workflow_run_include_separate`, `workflow_write_run_include_separate`, the `lua-api` text cases of separate
+  scripts. The drift record: every Amber MD and GROMACS script of the recorded plans now **converged** with MDATK
+  0.1.4.1's generators but for MDBridge's departures (WG-45's comment, WC-04's `TOP='...'`), and so are their
+  port data and issues (m9-drift.md).
+- **Tests**: `tests/workflow/test_amber_stages.cpp` (`AmberStages.*`, `AmberStagesRun.*`: MDATK 0.1.4.1's
+  tests/test_amber_stages.py and test_workflows.py's three tests of `MDATK_LOCAL`, scripts run with stand-in pmemd,
+  cpptraj and gmx on POSIX), `ProjectIo.AStepOptionAndAStageOptionOfOneKeyKeepTheirOwnComments`,
+  `WizardTests::stageEditorOffersTheDryAndScriptOptionsOfMdStages`, `RnadoTests::runScriptsWaitingAndTheSeparateScriptsOption`.
+  Test audit: B1's 42 functions have counterparts (m9-test-audit.md); two parts of them wait for wave G (the
+  *Check previous runs* state of a cut-off copy, P6; the `<script>.log` output log, P16).
+- **Inventory**: section 2.2 has 5, partly 11, lacks 11 (P14, P17 has); section 2.1 row 72 partly (`MDATK_JOB` with
+  C2): has 22, partly 9, lacks 46, n/a 3.

@@ -94,7 +94,12 @@ return {
   that read its files run when the plan is written).
 - `mdb.text` writes numbers and quotes text the way the built-in steps do (`mdb.text.format("d", n)`,
   `shell_quote`, `script_header` ...); see `src/workflow/lua/include/mdbridge/workflow/lua/api.hpp`
-  for the whole API.
+  for the whole API. A script the step marks `run-separate` (run on a cluster, say) gets its header with
+  `mdb.text.script_header(title, ctx, s, script, notes, true)`: its conda lines then run only when MDBridge runs
+  it here (`MDATK_LOCAL`), unless the settings' `conda_separate` is true (`mdb.text.env_lines(s, true)` alike).
+  Its main script waits for it as the built-in MD steps' do with `mdb.require("md_common")`
+  (`separate_check`, `skip_when_done`, `waiting_file`, `waiting_done`): it exits with status 75, or exits 0
+  leaving `<script>.waiting`, until the separate script has finished, and MDBridge reports the step as waiting.
 - A script that runs MDBridge's own commands, as the built-in Amber steps do (`"$MDBRIDGE" pdb prep`,
   `amber cp-lib`, `amber tip4p2005`, `workflow restraints --pairs`), starts with the lines of
   `mdb.text.mdbridge_lines(ctx)`, and the plan summary then names the MDBridge it starts. The helix

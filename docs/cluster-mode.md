@@ -57,3 +57,19 @@ that stops and ends there; run the later stages and steps by hand. Each stop cos
 copies: install AmberTools on the machine with MDBridge to avoid the stops of the Amber build (its
 AmberTools files are then read when the plan is written), and only the MD steps, which never need
 MDBridge, run on the cluster.
+
+## MD steps with a separately run script (both modes)
+
+The Amber MD and GROMACS steps never call MDBridge, so cluster mode leaves their scripts as they are. A step
+whose stages run partly in its separate script (*Separate production script*, a stage's *Run in the separate
+script*) writes a main script that runs the stages before the separate ones, then stops with exit status 75
+(*WAITING*, naming the script to run) until the separate script has finished; run that script (`bash
+<project>_<NN>_amber-prod_<stamp>.sh`, on the cluster or here), then the main script again for the rest of the
+step. With *While the separate script has not finished: Exit 0 + .waiting file* the main script exits 0 and
+leaves `<main script>.waiting` instead, so a batch chain (`sbatch --dependency=afterok`) is not cancelled. The
+master script stops after a waiting step either way, as it stops at a cluster-mode stop: the steps after it are
+run by hand. The separate script activates the step's conda environment only when MDBridge runs it here
+(`MDATK_LOCAL=1`); a cluster job skips those lines unless *Conda in the separate script on a cluster too* is
+ticked, and *Setup commands* (`module load ...`) run everywhere. `mdbridge workflow run --include-separate`
+(RNAdo: *Also run the scripts marked 'run separately' here*) runs the separate scripts here, each after its
+step's main script, which then runs again.

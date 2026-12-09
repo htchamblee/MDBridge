@@ -2153,6 +2153,7 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | WG-35 ... WG-41, LUA-22, WZ-11, RD-B14, PRJ-14 (milestone 9 A2) | MDATK 0.1.4's schema, small generator changes and readers | 35 requirements with alternatives (`schema.ANY`), 36 stage templates' velocities and tempi greyed, 37 GB radii (PBRadii) and `box_shape` / `pbradii` port data, 38 55.4 M, 39 file kinds `dcd` and `state`, 40 the builder's `hydrogens` / `phosphate5` port data, 41 `StepContext.consumers`; LUA-22 `mdb.ANY` and `ctx.consumers` added to API 1; WZ-11 feeding steps' wizards check again; RD-B14 OpenMM's residue numbers past 9999; PRJ-14 MDATK 0.1.2's checks of the analysis parameters (all 0.1.4 but PRJ-14: 0.1.2) |
 | MW-01 ... MW-05 (milestone 9 wave R, D15) | RNAdo as the main window, the analysis window its module | 01 `mdbridge gui` and its launcher open RNAdo, `rnado` an alias on the command line, `gui --analysis` the analysis window alone (owner, D5 (a)), 02 one launcher: the desktop entry, AppImage and installer (D15: RNAdo's own launchers and the analysis-window entries removed, also on upgrade), 03 the analysis window as RNAdo's module (*Analysis…*, *Analyse…*, a project of analysis settings only), 04 one project in one process (Save of the plan or of the whole project, the file-watching path kept for other programs, recovery copies), 05 one shell (log, project log, citations, About, questions are RNAdo's; *Open in RNAdo…* gone) |
 | PRJ-15 (milestone 9 D3) | The `mdatk_version` MDBridge writes | the lowest MDATK version that has every key the file uses (owner, D3 (a)), a later file's version kept (0.1.2) |
+| WG-42 ... WG-47, LUA-23 (milestone 9 B1) | The Amber MD stage model, the waiting exit and separately run scripts | 42 the stage options `separate` / `export` / `dry` / `dry_pdb`, dry copies and outputs, 43 the planner's checks (a main stage between separate ones, dry labels, ramps), 44 the waiting exit (exit status 75 or exit 0 + `.waiting`; master script), 45 `MDATK_LOCAL` conda lines of the separate script (comment names MDBridge), 46 waiting steps and `--include-separate` in the runner, `workflow run` and RNAdo, 47 the stage options in project files; LUA-23 `separate` for script headers (all 0.0.10 / 0.0.13 as 0.1.4.1) |
 | TERM-01 ... TERM-06 | Terminology: directory, not folder; MDBridge's name | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases, 03 MDBridge's name where MDBridge does the work (owner, before v0.1), 04 the rest of MDBridge's name: the window's default file name, the builder's citation names, messages (owner, before v0.1), 05 the structure builder's empty *Python* is MDBridge's builder (owner, before v0.1), 06 `project show`'s `MDATK format` row, not `Written by` (owner) |
 
 ## Interface: 3D view and figure preview (src/app/gui, src/app/commands/project_view.cpp, src/render/view.cpp, software_view.cpp)
@@ -6245,6 +6246,138 @@ option (b) of D5), MDATK's layout of each, the file formats, and the command lin
   the same table, compared with the C++ one by `regenerate_all.py`; applied with TERM-02 by
   `improvements_terms.apply_mdatk()`), so the recorded projects with an amber-build step say 0.1.4
   (`project-file/workflow/golden_*`, `gui/workflow/*/out`, regenerated).
+
+## Milestone 9 B1: the Amber MD stage model, the waiting exit and separately run scripts (src/workflow/lua/steps/amber-md.lua, gromacs.lua, md_common.lua, src/workflow/runner.cpp, plan.cpp, text.cpp, src/core/step_types.cpp; docs/specs/m9-plan.md 5.1)
+
+MDATK 0.0.10's waiting exit and 0.0.13's stage model (m9-plan rows P14, P17), as MDATK 0.1.4.1 has them, ported
+from MDATK's own code (amber.py `AmberMDTool`, `StageRoles`; base.py `separate_check`, `skip_when_done`,
+`waiting_file`, `waiting_done`, `env_lines`; gromacs.py; plan.py `master_script`; runner.py `plan_jobs`,
+`run_jobs`; cli.py `_run_plan_scripts`). The parity data keep v0.0.4.1 as the reference: the test side applies
+these items to v0.0.4.1 as patches of MDATK's code (`tests/parity/improvements_workflow.py` `schema_b1()`,
+`_patch_amber_md()`, `_patch_b1_gromacs()`, the master script in `_patch_plan()`, `plan_jobs_b1` /
+`run_jobs_b1` in `apply_cli()`), so the recorded cases hold MDBridge's behaviour; the drift record
+(`tests/data/mdatk-0.1.4.1/workflow_drift.json`) then finds every Amber MD and GROMACS script of the recorded
+plans **converged** with MDATK 0.1.4.1's own generators (0.1.4.1 writes what MDBridge writes), the separate
+script's conda comment (WG-45) and WC-04's `TOP='...'` apart. Steps that use none of the new options write the
+scripts 0.0.12 wrote, which differ from v0.0.4.1's by the waiting exit of 0.0.10 (below).
+
+- **WG-42: the stage options and what each stage does besides running (MDATK 0.0.13, as 0.1.4.1).** *Production
+  stage* is split into four options of an MD stage (a minimisation stage ignores them): *Run in the separate
+  script* (`separate`: Auto / Yes / No), *Pass the trajectory on* (`export`: Auto / Yes / No), *Dry trajectory
+  label* (`dry`) and *Dry PDB of its last frame* (`dry_pdb`); Auto follows *Production stage* as before. The main
+  script runs the stages before the first separately run one, waits for the separate script (WG-44), then runs
+  the rest; the separate script is titled *Amber MD stages run separately* (and "runs the separately run stages")
+  when it runs stages other than production stages. A dry label makes cpptraj autoimage and strip the stage's
+  trajectory into `<project>_<step>_dry-<label>.nc` right after the stage, in its script (stages of one label
+  concatenated, in stage order; the label `prod` joins the step's dry production trajectory `dry-prod.nc`; the
+  first dry trajectory of each script writes the dry topology); a stage's dry PDB is made from its last restart.
+  Stage dry copies are written as `<file>.part` and renamed once complete; those of the main script's stages
+  before the separate script are made after that part (which is skipped once the separate script has finished),
+  when one of their stages' pmemd runs ran (`STAGES_RAN=1`) or when missing or older than a run's output
+  (`dry_out_of_date`). Outputs: *Trajectory* carries the stages passed on (data `stages`; with Auto everywhere
+  and no production stage with frames the last MD stage with a trajectory, as before), *Final restart* the
+  `temp0` of a last MD stage, one output per label (`dry_<label>`, data `stages` and `label`) and per stage dry PDB
+  (`dry_pdb_<stage>`, data `stage`), *Dry trajectory* the stages of `dry-prod.nc` (data `stages`), *Dry final PDB*
+  only when a stage runs in the main script, *Dry topology* only when a dry trajectory is written; `cpptraj` is a
+  resource when any stage makes a dry copy. The schema: the four stage options (after *Production stage*) and
+  0.1.4.1's help of *Production stage*, *Separate production script*, *Dry PDB before production*, *Strip mask*,
+  *Dry, imaged production trajectory* and *Strip mask (trajectory)*; the two strip masks are no longer greyed with
+  the step's own dry options off (stages use them too). *Tested:* the workflow cases `tool:amber-md:b1:*`
+  (annealing cycle with dry labels and dry PDBs, all stages separate or production, held copies, the held dry
+  production trajectory, Pass the trajectory on: No) and the variants of every stage option (regenerated);
+  `AmberStages.*` and `AmberStagesRun.*` (tests/workflow/test_amber_stages.cpp: MDATK 0.1.4.1's
+  tests/test_amber_stages.py, scripts run with stand-in pmemd and cpptraj on POSIX); `StepTypeSchema.*` (the
+  step-type table).
+- **WG-43: the planner's checks of the stage model (MDATK 0.0.13, as 0.1.4.1).** Errors: a stage of the main script
+  between separately run stages ("stage cool runs in the main script between stages of the separate script: stage
+  p2 would start from a restart that the main script writes only once the separate script has finished, so neither
+  could finish; set 'Run in the separate script' to Yes for it, or move it ..."; also for *Production stage* on
+  stages that are not next to each other, which v0.0.4.1 wrote without a word, and GROMACS's production stages:
+  "... between production stages: stage md2 would start from a structure ..."), a dry label with other
+  characters than letters, digits, `-` and `_`, a reserved one (`pdb`, `topology`, `trajectory`, `pdb_...`) or a
+  true/false word (a label the check refuses is no label: no copy, no output), a dry label without trajectory
+  frames, two labels that would write one file, a dry copy that would write a stage's own trajectory, *Pass the
+  trajectory on: Yes* without frames. Warnings: a production stage without frames names what the output carries
+  instead; the last MD stages without frames under Auto. The ramp check compares tempi with the temperature the
+  continued run starts at (the previous MD stage's temp0, or the input restart's when an Amber MD step wrote it:
+  "stage heat: the ramp starts at tempi = 310 K, but stage eq ended at 300 K"); without it a heating ramp gets
+  v0.0.4.1's warning and a cooling ramp none; "MD stages use different temperatures" is not given when every
+  change is a ramp from the previous stage's temp0; with the step's separate script on and every production stage
+  in the main script, an info says so. *Tested:* the workflow cases `tool:amber-md:b1:between-*`, `b1:dry-label-checks`,
+  `b1:dry-prod-clash`, `b1:ramps`, `b1:*ntwx=0`, `plan:b1:ramp-after-an-md-step`, `tool:gromacs:b1:between-production`;
+  `AmberStages.*` (MDATK's tests of the checks, the annealing cycle checked without errors).
+- **WG-44: the waiting exit (MDATK 0.0.10, with 0.0.13's exit-0 mode, as 0.1.4.1).** The main script of a step
+  whose stages run partly in a separate script (Amber MD, GROMACS) no longer reports success before that script has
+  finished (v0.0.4.1: the main script of an all-production step held only its preamble and "succeeded"): it
+  defines `separate_done` (the separate script's stages finished, `finished` on their outputs, and its dry copies
+  made; GROMACS: its production stages' `.gro`), runs the work production starts from only while that fails
+  (*"... have finished: the work before them is not run again"*), then stops with exit status 75 (*WAITING*,
+  naming the script to run) until it has finished, and runs the stages after it. *While the separate script has
+  not finished* (`waiting_exit`, new option of both steps; GROMACS: with *Separate production script*): *Exit status
+  75* (default) or *Exit 0 + .waiting file*: the main script then writes its WAITING line into
+  `<main script>.waiting` and exits 0 (a Slurm `afterok` chain is not cancelled), removing the file when it starts
+  and when it finishes; the plan's master script stops after such a step with exit status 0
+  (`if [ -e "<script>.waiting" ]; then echo "WAITING: <script> waits for its separately run script; run that, then
+  this script again" >&2; exit 0; fi`). The option's help says MDBridge reports the step (TERM-03). **Cluster mode**
+  (WG-31, milestone 8 D12) is not affected: MD steps never call MDBridge, so their scripts are the same in both
+  modes; a waiting main script stops the master script there (exit 75 under `set -e`, or the `.waiting` line),
+  which, like a cluster-mode stop, leaves the later steps to be run by hand; the master script still ends at the
+  first cluster-mode stop, and the steps after it list their run and run-separate scripts as before. *Tested:* the
+  workflow cases (every Amber MD and GROMACS case with a separate script; `b1:waiting-file+stages-after`,
+  `gromacs:b1:waiting-file+conda`, `gromacs:b1:stage-after-production`, `plan:b1:waiting-file`),
+  `AmberStages.WaitingExitOptionOfTheStepsWithASeparateScript`, `AmberStagesRun.WaitingFileModeEndToEnd`,
+  `...TheMasterScriptStopsAfterAStepThatWaitsWithExit0`, `...GromacsWaitsWithExit0AndItsFile`,
+  `AmberMdatkTests.AmberMdSegmentsAndEngines` (its stages now in the block skipped after production).
+- **WG-45: the separately run script activates conda only when run here (MDATK 0.0.13 `MDATK_LOCAL`, as 0.1.4.1).**
+  The separate script of an Amber MD or GROMACS step wraps its *Conda environment* lines in
+  `if [ -n "${MDATK_LOCAL:-}" ]; then ... fi`: they run when MDBridge (or MDATK) runs the script here and a cluster
+  job, where conda is often missing, skips them; *Setup commands* run everywhere, the main script is unchanged.
+  New option *Conda in the separate script on a cluster too* (`conda_separate`, Environment) keeps them
+  unconditional. The runner sets `MDATK_LOCAL=1` for every script it starts (after the interactive shell's
+  environment, before conda on PATH). The variable keeps MDATK's name (a script convention, m9-plan section 3
+  item 7); the comment above the lines names the program that sets it: "# conda only when MDBridge runs this script
+  on this computer; a cluster job skips it" (0.1.4.1: "MDATK", D11's rule for program names in generated texts),
+  and the option's help says MDBridge (TERM-03). 0.1.4.1's `MDATK_JOB` (the cluster job's main script) comes with
+  the cluster jobs (wave C2), its *Setup file* with P25. *Tested:* `lua-api/text_cases.json` (`env_lines` and
+  `script_header` of separate scripts, regenerated), `WorkflowText.BaseHelpersAsMdatk`, `LuaApiText.BaseHelpersAsMdatk`, the workflow cases
+  `b1:waiting-file+stages-after`, `b1:conda-separate`, `gromacs:b1:waiting-file+conda`,
+  `AmberStages.ASeparateProductionScriptActivatesCondaOnlyWhenRunHere`,
+  `...GromacsSeparateProductionScriptActivatesCondaOnlyWhenRunHere`, `AmberStagesRun.ScriptsRunByMdbridgeHaveMdatkLocal`.
+- **WG-46: running a step that waits, and its separately run scripts (MDATK 0.0.10 / 0.0.13, as 0.1.4.1).** A main
+  script that exits with 75, or exits 0 leaving its `.waiting` file (when its text names it), or never checks its
+  separate scripts (written before the check; it cannot tell) leaves its step **waiting** (`JobState::Waiting`,
+  logged `waiting`, "exit status 75: waiting for a separately run script: <names>", the line "==== step NN:
+  <title> - waiting for ..."): no failure, but the steps that read from it (and the step's later scripts) are not
+  started ("not started (step NN waits for a separately run script)"), while the others go on. With the separate
+  scripts asked for (`workflow run --include-separate`, `workflow write --run --include-separate`, RNAdo's and the
+  wizard's *Also run the scripts marked 'run separately' here*; `Plan::jobs(ids, true)`, `RunSelection::withSeparate`)
+  a step's separate scripts run after its main script and then its main script once more (`ScriptJob::again`), whose
+  exit decides; a separate script the main script found finished is not run again, nor the main script then.
+  `workflow run` prints "waiting: <step> is complete once its separately run script has finished; run it, then
+  this step again (or use --include-separate): <scripts>" and exits with 75; RNAdo ends the run with *Waiting for
+  separately run scripts* (MDATK's text) and counts the waiting steps in its log. MDBridge's runner stays
+  sequential: the first failed script still stops the run (MDATK 0.1.x carries on with independent steps:
+  parallel runs, P2, wave G), and the jobs-at-once setting of D16's *Running* page therefore does not exist yet.
+  *Tested:* `AmberStagesRun.*` (MDATK's runner tests of test_amber_stages.py), `RnadoTests::runScriptsWaitingAndTheSeparateScriptsOption`
+  (MDATK's `test_run_scripts_waiting_and_the_separate_scripts_option`), the command-line cases
+  `workflow_run_waiting`, `workflow_run_include_separate`, `workflow_write_run_include_separate`
+  (tests/parity/cli_parity.py with a stand-in pmemd), `Runner.*`.
+- **WG-47: the stage options in project files (MDATK 0.0.13, as 0.1.4.1).** Amber MD's stage keys `separate`,
+  `export` (`"auto"`, `"yes"`, `"no"`), `dry` and `dry_pdb` and both steps' `waiting_exit` (`"status"`, `"file"`)
+  and `conda_separate` are saved with their comments, and listed in `core::keyVersions` (MDATK 0.0.13, so under D3
+  a project with an Amber MD or GROMACS step declares 0.0.13, or 0.1.4 with an Amber build). Written by hand,
+  `dry = true` names the label after the stage (`false`: none) and `separate` / `export` = true / false read as
+  Yes / No (`StepType::normalise` of amber-md, as 0.1.4.1's `AmberMDTool.normalise`). A step-level setting is
+  commented with the step's own option, never a repeated section's option of the same key (MDATK 0.1.4.1
+  `projectfile._tool_option`; v0.0.4.1 took the first option of the key, which for amber-md's `dry_pdb` is now
+  the stage's). *Tested:* `AmberStages.TrueAndFalseInAProjectFileReadAsTheStageOptions`, the workflow case
+  `b1:true-false-in-the-project-file`, `ProjectIo.AStepOptionAndAStageOptionOfOneKeyKeepTheirOwnComments` (MDATK's
+  `test_a_step_option_and_a_stage_option_of_one_key_keep_their_own_comments`), `KeyVersions.*`,
+  `step-types/setting_comments.json` (regenerated), `WizardTests::stageEditorOffersTheDryAndScriptOptionsOfMdStages`.
+- **LUA-23: `separate` for script headers (an addition to API version 1, owner decision D6 of milestone 8 kept).**
+  `mdb.text.script_header(title, ctx, s, script, notes, separate)` and `mdb.text.env_lines(s, separate)` write a
+  separately run script's environment block (WG-45; `s.conda_separate` read); files written for version 1 keep
+  working. *Tested:* `lua-api/text_cases.json`, `LuaApiText.BaseHelpersAsMdatk`; docs/user-steps.md.
 
 ## Planned (from the improvement register; add each entry here when it lands)
 

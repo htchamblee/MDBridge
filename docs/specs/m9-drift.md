@@ -109,12 +109,20 @@ which MDBridge handles.
 - **Converged**: the segment and continuation inputs (`heat-cont.in`, `eq-cont.in`), `restraintmask`
   over every residue tleap reads (WG-06), quoted spaced paths.
 
+*After B1* (the record regenerated with B1's changes and its 26 new cases, 97 amber-md cases): every `amber-md.sh` is
+**converged** but one (`shell-characters-in-topology`: WC-04's `TOP='...'` on top of B1's text), `amber-prod.sh`
+converged 10, kept 1 (WC-04), drift 2 (the separate script's conda comment names MDBridge, WG-45); the port data and
+ports converged (no drift left); issues converged 23, kept 4 (WG-11's NaN / infinity and WG-01's spaced paths,
+MDBridge's own). B1 is done (DIFFERENCES WG-42 ... WG-47).
+
 ### gromacs (wave B1)
 
 - The same restructuring as Amber MD (`separate_done`, waiting exit; 28 of 32 `gromacs.sh`, 128 hunks) and
   its planner error for a stage between production stages. `posre.py` restrains DNA and L-DNA (0.1.0): its
   one hunk is in MDBridge's text already (28 of 28; the text differs only by MDBridge's own departures).
   `convert.py` is kept.
+- *After B1*: every `gromacs.sh` converged (33 of 33); `gromacs-prod.sh` differs in one case only by WG-45's conda
+  comment; the planner error converged.
 
 ### amber-restraints, restraint-dicts
 
