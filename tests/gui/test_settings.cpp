@@ -15,6 +15,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QDoubleSpinBox>
+#include <QFontMetrics>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -471,8 +472,24 @@ void SettingsTests::theWindowFitsASmallScreenWhateverTheProfileHolds() {
     for (int k = 0; k < 12; ++k) p.addQueue();
     QApplication::processEvents();
     const QSize minimum = w.window->minimumSizeHint();
+    // on failure: the widest parts and the font, to see what set the width
+    QString widest;
+    for (QWidget* c : w.window->findChildren<QWidget*>()) {
+        const QSize m = c->minimumSizeHint().expandedTo(c->minimumSize());
+        if (m.width() > 250) {
+            widest += QStringLiteral("; %1 '%2' %3").arg(QString::fromLatin1(c->metaObject()->className()), c->objectName())
+                          .arg(m.width());
+        }
+    }
+    const QFontMetrics metrics(w.window->font());
     QVERIFY2(minimum.width() <= 1000 && minimum.height() <= 720,
-             qPrintable(QStringLiteral("%1 x %2").arg(minimum.width()).arg(minimum.height())));
+             qPrintable(QStringLiteral("%1 x %2 (font %3 %4 pt, average character %5 px%6)")
+                            .arg(minimum.width())
+                            .arg(minimum.height())
+                            .arg(w.window->font().family())
+                            .arg(w.window->font().pointSizeF())
+                            .arg(metrics.averageCharWidth())
+                            .arg(widest)));
 }
 
 void SettingsTests::screenshots() {
