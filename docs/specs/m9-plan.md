@@ -588,6 +588,19 @@ Decided 2026-12-09, after wave B1 (owner's answers to its questions):
   keep it on save) is written up for MDATK in `docs/specs/mdatk-mdbridge-version.md`. Done 2026-12-09: m9-status
   "D17 `mdbridge_version`" (DIFFERENCES PRJ-16).
 
+- **D18 FFmpeg is the user's, not shipped.** The owner, 2026-12-09: "I don't think we should include the
+  ffmpeg sources in the release List it as a dependency instead perhaps." Told that releases bundle
+  MDBridge's LGPL-only FFmpeg libraries and so attach their source archives, and asked whether a link to
+  FFmpeg's own source would do: "Can we not just provide a link to the original source and be covered?"
+  Told that FFmpeg's own checklist asks for the exact corresponding source hosted with the binaries (and
+  that the Windows DLLs carry vcpkg's patches): "Got it, don't ship it then." Asked whether MDBridge
+  should then accept a user's FFmpeg built with GPL parts, the owner chose "Allow the user's FFmpeg".
+  So: releases (AppImage, Windows installer and zip) carry no FFmpeg libraries and no FFmpeg source
+  archives; MDBridge loads the user's FFmpeg shared libraries at run time, video export is unavailable
+  with a clear note when they are missing or unsuitable, and the GPL / non-free refusal goes (the
+  user's own FFmpeg is not distributed by MDBridge). Package "FF" (after C1's fix, before C1's second
+  part).
+
 ### 6.1 The settings window (D16)
 
 Decided 2026-12-09. Proposed after D15 item 5; the owner: "Go ahead with that plan. Add color scheme
