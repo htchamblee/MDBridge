@@ -411,6 +411,10 @@ TEST(StepTypeRegistry, TextsNameMdbridgeNotMdatk) {
         for (char& c : lower) {
             c = static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
         }
+        // the variable MDATK_LOCAL keeps MDATK's name (a script convention, WG-45): not the program
+        for (std::size_t at = lower.find("mdatk_local"); at != std::string::npos; at = lower.find("mdatk_local")) {
+            lower.erase(at, 11);
+        }
         return lower.find("mdatk") != std::string::npos;
     };
     std::vector<std::string> found;

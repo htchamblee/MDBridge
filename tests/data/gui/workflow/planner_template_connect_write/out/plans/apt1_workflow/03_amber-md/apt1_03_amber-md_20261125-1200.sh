@@ -23,45 +23,55 @@ TOP="../01_amber-build/apt1_01_parmed_20261125-1200.parm7"
 # (pmemd: "Total wall time", sander: "Run   done at")
 finished() { [ -s "$1" ] && grep -qE "Total wall time|Run +done at" "$1"; }
 
-# min1: Minimize water/ions, RNA restrained
-if finished apt1_03_min1_20261125-1200.out; then
-  echo "min1: already finished - skipping"
-else
-  $PMEMD -O -i apt1_03_min1_20261125-1200.in -p "$TOP" -c ../01_amber-build/apt1_01_tleap_20261125-1200.rst7 -ref ../01_amber-build/apt1_01_tleap_20261125-1200.rst7 -o apt1_03_min1_20261125-1200.out -r apt1_03_min1_20261125-1200.rst7 -inf apt1_03_min1_20261125-1200.mdinfo
-fi
-[ -s "apt1_03_min1_20261125-1200.rst7" ] || { echo "ERROR: pmemd (min1) did not write apt1_03_min1_20261125-1200.rst7" >&2; exit 1; }
+# The production stages run in a separate script, e.g. on a cluster: this step is complete once
+# bash apt1_03_amber-prod_20261125-1200.sh has finished
+separate_done() {
+  finished apt1_03_prod_20261125-1200.out
+}
 
-# min2: Unrestrained min, helix pairs held
-if finished apt1_03_min2_20261125-1200.out; then
-  echo "min2: already finished - skipping"
+if separate_done; then
+  echo "the production stages have finished: the work before them is not run again"
 else
-  $PMEMD -O -i apt1_03_min2_20261125-1200.in -p "$TOP" -c apt1_03_min1_20261125-1200.rst7 -ref apt1_03_min1_20261125-1200.rst7 -o apt1_03_min2_20261125-1200.out -r apt1_03_min2_20261125-1200.rst7 -inf apt1_03_min2_20261125-1200.mdinfo
-fi
-[ -s "apt1_03_min2_20261125-1200.rst7" ] || { echo "ERROR: pmemd (min2) did not write apt1_03_min2_20261125-1200.rst7" >&2; exit 1; }
+  # min1: Minimize water/ions, RNA restrained
+  if finished apt1_03_min1_20261125-1200.out; then
+    echo "min1: already finished - skipping"
+  else
+    $PMEMD -O -i apt1_03_min1_20261125-1200.in -p "$TOP" -c ../01_amber-build/apt1_01_tleap_20261125-1200.rst7 -ref ../01_amber-build/apt1_01_tleap_20261125-1200.rst7 -o apt1_03_min1_20261125-1200.out -r apt1_03_min1_20261125-1200.rst7 -inf apt1_03_min1_20261125-1200.mdinfo
+  fi
+  [ -s "apt1_03_min1_20261125-1200.rst7" ] || { echo "ERROR: pmemd (min1) did not write apt1_03_min1_20261125-1200.rst7" >&2; exit 1; }
 
-# heat: Heat 0 -> 300 K, helix pairs held
-if finished apt1_03_heat_20261125-1200.out; then
-  echo "heat: already finished - skipping"
-else
-  $PMEMD -O -i apt1_03_heat_20261125-1200.in -p "$TOP" -c apt1_03_min2_20261125-1200.rst7 -ref apt1_03_min2_20261125-1200.rst7 -o apt1_03_heat_20261125-1200.out -r apt1_03_heat_20261125-1200.rst7 -x apt1_03_heat_20261125-1200.nc -inf apt1_03_heat_20261125-1200.mdinfo
-fi
-[ -s "apt1_03_heat_20261125-1200.rst7" ] || { echo "ERROR: pmemd (heat) did not write apt1_03_heat_20261125-1200.rst7" >&2; exit 1; }
+  # min2: Unrestrained min, helix pairs held
+  if finished apt1_03_min2_20261125-1200.out; then
+    echo "min2: already finished - skipping"
+  else
+    $PMEMD -O -i apt1_03_min2_20261125-1200.in -p "$TOP" -c apt1_03_min1_20261125-1200.rst7 -ref apt1_03_min1_20261125-1200.rst7 -o apt1_03_min2_20261125-1200.out -r apt1_03_min2_20261125-1200.rst7 -inf apt1_03_min2_20261125-1200.mdinfo
+  fi
+  [ -s "apt1_03_min2_20261125-1200.rst7" ] || { echo "ERROR: pmemd (min2) did not write apt1_03_min2_20261125-1200.rst7" >&2; exit 1; }
 
-# eq: NPT eq, light restraint
-if finished apt1_03_eq_20261125-1200.out; then
-  echo "eq: already finished - skipping"
-else
-  $PMEMD -O -i apt1_03_eq_20261125-1200.in -p "$TOP" -c apt1_03_heat_20261125-1200.rst7 -ref apt1_03_heat_20261125-1200.rst7 -o apt1_03_eq_20261125-1200.out -r apt1_03_eq_20261125-1200.rst7 -x apt1_03_eq_20261125-1200.nc -inf apt1_03_eq_20261125-1200.mdinfo
-fi
-[ -s "apt1_03_eq_20261125-1200.rst7" ] || { echo "ERROR: pmemd (eq) did not write apt1_03_eq_20261125-1200.rst7" >&2; exit 1; }
+  # heat: Heat 0 -> 300 K, helix pairs held
+  if finished apt1_03_heat_20261125-1200.out; then
+    echo "heat: already finished - skipping"
+  else
+    $PMEMD -O -i apt1_03_heat_20261125-1200.in -p "$TOP" -c apt1_03_min2_20261125-1200.rst7 -ref apt1_03_min2_20261125-1200.rst7 -o apt1_03_heat_20261125-1200.out -r apt1_03_heat_20261125-1200.rst7 -x apt1_03_heat_20261125-1200.nc -inf apt1_03_heat_20261125-1200.mdinfo
+  fi
+  [ -s "apt1_03_heat_20261125-1200.rst7" ] || { echo "ERROR: pmemd (heat) did not write apt1_03_heat_20261125-1200.rst7" >&2; exit 1; }
 
-# eq-free: Unrestrained NPT eq
-if finished apt1_03_eq-free_20261125-1200.out; then
-  echo "eq-free: already finished - skipping"
-else
-  $PMEMD -O -i apt1_03_eq-free_20261125-1200.in -p "$TOP" -c apt1_03_eq_20261125-1200.rst7 -ref apt1_03_eq_20261125-1200.rst7 -o apt1_03_eq-free_20261125-1200.out -r apt1_03_eq-free_20261125-1200.rst7 -x apt1_03_eq-free_20261125-1200.nc -inf apt1_03_eq-free_20261125-1200.mdinfo
+  # eq: NPT eq, light restraint
+  if finished apt1_03_eq_20261125-1200.out; then
+    echo "eq: already finished - skipping"
+  else
+    $PMEMD -O -i apt1_03_eq_20261125-1200.in -p "$TOP" -c apt1_03_heat_20261125-1200.rst7 -ref apt1_03_heat_20261125-1200.rst7 -o apt1_03_eq_20261125-1200.out -r apt1_03_eq_20261125-1200.rst7 -x apt1_03_eq_20261125-1200.nc -inf apt1_03_eq_20261125-1200.mdinfo
+  fi
+  [ -s "apt1_03_eq_20261125-1200.rst7" ] || { echo "ERROR: pmemd (eq) did not write apt1_03_eq_20261125-1200.rst7" >&2; exit 1; }
+
+  # eq-free: Unrestrained NPT eq
+  if finished apt1_03_eq-free_20261125-1200.out; then
+    echo "eq-free: already finished - skipping"
+  else
+    $PMEMD -O -i apt1_03_eq-free_20261125-1200.in -p "$TOP" -c apt1_03_eq_20261125-1200.rst7 -ref apt1_03_eq_20261125-1200.rst7 -o apt1_03_eq-free_20261125-1200.out -r apt1_03_eq-free_20261125-1200.rst7 -x apt1_03_eq-free_20261125-1200.nc -inf apt1_03_eq-free_20261125-1200.mdinfo
+  fi
+  [ -s "apt1_03_eq-free_20261125-1200.rst7" ] || { echo "ERROR: pmemd (eq-free) did not write apt1_03_eq-free_20261125-1200.rst7" >&2; exit 1; }
 fi
-[ -s "apt1_03_eq-free_20261125-1200.rst7" ] || { echo "ERROR: pmemd (eq-free) did not write apt1_03_eq-free_20261125-1200.rst7" >&2; exit 1; }
 
 # Strip a dry PDB of eq-free for visual checks
 cpptraj << EOF
@@ -72,3 +82,11 @@ trajout apt1_03_dry_20261125-1200.pdb pdb
 run
 EOF
 [ -s "apt1_03_dry_20261125-1200.pdb" ] || { echo "ERROR: cpptraj did not write apt1_03_dry_20261125-1200.pdb" >&2; exit 1; }
+
+# The step is not complete before the production stages have finished
+if ! separate_done; then
+  echo "WAITING: the production stages have not finished. Run them (e.g. on a cluster) with:" >&2
+  echo "  bash $PWD/apt1_03_amber-prod_20261125-1200.sh" >&2
+  echo "then run this script again." >&2
+  exit 75
+fi

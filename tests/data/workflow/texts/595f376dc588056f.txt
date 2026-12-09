@@ -1,0 +1,14 @@
+cool1
+&cntrl
+  imin=0, irest=1, ntx=5,
+  nstlim=1000, dt=0.003,
+  ntc=2, ntf=2,
+  ntb=1, ntp=0, cut=10.0,
+  ntt=3, gamma_ln=1.0, temp0=340.0,
+  ntr=0,
+  nmropt=1,
+  ntpr=500, ntwx=500, ntwr=5000,
+  ioutfm=1,
+/
+&wt type='TEMP0', istep1=0, istep2=1000, value1=340.0, value2=300.0 /
+&wt type='END' /

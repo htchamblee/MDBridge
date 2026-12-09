@@ -275,6 +275,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -316,6 +320,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -358,6 +366,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -399,6 +411,10 @@
          "iwrap": false,
          "segments": 1,
          "production": true,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -440,6 +456,10 @@
          "iwrap": false,
          "segments": 1,
          "production": true,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -481,6 +501,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -522,6 +546,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -563,6 +591,10 @@
          "iwrap": false,
          "segments": 1,
          "production": true,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         }
@@ -591,6 +623,10 @@
         "stages min2, heat, eq, eq-free, prod use helix distance restraints but no DISANG file is connected or chosen (an 'Amber · helix restraints' step writes one)"
        ],
        [
+        "error",
+        "stages eq, eq-free run in the main script between stages of the separate script: stage prod would start from a restart that the main script writes only once the separate script has finished, so neither could finish; set 'Run in the separate script' to Yes for them, or move them before or after the separately run stages"
+       ],
+       [
         "info",
         "no environment setup: pmemd and cpptraj must be on PATH when the script runs"
        ]
@@ -598,7 +634,7 @@
       "files": [],
       "write": false,
       "run": false,
-      "status": "0 files · 5 errors · 0 warnings",
+      "status": "0 files · 6 errors · 0 warnings",
       "title": "",
       "step": 1
      }
@@ -651,6 +687,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -692,6 +732,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -734,6 +778,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -775,6 +823,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -816,6 +868,10 @@
          "iwrap": false,
          "segments": 1,
          "production": true,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -857,6 +913,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -898,6 +958,10 @@
          "iwrap": false,
          "segments": 1,
          "production": true,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         }
@@ -926,6 +990,10 @@
         "stages min2, heat, eq, eq-free, prod use helix distance restraints but no DISANG file is connected or chosen (an 'Amber · helix restraints' step writes one)"
        ],
        [
+        "error",
+        "stage eq-free runs in the main script between stages of the separate script: stage prod would start from a restart that the main script writes only once the separate script has finished, so neither could finish; set 'Run in the separate script' to Yes for it, or move it before or after the separately run stages"
+       ],
+       [
         "info",
         "no environment setup: pmemd and cpptraj must be on PATH when the script runs"
        ]
@@ -933,7 +1001,7 @@
       "files": [],
       "write": false,
       "run": false,
-      "status": "0 files · 5 errors · 0 warnings",
+      "status": "0 files · 6 errors · 0 warnings",
       "title": "",
       "step": 1
      }
@@ -986,6 +1054,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -1027,6 +1099,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -1069,6 +1145,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -1110,6 +1190,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -1151,6 +1235,10 @@
          "iwrap": false,
          "segments": 1,
          "production": true,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -1192,6 +1280,10 @@
          "iwrap": false,
          "segments": 1,
          "production": false,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         },
@@ -1233,6 +1325,10 @@
          "iwrap": false,
          "segments": 1,
          "production": true,
+         "separate": "auto",
+         "export": "auto",
+         "dry": "",
+         "dry_pdb": false,
          "extra_cntrl": "",
          "extra_namelists": ""
         }
@@ -1265,6 +1361,10 @@
         "stage eq: dt > 0.001 ps needs SHAKE"
        ],
        [
+        "error",
+        "stage eq-free runs in the main script between stages of the separate script: stage prod would start from a restart that the main script writes only once the separate script has finished, so neither could finish; set 'Run in the separate script' to Yes for it, or move it before or after the separately run stages"
+       ],
+       [
         "warning",
         "stage eq: dt = 0.004 ps needs hydrogen mass repartitioning in the topology"
        ],
@@ -1276,7 +1376,7 @@
       "files": [],
       "write": false,
       "run": false,
-      "status": "0 files · 6 errors · 1 warnings",
+      "status": "0 files · 7 errors · 1 warnings",
       "title": "",
       "step": 1
      }

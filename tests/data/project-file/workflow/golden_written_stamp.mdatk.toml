@@ -686,12 +686,27 @@ maxwarn = 0
 extra_mdrun = ""
 # Separate production script: Production stages go into their own script.
 separate_production = true
+# While the separate script has not finished: What the main script does while the step's separately
+# run script has not finished. Exit status 75: it stops with that status ('waiting'), which a batch
+# scheduler counts as a failure (sbatch --dependency=afterok cancels the jobs submitted after it,
+# e.g. the separate script). Exit 0 + .waiting file: it leaves <main script>.waiting beside itself
+# and exits 0, so those jobs start; the file is removed when the script starts and when it finishes.
+# MDBridge (and the plan's master script) reports the step as waiting either way and does not start
+# the steps after it. Choices: status, file.
+waiting_exit = "status"
 # Conda environment: Activate this conda environment at the top of the script (eval "$(conda
 # shell.bash hook)"; conda activate <name>). Leave empty when the programs are already on PATH.
 conda_env = ""
 # Setup commands: Shell lines run before any program, e.g. 'module load ...' on a cluster or 'source
 # /opt/amber26/amber.sh' on a workstation.
 env_setup = ""
+# Conda in the separate script on a cluster too: The separately run script (production, e.g. on a
+# cluster) activates the conda environment only when MDBridge runs it on this computer (RNAdo's
+# 'Also run the scripts marked run separately here', or MDATK_LOCAL=1 bash <script>); a cluster job
+# skips it, as clusters set up their own programs (the Setup commands run everywhere). Tick to
+# activate it on the cluster too. With a Cluster job header the step's main script skips it as well
+# while the job runs it (in the job, the cluster's modules set up the programs).
+conda_separate = false
 
 # Each stage starts from the previous stage's coordinates and checkpoint.
 [[workflow.nodes.settings.stages]]

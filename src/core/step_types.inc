@@ -948,7 +948,28 @@ StepType stepTypeAmberMd() {
                         .defaultValue = Value(true),
                         .tooltip =
                             "Production stages go into their own script (e.g. to run them on a "
-                            "cluster).",
+                            "cluster). A stage's 'Run in the separate script' set to Yes or No "
+                            "takes precedence for that stage.",
+                    },
+                    Option{
+                        .key = "waiting_exit",
+                        .label = "While the separate script has not finished",
+                        .kind = OptionKind::Radio,
+                        .defaultValue = Value("status"),
+                        .tooltip =
+                            "What the main script does while the step's separately run script has "
+                            "not finished. Exit status 75: it stops with that status ('waiting'), "
+                            "which a batch scheduler counts as a failure (sbatch "
+                            "--dependency=afterok cancels the jobs submitted after it, e.g. the "
+                            "separate script). Exit 0 + .waiting file: it leaves <main "
+                            "script>.waiting beside itself and exits 0, so those jobs start; the "
+                            "file is removed when the script starts and when it finishes. "
+                            "MDBridge (and the plan's master script) reports the step as waiting "
+                            "either way and does not start the steps after it.",
+                        .choices = {
+                            {"status", "Exit status 75"},
+                            {"file", "Exit 0 + .waiting file"},
+                        },
                     },
                     Option{
                         .key = "resume",
@@ -1407,8 +1428,88 @@ StepType stepTypeAmberMd() {
                         .kind = OptionKind::Bool,
                         .defaultValue = Value(false),
                         .tooltip =
-                            "Its trajectory is passed on to analysis / visualisation steps and "
-                            "goes into the separate production script.",
+                            "Shorthand for a production run, through the Auto settings below: the "
+                            "stage goes into the separate production script (with the step's "
+                            "'Separate production script'), its trajectory is passed on to "
+                            "analysis / visualisation steps, and with the step's 'Dry, imaged "
+                            "production trajectory' it is dried into dry-prod.nc unless it has a "
+                            "dry label of its own. 'Run in the separate script' and 'Pass the "
+                            "trajectory on' set to Yes or No override it.",
+                        .requirements = {{"kind", Value("md")}},
+                    },
+                    Option{
+                        .key = "separate",
+                        .label = "Run in the separate script",
+                        .kind = OptionKind::Choice,
+                        .defaultValue = Value("auto"),
+                        .tooltip =
+                            "Auto: in the step's separately run script (e.g. on a cluster) when "
+                            "it is a 'Production stage' and the step's 'Separate production "
+                            "script' is on, otherwise in the main script. Yes: in the separate "
+                            "script, also when it is no production stage or that step option is "
+                            "off. No: in the main script. The main script runs the stages before "
+                            "the first separate one, waits for the separate script, then runs the "
+                            "rest, so the separately run stages must follow one another (a stage "
+                            "of the main script between two of them is an error).",
+                        .choices = {
+                            {"auto", "Auto"},
+                            {"yes", "Yes"},
+                            {"no", "No"},
+                        },
+                        .requirements = {{"kind", Value("md")}},
+                    },
+                    Option{
+                        .key = "export",
+                        .label = "Pass the trajectory on",
+                        .kind = OptionKind::Choice,
+                        .defaultValue = Value("auto"),
+                        .tooltip =
+                            "Whether the stage's trajectory goes out on the step's 'Trajectory' "
+                            "output to analysis / visualisation steps. Auto: when it is a "
+                            "'Production stage' (with Auto on every stage and no production stage "
+                            "with frames, the last MD stage with a trajectory goes out, as "
+                            "before). Yes / No: always / never, whatever 'Production stage' says; "
+                            "once a stage says Yes or No, no other stage goes out in place of the "
+                            "ones asked for. Yes needs trajectory frames (ntwx > 0).",
+                        .choices = {
+                            {"auto", "Auto"},
+                            {"yes", "Yes"},
+                            {"no", "No"},
+                        },
+                        .requirements = {{"kind", Value("md")}},
+                    },
+                    Option{
+                        .key = "dry",
+                        .label = "Dry trajectory label",
+                        .kind = OptionKind::Text,
+                        .defaultValue = Value(""),
+                        .tooltip =
+                            "A label of letters, digits, '-' and '_' (empty: none): cpptraj "
+                            "autoimages this stage's trajectory, strips the step's 'Strip mask "
+                            "(trajectory)' and writes <project>_<step>_dry-<label>.nc (and the "
+                            "dry topology) right after the stage, in its script; stages with the "
+                            "same label are concatenated, in stage order, into one file with an "
+                            "output of its own. Needs trajectory frames (ntwx > 0). The label "
+                            "'prod' joins the step's dry production trajectory (dry-prod.nc). A "
+                            "label takes precedence over the step's 'Dry, imaged production "
+                            "trajectory', which covers the production stages without one. "
+                            "Reserved: pdb, topology, trajectory and labels starting with pdb_ "
+                            "(names of the step's other dry outputs). In a project file, dry = "
+                            "true names it after the stage (false: none).",
+                        .placeholder = "e.g. relax1",
+                        .requirements = {{"kind", Value("md")}},
+                    },
+                    Option{
+                        .key = "dry_pdb",
+                        .label = "Dry PDB of its last frame",
+                        .kind = OptionKind::Bool,
+                        .defaultValue = Value(false),
+                        .tooltip =
+                            "Right after the stage, cpptraj strips the step's 'Strip mask' from "
+                            "its final restart and writes <project>_<step>_dry-<stage>.pdb, with "
+                            "an output of its own - e.g. the structure at the top of a heating "
+                            "ramp. Independent of the step's 'Dry PDB before production'; needs "
+                            "no trajectory frames.",
                         .requirements = {{"kind", Value("md")}},
                     },
                     Option{
@@ -1542,15 +1643,17 @@ StepType stepTypeAmberMd() {
                         .tooltip =
                             "cpptraj strips water and ions from the last restart of the main "
                             "script (before the production script) - for a visual check of the "
-                            "equilibrated structure.",
+                            "equilibrated structure. Any MD stage can write one of its own as "
+                            "well ('Dry PDB of its last frame').",
                     },
                     Option{
                         .key = "strip_mask",
                         .label = "Strip mask",
                         .kind = OptionKind::Text,
                         .defaultValue = Value(":WAT,HOH,Na+,Cl-,K+,MG"),
-                        .tooltip = "cpptraj mask of atoms removed in the dry PDB / trajectory.",
-                        .requirements = {{"dry_pdb", Value(true)}},
+                        .tooltip =
+                            "cpptraj mask of atoms removed in the dry PDBs (this one and those of "
+                            "stages).",
                     },
                     Option{
                         .key = "dry_traj",
@@ -1559,15 +1662,19 @@ StepType stepTypeAmberMd() {
                         .defaultValue = Value(false),
                         .tooltip =
                             "cpptraj autoimage + strip of the production trajectories (and the "
-                            "matching dry topology) for visualisation.",
+                            "matching dry topology) for visualisation, concatenated into "
+                            "dry-prod.nc. A production stage with a dry label of its own goes "
+                            "into that label's file instead; a stage labelled 'prod' joins this "
+                            "one.",
                     },
                     Option{
                         .key = "dry_mask",
                         .label = "Strip mask (trajectory)",
                         .kind = OptionKind::Text,
                         .defaultValue = Value(":WAT,HOH,Na+,Cl-,K+,MG"),
-                        .tooltip = "cpptraj mask removed from the dry trajectory.",
-                        .requirements = {{"dry_traj", Value(true)}},
+                        .tooltip =
+                            "cpptraj mask removed from the dry trajectories (the production one "
+                            "and those of stage dry labels).",
                     },
                 },
             },
@@ -1596,6 +1703,21 @@ StepType stepTypeAmberMd() {
                             "Shell lines run before any program, e.g. 'module load ...' on a "
                             "cluster or 'source /opt/amber26/amber.sh' on a workstation.",
                         .placeholder = "source /opt/amber26/amber.sh   or   module load Amber/24",
+                    },
+                    Option{
+                        .key = "conda_separate",
+                        .label = "Conda in the separate script on a cluster too",
+                        .kind = OptionKind::Bool,
+                        .defaultValue = Value(false),
+                        .tooltip =
+                            "The separately run script (production, e.g. on a cluster) activates "
+                            "the conda environment only when MDBridge runs it on this computer "
+                            "(RNAdo's 'Also run the scripts marked run separately here', or "
+                            "MDATK_LOCAL=1 bash <script>); a cluster job skips it, as clusters "
+                            "set up their own programs (the Setup commands run everywhere). Tick "
+                            "to activate it on the cluster too. With a Cluster job header the "
+                            "step's main script skips it as well while the job runs it (in the "
+                            "job, the cluster's modules set up the programs).",
                     },
                 },
             },
@@ -3287,6 +3409,27 @@ StepType stepTypeGromacs() {
                         .defaultValue = Value(true),
                         .tooltip = "Production stages go into their own script.",
                     },
+                    Option{
+                        .key = "waiting_exit",
+                        .label = "While the separate script has not finished",
+                        .kind = OptionKind::Radio,
+                        .defaultValue = Value("status"),
+                        .tooltip =
+                            "What the main script does while the step's separately run script has "
+                            "not finished. Exit status 75: it stops with that status ('waiting'), "
+                            "which a batch scheduler counts as a failure (sbatch "
+                            "--dependency=afterok cancels the jobs submitted after it, e.g. the "
+                            "separate script). Exit 0 + .waiting file: it leaves <main "
+                            "script>.waiting beside itself and exits 0, so those jobs start; the "
+                            "file is removed when the script starts and when it finishes. "
+                            "MDBridge (and the plan's master script) reports the step as waiting "
+                            "either way and does not start the steps after it.",
+                        .choices = {
+                            {"status", "Exit status 75"},
+                            {"file", "Exit 0 + .waiting file"},
+                        },
+                        .requirements = {{"separate_production", Value(true)}},
+                    },
                 },
             },
             Section{
@@ -3314,6 +3457,21 @@ StepType stepTypeGromacs() {
                             "Shell lines run before any program, e.g. 'module load ...' on a "
                             "cluster or 'source /opt/amber26/amber.sh' on a workstation.",
                         .placeholder = "module load GROMACS/2023.3-CUDA-11.8.0",
+                    },
+                    Option{
+                        .key = "conda_separate",
+                        .label = "Conda in the separate script on a cluster too",
+                        .kind = OptionKind::Bool,
+                        .defaultValue = Value(false),
+                        .tooltip =
+                            "The separately run script (production, e.g. on a cluster) activates "
+                            "the conda environment only when MDBridge runs it on this computer "
+                            "(RNAdo's 'Also run the scripts marked run separately here', or "
+                            "MDATK_LOCAL=1 bash <script>); a cluster job skips it, as clusters "
+                            "set up their own programs (the Setup commands run everywhere). Tick "
+                            "to activate it on the cluster too. With a Cluster job header the "
+                            "step's main script skips it as well while the job runs it (in the "
+                            "job, the cluster's modules set up the programs).",
                     },
                 },
             },

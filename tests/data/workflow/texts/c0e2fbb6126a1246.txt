@@ -1,0 +1,34 @@
+# Plan golden
+
+Written by MDBridge <VERSION> on <DATE>. File names follow `<project>_<step>_<tool>_<time>.<ext>` with time stamp `20261015-1432`.
+
+## 03 · Amber · MD stages
+
+Directory: `03_amber-md`  
+Type: Amber · MD stages
+
+Inputs:
+- topology: `/golden/inputs/topology.parm7`
+- coordinates: `/golden/inputs/coordinates.rst7`
+- restraints: `/golden/inputs/restraints.dist`
+
+Outputs:
+- topology: `/golden/inputs/topology.parm7`
+- restart: `03_amber-md/golden_03_min_20261015-1432.rst7`
+- trajectory: `03_amber-md/golden_03_h_20261015-1432.nc`
+- dry_pdb: `03_amber-md/golden_03_dry_20261015-1432.pdb`
+- dry_topology: `03_amber-md/golden_03_dry_20261015-1432.parm7`
+- dry_hot_1: `03_amber-md/golden_03_dry-hot-1_20261015-1432.nc`
+- dry_hot-1: `03_amber-md/golden_03_dry-hot-1_20261015-1432.nc`
+- dry_relax: `03_amber-md/golden_03_dry-relax_20261015-1432.nc`
+
+Checks:
+- WARNING: Topology (parm7): file not found (yet): /golden/inputs/topology.parm7
+- WARNING: Coordinates (rst7): file not found (yet): /golden/inputs/coordinates.rst7
+- WARNING: Restraints (DISANG): file not found (yet): /golden/inputs/restraints.dist
+- ERROR: stage a: the dry label 'relax 1' may hold only letters, digits, '-' and '_'
+- ERROR: stage b: the dry label 'pdb_x' is reserved: dry_pdb, dry_topology, dry_trajectory and dry_pdb_<stage> name the step's other dry outputs
+- ERROR: stage c: the dry label 'False' reads as a true/false value: give a name (e.g. the stage's) or leave it empty
+- ERROR: stage f: the dry label 'g' needs a trajectory: set 'Trajectory frame every (ntwx)' above 0
+- ERROR: the dry labels 'hot_1', 'hot-1' would write the same file (golden_03_dry-hot-1_20261015-1432.nc); give them one label or distinct ones
+- ERROR: the dry label 'relax' would write golden_03_dry-relax_20261015-1432.nc, the trajectory of stage dry-relax: rename one of them

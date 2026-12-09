@@ -1,0 +1,24 @@
+# Plan golden
+
+Written by MDBridge <VERSION> on <DATE>. File names follow `<project>_<step>_<tool>_<time>.<ext>` with time stamp `20261015-1432`.
+
+## 03 · Amber · MD stages
+
+Directory: `03_amber-md`  
+Type: Amber · MD stages
+
+Inputs:
+- topology: `/golden/inputs/topology.parm7`
+- coordinates: `/golden/inputs/coordinates.rst7`
+- restraints: `/golden/inputs/restraints.dist`
+
+Outputs:
+- topology: `/golden/inputs/topology.parm7`
+- restart: `03_amber-md/golden_03_prod_20261015-1432.rst7`
+- dry_pdb: `03_amber-md/golden_03_dry_20261015-1432.pdb`
+
+Checks:
+- WARNING: Topology (parm7): file not found (yet): /golden/inputs/topology.parm7
+- WARNING: Coordinates (rst7): file not found (yet): /golden/inputs/coordinates.rst7
+- WARNING: Restraints (DISANG): file not found (yet): /golden/inputs/restraints.dist
+- ERROR: stage eq: its trajectory is to be passed on ('Pass the trajectory on': Yes), but it writes none (ntwx=0): set ntwx above 0, or 'Pass the trajectory on' to No

@@ -1,0 +1,44 @@
+# Plan golden
+
+Written by MDBridge <VERSION> on <DATE>. File names follow `<project>_<step>_<tool>_<time>.<ext>` with time stamp `20261015-1432`.
+
+## 01 · Amber · MD stages
+
+Directory: `01_amber-md`  
+Type: Amber · MD stages
+
+Inputs:
+- topology: `/golden/inputs/sys.parm7`
+- coordinates: `/golden/inputs/sys.rst7`
+
+Outputs:
+- topology: `/golden/inputs/sys.parm7`
+- restart: `01_amber-md/golden_01_eq_20261015-1432.rst7`
+- trajectory: `01_amber-md/golden_01_eq_20261015-1432.nc`
+- dry_pdb: `01_amber-md/golden_01_dry_20261015-1432.pdb`
+
+Files written: `golden_01_eq_20261015-1432.in`, `golden_01_amber-md_20261015-1432.sh`
+
+Checks:
+- WARNING: Topology (parm7): file not found (yet): /golden/inputs/sys.parm7
+- WARNING: Coordinates (rst7): file not found (yet): /golden/inputs/sys.rst7
+
+## 02 · Amber · MD stages
+
+Directory: `02_amber-md`  
+Type: Amber · MD stages
+
+Inputs:
+- topology: `/golden/inputs/sys.parm7` (from 01 · Amber · MD stages)
+- coordinates: `01_amber-md/golden_01_eq_20261015-1432.rst7` (from 01 · Amber · MD stages)
+
+Outputs:
+- topology: `/golden/inputs/sys.parm7`
+- restart: `02_amber-md/golden_02_cool1_20261015-1432.rst7`
+- trajectory: `02_amber-md/golden_02_cool1_20261015-1432.nc`
+- dry_pdb: `02_amber-md/golden_02_dry_20261015-1432.pdb`
+
+Files written: `golden_02_heat1_20261015-1432.in`, `golden_02_cool1_20261015-1432.in`, `golden_02_amber-md_20261015-1432.sh`
+
+Checks:
+- WARNING: stage heat1: the ramp starts at tempi = 320 K, but the input restart ended at 300 K

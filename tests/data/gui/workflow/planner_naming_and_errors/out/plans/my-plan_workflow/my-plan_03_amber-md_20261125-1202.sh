@@ -23,45 +23,55 @@ TOP="my-plan_01_parmed_20261125-1202.parm7"
 # (pmemd: "Total wall time", sander: "Run   done at")
 finished() { [ -s "$1" ] && grep -qE "Total wall time|Run +done at" "$1"; }
 
-# min1: Minimize water/ions, RNA restrained
-if finished my-plan_03_min1_20261125-1202.out; then
-  echo "min1: already finished - skipping"
-else
-  $PMEMD -O -i my-plan_03_min1_20261125-1202.in -p "$TOP" -c my-plan_01_tleap_20261125-1202.rst7 -ref my-plan_01_tleap_20261125-1202.rst7 -o my-plan_03_min1_20261125-1202.out -r my-plan_03_min1_20261125-1202.rst7 -inf my-plan_03_min1_20261125-1202.mdinfo
-fi
-[ -s "my-plan_03_min1_20261125-1202.rst7" ] || { echo "ERROR: pmemd (min1) did not write my-plan_03_min1_20261125-1202.rst7" >&2; exit 1; }
+# The production stages run in a separate script, e.g. on a cluster: this step is complete once
+# bash my-plan_03_amber-prod_20261125-1202.sh has finished
+separate_done() {
+  finished my-plan_03_prod_20261125-1202.out
+}
 
-# min2: Unrestrained min, helix pairs held
-if finished my-plan_03_min2_20261125-1202.out; then
-  echo "min2: already finished - skipping"
+if separate_done; then
+  echo "the production stages have finished: the work before them is not run again"
 else
-  $PMEMD -O -i my-plan_03_min2_20261125-1202.in -p "$TOP" -c my-plan_03_min1_20261125-1202.rst7 -ref my-plan_03_min1_20261125-1202.rst7 -o my-plan_03_min2_20261125-1202.out -r my-plan_03_min2_20261125-1202.rst7 -inf my-plan_03_min2_20261125-1202.mdinfo
-fi
-[ -s "my-plan_03_min2_20261125-1202.rst7" ] || { echo "ERROR: pmemd (min2) did not write my-plan_03_min2_20261125-1202.rst7" >&2; exit 1; }
+  # min1: Minimize water/ions, RNA restrained
+  if finished my-plan_03_min1_20261125-1202.out; then
+    echo "min1: already finished - skipping"
+  else
+    $PMEMD -O -i my-plan_03_min1_20261125-1202.in -p "$TOP" -c my-plan_01_tleap_20261125-1202.rst7 -ref my-plan_01_tleap_20261125-1202.rst7 -o my-plan_03_min1_20261125-1202.out -r my-plan_03_min1_20261125-1202.rst7 -inf my-plan_03_min1_20261125-1202.mdinfo
+  fi
+  [ -s "my-plan_03_min1_20261125-1202.rst7" ] || { echo "ERROR: pmemd (min1) did not write my-plan_03_min1_20261125-1202.rst7" >&2; exit 1; }
 
-# heat: Heat 0 -> 300 K, helix pairs held
-if finished my-plan_03_heat_20261125-1202.out; then
-  echo "heat: already finished - skipping"
-else
-  $PMEMD -O -i my-plan_03_heat_20261125-1202.in -p "$TOP" -c my-plan_03_min2_20261125-1202.rst7 -ref my-plan_03_min2_20261125-1202.rst7 -o my-plan_03_heat_20261125-1202.out -r my-plan_03_heat_20261125-1202.rst7 -x my-plan_03_heat_20261125-1202.nc -inf my-plan_03_heat_20261125-1202.mdinfo
-fi
-[ -s "my-plan_03_heat_20261125-1202.rst7" ] || { echo "ERROR: pmemd (heat) did not write my-plan_03_heat_20261125-1202.rst7" >&2; exit 1; }
+  # min2: Unrestrained min, helix pairs held
+  if finished my-plan_03_min2_20261125-1202.out; then
+    echo "min2: already finished - skipping"
+  else
+    $PMEMD -O -i my-plan_03_min2_20261125-1202.in -p "$TOP" -c my-plan_03_min1_20261125-1202.rst7 -ref my-plan_03_min1_20261125-1202.rst7 -o my-plan_03_min2_20261125-1202.out -r my-plan_03_min2_20261125-1202.rst7 -inf my-plan_03_min2_20261125-1202.mdinfo
+  fi
+  [ -s "my-plan_03_min2_20261125-1202.rst7" ] || { echo "ERROR: pmemd (min2) did not write my-plan_03_min2_20261125-1202.rst7" >&2; exit 1; }
 
-# eq: NPT eq, light restraint
-if finished my-plan_03_eq_20261125-1202.out; then
-  echo "eq: already finished - skipping"
-else
-  $PMEMD -O -i my-plan_03_eq_20261125-1202.in -p "$TOP" -c my-plan_03_heat_20261125-1202.rst7 -ref my-plan_03_heat_20261125-1202.rst7 -o my-plan_03_eq_20261125-1202.out -r my-plan_03_eq_20261125-1202.rst7 -x my-plan_03_eq_20261125-1202.nc -inf my-plan_03_eq_20261125-1202.mdinfo
-fi
-[ -s "my-plan_03_eq_20261125-1202.rst7" ] || { echo "ERROR: pmemd (eq) did not write my-plan_03_eq_20261125-1202.rst7" >&2; exit 1; }
+  # heat: Heat 0 -> 300 K, helix pairs held
+  if finished my-plan_03_heat_20261125-1202.out; then
+    echo "heat: already finished - skipping"
+  else
+    $PMEMD -O -i my-plan_03_heat_20261125-1202.in -p "$TOP" -c my-plan_03_min2_20261125-1202.rst7 -ref my-plan_03_min2_20261125-1202.rst7 -o my-plan_03_heat_20261125-1202.out -r my-plan_03_heat_20261125-1202.rst7 -x my-plan_03_heat_20261125-1202.nc -inf my-plan_03_heat_20261125-1202.mdinfo
+  fi
+  [ -s "my-plan_03_heat_20261125-1202.rst7" ] || { echo "ERROR: pmemd (heat) did not write my-plan_03_heat_20261125-1202.rst7" >&2; exit 1; }
 
-# eq-free: Unrestrained NPT eq
-if finished my-plan_03_eq-free_20261125-1202.out; then
-  echo "eq-free: already finished - skipping"
-else
-  $PMEMD -O -i my-plan_03_eq-free_20261125-1202.in -p "$TOP" -c my-plan_03_eq_20261125-1202.rst7 -ref my-plan_03_eq_20261125-1202.rst7 -o my-plan_03_eq-free_20261125-1202.out -r my-plan_03_eq-free_20261125-1202.rst7 -x my-plan_03_eq-free_20261125-1202.nc -inf my-plan_03_eq-free_20261125-1202.mdinfo
+  # eq: NPT eq, light restraint
+  if finished my-plan_03_eq_20261125-1202.out; then
+    echo "eq: already finished - skipping"
+  else
+    $PMEMD -O -i my-plan_03_eq_20261125-1202.in -p "$TOP" -c my-plan_03_heat_20261125-1202.rst7 -ref my-plan_03_heat_20261125-1202.rst7 -o my-plan_03_eq_20261125-1202.out -r my-plan_03_eq_20261125-1202.rst7 -x my-plan_03_eq_20261125-1202.nc -inf my-plan_03_eq_20261125-1202.mdinfo
+  fi
+  [ -s "my-plan_03_eq_20261125-1202.rst7" ] || { echo "ERROR: pmemd (eq) did not write my-plan_03_eq_20261125-1202.rst7" >&2; exit 1; }
+
+  # eq-free: Unrestrained NPT eq
+  if finished my-plan_03_eq-free_20261125-1202.out; then
+    echo "eq-free: already finished - skipping"
+  else
+    $PMEMD -O -i my-plan_03_eq-free_20261125-1202.in -p "$TOP" -c my-plan_03_eq_20261125-1202.rst7 -ref my-plan_03_eq_20261125-1202.rst7 -o my-plan_03_eq-free_20261125-1202.out -r my-plan_03_eq-free_20261125-1202.rst7 -x my-plan_03_eq-free_20261125-1202.nc -inf my-plan_03_eq-free_20261125-1202.mdinfo
+  fi
+  [ -s "my-plan_03_eq-free_20261125-1202.rst7" ] || { echo "ERROR: pmemd (eq-free) did not write my-plan_03_eq-free_20261125-1202.rst7" >&2; exit 1; }
 fi
-[ -s "my-plan_03_eq-free_20261125-1202.rst7" ] || { echo "ERROR: pmemd (eq-free) did not write my-plan_03_eq-free_20261125-1202.rst7" >&2; exit 1; }
 
 # Strip a dry PDB of eq-free for visual checks
 cpptraj << EOF
@@ -72,3 +82,11 @@ trajout my-plan_03_dry_20261125-1202.pdb pdb
 run
 EOF
 [ -s "my-plan_03_dry_20261125-1202.pdb" ] || { echo "ERROR: cpptraj did not write my-plan_03_dry_20261125-1202.pdb" >&2; exit 1; }
+
+# The step is not complete before the production stages have finished
+if ! separate_done; then
+  echo "WAITING: the production stages have not finished. Run them (e.g. on a cluster) with:" >&2
+  echo "  bash $PWD/my-plan_03_amber-prod_20261125-1202.sh" >&2
+  echo "then run this script again." >&2
+  exit 75
+fi

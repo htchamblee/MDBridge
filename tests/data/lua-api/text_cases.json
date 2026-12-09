@@ -60,16 +60,21 @@
 {"flags": ["a"], "lines": ["a　#x"], "text": "a　#x"}
 ],
 "env_lines": [
-{"conda_env": "", "env_setup": "", "lines": []},
-{"conda_env": "  AmberTools26 ", "env_setup": "", "lines": ["eval \"$(conda shell.bash hook)\"", "conda activate AmberTools26"]},
-{"conda_env": "", "env_setup": "module load amber\n\n  source x.sh  \n", "lines": ["module load amber", "  source x.sh"]},
-{"conda_env": "env", "env_setup": "a\r\nb  ", "lines": ["eval \"$(conda shell.bash hook)\"", "conda activate env", "a", "b"]},
-{"conda_env": "\t", "env_setup": " \n", "lines": []}
+{"conda_env": "", "conda_separate": false, "env_setup": "", "lines": [], "separate": false},
+{"conda_env": "  AmberTools26 ", "conda_separate": false, "env_setup": "", "lines": ["eval \"$(conda shell.bash hook)\"", "conda activate AmberTools26"], "separate": false},
+{"conda_env": "", "conda_separate": false, "env_setup": "module load amber\n\n  source x.sh  \n", "lines": ["module load amber", "  source x.sh"], "separate": false},
+{"conda_env": "env", "conda_separate": false, "env_setup": "a\r\nb  ", "lines": ["eval \"$(conda shell.bash hook)\"", "conda activate env", "a", "b"], "separate": false},
+{"conda_env": "\t", "conda_separate": false, "env_setup": " \n", "lines": [], "separate": false},
+{"conda_env": "  AmberTools26 ", "conda_separate": false, "env_setup": "module load cuda\n", "lines": ["# conda only when MDBridge runs this script on this computer; a cluster job skips it", "if [ -n \"${MDATK_LOCAL:-}\" ]; then", "  eval \"$(conda shell.bash hook)\"", "  conda activate AmberTools26", "fi", "module load cuda"], "separate": true},
+{"conda_env": "AmberTools26", "conda_separate": true, "env_setup": "", "lines": ["eval \"$(conda shell.bash hook)\"", "conda activate AmberTools26"], "separate": true},
+{"conda_env": "", "conda_separate": false, "env_setup": "module load amber", "lines": ["module load amber"], "separate": true},
+{"conda_env": "\t", "conda_separate": false, "env_setup": "", "lines": [], "separate": true}
 ],
 "script_header": [
-{"conda_env": "", "env_setup": "", "lines": ["#!/bin/bash", "# Amber system build", "# Project demo, step 01 - written by MDBridge <VERSION> on <DATE>.", "# MDBridge only writes this script; review it, then run it with: bash demo_01_amber-build_x.sh", "", "set -eo pipefail", "cd \"$(dirname \"$0\")\"", ""], "notes": [], "project": "demo", "script": "demo_01_amber-build_x.sh", "step": 1, "title": "Amber system build"},
-{"conda_env": "Amber", "env_setup": "module load x", "lines": ["#!/bin/bash", "# SimRNA", "# Project my project, step 12 - written by MDBridge <VERSION> on <DATE>.", "# MDBridge only writes this script; review it, then run it with: bash s.sh", "# a note", "# WARNING: b", "", "set -eo pipefail", "cd \"$(dirname \"$0\")\"", "", "# Environment", "eval \"$(conda shell.bash hook)\"", "conda activate Amber", "module load x", ""], "notes": ["a note", "WARNING: b"], "project": "my project", "script": "s.sh", "step": 12, "title": "SimRNA"},
-{"conda_env": "", "env_setup": "", "lines": ["#!/bin/bash", "# Título", "# Project p, step 03 - written by MDBridge <VERSION> on <DATE>.", "# MDBridge only writes this script; review it, then run it with: bash t.sh", "# ", "", "set -eo pipefail", "cd \"$(dirname \"$0\")\"", ""], "notes": [""], "project": "p", "script": "t.sh", "step": 3, "title": "Título"}
+{"conda_env": "", "env_setup": "", "lines": ["#!/bin/bash", "# Amber system build", "# Project demo, step 01 - written by MDBridge <VERSION> on <DATE>.", "# MDBridge only writes this script; review it, then run it with: bash demo_01_amber-build_x.sh", "", "set -eo pipefail", "cd \"$(dirname \"$0\")\"", ""], "notes": [], "project": "demo", "script": "demo_01_amber-build_x.sh", "separate": false, "step": 1, "title": "Amber system build"},
+{"conda_env": "Amber", "env_setup": "module load x", "lines": ["#!/bin/bash", "# SimRNA", "# Project my project, step 12 - written by MDBridge <VERSION> on <DATE>.", "# MDBridge only writes this script; review it, then run it with: bash s.sh", "# a note", "# WARNING: b", "", "set -eo pipefail", "cd \"$(dirname \"$0\")\"", "", "# Environment", "eval \"$(conda shell.bash hook)\"", "conda activate Amber", "module load x", ""], "notes": ["a note", "WARNING: b"], "project": "my project", "script": "s.sh", "separate": false, "step": 12, "title": "SimRNA"},
+{"conda_env": "", "env_setup": "", "lines": ["#!/bin/bash", "# Título", "# Project p, step 03 - written by MDBridge <VERSION> on <DATE>.", "# MDBridge only writes this script; review it, then run it with: bash t.sh", "# ", "", "set -eo pipefail", "cd \"$(dirname \"$0\")\"", ""], "notes": [""], "project": "p", "script": "t.sh", "separate": false, "step": 3, "title": "Título"},
+{"conda_env": "AmberTools26", "env_setup": "module load x", "lines": ["#!/bin/bash", "# Amber production", "# Project demo, step 03 - written by MDBridge <VERSION> on <DATE>.", "# MDBridge only writes this script; review it, then run it with: bash p.sh", "# Amber 26.", "", "set -eo pipefail", "cd \"$(dirname \"$0\")\"", "", "# Environment", "# conda only when MDBridge runs this script on this computer; a cluster job skips it", "if [ -n \"${MDATK_LOCAL:-}\" ]; then", "  eval \"$(conda shell.bash hook)\"", "  conda activate AmberTools26", "fi", "module load x", ""], "notes": ["Amber 26."], "project": "demo", "script": "p.sh", "separate": true, "step": 3, "title": "Amber production"}
 ],
 "require_file": [
 {"line": "[ -s \"RNA_CP.lib\" ] || { echo \"ERROR: the CP helper did not write RNA_CP.lib\" >&2; exit 1; }", "path": "RNA_CP.lib", "what": "the CP helper"},
