@@ -568,7 +568,37 @@ Decided 2026-12-08, after wave A1 (owner's answers to its two questions):
      the GUI."
   4. "Analysis settings only" as wave R defined it: "Keep as is."
   5. Settings: "Maybe we should have a settings window? Cluster setting could live there. What else
-     might make sense there? Conda environment settings?" Proposal in section 6.1, open.
+     might make sense there? Conda environment settings?" Decided as section 6.1 (D16).
+
+### 6.1 The settings window (D16)
+
+Decided 2026-12-09. Proposed after D15 item 5; the owner: "Go ahead with that plan. Add color scheme
+options for the MDBridge window itself, and options to hide "Cat-proof mode" or change it to "Dog-proof
+mode"."
+
+Rule: a setting describes this computer and its user; nothing that changes results (force fields,
+waters, ions, step defaults) lives there, so a project writes the same scripts on any machine. Opened
+from RNAdo's menu (one shell, D5). Pages:
+
+1. **Clusters.** The cluster profiles in `<config>/mdatk/clusters.toml` (D9, shared with MDATK, with its
+   learnt speeds): host, scheduler, partition and account, modules, where Amber and GROMACS live there.
+   Wave C1.
+2. **Programs on this computer.** AMBERHOME, `gmx`, the conda program, the Python for helpers, with a
+   *Detect* button that says what it found and where (replacing guesses, MDATK-BUG-125). Wave C1.
+3. **Conda environments.** The default environment each tool's new steps start with (OpenMM,
+   Rosetta / FARFAR2, Phenix, ChimeraX, VMD, NAMD), checked to exist and to hold the tool. The step's
+   own `conda_env` stays the record in the project. Wave C1.
+4. **User step folders.** `[user_steps] dirs` of `settings.toml` (milestone 7). Wave C1.
+5. **Running.** *Run* on this computer or a cluster profile by default, jobs at once (B1); the GPU
+   OpenMM uses (E1).
+6. **Appearance.** The colour scheme of MDBridge's windows: follow the system, light or dark (the
+   window chrome, not the 3D view's molecule colours). The keyboard lock of MDATK 0.0.14 (P22, moved
+   here from wave G): shown as "Cat-proof mode" (MDATK's label, the default), as "Dog-proof mode", or
+   hidden. Its on/off state stays MDATK's shared `cat_proof` key; the label choice and the colour
+   scheme are MDBridge's own settings. Clearing the recent projects list; the renderer (Vulkan or
+   OpenGL). Wave C1.
+
+Departures from MDATK (no settings window; the label and colour scheme) go to DIFFERENCES.
 
 ## 7. Definition of done
 
