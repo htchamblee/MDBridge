@@ -6124,8 +6124,8 @@ option (b) of D5), MDATK's layout of each, the file formats, and the command lin
   *MDBridge* (and its optional desktop shortcut) are the other forms of the same launcher. Removed by
   D15: `rnado.desktop` and RNAdo's hicolor icons (no longer installed, so not in the AppDir;
   `build_appimage.sh` checks that), RNAdo's icons compiled into the program and its Windows icon
-  resource (the art stays in `data/icons`, made by `packaging/art`, with RNAdo's wordmark, which the
-  About box shows), the AppRun case for links named `rnado*` (such a link now works as the AppImage
+  resource (its icon files were then deleted, owner decision 2026-12-09: `packaging/art` writes only
+  RNAdo's wordmark, which the About box shows), the AppRun case for links named `rnado*` (such a link now works as the AppImage
   itself: a project file opens RNAdo), the desktop action *Analysis window alone* (wave R; before it,
   MDATK's *RNAdo* action), `rnado-gui.exe` with its Start-menu entry *RNAdo*, optional desktop
   shortcut and optional start after installing (milestone 7 W3-A, MDATK 0.0.11's installer), and wave

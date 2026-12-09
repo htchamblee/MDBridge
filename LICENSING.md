@@ -76,7 +76,7 @@ Not adopted yet; it takes effect only after legal review and a formal change of 
    (`src/workflow/lua/steps/*.lua`), ported from MDATK's Python. User step types (`.lua` files of a
    user or a project) are the user's; MDBridge runs them, it does not distribute them.
 
-   RNAdo's icon and wordmark (`data/icons/rnado*`, milestone 7) are drawn by
+   RNAdo's wordmark (`data/icons/rnado-wordmark*`, milestone 7) is drawn by
    `packaging/art/make_rnado_art.py` from MDBridge's own A-form model (`mdbridge build helix`); the
    wordmark's letters are glyph outlines of IBM Plex Sans SemiBold (`@ibm/plex-sans@2.0.0`, SIL
    OFL 1.1, which allows its glyphs in artwork; no font file shipped; notice in

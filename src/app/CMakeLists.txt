@@ -140,9 +140,9 @@ set(MDBRIDGE_ICON_ICO "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.ico")
 set(MDBRIDGE_RC_DESCRIPTION "MDBridge")
 configure_file(windows/mdbridge.rc.in "${CMAKE_CURRENT_BINARY_DIR}/mdbridge.rc" @ONLY)
 
-# MDBridge's icon and RNAdo's wordmark (W3-F, RNAdo's About box). RNAdo's own icons (data/icons/rnado*,
-# the art of packaging/art) are no longer built in or installed: since milestone 9 D15 the one launcher
-# is MDBridge's and the program has MDBridge's name and icon however it is started.
+# MDBridge's icon and RNAdo's wordmark (W3-F, RNAdo's About box). RNAdo's own icon files were removed:
+# since milestone 9 D15 the one launcher is MDBridge's and the program has MDBridge's name and icon
+# however it is started.
 set(MDBRIDGE_ICON_RESOURCES "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.png" "${PROJECT_SOURCE_DIR}/data/icons/rnado-wordmark.png"
     "${PROJECT_SOURCE_DIR}/data/icons/rnado-wordmark-dark.png")
 

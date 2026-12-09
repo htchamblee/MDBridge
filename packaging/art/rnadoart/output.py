@@ -1,4 +1,7 @@
-"""The files: icon PNGs, ICO and SVG, the wordmark lockups, and a review sheet (not committed)."""
+"""The files: the wordmark lockups (the mark and "RNAdo"), and a review sheet (not committed).
+
+RNAdo's standalone icon files (rnado-<px>.png, rnado.ico, rnado.svg) were removed in milestone 9:
+since D15 the program has MDBridge's name and icon however it starts, so nothing showed them."""
 
 from __future__ import annotations
 
@@ -12,16 +15,6 @@ from . import glyphs as G
 from . import mark
 from . import palette as P
 from .render import Scene, rasterise, to_svg
-
-PNG_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
-ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
-
-
-def icon(chains, px: int) -> Image.Image:
-    """The icon at px x px, drawn for that size (supersampled 16x up to 64 px, 8x up to 128 px)."""
-    ss = 16 if px <= 64 else (8 if px <= 128 else 4)
-    return rasterise(mark.icon_scene(chains, px), px, supersample=ss)
-
 
 def wordmark_scene(glyphs: dict, colour, cap: float) -> Scene:
     """'RNAdo' from the recorded outlines: cap height `cap`, baseline at y = 1.25 cap."""
@@ -53,25 +46,12 @@ def _png_bytes(img: Image.Image) -> bytes:
     return buf.getvalue()
 
 
-def _ico_bytes(frames: Dict[int, Image.Image]) -> bytes:
-    buf = io.BytesIO()
-    big = frames[max(frames)]
-    big.save(buf, format="ICO", sizes=[(s, s) for s in sorted(frames)],
-             append_images=[frames[s] for s in sorted(frames) if frames[s] is not big])
-    return buf.getvalue()
-
-
 LOCKUP_WIDTH = 1040  # px: RNAdo's About box shows it 520 px wide, so it is sharp at 200 %
 
 
 def files(chains, glyphs: dict) -> Dict[str, bytes]:
-    """Every file of data/icons/rnado*, by name."""
+    """Every file of data/icons/rnado*, by name: the two wordmark lockups, SVG and PNG."""
     out: Dict[str, bytes] = {}
-    frames = {px: icon(chains, px) for px in PNG_SIZES}
-    for px in PNG_SIZES:
-        out[f"rnado-{px}.png"] = _png_bytes(frames[px])
-    out["rnado.ico"] = _ico_bytes({px: frames[px] for px in ICO_SIZES})
-    out["rnado.svg"] = to_svg(mark.icon_scene(chains, 1024), "RNAdo").encode("utf-8")
     for name, colour in (("rnado-wordmark", P.INK), ("rnado-wordmark-dark", P.PAPER)):
         scene = lockup_scene(chains, glyphs, colour)
         out[name + ".svg"] = to_svg(scene, "RNAdo").encode("utf-8")
@@ -90,30 +70,12 @@ def _font(size: int):
 
 
 def review_sheet(icon_dir: str) -> Image.Image:
-    """Every committed size at 1:1 and magnified, and the lockups, on light and dark pages."""
+    """The two lockups on light and dark pages."""
     title, small = _font(36), _font(17)
     W = 1900
-    sheet = Image.new("RGBA", (W, 1620), (233, 237, 242, 255))
+    sheet = Image.new("RGBA", (W, 500), (233, 237, 242, 255))
     d = ImageDraw.Draw(sheet)
-    d.text((30, 22), "RNAdo: the icon and wordmark (data/icons/rnado*)", font=title, fill=P.INK)
-    imgs = {px: Image.open(os.path.join(icon_dir, f"rnado-{px}.png")).convert("RGBA")
-            for px in PNG_SIZES}
-    for row, (bg, fg) in enumerate(((P.PAGE_LIGHT, P.MUTED_LIGHT), (P.PAGE_DARK, P.MUTED_DARK))):
-        y0 = 80 + row * 560
-        panel = Image.new("RGBA", (W - 60, 540), bg + (255,))
-        pd = ImageDraw.Draw(panel)
-        x = 20
-        for px in (512, 256, 128, 64, 48, 32, 24, 16):
-            panel.alpha_composite(imgs[px], (x, 40))
-            pd.text((x, 12), f"{px}", font=small, fill=fg)
-            x += px + 24
-        x = 20 + 512 + 24
-        y = 40 + 256 + 40
-        pd.text((x, y - 26), "magnified: 16 x8, 24 x6, 32 x4, 48 x3", font=small, fill=fg)
-        for px, z in ((16, 8), (24, 6), (32, 4), (48, 3)):
-            panel.alpha_composite(imgs[px].resize((px * z, px * z), Image.NEAREST), (x, y))
-            x += px * z + 24
-        sheet.alpha_composite(panel, (30, y0))
+    d.text((30, 22), "RNAdo: the wordmark (data/icons/rnado-wordmark*)", font=title, fill=P.INK)
     for i, (name, bg, fg) in enumerate((("rnado-wordmark.png", P.PAGE_LIGHT, P.MUTED_LIGHT),
                                         ("rnado-wordmark-dark.png", P.PAGE_DARK, P.MUTED_DARK))):
         box = Image.new("RGBA", ((W - 90) // 2, 380), bg + (255,))
@@ -121,7 +83,7 @@ def review_sheet(icon_dir: str) -> Image.Image:
         lk = lk.resize((lk.width * 3 // 4, lk.height * 3 // 4), Image.LANCZOS)
         box.alpha_composite(lk, ((box.width - lk.width) // 2, (box.height - lk.height) // 2 + 10))
         ImageDraw.Draw(box).text((14, 10), name + " (75 %)", font=small, fill=fg)
-        sheet.alpha_composite(box, (30 + i * (box.width + 30), 1210))
+        sheet.alpha_composite(box, (30 + i * (box.width + 30), 90))
     return sheet
 
 

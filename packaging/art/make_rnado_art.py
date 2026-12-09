@@ -1,14 +1,15 @@
-"""Draw RNAdo's icon and wordmark from a real A-form RNA model built by MDBridge's own builder.
+"""Draw RNAdo's wordmark from a real A-form RNA model built by MDBridge's own builder.
 
     python -I -B packaging/art/make_rnado_art.py
-        write data/icons/rnado.svg, rnado-<16|24|32|48|64|128|256|512>.png, rnado.ico (16-256 px)
-        and the wordmark lockups rnado-wordmark.svg / .png (dark text, for light backgrounds) and
-        rnado-wordmark-dark.svg / .png (light text, for dark backgrounds).  These committed files
+        write the wordmark lockups (the mark and "RNAdo") data/icons/rnado-wordmark.svg / .png
+        (dark text, for light backgrounds) and rnado-wordmark-dark.svg / .png (light text, for dark
+        backgrounds); RNAdo's About box shows them.  RNAdo's standalone icon files were removed in
+        milestone 9 (the program has MDBridge's icon).  These committed files
         are exactly what this command writes; run it again only to change the art.
     python -I -B packaging/art/make_rnado_art.py --check
         write nothing; exit 1 if a committed file differs from what would be written
     python -I -B packaging/art/make_rnado_art.py --sheet FILE
-        also write a review sheet (every size on light and dark, magnified, and the lockups)
+        also write a review sheet (the lockups on light and dark)
     python -I -B packaging/art/make_rnado_art.py --build-model MDBRIDGE
         rebuild the model, packaging/art/rnado-model.pdb, with MDBridge's own builder
         (`MDBRIDGE build helix --seq GCAUGGCAUCGAUGCCAUGCAUGC -o ...`: the ideal right-handed
@@ -22,9 +23,8 @@ Needs Pillow and NumPy only (the project's venv, /opt/mdbridge-venv, has both); 
 The mark (rnadoart/mark.py) is the model seen down its helix axis in perspective, a "vortex": the
 two backbones as ribbons through the C1' atoms spiral in, and the bases are their real ring atoms
 projected (purines: the six- and the five-membered ring; pyrimidines: the six-membered ring).
-Nothing is distorted: the views are cameras on the model's coordinates.  128 px and up show one
-turn with every other pair's bases; 48 and 64 px, and 32 px and down, keep the spiral and only the
-nearest pair, with bolder lines (the far rings would be under a pixel wide).
+Nothing is distorted: the views are cameras on the model's coordinates.  The lockups use the large
+drawing: one turn with every other pair's bases.
 
 The wordmark is set in IBM Plex Sans SemiBold (IBM Plex Sans 3.006 from IBM's release
 `@ibm/plex-sans@2.0.0`, SIL Open Font License 1.1).  Only the outlines of its letters R, N, A, d

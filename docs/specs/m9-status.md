@@ -148,7 +148,9 @@ DIFFERENCES MW-01, MW-02.
   `AppImage rnado ...`; `mdbridge gui --analysis` and `mdbridge-gui.exe --analysis`.
 - **Name and icon**: RNAdo has MDBridge's name, icon and desktop file however it starts, `mdbridge rnado` included
   (before: RNAdo's, `rnado` / AppUserModelID `MDBridge.RNAdo`), so nothing refers to a removed desktop id. RNAdo's
-  icon is no longer compiled in; the art in `data/icons` (`packaging/art`) stays, the wordmark is RNAdo's About box.
+  icon is no longer compiled in, and its files (`data/icons/rnado-<px>.png`, `rnado.ico`, `rnado.svg`) were deleted
+  by owner decision (2026-12-09); `packaging/art` now writes only the wordmark lockups, which RNAdo's About box shows.
+  A new MDBridge icon is to be drawn (concepts for the owner's choice).
   The screenshot report has `application` and `desktop_file`.
 - **Tests**: `RnadoTests::launchDispatch` (MDBridge's name and desktop file for `gui` and `rnado`; on Windows
   `mdbridge-gui.exe` alone), `Process.AppRunRecordsTheQtPlatformAndStartsRnado` (a link named `rnado` works as the
