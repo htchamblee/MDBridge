@@ -327,6 +327,90 @@ def extra_tool_cases(tool_case, add, TOOLS):
     gst = g.normalise({})["stages"]
     tool_case("gromacs", "numbers", {"stages": [dict(gst[0], nsteps=12345)] + copy.deepcopy(gst[1:])})
 
+    # milestone 9 B1 (MDATK 0.0.13's stage model as 0.1.4.1 has it): stage options, dry copies, the waiting exit, the
+    # separate script's conda lines, the planner's checks (WG-42 ... WG-47)
+    def mdst(name, **kw):
+        return dict(dict(name=name, kind="md", nstlim=1000, ntwx=500), **kw)
+
+    def anneal(**per_stage):
+        records = [mdst("heat1", tempi=300.0, temp0=340.0, ramp=True, ramp_steps=1000, dt=0.003),
+                   mdst("hold1", tempi=340.0, temp0=340.0, dt=0.003),
+                   mdst("cool1", tempi=340.0, temp0=300.0, ramp=True, ramp_steps=1000, dt=0.003),
+                   mdst("relax1", temp0=300.0, dt=0.004)]
+        for rec in records:
+            rec.update(per_stage.get(rec["name"], {}))
+        return records
+
+    every = {n: {"separate": "yes"} for n in ("heat1", "hold1", "cool1", "relax1")}
+    tool_case("amber-md", "b1:anneal+dry-relax1", {"stages": anneal(relax1={"dry": "relax1"}), "dry_pdb": False},
+              items=["WG-42"])
+    tool_case("amber-md", "b1:anneal+all-separate", {"stages": anneal(**every), "separate_production": False},
+              items=["WG-42", "WG-44"])
+    tool_case("amber-md", "b1:anneal+all-production", {"stages": anneal(**{n: {"production": True} for n in every})},
+              items=["WG-42", "WG-44"])
+    tool_case("amber-md", "b1:anneal+labels+dry-pdb",
+              {"stages": anneal(heat1={"dry": "hot", "dry_pdb": True}, hold1={"dry": "hot"},
+                                relax1={"dry": "relax1", "export": "yes"}), "dry_traj": True}, items=["WG-42"])
+    tool_case("amber-md", "b1:anneal+export=no", {"stages": anneal(relax1={"export": "no"})}, items=["WG-42"])
+    tool_case("amber-md", "b1:anneal+relax1-ntwx=0", {"stages": anneal(relax1={"ntwx": 0})}, items=["WG-43"])
+    tool_case("amber-md", "b1:anneal+production-ntwx=0", {"stages": anneal(relax1={"production": True, "ntwx": 0})},
+              items=["WG-43"])
+    tool_case("amber-md", "b1:export=yes-ntwx=0", {"stages": [mdst("eq", export="yes", ntwx=0), mdst("prod")]},
+              items=["WG-43"])
+    tool_case("amber-md", "b1:held-copies",
+              {"stages": [mdst("eq1", dry="eq"), mdst("eq2", dry="eq", dry_pdb=True),
+                          mdst("prod", production=True, dry="p"), mdst("cool", dry="cool")], "dry_traj": True},
+              items=["WG-42"])
+    tool_case("amber-md", "b1:held-dry-production+resume=False",
+              {"stages": [mdst("eq", production=True, separate="no"), mdst("p", separate="yes")], "dry_traj": True,
+               "resume": False}, items=["WG-42"])
+    tool_case("amber-md", "b1:dry-production-after-separate",
+              {"stages": [mdst("eq"), mdst("prod", production=True), mdst("prod2", production=True, dry="p2")],
+               "dry_traj": True}, items=["WG-42"])
+    tool_case("amber-md", "b1:waiting-file+stages-after",
+              {"stages": [mdst("eq"), mdst("prod", production=True), mdst("post")], "waiting_exit": "file",
+               "conda_env": "AmberTools26", "env_setup": "module load cuda\n"}, items=["WG-44", "WG-45"])
+    tool_case("amber-md", "b1:conda-separate",
+              {"conda_env": "AmberTools26", "conda_separate": True}, items=["WG-45"])
+    tool_case("amber-md", "b1:between-separate",
+              {"stages": [mdst("eq"), mdst("p1", separate="yes"), mdst("cool"), mdst("p2", separate="yes")],
+               "separate_production": False}, items=["WG-43"])
+    tool_case("amber-md", "b1:between-production",
+              {"stages": [mdst("eq"), mdst("p1", production=True), mdst("cool"), mdst("hold"),
+                          mdst("p2", production=True)]}, items=["WG-43"])
+    tool_case("amber-md", "b1:between-min",
+              {"stages": [mdst("eq"), mdst("p1", separate="yes"), dict(name="min", kind="min"),
+                          mdst("p2", separate="yes")], "separate_production": False}, items=["WG-43"])
+    tool_case("amber-md", "b1:production-separate=no", {"stages": [mdst("eq"), mdst("prod", production=True,
+                                                                                    separate="no")]},
+              items=["WG-43"])
+    tool_case("amber-md", "b1:dry-label-checks",
+              {"stages": [mdst("a", dry="relax 1"), mdst("b", dry="pdb_x"), mdst("c", dry="False"),
+                          mdst("d", dry="hot_1"), mdst("e", dry="hot-1"), mdst("f", dry="g", ntwx=0),
+                          mdst("dry-relax"), mdst("h", dry="relax"), dict(name="min", kind="min", dry="x y")]},
+              items=["WG-43"])
+    tool_case("amber-md", "b1:dry-prod-clash", {"stages": [mdst("eq"), mdst("dry-prod", production=True),
+                                                           mdst("x", dry="prod_")], "dry_traj": True},
+              items=["WG-43"])
+    tool_case("amber-md", "b1:ramps",
+              {"stages": [mdst("eq", temp0=300.0), mdst("heat", tempi=310.0, temp0=340.0, ramp=True,
+                                                         ramp_steps=1000),
+                          mdst("x", tempi=200.0, temp0=340.0), mdst("hot", temp0=360.0),
+                          mdst("cool", tempi=340.0, temp0=300.0, ramp=True, ramp_steps=1000)]}, items=["WG-43"])
+    tool_case("amber-md", "b1:true-false-in-the-project-file",
+              {"stages": [mdst("heat1", dry=False, separate=True), mdst("hold1", dry=False, export=False),
+                          "not a stage", mdst("relax1", dry=True, export=True)]}, items=["WG-47"])
+    gnone = {"convert": "none"}
+    gfiles = {"topology": f"{DUMMY}/sys.top", "coordinates": f"{DUMMY}/sys.gro"}
+    tool_case("gromacs", "b1:waiting-file+conda", dict(gnone, waiting_exit="file", conda_env="gmx",
+                                                       env_setup="module load cuda\n"), files=gfiles,
+              items=["WG-44", "WG-45"])
+    tool_case("gromacs", "b1:stage-after-production",
+              {"stages": copy.deepcopy(gst) + [dict(gst[2], name="post")]}, items=["WG-44"])
+    tool_case("gromacs", "b1:between-production",
+              dict(gnone, stages=copy.deepcopy(gst) + [dict(gst[2], name="mid"), dict(gst[3], name="md2")]),
+              files=gfiles, items=["WG-43"])
+
     # amber-build: options with values
     tool_case("amber-build", "ions", {"mg_count": 20, "salt_pairs": 15, "buffer": 12.5, "cation": "K+"})
     for model in ("micro", "nano"):
@@ -557,6 +641,24 @@ def plan_cases(add, TOOLS):
               ("m", "topology", "k", "topology"), ("m", "trajectory", "k", "trajectory")]))
     add("plan", "plan:titles", plan([node("a", "amber-build", 1, {}, build_files, title="System build (L-RNA)"),
                                      node("n", "note", 0, {"text": "x"}, title="Remember")]))
+    # milestone 9 B1: the master script stops after a step that waits with exit 0 (WG-44); the ramp check knows the
+    # temperature of an upstream Amber MD step (restart data temp0, WG-43)
+    two = [{"name": "eq", "kind": "md", "nstlim": 1000, "ntwx": 500},
+           {"name": "prod", "kind": "md", "nstlim": 1000, "ntwx": 500, "production": True}]
+    add("plan", "plan:b1:waiting-file",
+        plan([node("a", "amber-md", 1, {"waiting_exit": "file", "stages": two},
+                   {"topology": d("sys", "parm7"), "coordinates": d("sys", "rst7")}),
+              node("b", "amber-md", 2, {"stages": [{"name": "min", "kind": "min"}]})],
+             [("a", "topology", "b", "topology"), ("a", "restart", "b", "coordinates")]), items=["WG-44"])
+    cycle = [{"name": "heat1", "kind": "md", "nstlim": 1000, "ntwx": 500, "tempi": 320.0, "temp0": 340.0,
+              "ramp": True, "ramp_steps": 1000},
+             {"name": "cool1", "kind": "md", "nstlim": 1000, "ntwx": 500, "tempi": 340.0, "temp0": 300.0,
+              "ramp": True, "ramp_steps": 1000}]
+    add("plan", "plan:b1:ramp-after-an-md-step",
+        plan([node("a", "amber-md", 1, {"stages": [{"name": "eq", "kind": "md", "temp0": 300.0}]},
+                   {"topology": d("sys", "parm7"), "coordinates": d("sys", "rst7")}),
+              node("b", "amber-md", 2, {"stages": cycle})],
+             [("a", "topology", "b", "topology"), ("a", "restart", "b", "coordinates")]), items=["WG-43"])
     add("plan", "plan:mdbridge-steps",
         plan([node("h", "structure-builder", 1, {"sequence": "GGCAUC"}), node("b", "amber-build", 2),
               node("d", "restraint-dicts", 3, {}, {"structure": d("model", "pdb")})],

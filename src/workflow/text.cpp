@@ -702,12 +702,22 @@ std::vector<std::string> extraFlags(std::string_view text) {
     return out;
 }
 
-std::vector<std::string> envLines(std::string_view condaEnv, std::string_view envSetup) {
+std::vector<std::string> envLines(std::string_view condaEnv, std::string_view envSetup, bool separate,
+                                  bool condaSeparate) {
     std::vector<std::string> lines;
     const std::string conda = core::pythonStrip(condaEnv);
     if (!conda.empty()) {
-        lines.emplace_back("eval \"$(conda shell.bash hook)\"");
-        lines.push_back("conda activate " + conda);
+        const bool local = separate && !condaSeparate;
+        const std::string indent = local ? "  " : "";
+        if (local) {  // WG-45: the comment names the program that sets the variable (MDATK 0.1.4.1: "MDATK")
+            lines.emplace_back("# conda only when MDBridge runs this script on this computer; a cluster job skips it");
+            lines.push_back("if [ -n \"${" + std::string(kLocalVariable) + ":-}\" ]; then");
+        }
+        lines.push_back(indent + "eval \"$(conda shell.bash hook)\"");
+        lines.push_back(indent + "conda activate " + conda);
+        if (local) {
+            lines.emplace_back("fi");
+        }
     }
     for (const std::string& line : core::pythonSplitlines(envSetup)) {
         if (!core::pythonStrip(line).empty()) {
@@ -719,7 +729,7 @@ std::vector<std::string> envLines(std::string_view condaEnv, std::string_view en
 
 std::vector<std::string> scriptHeader(std::string_view title, const HeaderNames& names, std::string_view condaEnv,
                                       std::string_view envSetup, std::string_view script,
-                                      std::span<const std::string> notes) {
+                                      std::span<const std::string> notes, bool separate, bool condaSeparate) {
     std::vector<std::string> lines = {
         "#!/bin/bash",
         "# " + std::string(title),
@@ -730,7 +740,7 @@ std::vector<std::string> scriptHeader(std::string_view title, const HeaderNames&
         lines.push_back("# " + note);
     }
     lines.insert(lines.end(), {"", "set -eo pipefail", "cd \"$(dirname \"$0\")\"", ""});
-    const std::vector<std::string> env = envLines(condaEnv, envSetup);
+    const std::vector<std::string> env = envLines(condaEnv, envSetup, separate, condaSeparate);
     if (!env.empty()) {
         lines.emplace_back("# Environment");
         lines.insert(lines.end(), env.begin(), env.end());

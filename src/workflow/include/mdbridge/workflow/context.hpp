@@ -84,6 +84,12 @@ PortValue* findPort(PortValues& values, std::string_view port);
 // Roles of generated files (schema.GeneratedFile.role).
 inline constexpr std::string_view kRoleRun = "run";                 // the step's main script (the master calls it)
 inline constexpr std::string_view kRoleRunSeparate = "run-separate";  // started by hand (e.g. on a cluster)
+
+// The waiting exit of a step's main script while its separately run script has not finished (MDATK 0.0.10 /
+// 0.0.13 base.WAITING_STATUS, WAITING_EXT; milestone 9 B1, WG-44): exit status 75 (sysexits' EX_TEMPFAIL), or,
+// in the step's 'exit 0' mode (waiting_exit "file"), exit 0 leaving <main script>.waiting beside itself.
+inline constexpr int kWaitingStatus = 75;
+inline constexpr std::string_view kWaitingExtension = ".waiting";
 inline constexpr std::string_view kRoleInput = "input";             // a program's control file
 inline constexpr std::string_view kRoleHelper = "helper";           // a small helper program
 

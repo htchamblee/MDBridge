@@ -15,7 +15,10 @@
 //   mdb.text                     format, repr, str, ascii, fortran_float, shell_quote, extra_lines,
 //                                extra_flags, env_lines, script_header, require_file, strip, lstrip,
 //                                rstrip, splitlines, split, lower, utf8.len, utf8.slice,
-//                                mdbridge_lines(ctx) (the lines that set MDBRIDGE, D3 / D6)
+//                                mdbridge_lines(ctx) (the lines that set MDBRIDGE, D3 / D6);
+//                                env_lines(s, separate) and script_header(title, ctx, s, script, notes,
+//                                separate): a separately run script's conda lines only with
+//                                MDATK_LOCAL unless s.conda_separate (MDATK 0.0.13; an addition to API 1)
 //   mdb.helper(name, constants, call, doc, imports)   an embedded helper script (embed)
 //   mdb.rna                      rna.py (workflow/rna.hpp)
 //   mdb.chem                     chem/generator_api.hpp; files as ctx.existing handles; and

@@ -7,9 +7,13 @@
 -- MDBridge's changes (docs/DIFFERENCES.md): WG-01, every path of a shell line through shell_quote (a
 -- hand-picked input with a space stays one word); WG-21, the posre helper takes L-DNA names (its text,
 -- src/workflow/helpers/posre.py, carries MDATK 0.1.0's is_nucleic); TERM-03, the acpype check names MDBridge's
--- ParmEd conversion.
+-- ParmEd conversion; WG-43 ... WG-45 (milestone 9 B1, MDATK 0.0.13 as 0.1.4.1 has it): the main script waits for
+-- the production script (exit status 75, or exit 0 + <main script>.waiting), skips the conversion and the stages
+-- production starts from once it has finished, runs the stages after production after the wait; the production
+-- script's conda lines need MDATK_LOCAL; a stage of the main script between production stages is an error.
 
 local text = mdb.text
+local md = mdb.require("md_common")
 local str, fmt, ff = text.str, text.format, text.fortran_float
 
 -- a path as one word of a shell line (WG-01); an empty path stays empty, as MDATK writes it
@@ -299,6 +303,52 @@ local function check(s, ctx)
   if s.maxwarn > 0 then
     issue("warning", "-maxwarn " .. fmt("d", s.maxwarn) .. " hides grompp warnings", {"maxwarn"})
   end
+  -- WG-43 (MDATK 0.0.13): the production script runs its stages one after the other, each from the last
+  local separate_production = false
+  if s.separate_production then
+    for _, st in ipairs(stages) do
+      separate_production = separate_production or (st.production and dynamic(st))
+    end
+  end
+  if separate_production then
+    local seps, between = {}, {}
+    for k, st in ipairs(stages) do
+      if st.production and dynamic(st) then
+        seps[#seps + 1] = k
+      end
+    end
+    for k = seps[1], seps[#seps] do
+      if not (stages[k].production and dynamic(stages[k])) then
+        between[#between + 1] = k
+      end
+    end
+    if #between > 0 then
+      local one = #between == 1
+      local later
+      for _, k in ipairs(seps) do
+        if k > between[1] then
+          later = k
+          break
+        end
+      end
+      local names, keys, steep = {}, {}, false
+      for _, k in ipairs(between) do
+        names[#names + 1] = tags[k]
+        if stages[k].integrator == "steep" then
+          steep = true
+          keys[#keys + 1] = "stages." .. fmt("d", k - 1) .. ".integrator"
+        else
+          keys[#keys + 1] = "stages." .. fmt("d", k - 1) .. ".production"
+        end
+      end
+      issue("error", (one and "stage " or "stages ") .. table.concat(names, ", ") .. " " .. (one and "runs" or "run")
+                     .. " in the main script between production stages: stage " .. tags[later] .. " would start "
+                     .. "from a structure that the main script writes only once the production script has finished, "
+                     .. "so neither could finish; make " .. (one and "it a production stage" or "them production stages")
+                     .. " or move " .. (one and "it" or "them") .. " before or after the production stages"
+                     .. (steep and " (a minimisation always runs in the main script)" or ""), keys)
+    end
+  end
   -- the temperatures of the dynamic stages, as a sorted set
   local temps = {}
   for _, st in ipairs(stages) do
@@ -420,8 +470,8 @@ local function generate(s, ctx)
   local prod_script = n("gromacs-prod", "sh")
   local notes = {"GROMACS " .. (s.gmx_version == "2024" and "2024+" or "2023.3") .. "."}
 
-  local function preamble(title, name)
-    local lines = text.script_header(title, ctx, s, name, notes)
+  local function preamble(title, name, separate)
+    local lines = text.script_header(title, ctx, s, name, notes, separate or false)
     local module_name = text.strip(s.module)
     if s.gmx_version == "2023" and module_name ~= "" then
       append(lines, {"module load " .. module_name, ""})
@@ -431,6 +481,28 @@ local function generate(s, ctx)
   end
 
   local main = preamble("GROMACS: conversion and MD stages", script)
+  local prod_split = false
+  if s.separate_production then
+    for _, st in ipairs(s.stages) do
+      prod_split = prod_split or (st.production and dynamic(st))
+    end
+  end
+  -- WG-44 (MDATK 0.0.13): the main script must not report success while production has not run (mdrun writes a
+  -- stage's .gro last); the conversion and the stages production starts from are skipped once it has finished
+  local waiting = {}
+  local flag = (prod_split and s.waiting_exit == "file") and md.waiting_file(script) or ""
+  if prod_split then
+    local done = {}
+    for k, st in ipairs(s.stages) do
+      if st.production and dynamic(st) then
+        done[#done + 1] = "[ -s " .. n(tags[k], "gro") .. " ]"
+      end
+    end
+    local head
+    head, waiting = md.separate_check(prod_script, done, "the production stages", flag)
+    append(main, head)
+  end
+  local pre_start = #main
   local need_posres = false
   for _, st in ipairs(s.stages) do
     need_posres = need_posres or st.posres
@@ -465,13 +537,7 @@ local function generate(s, ctx)
     append(main, {"# Position restraints for the RNA (used by stages with define = -DPOSRES)",
                   "python3 " .. quote(posre) .. " " .. quote(top), ""})
   end
-  local prod_split = false
-  if s.separate_production then
-    for _, st in ipairs(s.stages) do
-      prod_split = prod_split or (st.production and dynamic(st))
-    end
-  end
-  local prod = prod_split and preamble("GROMACS production", prod_script) or main
+  local prod = prod_split and preamble("GROMACS production", prod_script, true) or main
   local mdrun_flags = {}
   if s.gpu then
     mdrun_flags[#mdrun_flags + 1] = "-nb gpu -pme gpu -bonded gpu"
@@ -485,6 +551,8 @@ local function generate(s, ctx)
   end
   local flags = #mdrun_flags > 0 and (" " .. table.concat(mdrun_flags, " ")) or ""
   local prev_gro, prev_cpt, prev_kind = gro, "", "start"
+  local after = {}  -- split production: the stages that continue from it
+  local seen_prod = false
   for k, st in ipairs(s.stages) do
     local tag = tags[k]
     local dyn = dynamic(st)
@@ -499,7 +567,12 @@ local function generate(s, ctx)
     files[#files + 1] = mdb.file(n(tag, "mdp"), mdp(st, gen_vel, cont, tag .. ": stage " .. fmt("d", k),
                                                     s.mass_repartition),
                                  "input", "mdp of stage " .. tag)
-    local target = (prod_split and st.production and dyn) and prod or main
+    local target
+    if prod_split and st.production and dyn then
+      target, seen_prod = prod, true
+    else
+      target = seen_prod and after or main
+    end
     local ref = st.posres and (" -r " .. quote(prev_gro)) or ""
     local cpt = (dyn and cont and prev_cpt ~= "") and (" -t " .. quote(prev_cpt)) or ""
     local update = (s.gpu and s.update_gpu and st.integrator == "md") and " -update gpu" or ""
@@ -511,6 +584,21 @@ local function generate(s, ctx)
     prev_gro, prev_cpt = n(tag, "gro"), n(tag, "cpt")
     prev_kind = dyn and "md" or "min"
   end
+  if prod_split then  -- before production; then wait for it; then the stages that continue from it
+    local work = {}
+    for k = pre_start + 1, #main do
+      work[#work + 1] = main[k]
+      main[k] = nil
+    end
+    append(main, md.skip_when_done(work, "the production stages"))
+    if #after > 0 then
+      append(main, waiting)
+      append(main, after)
+      waiting = {}
+    end
+  end
+  append(main, waiting)
+  append(main, md.waiting_done(flag))
   files[#files + 1] = mdb.file(script, table.concat(main, "\n"), "run", "runs the GROMACS stages")
   if prod_split then
     files[#files + 1] = mdb.file(prod_script, table.concat(prod, "\n"), "run-separate", "production stages")

@@ -15,6 +15,7 @@
 
 #include "mdbridge/core/json.hpp"
 #include "mdbridge/core/log.hpp"
+#include "mdbridge/core/naming.hpp"
 #include "mdbridge/core/python.hpp"
 #include "mdbridge/core/text.hpp"
 
@@ -69,6 +70,44 @@ void assign(Table& table, const std::string& key, Value value) {
         }
     }
     table.emplace_back(key, std::move(value));
+}
+
+// MDATK 0.0.13 AmberMDTool.normalise (milestone 9 B1, DIFFERENCES WG-47): in the stage records of an amber-md
+// step, a stage's 'Run in the separate script' and 'Pass the trajectory on' written as true / false read as "yes" /
+// "no", and a dry label written as true / false as a label named after the stage (set after the normalisation:
+// `named`, the indices among the records that are tables) or none.
+Table amberMdFlags(const Table& settings, std::vector<std::size_t>& named) {
+    Table out = settings;
+    Value* raw = nullptr;
+    for (auto& [k, v] : out) {
+        if (k == "stages") {
+            raw = &v;  // (the last of a repeated key, as lookup)
+        }
+    }
+    Array* records = raw ? raw->get<Array>() : nullptr;
+    if (!records) {
+        return out;
+    }
+    std::size_t kept = 0;  // the records that are tables: only they become stages
+    for (Value& record : *records) {
+        Table* rec = record.get<Table>();
+        if (!rec) {
+            continue;
+        }
+        for (const char* key : {"separate", "export"}) {
+            if (const Value* v = lookup(*rec, key); v && v->type() == Value::Type::Bool) {
+                assign(*rec, key, Value(std::string(*v->get<bool>() ? "yes" : "no")));
+            }
+        }
+        if (const Value* v = lookup(*rec, "dry"); v && v->type() == Value::Type::Bool) {
+            if (*v->get<bool>()) {
+                named.push_back(kept);
+            }
+            assign(*rec, "dry", Value(std::string()));
+        }
+        ++kept;
+    }
+    return out;
 }
 
 // ---- Python semantics ------------------------------------------------------------------------
@@ -496,6 +535,8 @@ Table StepType::normalise(const Table& settings, std::vector<Issue>* issues,
         }
     };
 
+    std::vector<std::size_t> named;  // amber-md: the stages whose dry label is true (WG-47)
+    const Table given = name == "amber-md" ? amberMdFlags(settings, named) : settings;
     Table out = defaults();
     std::set<std::string> known;
     for (const auto& [k, v] : out) {
@@ -504,13 +545,13 @@ Table StepType::normalise(const Table& settings, std::vector<Issue>* issues,
     for (const Section& s : sections) {
         if (!s.repeat) {
             for (const Option& o : s.options) {
-                if (const Value* raw = lookup(settings, o.key)) {
+                if (const Value* raw = lookup(given, o.key)) {
                     coerceInto(out, o, *raw, o.key);
                 }
             }
             continue;
         }
-        const Value* raw = lookup(settings, s.key);
+        const Value* raw = lookup(given, s.key);
         if (!raw || raw->isNull()) {
             continue;
         }
@@ -535,10 +576,22 @@ Table StepType::normalise(const Table& settings, std::vector<Issue>* issues,
             }
             records.emplace_back(std::move(clean));
         }
+        if (s.key == "stages") {
+            for (const std::size_t k : named) {  // dry = true: a label named after the stage (its stage_tag)
+                if (k < records.size()) {
+                    if (Table* record = records[k].get<Table>()) {
+                        const Value* stage = lookup(*record, "name");
+                        const std::string stageName = stage ? stage->stringOr() : std::string();
+                        assign(*record, "dry", Value(sanitizeTag(stageName.empty() ? "stage" + std::to_string(k + 1)
+                                                                                  : stageName)));
+                    }
+                }
+            }
+        }
         assign(out, s.key, std::move(records));
     }
     std::set<std::string> unknown;  // sorted by code point, as Python sorts str
-    for (const auto& [k, v] : settings) {
+    for (const auto& [k, v] : given) {
         if (!known.count(k)) {
             unknown.insert(k);
         }
@@ -724,8 +777,14 @@ std::optional<std::string> settingComment(std::string_view tool, std::string_vie
 
 std::optional<std::string> settingComment(const StepType& type, std::string_view key) {
     for (const Section& s : type.sections) {
-        if (s.key == key && s.repeat) {
-            return optionText({}, s.tooltip, {});  // a Section has no label or choices
+        if (s.repeat) {
+            // WG-47 (MDATK 0.1.4.1 projectfile._tool_option): a repeated section's options belong to its records,
+            // never to the step, even when a step option shares the key (amber-md's dry_pdb of a stage and of
+            // the step; v0.0.4.1 took the first option of the key, the stage's)
+            if (s.key == key) {
+                return optionText({}, s.tooltip, {});  // a Section has no label or choices
+            }
+            continue;
         }
         for (const Option& o : s.options) {
             if (o.key == key) {

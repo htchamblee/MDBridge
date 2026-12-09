@@ -236,6 +236,7 @@ def apply_mdatk():
     _patch_wg22()
     _patch_am03()
     _patch_amber_md()
+    _patch_b1_gromacs()
     _patch_modelling()
     _patch_vmd_groups()
     _patch_builder()
@@ -348,6 +349,15 @@ SCHEMA_TEXTS = [
      "to_lrna.sh)", "Runs 'mdbridge pdb clean --scheme amber' (replaces to_lrna.sh)"),
     ("amber-build", "pbradii", "tooltip", "MDATK's leaprc files do not change it",  # WG-37 (MDATK 0.1.4's option)
      "the leaprc files the build sources do not change it"),
+    # WG-45, WG-46 (milestone 9 B1, MDATK 0.1.4.1's options): MDBridge runs the scripts and reports the waiting step
+    ("amber-md", "waiting_exit", "tooltip", "MDATK (and the plan's master script) reports",
+     "MDBridge (and the plan's master script) reports"),
+    ("gromacs", "waiting_exit", "tooltip", "MDATK (and the plan's master script) reports",
+     "MDBridge (and the plan's master script) reports"),
+    ("amber-md", "conda_separate", "tooltip", "only when MDATK runs it on this computer",
+     "only when MDBridge runs it on this computer"),
+    ("gromacs", "conda_separate", "tooltip", "only when MDATK runs it on this computer",
+     "only when MDBridge runs it on this computer"),
 ]
 
 
@@ -435,6 +445,7 @@ def schema_0141_texts():
         for opt in section.options:
             if opt.key == "salt_pairs" and opt.tooltip == SALT_TOOLTIP_OLD:
                 opt.tooltip = SALT_TOOLTIP_NEW
+    schema_b1_texts()  # WG-42
 
 
 def schema_0141():
@@ -475,6 +486,155 @@ def schema_0141():
         for port in tool.inputs:
             if port.name == "trajectory" and "dcd" not in port.kinds:
                 port.kinds = tuple(port.kinds) + ("dcd",)
+    schema_b1()  # WG-42 ... WG-46 (milestone 9 B1: MDATK 0.0.13's stage model, as 0.1.4.1 has it)
+
+
+# Milestone 9 B1 (MDATK 0.0.13's Amber MD stage model as 0.1.4.1 has it, its own code ported; docs/DIFFERENCES.md
+# WG-42 ... WG-47): the stage options separate / export / dry / dry_pdb, the step's waiting exit and the conda lines
+# of the separate script (MDATK_LOCAL, 'Conda in the separate script on a cluster too')
+AUTO_YES_NO = [("auto", "Auto"), ("yes", "Yes"), ("no", "No")]
+PRODUCTION_TOOLTIP = (
+    "Shorthand for a production run, through the Auto settings below: the stage goes into the separate production "
+    "script (with the step's 'Separate production script'), its trajectory is passed on to analysis / visualisation "
+    "steps, and with the step's 'Dry, imaged production trajectory' it is dried into dry-prod.nc unless it has a dry "
+    "label of its own. 'Run in the separate script' and 'Pass the trajectory on' set to Yes or No override it.")
+STAGE_OPTIONS_B1 = [
+    ("separate", "Run in the separate script", "choice", "auto",
+     "Auto: in the step's separately run script (e.g. on a cluster) when it is a 'Production stage' and the step's "
+     "'Separate production script' is on, otherwise in the main script. Yes: in the separate script, also when it is "
+     "no production stage or that step option is off. No: in the main script. The main script runs the stages before "
+     "the first separate one, waits for the separate script, then runs the rest, so the separately run stages must "
+     "follow one another (a stage of the main script between two of them is an error).", {}),
+    ("export", "Pass the trajectory on", "choice", "auto",
+     "Whether the stage's trajectory goes out on the step's 'Trajectory' output to analysis / visualisation steps. "
+     "Auto: when it is a 'Production stage' (with Auto on every stage and no production stage with frames, the last MD "
+     "stage with a trajectory goes out, as before). Yes / No: always / never, whatever 'Production stage' says; once a "
+     "stage says Yes or No, no other stage goes out in place of the ones asked for. Yes needs trajectory frames "
+     "(ntwx > 0).", {}),
+    ("dry", "Dry trajectory label", "text", "",
+     "A label of letters, digits, '-' and '_' (empty: none): cpptraj autoimages this stage's trajectory, strips the "
+     "step's 'Strip mask (trajectory)' and writes <project>_<step>_dry-<label>.nc (and the dry topology) right after "
+     "the stage, in its script; stages with the same label are concatenated, in stage order, into one file with an "
+     "output of its own. Needs trajectory frames (ntwx > 0). The label 'prod' joins the step's dry production "
+     "trajectory (dry-prod.nc). A label takes precedence over the step's 'Dry, imaged production trajectory', which "
+     "covers the production stages without one. Reserved: pdb, topology, trajectory and labels starting with pdb_ "
+     "(names of the step's other dry outputs). In a project file, dry = true names it after the stage (false: none).",
+     {"placeholder": "e.g. relax1"}),
+    ("dry_pdb", "Dry PDB of its last frame", "bool", False,
+     "Right after the stage, cpptraj strips the step's 'Strip mask' from its final restart and writes "
+     "<project>_<step>_dry-<stage>.pdb, with an output of its own - e.g. the structure at the top of a heating ramp. "
+     "Independent of the step's 'Dry PDB before production'; needs no trajectory frames.", {}),
+]
+WAITING_STATUS = 75
+WAITING_EXT = ".waiting"
+WAITING_EXIT = ("waiting_exit", "While the separate script has not finished", "radio", "status",
+                f"What the main script does while the step's separately run script has not finished. Exit status "
+                f"{WAITING_STATUS}: it stops with that status ('waiting'), which a batch scheduler counts as a failure "
+                f"(sbatch --dependency=afterok cancels the jobs submitted after it, e.g. the separate script). Exit 0 + "
+                f"{WAITING_EXT} file: it leaves <main script>{WAITING_EXT} beside itself and exits 0, so those jobs "
+                f"start; the file is removed when the script starts and when it finishes. MDATK (and the plan's master "
+                f"script) reports the step as waiting either way and does not start the steps after it.")
+WAITING_EXIT_CHOICES = [("status", f"Exit status {WAITING_STATUS}"), ("file", f"Exit 0 + {WAITING_EXT} file")]
+LOCAL_VAR = "MDATK_LOCAL"
+SEPARATE_CONDA = ("conda_separate", "Conda in the separate script on a cluster too", "bool", False,
+                  "The separately run script (production, e.g. on a cluster) activates the conda environment only when "
+                  f"MDATK runs it on this computer (RNAdo's 'Also run the scripts marked run separately here', or "
+                  f"{LOCAL_VAR}=1 bash <script>); a cluster job skips it, as clusters set up their own programs (the "
+                  "Setup commands run everywhere). Tick to activate it on the cluster too. With a Cluster job header "
+                  "the step's main script skips it as well while the job runs it (in the job, the cluster's modules "
+                  "set up the programs).")
+# (step type, option key, MDATK v0.0.4.1's help, 0.1.4.1's): the help of options 0.0.4.1 has that B1 changed
+B1_TEXTS = [
+    ("amber-md", "separate_production", "Production stages go into their own script (e.g. to run them on a cluster).",
+     "Production stages go into their own script (e.g. to run them on a cluster). A stage's 'Run in the separate "
+     "script' set to Yes or No takes precedence for that stage."),
+    ("amber-md", "dry_pdb", "cpptraj strips water and ions from the last restart of the main script (before the "
+     "production script) - for a visual check of the equilibrated structure.",
+     "cpptraj strips water and ions from the last restart of the main script (before the production script) - for a "
+     "visual check of the equilibrated structure. Any MD stage can write one of its own as well ('Dry PDB of its last "
+     "frame')."),
+    ("amber-md", "strip_mask", "cpptraj mask of atoms removed in the dry PDB / trajectory.",
+     "cpptraj mask of atoms removed in the dry PDBs (this one and those of stages)."),
+    ("amber-md", "dry_traj", "cpptraj autoimage + strip of the production trajectories (and the matching dry "
+     "topology) for visualisation.",
+     "cpptraj autoimage + strip of the production trajectories (and the matching dry topology) for visualisation, "
+     "concatenated into dry-prod.nc. A production stage with a dry label of its own goes into that label's file "
+     "instead; a stage labelled 'prod' joins this one."),
+    ("amber-md", "dry_mask", "cpptraj mask removed from the dry trajectory.",
+     "cpptraj mask removed from the dry trajectories (the production one and those of stage dry labels)."),
+]
+
+
+def schema_b1_texts():
+    """B1's help of options v0.0.4.1 has (WG-42): 'Production stage' and the step's final-structure options, as
+    0.1.4.1 words them; the comment of a step-level setting from the step's own option, never from a stage
+    option of that key (WG-47, MDATK 0.1.4.1 projectfile._tool_option). Idempotent."""
+    from mdatk import projectfile
+    from mdatk.workflows import amber, registry
+
+    if not getattr(projectfile._tool_option, "b1", False):
+        def _tool_option(tool_name, key):
+            """MDATK 0.1.4.1's: a repeated section's options belong to its records, never to the step, even when a
+            step option shares the key (amber-md's dry_pdb of a stage and of the step)."""
+            tool = projectfile._tool(tool_name)
+            if tool is None:
+                return None
+            for s in tool.sections:
+                if s.repeat:
+                    if s.key == key:
+                        return s
+                    continue
+                for o in s.options:
+                    if o.key == key:
+                        return o
+            return None
+
+        _tool_option.b1 = True
+        projectfile._tool_option = _tool_option
+    for opt in amber.STAGE_OPTIONS:
+        if opt.key == "production":
+            opt.tooltip = PRODUCTION_TOOLTIP
+    for tool, key, old, new in B1_TEXTS:
+        for section in registry.TOOLS[tool].sections:
+            for opt in section.options:
+                if opt.key == key and opt.tooltip == old:
+                    opt.tooltip = new
+
+
+def schema_b1():
+    """B1's schema (WG-42, WG-45, WG-46; MDATK 0.1.4.1's options): the stage options of Amber MD after 'Production
+    stage', the step's waiting exit after 'Separate production script' (GROMACS: only with it), the conda option
+    of the separate script at the end of both steps' Environment, and the strip masks needed by stages too (no
+    longer greyed with the step's own dry options off). Idempotent."""
+    import dataclasses
+
+    from mdatk.workflows import amber, gromacs
+    from mdatk.workflows.schema import Option
+
+    schema_b1_texts()
+    keys = [o.key for o in amber.STAGE_OPTIONS]
+    if "separate" not in keys:
+        at = keys.index("production") + 1
+        md = {"kind": "md"}
+        new = [Option(key, label, kind, default, tooltip, requires=dict(md),
+                      **(dict(choices=list(AUTO_YES_NO)) if kind == "choice" else {}), **extra)
+               for key, label, kind, default, tooltip, extra in STAGE_OPTIONS_B1]
+        amber.STAGE_OPTIONS[at:at] = new  # in place: the stages section holds the list
+    for tool, after, requires in ((amber.AmberMDTool, "separate_production", None),
+                                  (gromacs.GromacsTool, "separate_production", {"separate_production": True})):
+        for section in tool.sections:
+            keys = [o.key for o in section.options]
+            if after in keys and "waiting_exit" not in keys:
+                opt = Option(*WAITING_EXIT, choices=list(WAITING_EXIT_CHOICES))
+                if requires:
+                    opt = dataclasses.replace(opt, requires=dict(requires))
+                section.options.insert(keys.index(after) + 1, opt)
+            if section.key == "environment" and "conda_separate" not in keys:
+                section.options.append(Option(*SEPARATE_CONDA))
+    for section in amber.AmberMDTool.sections:
+        for opt in section.options:
+            if opt.key in ("strip_mask", "dry_mask"):
+                opt.requires = {}
 
 
 # AM-06 (MDATK 0.1.3, amber.py): the NBfix19 option's help and the ParmEd comment name the paper of the pair values
@@ -1170,26 +1330,363 @@ def _patch_am03():
 # ---------------------------------------------------------------------------------------------
 # amber-md: WG-01 (DISANG), WG-04, WG-05
 
+# ---------------------------------------------------------------------------------------------
+# Milestone 9 B1: MDATK 0.0.13's Amber MD stage model and waiting exit, as MDATK 0.1.4.1 has them (its own code,
+# ported: amber.py AmberMDTool, base.py separate_check / skip_when_done / waiting_file / waiting_done / env_lines,
+# gromacs.py GromacsTool, plan.py master_script). WG-42 ... WG-47 of docs/DIFFERENCES.md.
+
+FINISHED_PATTERN = r"Total wall time|Run +done at"
+FINISHED_FN = ["# a stage counts as finished when its output has the final timing lines",
+               '# (pmemd: "Total wall time", sander: "Run   done at")',
+               f'finished() {{ [ -s "$1" ] && grep -qE "{FINISHED_PATTERN}" "$1"; }}', ""]
+DRY_PROD = "prod"
+DRY_LABEL = re.compile(r"[A-Za-z0-9_-]+")
+RESERVED_DRY_LABELS = ("pdb", "topology", "trajectory")
+RESERVED_DRY_PREFIX = "pdb_"
+BOOLEAN_WORDS = ("true", "false", "yes", "no", "on", "off")
+STAGES_RAN = "STAGES_RAN"
+OUT_OF_DATE_FN = ["# a dry copy is out of date when it is missing or older than the output of one of its runs",
+                  'dry_out_of_date() { [ -s "$1" ] || return 0; local f="$1" o; shift; '
+                  'for o in "$@"; do [ "$f" -ot "$o" ] && return 0; done; return 1; }', ""]
+PART_EXT = ".part"
+# WG-45: the comment of the separate script's conda lines names the program that sets MDATK_LOCAL (0.1.4.1: MDATK)
+LOCAL_CONDA_COMMENT = "# conda only when MDBridge runs this script on this computer; a cluster job skips it"
+
+
+def waiting_file(script: str) -> str:
+    return script + WAITING_EXT
+
+
+def dry_label_problem(label: str) -> str:
+    if not DRY_LABEL.fullmatch(label):
+        return "may hold only letters, digits, '-' and '_'"
+    if label in RESERVED_DRY_LABELS or label.startswith(RESERVED_DRY_PREFIX):
+        return ("is reserved: dry_pdb, dry_topology, dry_trajectory and dry_pdb_<stage> name the step's other dry "
+                "outputs")
+    if label.lower() in BOOLEAN_WORDS:
+        return "reads as a true/false value: give a name (e.g. the stage's) or leave it empty"
+    return ""
+
+
+class StageRoles:
+    def __init__(self, separate, exported, dry, dry_pdbs):
+        self.separate, self.exported, self.dry, self.dry_pdbs = separate, exported, dry, dry_pdbs
+
+    @property
+    def split(self):
+        return any(self.separate)
+
+    @property
+    def main(self):
+        return [k for k, sep in enumerate(self.separate) if not sep]
+
+
+def stage_list(names):
+    return ("stage " if len(names) == 1 else "stages ") + ", ".join(names)
+
+
+def env_lines_b1(s, separate=False):
+    """0.1.4.1's base.env_lines without what later waves bring (the setup file, P25; MDATK_JOB, C2): in a separately
+    run script the conda lines run only when MDATK_LOCAL is set (WG-45), unless conda_separate."""
+    lines = []
+    if s.get("conda_env", "").strip():
+        conda = ['eval "$(conda shell.bash hook)"', f"conda activate {s['conda_env'].strip()}"]
+        if separate and not s.get("conda_separate"):
+            conda = [LOCAL_CONDA_COMMENT, f'if [ -n "${{{LOCAL_VAR}:-}}" ]; then'] + [f"  {c}" for c in conda] + ["fi"]
+        lines += conda
+    for line in (s.get("env_setup") or "").splitlines():
+        if line.strip():
+            lines.append(line.rstrip())
+    return lines
+
+
+def script_header_b1(title, ctx, s, script, notes=(), separate=False):
+    from mdatk.workflows import base
+
+    lines = ["#!/bin/bash", f"# {title}",
+             f"# Project {ctx.project}, step {ctx.step:02d} - written by {base.PROJECT_ABBREV} {base.__version__} "
+             f"on {base._dt.date.today().isoformat()}.",
+             f"# {base.PROJECT_ABBREV} only writes this script; review it, then run it with: bash {script}"]
+    lines += [f"# {n}" for n in notes]
+    lines += ["", "set -eo pipefail", 'cd "$(dirname "$0")"', ""]
+    env = env_lines_b1(s, separate)
+    if env:
+        lines += ["# Environment"] + env + [""]
+    return lines
+
+
+def separate_check(script, finished, what, flag=""):
+    tests = [f"  {t} &&" for t in finished[:-1]] + [f"  {finished[-1]}"]
+    head = [f"# {what[:1].upper() + what[1:]} run in a separate script, e.g. on a cluster: this step is "
+            f"complete once", f"# bash {script} has finished",
+            "separate_done() {", *tests, "}", ""]
+    if flag:
+        head += [f"# While they have not finished, this script exits 0 and leaves {flag}",
+                 f"# (instead of exit status {WAITING_STATUS}); every run starts without it", f"rm -f {flag}", ""]
+    tail = [f"# The step is not complete before {what} have finished",
+            "if ! separate_done; then",
+            f'  echo "WAITING: {what} have not finished. Run them (e.g. on a cluster) with:" >&2',
+            f'  echo "  bash $PWD/{script}" >&2',
+            '  echo "then run this script again." >&2']
+    if flag:
+        tail += [f'  echo "WAITING: {what} have not finished: bash {script}, then this script again" > {flag}',
+                 "  exit 0"]
+    else:
+        tail.append(f"  exit {WAITING_STATUS}")
+    return head, tail + ["fi", ""]
+
+
+def waiting_done(flag):
+    return ["# The step is complete: it no longer waits", f"rm -f {flag}", ""] if flag else []
+
+
+def skip_when_done(lines, what):
+    if not lines:
+        return []
+    body = list(lines)
+    while body and not body[-1].strip():
+        body.pop()
+    if not any("<<" in ln for ln in body):
+        body = [f"  {ln}" if ln else ln for ln in body]
+    return (["if separate_done; then", f'  echo "{what} have finished: the work before them is not run again"',
+             "else"] + body + ["fi", ""])
+
+
 def _patch_amber_md():
+    """MDATK 0.1.4.1's AmberMDTool (B1: the stage model of 0.0.13 and the ramp checks; WG-04, WG-05 of 0.1.0, which
+    MDBridge had already) with MDBridge's departures: WG-01's DISANG check, WC-04's TOP quoting; hand-picked paths are
+    quoted by the plan (quote_chosen)."""
     from mdatk.workflows import amber
-    from mdatk.workflows.base import require_file, script_header, shell_quote
-    from mdatk.workflows.schema import GeneratedFile, Issue
+    from mdatk.workflows.base import PortValue, Tool, require_file, shell_quote
+    from mdatk.workflows.naming import sanitize_tag
+    from mdatk.workflows.schema import GeneratedFile, Issue, Port
 
     T = amber.AmberMDTool
-    check = T.check
 
-    def check_fixed(self, s, ctx):
-        out = check(self, s, ctx)
+    def _choice(st, key):
+        value = st.get(key, "auto")
+        return value if st.get("kind") == "md" and value in ("yes", "no") else "auto"
+
+    def dry_label(st):
+        value = st.get("dry")
+        return value.strip() if st.get("kind") == "md" and isinstance(value, str) else ""
+
+    def normalise(self, settings, issues=None):
+        settings = dict(settings or {})
+        raw = settings.get("stages")
+        named = []
+        if isinstance(raw, list):
+            records = []
+            kept = 0
+            for rec in raw:
+                if isinstance(rec, dict):
+                    if any(isinstance(rec.get(key), bool) for key in ("dry", "separate", "export")):
+                        rec = dict(rec)
+                        for key in ("separate", "export"):
+                            if isinstance(rec.get(key), bool):
+                                rec[key] = "yes" if rec[key] else "no"
+                        if isinstance(rec.get("dry"), bool):
+                            if rec["dry"]:
+                                named.append(kept)
+                            rec["dry"] = ""
+                    kept += 1
+                records.append(rec)
+            settings["stages"] = records
+        out = Tool.normalise(self, settings, issues)
+        for k in named:
+            out["stages"][k]["dry"] = self.stage_tag(out["stages"][k], k)
+        return out
+
+    def roles(self, s):
+        stages = s.get("stages", [])
+        separate = []
+        for st in stages:
+            mode = _choice(st, "separate")
+            separate.append(bool(s.get("separate_production") and st.get("production")) if mode == "auto"
+                            else mode == "yes")
+        traj = [k for k, st in enumerate(stages) if st.get("kind") == "md" and st.get("ntwx", 0) > 0]
+        export = [_choice(st, "export") for st in stages]
+        exported = [k for k in traj if (stages[k].get("production") if export[k] == "auto" else export[k] == "yes")]
+        if not exported and all(e == "auto" for e in export):
+            exported = traj[-1:]
+        dry = {}
+        for k in traj:
+            label = dry_label(stages[k])
+            if label and dry_label_problem(label):
+                label = ""
+            if not label and s.get("dry_traj") and stages[k].get("production"):
+                label = DRY_PROD
+            if label:
+                dry.setdefault(label, []).append(k)
+        dry_pdbs = [k for k, st in enumerate(stages) if st.get("kind") == "md" and st.get("dry_pdb")]
+        return StageRoles(separate, exported, dry, dry_pdbs)
+
+    T._choice = staticmethod(_choice)
+    T.dry_label = staticmethod(dry_label)
+    T.normalise = normalise
+    T.roles = roles
+
+    def output_ports(self, s):
+        roles_ = self.roles(s)
+        tags = [self.stage_tag(st, k) for k, st in enumerate(s.get("stages", []))]
+        ports = [Port("topology", "Topology (parm7)", ("parm7",)),
+                 Port("restart", "Final restart (rst7)", ("rst7",))]
+        if roles_.exported:
+            ports.append(Port("trajectory", "Trajectory", ("nc",), multiple=True))
+        if s.get("dry_pdb") and roles_.main:
+            ports.append(Port("dry_pdb", "Dry final PDB", ("pdb",)))
+        if roles_.dry:
+            ports.append(Port("dry_topology", "Dry topology", ("parm7",)))
+        if DRY_PROD in roles_.dry:
+            ports.append(Port("dry_trajectory", "Dry trajectory", ("nc",)))
+        for label, members in roles_.dry.items():
+            if label != DRY_PROD:
+                names = [tags[k] for k in members]
+                ports.append(Port(f"dry_{label}", f"Dry trajectory {label}" + (
+                    f" ({', '.join(names)})" if names != [label] else ""), ("nc",),
+                    tooltip=f"Dry, imaged trajectory of {stage_list(names)} (dry label {label})"))
+        for k in roles_.dry_pdbs:
+            ports.append(Port(f"dry_pdb_{tags[k]}", f"Dry PDB of {tags[k]}", ("pdb",),
+                              tooltip=f"Dry PDB of the last frame of stage {tags[k]}"))
+        return [p for i, p in enumerate(ports) if p.name not in {q.name for q in ports[:i]}]
+
+    T.output_ports = output_ports
+
+    def check(self, s, ctx):
+        out = []
         stages = s["stages"]
         if not stages:
-            return out
-        # WG-36 (MDATK 0.1.1's condition, the rule of 0.1.4's greyed tempi): a ramp starts at tempi, so tempi is
-        # not "ignored when velocities are continued" on a ramped stage
-        ramped = {(f"stages.{k}.tempi",) for k, st in enumerate(stages) if st["kind"] == "md" and st["ramp"]}
-        out = [i for i in out if not (tuple(i.keys) in ramped
-                                      and i.message.endswith(": tempi is ignored when velocities are continued"))]
+            return [Issue("error", "add at least one stage", ("stages",))]
         tags = [self.stage_tag(st, k) for k, st in enumerate(stages)]
+        for k, st in enumerate(stages):
+            if tags.count(tags[k]) > 1:
+                out.append(Issue("error", f"stage name '{tags[k]}' is used twice", (f"stages.{k}.name",)))
+            if st["name"] and tags[k] != st["name"]:
+                out.append(Issue("info", f"stage '{st['name']}' is written as '{tags[k]}' in file names",
+                                 (f"stages.{k}.name",)))
+        top = ctx.data("topology")
+        if top.get("box") is False:
+            out.append(Issue("error", "the topology has no periodic box; these stages need one (ntb>0)",
+                             ("input:topology",)))
+        needs = [k for k, st in enumerate(stages) if st["distres"]]
+        if needs and not ctx.has("restraints"):
+            out.append(Issue("error", f"stages {', '.join(tags[k] for k in needs)} use helix distance "
+                                      "restraints but no DISANG file is connected or chosen (an 'Amber · "
+                                      "helix restraints' step writes one)",
+                             tuple(f"stages.{k}.distres" for k in needs) + ("input:restraints",)))
         modes = self._restart_modes(s, ctx)
+        prev_kind = None
+        temps = []
+        jumps = False
+        crd = ctx.data("coordinates")
+        prev_temp = crd.get("temp0") if crd.get("velocities", s["input_velocities"]) else None
+        prev_name = "the input restart"
+        no_frames = []
+        for k, st in enumerate(stages):
+            key = f"stages.{k}."
+            label = f"stage {tags[k]}"
+            if st["posres"] and st["posres_wt"] <= 0:
+                out.append(Issue("error", f"{label}: positional restraints need a positive weight",
+                                 (key + "posres_wt",)))
+            if st["kind"] == "min":
+                if st["ncyc"] > st["maxcyc"] and st["ntmin"] == "1":
+                    out.append(Issue("warning", f"{label}: ncyc exceeds maxcyc, so conjugate gradient never "
+                                                "starts", (key + "ncyc",)))
+                prev_kind = "min"
+                prev_temp = None
+                continue
+            irest, _ntx = modes[k]
+            if st["restart"] == "continue" and prev_kind == "min":
+                out.append(Issue("error", f"{label}: cannot continue velocities after a minimisation "
+                                          "(use Auto or New)", (key + "restart",)))
+            if st["restart"] == "continue" and prev_kind is None and not (
+                    ctx.data("coordinates").get("velocities", s["input_velocities"])):
+                out.append(Issue("error", f"{label}: the starting coordinates have no velocities to "
+                                          "continue (tick 'Input coordinates have velocities' or use New)",
+                                 (key + "restart", "input_velocities")))
+            if st["dt"] > 0.001 and not st["shake"]:
+                out.append(Issue("error", f"{label}: dt > 0.001 ps needs SHAKE", (key + "dt", key + "shake")))
+            if st["dt"] > 0.0025 and not top.get("hmr"):
+                lvl = "warning" if top.get("hmr") is None else "error"
+                out.append(Issue(lvl, f"{label}: dt = {st['dt']:g} ps needs hydrogen mass "
+                                      "repartitioning in the topology", (key + "dt",)))
+            if st["dt"] > 0.0045:
+                out.append(Issue("error", f"{label}: dt above 0.004 ps is unstable", (key + "dt",)))
+            if st["thermostat"] == "langevin" and st["gamma_ln"] <= 0:
+                out.append(Issue("error", f"{label}: Langevin needs gamma_ln > 0", (key + "gamma_ln",)))
+            if st["ensemble"] == "npt" and irest == 0 and st["tempi"] < 50:
+                out.append(Issue("warning", f"{label}: heating from {st['tempi']:g} K at constant "
+                                            "pressure can collapse the box; heat in NVT first",
+                                 (key + "ensemble",)))
+            if st["ramp"]:
+                if st["ramp_steps"] > st["nstlim"]:
+                    out.append(Issue("error", f"{label}: the ramp is longer than the stage",
+                                     (key + "ramp_steps",)))
+                if irest == 1 and (st["tempi"] <= st["temp0"] if prev_temp is None
+                                   else abs(st["tempi"] - prev_temp) >= 1e-6):
+                    if prev_temp is None:
+                        out.append(Issue("warning", f"{label}: a ramp from tempi on a continued run starts "
+                                                    "below the current temperature", (key + "ramp",)))
+                    else:
+                        out.append(Issue("warning", f"{label}: the ramp starts at tempi = {st['tempi']:g} K, but "
+                                                    f"{prev_name} ended at {prev_temp:g} K", (key + "ramp",
+                                                                                              key + "tempi")))
+            if irest == 1 and not st["ramp"] and st["tempi"] not in (0.0, st["temp0"]) and st["restart"] != "new":
+                out.append(Issue("info", f"{label}: tempi is ignored when velocities are continued",
+                                 (key + "tempi",)))
+            export = _choice(st, "export")
+            if st["ntwx"] == 0 and export == "yes":
+                out.append(Issue("error", f"{label}: its trajectory is to be passed on ('Pass the trajectory on': "
+                                          "Yes), but it writes none (ntwx=0): set ntwx above 0, or 'Pass the "
+                                          "trajectory on' to No", (key + "ntwx", key + "export")))
+            elif st["ntwx"] == 0 and export == "auto" and st["production"]:
+                no_frames.append(k)
+            dry = dry_label(st)
+            if dry:
+                problem = dry_label_problem(dry)
+                if problem:
+                    out.append(Issue("error", f"{label}: the dry label '{dry}' {problem}", (key + "dry",)))
+                if st["ntwx"] == 0:
+                    out.append(Issue("error", f"{label}: the dry label '{dry}' needs a trajectory: set "
+                                              "'Trajectory frame every (ntwx)' above 0", (key + "dry", key + "ntwx")))
+            if st["ntwx"] and st["nstlim"] % st["ntwx"]:
+                out.append(Issue("info", f"{label}: nstlim is not a multiple of ntwx", (key + "ntwx",)))
+            if not st["netcdf"] and st["ntwx"]:
+                out.append(Issue("warning", f"{label}: ASCII trajectories are large and slow; NetCDF "
+                                            "(ioutfm=1) is recommended", (key + "netcdf",)))
+            if st["ig"] not in (None, -1) and st["segments"] > 1 and st["thermostat"] == "langevin":
+                out.append(Issue("warning", f"{label}: a fixed Langevin seed repeats the same random "
+                                            "forces in every segment (use ig=-1)", (key + "ig",)))
+            if st["ensemble"] == "npt" and st["barostat"] == "mc" and st["taup"] != 1.0:
+                out.append(Issue("info", f"{label}: taup has no effect with the Monte Carlo barostat",
+                                 (key + "taup",)))
+            if temps and abs(st["temp0"] - temps[-1][2]) >= 1e-6 and not (
+                    st["ramp"] and abs(st["tempi"] - temps[-1][2]) < 1e-6):
+                jumps = True
+            temps.append((k, tags[k], st["temp0"]))
+            prev_kind = "md"
+            prev_temp, prev_name = st["temp0"], label
+            dup = amber._duplicated_keys(st["extra_cntrl"])
+            if dup:
+                out.append(Issue("warning", f"{label}: extra &cntrl settings override generated ones: "
+                                            f"{', '.join(dup)}", (key + "extra_cntrl",)))
+        roles_ = self.roles(s)
+        asked = [j for j in roles_.exported if stages[j]["production"] or _choice(stages[j], "export") == "yes"]
+        for k in no_frames:
+            instead = ("" if asked else f": the 'Trajectory' output carries stage {tags[roles_.exported[0]]} instead"
+                       if roles_.exported else ": the step passes no trajectory on")
+            out.append(Issue("warning", f"stage {tags[k]}: production stage without trajectory output (ntwx=0)"
+                             + instead, (f"stages.{k}.ntwx",)))
+        md_stages = [j for j, x in enumerate(stages) if x["kind"] == "md"]
+        if roles_.exported and not asked and not no_frames and roles_.exported[-1] != md_stages[-1]:
+            fell = roles_.exported[-1]
+            later = [j for j in md_stages if j > fell]
+            out.append(Issue("warning", f"{stage_list([tags[j] for j in later])} "
+                                        f"{'writes' if len(later) == 1 else 'write'} no trajectory frames "
+                                        f"(ntwx=0), so the 'Trajectory' output carries stage {tags[fell]} "
+                                        "instead: set ntwx above 0, or say with 'Pass the trajectory on' which "
+                                        "stage goes out (No on every stage: none)",
+                             tuple(f"stages.{j}.ntwx" for j in later) + (f"stages.{fell}.export",)))
         # WG-05 (MDATK 0.1.0)
         for k, st in enumerate(stages):
             nseg = st["segments"] if st["kind"] == "md" else 1
@@ -1205,25 +1702,137 @@ def _patch_amber_md():
                         out.append(Issue("error", f"stages {tags[k]} ({what}) and {tag} would write the same files "
                                                   f"({ctx.project}_{ctx.step:02d}_{tag}_…): rename one of them",
                                          (f"stages.{k}.name", f"stages.{j}.name")))
+        files = {}
+        for dry in roles_.dry:
+            files.setdefault(sanitize_tag(f"dry-{dry}"), []).append(dry)
+        raw = {r["rtag"]: r for r in self._segments(s, ctx) if r["nc"]}
+        for ftag, labels in files.items():
+            ks = [k for dry in labels for k in roles_.dry[dry]]
+            if len(labels) > 1:
+                out.append(Issue("error", f"the dry labels {', '.join(repr(d) for d in labels)} would write the "
+                                          f"same file ({ctx.name(ftag, 'nc')}); give them one label or "
+                                          "distinct ones", tuple(f"stages.{k}.dry" for k in ks)))
+            if ftag in raw:
+                r = raw[ftag]
+                what = ("the dry production trajectory" if labels == [DRY_PROD] else
+                        f"the dry label{'s' * (len(labels) > 1)} {', '.join(repr(d) for d in labels)}")
+                seg = f" (segment {r['seg']})" if r["nseg"] > 1 else ""
+                out.append(Issue("error", f"{what} would write {ctx.name(ftag, 'nc')}, the trajectory of stage "
+                                          f"{tags[r['index']]}{seg}: rename one of them",
+                                 tuple(f"stages.{k}.dry" for k in ks) + (f"stages.{r['index']}.name",)
+                                 + (("dry_traj",) if DRY_PROD in labels and s["dry_traj"] else ())))
+        seps = [k for k, x in enumerate(roles_.separate) if x]
+        between = [k for k in range(seps[0], seps[-1] + 1) if not roles_.separate[k]] if seps else []
+        if between:
+            one = len(between) == 1
+            later = next(k for k in seps if k > between[0])
+            if all(stages[k]["kind"] == "min" for k in between):
+                fix = (f"move {'it' if one else 'them'} before or after the separately run stages (a minimisation "
+                       "always runs in the main script)")
+            else:
+                fix = (f"set 'Run in the separate script' to Yes for {'it' if one else 'them'}, or move "
+                       f"{'it' if one else 'them'} before or after the separately run stages" +
+                       (" (a minimisation always runs in the main script)"
+                        if any(stages[k]["kind"] == "min" for k in between) else ""))
+            out.append(Issue("error", f"{stage_list([tags[k] for k in between])} {'runs' if one else 'run'} in the "
+                                      "main script between stages of the separate script: stage "
+                                      f"{tags[later]} would start from a restart that the main script writes only "
+                                      f"once the separate script has finished, so neither could finish; {fix}",
+                             tuple(f"stages.{k}.{'kind' if stages[k]['kind'] == 'min' else 'separate'}"
+                                   for k in between)))
+        if jumps:
+            listing = ", ".join(f"{n} {t:g} K" for _k, n, t in temps)
+            out.append(Issue("warning", f"MD stages use different temperatures ({listing})",
+                             tuple(f"stages.{k}.temp0" for k, _n, _t in temps)))
+        if s["engine"] == "pmemd.MPI" and "{n}" not in s["mpi_launcher"] and str(s["nproc"]) not in s["mpi_launcher"]:
+            out.append(Issue("warning", "the MPI launcher does not contain {n}; the process count is not "
+                                        "passed", ("mpi_launcher",)))
+        if s["engine"] == "pmemd" and any(st["kind"] == "md" and st["nstlim"] * st["dt"] > 10_000
+                                          for st in stages):
+            out.append(Issue("info", "single-core pmemd is slow for long runs; consider pmemd.cuda or "
+                                     "pmemd.MPI", ("engine",)))
+        if s["separate_production"] and not roles_.split:
+            if not any(st.get("production") for st in stages if st["kind"] == "md"):
+                out.append(Issue("info", "no stage is marked as production; everything runs in one script",
+                                 ("separate_production",)))
+            else:
+                out.append(Issue("info", "every production stage runs in the main script ('Run in the separate "
+                                         "script': No); everything runs in one script", ("separate_production",)))
+        if not amber.env_has_amber(s):
+            out.append(Issue("info", "no environment setup: pmemd and cpptraj must be on PATH when the "
+                                     "script runs", ("env_setup",)))
         # WG-01: DISANG= cannot hold white space
         disang = ctx.inp("restraints")
-        needs = [k for k, st in enumerate(stages) if st["distres"]]
         if needs and disang and re.search(r"\s", disang):
             out.append(Issue("error", "Restraints (DISANG): pmemd reads DISANG= up to the first space, and this path "
                                       f"has one: {disang}; give the file a path without spaces",
                              tuple(f"stages.{k}.distres" for k in needs) + ("input:restraints",)))
         return out
 
-    T.check = check_fixed
+    T.check = check
+
+    def output_values(self, s, ctx):
+        runs = self._segments(s, ctx)
+        out = {}
+        top = ctx.value("topology")
+        if top is not None and top.paths:
+            out["topology"] = PortValue(list(top.paths), "parm7", dict(top.data))
+        if runs:
+            last = runs[-1]["stage"]
+            data = {"velocities": last["kind"] == "md"}
+            if last["kind"] == "md":
+                data["temp0"] = last["temp0"]
+            out["restart"] = PortValue([ctx.own(runs[-1]["rtag"], "rst7")], "rst7", data)
+        roles_ = self.roles(s)
+        tags = [self.stage_tag(st, k) for k, st in enumerate(s["stages"])]
+        if roles_.exported:
+            out["trajectory"] = PortValue([ctx.from_own(r["nc"]) for r in runs if r["index"] in roles_.exported],
+                                          "nc", {"stages": [tags[k] for k in roles_.exported]})
+        if s["dry_pdb"] and roles_.main:
+            out["dry_pdb"] = PortValue([ctx.own("dry", "pdb")], "pdb")
+        if roles_.dry:
+            out["dry_topology"] = PortValue([ctx.own("dry", "parm7")], "parm7", {"box": False})
+        if DRY_PROD in roles_.dry:
+            out["dry_trajectory"] = PortValue([ctx.own("dry-prod", "nc")], "nc",
+                                              {"stages": [tags[k] for k in roles_.dry[DRY_PROD]]})
+        for label, members in roles_.dry.items():
+            if label != DRY_PROD:
+                out[f"dry_{label}"] = PortValue([ctx.own(f"dry-{label}", "nc")], "nc",
+                                                {"stages": [tags[k] for k in members], "label": label})
+        for k in roles_.dry_pdbs:
+            out[f"dry_pdb_{tags[k]}"] = PortValue([ctx.own(f"dry-{tags[k]}", "pdb")], "pdb", {"stage": tags[k]})
+        return out
+
+    T.output_values = output_values
+
+    def resources(self, s):
+        stages = [st for st in s.get("stages", []) if st.get("kind") == "md"]
+        dry = s.get("dry_pdb") or s.get("dry_traj") or any(dry_label(st) or st.get("dry_pdb") for st in stages)
+        return ["ambertools", "pmemd"] + (["cpptraj"] if dry else [])
+
+    T.resources = resources
+
+    def _separate_done(self, s, ctx, runs, roles_):
+        tags = [self.stage_tag(st, k) for k, st in enumerate(s["stages"])]
+        tests = [f"finished {r['out']}" for r in runs if roles_.separate[r["index"]]]
+        for k in sorted({r["index"] for r in runs if roles_.separate[r["index"]]}):
+            for label, members in roles_.dry.items():
+                if label != DRY_PROD and members[-1] == k:
+                    tests.append(f"[ -s {ctx.name(f'dry-{label}', 'nc')} ]")
+            if k in roles_.dry_pdbs:
+                tests.append(f"[ -s {ctx.name(f'dry-{tags[k]}', 'pdb')} ]")
+        prod = roles_.dry.get(DRY_PROD)
+        if prod and roles_.separate[prod[-1]]:
+            tests.append(f'[ -s {ctx.name("dry-prod", "nc")} ]')
+        return tests
 
     def generate(self, s, ctx):
-        """MDATK 0.0.4.1's AmberMDTool.generate with 0.1.0's continuation input after a ramp (WG-04)."""
         files = []
         runs = self._segments(s, ctx)
         modes = self._restart_modes(s, ctx)
         disang = ctx.inp("restraints")
         solute = self._solute_mask(ctx)
-        top, crd = ctx.inp("topology"), ctx.inp("coordinates")
+        top, crd = ctx.inp("topology"), ctx.inp("coordinates")  # (hand-picked paths: quote_chosen, WG-01)
         mdin_of = {}
         for k, st in enumerate(s["stages"]):
             irest, ntx = modes[k]
@@ -1234,7 +1843,7 @@ def _patch_amber_md():
             nseg = st["segments"] if st["kind"] == "md" else 1
             for seg in range(1, nseg + 1):
                 mdin_of[(k, seg)] = name
-            if nseg > 1 and (irest == 0 or st["ramp"]):
+            if nseg > 1 and (irest == 0 or st["ramp"]):  # WG-04 (MDATK 0.1.0)
                 cont = ctx.name(f"{tag}-cont", "in")
                 files.append(GeneratedFile(cont, self.mdin(dict(st, ramp=False), 1, 5, disang, solute), "input",
                                            f"pmemd input of stage {tag}, segments 2-{nseg}"))
@@ -1247,10 +1856,14 @@ def _patch_amber_md():
         else:
             pmemd = engine
         min_pmemd = "pmemd" if s["min_engine"] == "pmemd" else "$PMEMD"
-        prod_split = s["separate_production"] and any(r["stage"]["production"] for r in runs)
+        roles_ = self.roles(s)
+        sep = roles_.separate
+        prod_split = roles_.split
+        tags = [self.stage_tag(st, k) for k, st in enumerate(s["stages"])]
 
-        def preamble(title, script):
-            lines = script_header(title, ctx, s, script, [f"Amber {s['amber_version']}; engine {engine}."])
+        def preamble(title, script, separate=False):
+            lines = script_header_b1(title, ctx, s, script, [f"Amber {s['amber_version']}; engine {engine}."],
+                                     separate=separate)
             if engine == "pmemd.cuda" and s["gpu"].strip():
                 lines += [f"export CUDA_VISIBLE_DEVICES={s['gpu'].strip()}", ""]
             # WC-04 (owner decision of 2026-11-29): a topology path with a character double quotes do not
@@ -1258,54 +1871,273 @@ def _patch_amber_md():
             top_word = shell_quote(top) if re.search(r'[$"`\\]', top) else f'"{top}"'
             lines += [f'PMEMD="{pmemd}"', f"TOP={top_word}", ""]
             if s["resume"]:
-                lines += ["# a stage counts as finished when its output has the final timing lines",
-                          '# (pmemd: "Total wall time", sander: "Run   done at")',
-                          'finished() { [ -s "$1" ] && grep -qE "Total wall time|Run +done at" "$1"; }', ""]
+                lines += FINISHED_FN
             return lines
 
         main_name = ctx.name(self.tag, "sh")
         prod_name = ctx.name("amber-prod", "sh")
+        what = ("the production stages" if all(st["production"] for k, st in enumerate(s["stages"]) if sep[k])
+                else "the separately run stages")
         main = preamble("Amber MD stages", main_name)
-        prod = preamble("Amber production", prod_name) if prod_split else main
+        prod = preamble("Amber production" if what == "the production stages" else "Amber MD stages run separately",
+                        prod_name, separate=True) if prod_split else main
+        flag = waiting_file(main_name) if prod_split and s["waiting_exit"] == "file" else ""
+        waiting = []
+        before = []
+        after = []
+        if prod_split:
+            head, waiting = separate_check(prod_name, _separate_done(self, s, ctx, runs, roles_), what, flag)
+            main += ([] if s["resume"] else FINISHED_FN) + head
+        strip_mask = re.sub(r"[ ]+", "", s["strip_mask"])
+        dry_mask = re.sub(r"[ ]+", "", s["dry_mask"])
+        parm_written = set()
+
+        def made(path):
+            return [require_file(path + PART_EXT, "cpptraj"), f"mv -f {path}{PART_EXT} {path}", ""]
+
+        def dry_copies(k, script):
+            out = []
+            for label, members in roles_.dry.items():
+                if label == DRY_PROD or members[-1] != k:
+                    continue
+                nc = ctx.name(f"dry-{label}", "nc")
+                parm = script not in parm_written
+                parm_written.add(script)
+                made_from = [r for r in runs if r["index"] in members]
+                lines = [f"# Dry, imaged copy of the trajectory of {stage_list([tags[m] for m in members])} "
+                         f"(dry label {label})" + (" and the dry topology" if parm else ""),
+                         "cpptraj << EOF", 'parm "$TOP"', *[f"trajin {r['nc']}" for r in made_from], "autoimage",
+                         f"strip {dry_mask}" + (f" parmout {ctx.name('dry', 'parm7')}" if parm else ""),
+                         f"trajout {nc}{PART_EXT} netcdf", "run", "EOF"] + made(nc)
+                out.append((nc, [r["out"] for r in made_from], lines))
+            if k in roles_.dry_pdbs:
+                last = [r for r in runs if r["index"] == k][-1]
+                pdb = ctx.name(f"dry-{tags[k]}", "pdb")
+                lines = [f"# Strip a dry PDB of the last frame of {tags[k]} for visual checks",
+                         "cpptraj << EOF", 'parm "$TOP"', f"trajin {last['rst']}", f"strip {strip_mask}",
+                         f"trajout {pdb}{PART_EXT} pdb", "run", "EOF"] + made(pdb)
+                out.append((pdb, [last["out"]], lines))
+            return out
+
+        held = []
+        first_sep = next((k for k, x in enumerate(sep) if x), len(sep))
+        prod_group = roles_.dry.get(DRY_PROD)
+        prod_held = bool(prod_split and prod_group and prod_group[-1] < first_sep)
+        mark_runs = prod_split and any(k < first_sep for k in [m[-1] for m in roles_.dry.values()] + roles_.dry_pdbs)
         prev_rst = crd
+        seen_prod = False
         for r in runs:
             st = r["stage"]
-            target = prod if (prod_split and st["production"]) else main
+            if prod_split and sep[r["index"]]:
+                target, seen_prod = prod, True
+            else:
+                target = (after if seen_prod else before) if prod_split else main
             ref = crd if s["restraint_ref"] == "initial" else prev_rst
             exe = min_pmemd if st["kind"] == "min" else "$PMEMD"
             seg = f" (segment {r['seg']}/{r['nseg']})" if r["nseg"] > 1 else ""
             cmd = (f'{exe} -O -i {mdin_of[(r["index"], r["seg"])]} -p "$TOP" -c {prev_rst} -ref {ref} '
-                   f'-o {r["out"]} -r {r["rst"]}' + (f" -x {r['nc']}" if r["nc"] else "") + f' -inf {r["inf"]}')
+                   f'-o {r["out"]} -r {r["rst"]}' + (f" -x {r['nc']}" if r["nc"] else "") +
+                   f' -inf {r["inf"]}')
             target.append(f"# {r['rtag']}{seg}: {st['title'] or st['name']}")
+            ran = [f"{STAGES_RAN}=1"] if mark_runs and target is before else []
             if s["resume"]:
-                target += [f"if finished {r['out']}; then", f'  echo "{r["rtag"]}: already finished - skipping"',
-                           "else", f"  {cmd}", "fi"]
+                target += [f"if finished {r['out']}; then",
+                           f'  echo "{r["rtag"]}: already finished - skipping"',
+                           "else", f"  {cmd}", *[f"  {x}" for x in ran], "fi"]
             else:
-                target.append(cmd)
+                target += [cmd, *ran]
             target += [require_file(r["rst"], f"pmemd ({r['rtag']})"), ""]
             prev_rst = r["rst"]
-        main_runs = [r for r in runs if not (prod_split and r["stage"]["production"])]
+            if r["seg"] == r["nseg"]:
+                in_sep = prod_split and sep[r["index"]]
+                copies = dry_copies(r["index"], "separate" if in_sep else "main")
+                if prod_split and not in_sep and not seen_prod:
+                    held += copies
+                else:
+                    target += [line for _f, _outs, lines in copies for line in lines]
+        prod_lines = (["# Dry, imaged copy of the production trajectory (and its topology)", "cpptraj << EOF",
+                       'parm "$TOP"'] + [f"trajin {r['nc']}" for r in runs if r["index"] in prod_group]
+                      + ["autoimage", f"strip {dry_mask} parmout {ctx.name('dry', 'parm7')}"]) if prod_group else []
+        if prod_held:
+            dry_prod = ctx.name("dry-prod", "nc")
+            held.append((dry_prod, [r["out"] for r in runs if r["index"] in prod_group],
+                         prod_lines + [f"trajout {dry_prod}{PART_EXT} netcdf", "run", "EOF"] + made(dry_prod)))
+        if prod_split:
+            main += skip_when_done(before, what)
+            if held:
+                main += OUT_OF_DATE_FN
+            for path, outs, lines in held:
+                main += [f'if [ -n "${{{STAGES_RAN}:-}}" ] || dry_out_of_date {path} {" ".join(outs)}; then']
+                main += lines[:-1] + ["fi", ""]
+            if after:
+                main += waiting + after
+                waiting = []
+        main_runs = [r for r in runs if not (prod_split and sep[r["index"]])]
         if main_runs and s["dry_pdb"]:
             dry = ctx.name("dry", "pdb")
             main += [f"# Strip a dry PDB of {main_runs[-1]['rtag']} for visual checks",
                      "cpptraj << EOF", 'parm "$TOP"', f"trajin {main_runs[-1]['rst']}",
-                     f"strip {re.sub(r'[ ]+', '', s['strip_mask'])}", f"trajout {dry} pdb", "run",
+                     f"strip {strip_mask}", f"trajout {dry} pdb", "run",
                      "EOF", require_file(dry, "cpptraj"), ""]
-        prod_runs = [r for r in runs if r["nc"] and r["stage"]["production"]]
-        if s["dry_traj"] and prod_runs:
-            last = prod if prod_split else main
-            mask_ = re.sub(r"[ ]+", "", s["dry_mask"])
-            last += ["# Dry, imaged copy of the production trajectory (and its topology)",
-                     "cpptraj << EOF", 'parm "$TOP"'] + [f"trajin {r['nc']}" for r in prod_runs] + [
-                "autoimage", f"strip {mask_} parmout {ctx.name('dry', 'parm7')}",
-                f"trajout {ctx.name('dry-prod', 'nc')} netcdf", "run", "EOF",
-                require_file(ctx.name("dry-prod", "nc"), "cpptraj"), ""]
+        if prod_group and not prod_held:
+            last = prod if prod_split and sep[prod_group[-1]] else main
+            last += prod_lines + [f"trajout {ctx.name('dry-prod', 'nc')} netcdf", "run", "EOF",
+                                  require_file(ctx.name("dry-prod", "nc"), "cpptraj"), ""]
+        main += waiting + waiting_done(flag)
         files.append(GeneratedFile(main_name, "\n".join(main), "run", "runs the MD stages"))
         if prod_split:
-            files.append(GeneratedFile(prod_name, "\n".join(prod), "run-separate", "runs the production stages"))
+            files.append(GeneratedFile(prod_name, "\n".join(prod), "run-separate", f"runs {what}"))
         return files
 
     T.generate = generate
+
+
+def _patch_b1_gromacs():
+    """MDATK 0.1.4.1's GROMACS step (B1): the waiting exit of the main script (separate_check, skip_when_done, the
+    step's waiting_exit), the separate script's conda lines (MDATK_LOCAL), the stages after production in the main
+    script after the wait, and the error for a stage of the main script between production stages. Hand-picked paths
+    are quoted by the plan (quote_chosen, WG-01); the helper texts' fixes wrap this (_patch_modelling)."""
+    from mdatk.workflows import gromacs
+    from mdatk.workflows.base import require_file
+    from mdatk.workflows.schema import GeneratedFile, Issue
+
+    G = gromacs.GromacsTool
+    check = G.check
+
+    def prod_split_of(s):
+        return bool(s["separate_production"] and any(st["production"] and st["integrator"] != "steep"
+                                                     for st in s["stages"]))
+
+    def check_b1(self, s, ctx):
+        out = check(self, s, ctx)
+        stages = s["stages"]
+        if not stages or not prod_split_of(s):
+            return out
+        tags = self._tags(s)
+        prod = [bool(st["production"] and st["integrator"] != "steep") for st in stages]
+        seps = [k for k, x in enumerate(prod) if x]
+        between = [k for k in range(seps[0], seps[-1] + 1) if not prod[k]]
+        if not between:
+            return out
+        one = len(between) == 1
+        later = next(k for k in seps if k > between[0])
+        steep = [k for k in between if stages[k]["integrator"] == "steep"]
+        issue = Issue("error", f"{'stage' if one else 'stages'} {', '.join(tags[k] for k in between)} "
+                               f"{'runs' if one else 'run'} in the main script between production stages: "
+                               f"stage {tags[later]} would start from a structure that the main script "
+                               "writes only once the production script has finished, so neither could "
+                               f"finish; make {'it a production stage' if one else 'them production stages'}"
+                               f" or move {'it' if one else 'them'} before or after the production stages"
+                               + (" (a minimisation always runs in the main script)" if steep else ""),
+                      tuple(f"stages.{k}.{'integrator' if k in steep else 'production'}" for k in between))
+        at = next((i for i, x in enumerate(out) if x.message.startswith("stages use different temperatures")),
+                  len(out))
+        return out[:at] + [issue] + out[at:]
+
+    G.check = check_b1
+
+    def generate(self, s, ctx):
+        files = []
+        n = ctx.name
+        tags = self._tags(s)
+        top, gro = self._top(s, ctx), self._gro(s, ctx)
+        script = n(self.tag, "sh")
+        prod_script = n("gromacs-prod", "sh")
+        notes = [f"GROMACS {'2024+' if s['gmx_version'] == '2024' else '2023.3'}."]
+
+        def preamble(title, name, separate=False):
+            lines = script_header_b1(title, ctx, s, name, notes, separate=separate)
+            if s["gmx_version"] == "2023" and s["module"].strip():
+                lines += [f"module load {s['module'].strip()}", ""]
+            return lines + [f'GMX="{s["gmx"].strip() or "gmx"}"', ""]
+
+        main = preamble("GROMACS: conversion and MD stages", script)
+        waiting = []
+        prod_split = prod_split_of(s)
+        flag = waiting_file(script) if prod_split and s["waiting_exit"] == "file" else ""
+        if prod_split:
+            done = [f"[ -s {n(tags[k], 'gro')} ]" for k, st in enumerate(s["stages"])
+                    if st["production"] and st["integrator"] != "steep"]
+            head, waiting = separate_check(prod_script, done, "the production stages", flag)
+            main += head
+        pre_start = len(main)
+        need_posres = any(st["posres"] for st in s["stages"])
+        if s["convert"] == "parmed":
+            conv = n("convert", "py")
+            files.append(GeneratedFile(conv, self._convert_script(s, ctx), "helper",
+                                       "ParmEd conversion Amber -> GROMACS"))
+            main += ["# Convert the Amber topology / coordinates with ParmEd",
+                     f"python3 {conv} {ctx.inp('topology')} {ctx.inp('coordinates')} {top} {gro}",
+                     require_file(top, "ParmEd"), ""]
+        elif s["convert"] == "acpype":
+            base_ = n("acpype")
+            main += ["# Convert the Amber topology / coordinates with acpype",
+                     f"rm -rf {base_}.amb2gmx",
+                     f"acpype -p {ctx.inp('topology')} -x {ctx.inp('coordinates')} -b {base_}",
+                     f"cp {base_}.amb2gmx/{base_}_GMX.top {top}",
+                     f"cp {base_}.amb2gmx/{base_}_GMX.gro {gro}",
+                     require_file(top, "acpype"), ""]
+        if need_posres and s["convert"] != "none":
+            posre = n("posre", "py")
+            pattern = ctx.name("posre-MOLNAME", "itp").replace("MOLNAME", "{mol}")
+            files.append(GeneratedFile(posre, gromacs.embed(
+                gromacs._gmx_posre, {"ITP_PATTERN": pattern, "FORCE": float(s["posres_fc"])},
+                "main(sys.argv[1:], ITP_PATTERN, FORCE)",
+                f"Add RNA position restraints to a GROMACS topology - written by {gromacs.PROJECT_ABBREV} "
+                f"{gromacs.__version__}.\n\nUsage: python3 THIS_SCRIPT TOPOLOGY.top"), "helper",
+                "adds POSRES includes"))
+            main += ["# Position restraints for the RNA (used by stages with define = -DPOSRES)",
+                     f"python3 {posre} {top}", ""]
+        prod = preamble("GROMACS production", prod_script, separate=True) if prod_split else main
+        mdrun_flags = []
+        if s["gpu"]:
+            mdrun_flags.append("-nb gpu -pme gpu -bonded gpu")
+        if s["ntomp"]:
+            mdrun_flags.append(f"-ntomp {s['ntomp']}")
+        if s["extra_mdrun"].strip():
+            mdrun_flags.append(s["extra_mdrun"].strip())
+        prev_gro, prev_cpt, prev_kind = gro, "", "start"
+        after = []
+        seen_prod = False
+        for k, st in enumerate(s["stages"]):
+            tag = tags[k]
+            dyn = st["integrator"] != "steep"
+            if dyn:
+                mode = st["velocities"]
+                if mode == "auto":
+                    mode = "continue" if prev_kind == "md" else "new"
+                gen_vel, cont = mode == "new", mode == "continue"
+            else:
+                gen_vel, cont = False, False
+            files.append(GeneratedFile(n(tag, "mdp"), self.mdp(st, gen_vel, cont, f"{tag}: stage {k + 1}",
+                                                               s["mass_repartition"]),
+                                       "input", f"mdp of stage {tag}"))
+            if prod_split and st["production"] and dyn:
+                target, seen_prod = prod, True
+            else:
+                target = after if seen_prod else main
+            ref = f" -r {prev_gro}" if st["posres"] else ""
+            cpt = f" -t {prev_cpt}" if (dyn and cont and prev_cpt) else ""
+            target += [f"# {tag}",
+                       f"$GMX grompp -f {n(tag, 'mdp')} -c {prev_gro}{ref}{cpt} -p {top} -o {n(tag, 'tpr')} "
+                       f"-maxwarn {s['maxwarn']}",
+                       f"$GMX mdrun -deffnm {n(tag)}" + (" " + " ".join(mdrun_flags) if mdrun_flags else "")
+                       + (" -update gpu" if s["gpu"] and s["update_gpu"] and st["integrator"] == "md" else ""),
+                       require_file(n(tag, "gro"), f"mdrun ({tag})"), ""]
+            prev_gro, prev_cpt = n(tag, "gro"), n(tag, "cpt")
+            prev_kind = "md" if dyn else "min"
+        if prod_split:
+            main[pre_start:] = skip_when_done(main[pre_start:], "the production stages")
+            if after:
+                main += waiting + after
+                waiting = []
+        main += waiting + waiting_done(flag)
+        files.append(GeneratedFile(script, "\n".join(main), "run", "runs the GROMACS stages"))
+        if prod_split:
+            files.append(GeneratedFile(prod_script, "\n".join(prod), "run-separate", "production stages"))
+        return files
+
+    G.generate = generate
 
 
 # ---------------------------------------------------------------------------------------------
@@ -2368,6 +3200,9 @@ def _patch_plan():
                 rel = step.ctx.from_own(f.name)
                 if f.role == "run":
                     lines.append(f'bash "{rel}"')
+                    if waiting_file(f.name) in f.content:  # WG-44 (MDATK 0.0.13): it waits with exit 0
+                        lines.append(f'if [ -e "{waiting_file(rel)}" ]; then echo "WAITING: {rel} waits for its '
+                                     'separately run script; run that, then this script again" >&2; exit 0; fi')
                 elif f.role == "run-separate":
                     lines.append(f"#   run separately: bash {rel}")
             lines.append("")
@@ -2449,6 +3284,150 @@ def stale_steps(plan, ids):
     return out
 
 
+_INCLUDE_SEPARATE = [False]  # `workflow write --run --include-separate` (cmd_workflow_write_b1)
+
+
+class JobB1:
+    """MDATK 0.1.4.1's runner.ScriptJob as MDBridge's workflow::ScriptJob has it (WG-46)."""
+
+    def __init__(self, step, title, path, citations, node_id, after, separate, role="run", again=False):
+        self.step, self.title, self.path, self.citations = step, title, path, citations
+        self.node_id, self.after, self.separate, self.role, self.again = node_id, after, separate, role, again
+
+    def waiting_message(self):
+        names = ", ".join(os.path.basename(p) for p in self.separate) or "a separately run script"
+        return f"waiting for a separately run script: {names}"
+
+
+class ResultB1:
+    def __init__(self, job, status, returncode, message=""):
+        self.job, self.status, self.returncode, self.message = job, status, returncode, message
+
+
+def plan_jobs_b1(plan, node_ids=None, include_separate=False):
+    """MDATK 0.1.4.1's runner.plan_jobs as MDBridge's Plan::jobs (WG-46): each step's separate scripts after its main
+    script, then the main script again (`again`), with include_separate; `after`: the steps it reads from."""
+    from mdatk.citations import step_citations
+    from mdatk.workflows import plan as P
+
+    parents = {}
+    for e in plan.workflow.edges:
+        parents.setdefault(e.target, set()).add(e.source)
+
+    def ancestors(nid):
+        seen, todo = set(), list(parents.get(nid, ()))
+        while todo:
+            n = todo.pop()
+            if n not in seen:
+                seen.add(n)
+                todo += parents.get(n, ())
+        return seen
+
+    chosen = [n for n in plan.order if node_ids is None or n in node_ids]
+    jobs = []
+    for nid in chosen:
+        step = plan.steps[nid]
+        if step.tool is None or not step.tool.generates or not step.ok:
+            continue
+        if not step.files:
+            step.files = P.generate_step(step)
+        path = {f.name: os.path.join(plan.root, step.ctx.from_own(f.name)) for f in step.files}
+        separate = [path[f.name] for f in step.files if f.role == "run-separate"]
+        after = [a for a in chosen if a in ancestors(nid)]
+        passes = [("run", False)] + ([("run-separate", False), ("run", True)] if include_separate and separate else [])
+        for role, again in passes:
+            for f in step.files:
+                if f.role == role:
+                    jobs.append(JobB1(step.node.step, step.label, path[f.name], step_citations(step), nid, after,
+                                      separate, role, again))
+    return jobs
+
+
+def run_jobs_b1(jobs, project_path=None, on_line=print):
+    """MDBridge's workflow::runJobs (runner.cpp; MDATK 0.0.4.1's sequential runner with MDATK 0.1.4.1's waiting
+    steps, WG-46): a main script that exits with WAITING_STATUS, or exits 0 leaving its <script>.waiting, or never
+    checks its separate scripts, waits; with its separate scripts among the jobs they run next and the main script
+    again; else the step waits and the jobs that read from it are not started. Every script runs with MDATK_LOCAL=1
+    (WG-45). The first failure stops the run (ScriptFailed), as in v0.0.4.1."""
+    from mdatk.projectfile import logged
+    from mdatk.workflows import runner
+
+    with_main = {j.node_id for j in jobs if j.role == "run" and j.node_id}
+    separate_next = {j.node_id for j in jobs if j.role == "run-separate" and j.node_id}
+    waited, rerun, status, results = set(), set(), [], []
+
+    def text_of(path):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                return fh.read()
+        except OSError:
+            return ""
+
+    def flags(text, path):
+        return os.path.basename(path) + WAITING_EXT in text
+
+    child_env = runner.child_env
+    runner.child_env = lambda: {**(child_env() or os.environ), LOCAL_VAR: "1"}
+    try:
+        for i, job in enumerate(jobs):
+            rel = os.path.basename(job.path)
+            bad = next((k for k in range(i) if job.node_id and jobs[k].node_id
+                        and (jobs[k].node_id == job.node_id or jobs[k].node_id in job.after)
+                        and status[k] in ("waiting", "skipped")), None)
+            if bad is not None:
+                status.append("skipped")
+                why = "waits for a separately run script" if status[bad] == "waiting" else "did not succeed"
+                on_line(f"==== step {job.step:02d}: {job.title} - not started (step {jobs[bad].step:02d} {why})")
+                results.append(ResultB1(job, "skipped", None))
+                continue
+            if job.role == "run-separate" and job.node_id in with_main and job.node_id not in waited:
+                on_line(f"{rel} has already finished (its step's main script says so) - not run again")
+                status.append("ok")
+                results.append(ResultB1(job, "ok", None))
+                continue
+            if job.again and job.node_id not in rerun:
+                on_line(f"{rel}: not run again (" + (
+                    "written by an older MDBridge, it cannot tell whether its separately run scripts have finished)"
+                    if job.node_id in waited else "it found its separately run scripts finished and ran to its end)"))
+                status.append("ok")
+                results.append(ResultB1(job, "ok", None))
+                continue
+            on_line(f"==== step {job.step:02d}: {job.title} - bash {rel}")
+            outcome, message = "ok", ""
+            with logged(project_path, f"{job.step:02d}", job.title, job.citations) as entry:
+                entry.command = f"bash {rel}"
+                entry.folder = os.path.dirname(job.path)
+                code, output = runner.run_script(job.path, on_line)
+                entry.output = output
+                entry.summary = f"exit status {code}"
+                main = job.role == "run" and bool(job.separate)
+                flagged = main and code == 0 and os.path.exists(job.path + WAITING_EXT) and flags(text_of(job.path),
+                                                                                                   job.path)
+                legacy = main and code == 0 and not flagged and not (
+                    f"exit {WAITING_STATUS}" in text_of(job.path) or flags(text_of(job.path), job.path))
+                if main and (code == WAITING_STATUS or flagged or legacy):
+                    if job.node_id in separate_next and not job.again:
+                        waited.add(job.node_id)
+                        if not legacy:
+                            rerun.add(job.node_id)
+                        entry.summary += " (its separately run scripts run next)"
+                    else:
+                        message = job.waiting_message() + (
+                            f" ({rel} was written by an older MDBridge and cannot tell whether that script has "
+                            "finished: write the step again)" if legacy else "")
+                        entry.status, entry.summary = "waiting", f"exit status {code}: {message}"
+                        outcome = "waiting"
+                elif code != 0:
+                    raise runner.ScriptFailed(f"{rel} (step {job.step:02d}) exited with status {code}")
+            if outcome == "waiting":
+                on_line(f"==== step {job.step:02d}: {job.title} - {message}")
+            status.append(outcome)
+            results.append(ResultB1(job, outcome, code, message))
+    finally:
+        runner.child_env = child_env
+    return results
+
+
 def apply_cli():
     global _applied_cli
     apply_mdatk()
@@ -2459,9 +3438,13 @@ def apply_cli():
 
     _patch_restraints_command(cli)  # WG-24
 
-    def _run_plan_scripts(plan, ids, project_path, force=False):
-        """MDATK 0.0.4.1's, with 0.1.0's handling of steps with errors (WG-02) and D14's stale check."""
-        from mdatk.workflows.runner import ScriptFailed, plan_jobs, run_jobs, separate_scripts
+    def _run_plan_scripts(plan, ids, project_path, force=False, include_separate=None):
+        """MDATK 0.0.4.1's, with 0.1.0's handling of steps with errors (WG-02), D14's stale check and B1's waiting
+        steps and separate scripts (WG-46, MDATK 0.0.10 / 0.0.13: run_jobs_b1)."""
+        from mdatk.workflows.runner import ScriptFailed, separate_scripts
+
+        if include_separate is None:
+            include_separate = _INCLUDE_SEPARATE[0]
 
         chosen = [n for n in list(plan.order) + [n for n in plan.steps if n not in plan.order]
                   if ids is None or n in ids]
@@ -2506,22 +3489,42 @@ def apply_cli():
                     print(f"error: {message}", file=sys.stderr)
                 print("error: nothing was run (use --force to run the scripts on disk anyway)", file=sys.stderr)
                 return 1
-        jobs = plan_jobs(plan, ids)
+        jobs = plan_jobs_b1(plan, ids, include_separate)
         if not jobs:
             if broken or not_started:
                 return 1
             print("no scripts to run", file=sys.stderr)
             return 1
         try:
-            run_jobs(jobs, project_path, on_line=lambda line: print(line, flush=True))
+            results = run_jobs_b1(jobs, project_path, on_line=lambda line: print(line, flush=True))
         except ScriptFailed as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
-        for path in separate_scripts(plan, ids):
-            print(f"not started (run separately): {path}")
+        if not include_separate:
+            for path in separate_scripts(plan, ids):
+                print(f"not started (run separately): {path}")
+        waiting = [r for r in results if r.status == "waiting"]
+        for r in waiting:  # MDATK 0.1.4.1 cli._run_plan_scripts
+            print(f"waiting: {r.job.title} is complete once its separately run script has finished; run it, then "
+                  "this step again (or use --include-separate): " + " ".join(r.job.separate), flush=True)
+        if waiting:
+            skipped = sum(1 for r in results if r.status == "skipped")
+            if skipped:
+                print(f"{skipped} script(s) of later steps not started", flush=True)
+            return 1 if broken or not_started else WAITING_STATUS
         return 1 if broken or not_started else 0
 
     cli._run_plan_scripts = _run_plan_scripts
+    cmd_workflow_write = cli.cmd_workflow_write
+
+    def cmd_workflow_write_b1(args):  # WG-46: write --run --include-separate
+        _INCLUDE_SEPARATE[0] = bool(getattr(args, "include_separate", False))
+        try:
+            return cmd_workflow_write(args)
+        finally:
+            _INCLUDE_SEPARATE[0] = False
+
+    cli.cmd_workflow_write = cmd_workflow_write_b1
 
     apply_tool_override = cli.apply_tool_override
 
@@ -2568,7 +3571,8 @@ def apply_cli():
             ids = [n.id for n in project.workflow.nodes if n.step == args.step]
             if not ids:
                 raise ValueError(f"no step number {args.step} in the plan")
-        return _run_plan_scripts(plan, ids, cli._project_file(args), force=getattr(args, "force", False))
+        return _run_plan_scripts(plan, ids, cli._project_file(args), force=getattr(args, "force", False),
+                                 include_separate=getattr(args, "include_separate", False))
 
     cli.cmd_workflow_run = cmd_workflow_run
     build_parser = cli.build_parser
@@ -2585,7 +3589,13 @@ def apply_cli():
                         run.add_argument("--force", action="store_true",
                                          help="run the scripts on disk even when the settings would write other "
                                               "files")
+                        run.add_argument("--include-separate", action="store_true",  # WG-46 (MDATK 0.0.10)
+                                         help="also run the scripts marked 'run separately'")
                         run.set_defaults(func=cmd_workflow_run)
+                        write = sub.choices["write"]
+                        write.add_argument("--include-separate", action="store_true",
+                                           help="with --run: also run the scripts marked 'run separately'")
+                        write.set_defaults(func=cli.cmd_workflow_write)
         return parser
 
     cli.build_parser = build_parser_force

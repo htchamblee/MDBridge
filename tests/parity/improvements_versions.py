@@ -36,6 +36,14 @@ LATER_KEYS = [
     ("amber-build:pbradii", "0.1.4", "", "CHANGELOG 0.1.4, *GB radii (PBRadii)*; WG-37"),
     ("input-file:kind=dcd", "0.1.4", "", "CHANGELOG 0.1.4, new file kind dcd; WG-39"),
     ("input-file:kind=state", "0.1.4", "", "CHANGELOG 0.1.4, new file kind state; WG-39"),
+    ("amber-md:waiting_exit", "0.0.13", "", "CHANGELOG 0.0.13, Amber MD: *While the separate script has not finished*; WG-44"),
+    ("amber-md:conda_separate", "0.0.13", "", "CHANGELOG 0.0.13, *Conda in the separate script on a cluster too*; WG-45"),
+    ("amber-md:stages.separate", "0.0.13", "", "CHANGELOG 0.0.13, stage option *Run in the separate script*; WG-42"),
+    ("amber-md:stages.export", "0.0.13", "", "CHANGELOG 0.0.13, stage option *Pass the trajectory on*; WG-42"),
+    ("amber-md:stages.dry", "0.0.13", "", "CHANGELOG 0.0.13, stage option *Dry trajectory label*; WG-42"),
+    ("amber-md:stages.dry_pdb", "0.0.13", "", "CHANGELOG 0.0.13, stage option *Dry PDB of its last frame*; WG-42"),
+    ("gromacs:waiting_exit", "0.0.13", "", "CHANGELOG 0.0.13, GROMACS: *While the separate script has not finished*; WG-44"),
+    ("gromacs:conda_separate", "0.0.13", "", "CHANGELOG 0.0.13, *Conda in the separate script on a cluster too*; WG-45"),
 ]
 _VERSION = {key: version for key, version, _name, _source in LATER_KEYS}
 

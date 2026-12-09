@@ -60,8 +60,16 @@ std::vector<std::string> extraLines(std::string_view text);
 std::vector<std::string> extraFlags(std::string_view text);
 
 // base.py env_lines: `eval "$(conda shell.bash hook)"` and `conda activate <env>` when the conda
-// environment is not blank, then the setup commands' non-blank lines, right-stripped.
-std::vector<std::string> envLines(std::string_view condaEnv, std::string_view envSetup);
+// environment is not blank, then the setup commands' non-blank lines, right-stripped. In a separately
+// run script (`separate`; MDATK 0.0.13, WG-45) the two conda lines run only when MDBridge (or MDATK) runs
+// it here, inside `if [ -n "${MDATK_LOCAL:-}" ]; then ... fi` after a comment that says so, unless
+// `condaSeparate` (the step's 'Conda in the separate script on a cluster too').
+std::vector<std::string> envLines(std::string_view condaEnv, std::string_view envSetup, bool separate = false,
+                                  bool condaSeparate = false);
+
+// The variable MDBridge sets to 1 for every script it runs (MDATK's LOCAL_VAR, kept by name: m9-plan
+// section 3 item 7); a cluster job has not got it.
+inline constexpr std::string_view kLocalVariable = "MDATK_LOCAL";
 
 // The names in a script header (base.py script_header).
 struct HeaderNames {
@@ -75,9 +83,11 @@ struct HeaderNames {
 // "# MDBridge only writes this script; review it, then run it with: bash <script>", "# <note>" per
 // note, "", "set -eo pipefail", `cd "$(dirname "$0")"`, "", and "# Environment" + envLines + "" when
 // there are environment lines.
+// `separate` and `condaSeparate` as for envLines (a separately run script's header, MDATK 0.0.13).
 std::vector<std::string> scriptHeader(std::string_view title, const HeaderNames& names, std::string_view condaEnv,
                                       std::string_view envSetup, std::string_view script,
-                                      std::span<const std::string> notes = {});
+                                      std::span<const std::string> notes = {}, bool separate = false,
+                                      bool condaSeparate = false);
 
 // base.py require_file: [ -s "<path>" ] || { echo "ERROR: <what> did not write <path>" >&2; exit 1; }
 std::string requireFile(std::string_view path, std::string_view what);

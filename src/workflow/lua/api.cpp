@@ -618,8 +618,18 @@ std::string settingText(lua_State* L, int index, const char* key) {
     return out;
 }
 
+// s.conda_separate of the settings at `index` (false when absent or not a boolean)
+bool condaSeparate(lua_State* L, int index) {
+    lua_getfield(L, index, "conda_separate");
+    const bool out = lua_type(L, -1) == LUA_TBOOLEAN && lua_toboolean(L, -1) != 0;
+    lua_pop(L, 1);
+    return out;
+}
+
+// env_lines(s, separate): `separate` (MDATK 0.0.13, an addition to API 1) for a separately run script
 int textEnvLines(lua_State* L) {
-    pushValue(L, strings(text::envLines(settingText(L, 1, "conda_env"), settingText(L, 1, "env_setup"))));
+    pushValue(L, strings(text::envLines(settingText(L, 1, "conda_env"), settingText(L, 1, "env_setup"),
+                                        optBool(L, 2, false), condaSeparate(L, 1))));
     return 1;
 }
 
@@ -636,16 +646,19 @@ text::HeaderNames headerNames(lua_State* L, int index) {
     return names;
 }
 
-// script_header(title, ctx, s, script, notes)
+// script_header(title, ctx, s, script, notes, separate): `separate` (MDATK 0.0.13, an addition to API 1)
+// for a separately run script, whose conda lines then run only with MDATK_LOCAL (s.conda_separate: always)
 int textScriptHeader(lua_State* L) {
     const std::string title = argString(L, 1);
     luaL_checkany(L, 2);
     const text::HeaderNames names = headerNames(L, 2);
     const std::string conda = settingText(L, 3, "conda_env");
     const std::string setup = settingText(L, 3, "env_setup");
+    const bool both = condaSeparate(L, 3);
     const std::string script = argString(L, 4);
     const std::vector<std::string> notes = stringList(L, 5, "script_header's notes");
-    pushValue(L, strings(text::scriptHeader(title, names, conda, setup, script, notes)));
+    const bool separate = optBool(L, 6, false);
+    pushValue(L, strings(text::scriptHeader(title, names, conda, setup, script, notes, separate, both)));
     return 1;
 }
 

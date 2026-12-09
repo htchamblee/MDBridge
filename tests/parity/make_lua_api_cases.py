@@ -149,20 +149,36 @@ def text_cases():
     blocks = ["", "\n", "a\nb", "  a  \n\n  b\t\n", "x # y\n#c\n  -a 1 # note\n-b#c", "a\r\nb\rc\u2028d\x85e",
               "\t\n \u3000 \n", "--flag  # two\n  --other\\\n# whole line", "a#b c #d", "\u3000#x", "a\u3000#x"]
     extra = [{"text": t, "lines": base.extra_lines(t), "flags": base.extra_flags(t)} for t in blocks]
+    # milestone 9 B1 (WG-45): a separately run script's conda lines only with MDATK_LOCAL, unless conda_separate
+    # (MDATK 0.1.4.1's base.env_lines: improvements_workflow.env_lines_b1, the same as v0.0.4.1's for the main script)
     envs = []
-    for conda, setup in [("", ""), ("  AmberTools26 ", ""), ("", "module load amber\n\n  source x.sh  \n"),
-                         ("env", "a\r\nb  "), ("\t", " \n")]:
-        envs.append({"conda_env": conda, "env_setup": setup, "lines": base.env_lines(
-            {"conda_env": conda, "env_setup": setup})})
+    for conda, setup, separate, both in [("", "", False, False), ("  AmberTools26 ", "", False, False),
+                                         ("", "module load amber\n\n  source x.sh  \n", False, False),
+                                         ("env", "a\r\nb  ", False, False), ("\t", " \n", False, False),
+                                         ("  AmberTools26 ", "module load cuda\n", True, False),
+                                         ("AmberTools26", "", True, True), ("", "module load amber", True, False),
+                                         ("\t", "", True, False)]:
+        s = {"conda_env": conda, "env_setup": setup, "conda_separate": both}
+        lines = improvements_workflow.env_lines_b1(s, separate)
+        if not separate:
+            assert lines == base.env_lines(s)
+        envs.append({"conda_env": conda, "env_setup": setup, "separate": separate, "conda_separate": both,
+                     "lines": lines})
     headers = []
-    for title, project, step, conda, setup, script, notes in [
-            ("Amber system build", "demo", 1, "", "", "demo_01_amber-build_x.sh", []),
-            ("SimRNA", "my project", 12, "Amber", "module load x", "s.sh", ["a note", "WARNING: b"]),
-            ("T\u00edtulo", "p", 3, "", "", "t.sh", [""])]:
-        lines = base.script_header(title, Ctx(project, step), {"conda_env": conda, "env_setup": setup}, script,
-                                   notes)
+    for title, project, step, conda, setup, script, notes, separate in [
+            ("Amber system build", "demo", 1, "", "", "demo_01_amber-build_x.sh", [], False),
+            ("SimRNA", "my project", 12, "Amber", "module load x", "s.sh", ["a note", "WARNING: b"], False),
+            ("T\u00edtulo", "p", 3, "", "", "t.sh", [""], False),
+            ("Amber production", "demo", 3, "AmberTools26", "module load x", "p.sh", ["Amber 26."], True)]:
+        lines = improvements_workflow.script_header_b1(title, Ctx(project, step), {"conda_env": conda,
+                                                                                    "env_setup": setup}, script,
+                                                       notes, separate)
+        if not separate:
+            assert lines == base.script_header(title, Ctx(project, step), {"conda_env": conda, "env_setup": setup},
+                                               script, notes)
         headers.append({"title": title, "project": project, "step": step, "conda_env": conda, "env_setup": setup,
-                        "script": script, "notes": notes, "lines": [improvements_workflow.mask(ln) for ln in lines]})
+                        "script": script, "notes": notes, "separate": separate,
+                        "lines": [improvements_workflow.mask(ln) for ln in lines]})
     requires = [{"path": p, "what": w, "line": base.require_file(p, w)}
                 for p, w in [("RNA_CP.lib", "the CP helper"), ("a b.pdb", "pdbtools")]]
     write("text_cases.json", {"fortran_float": fortran, "shell_quote": quotes, "extra": extra, "env_lines": envs,

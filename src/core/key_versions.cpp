@@ -42,6 +42,21 @@ constexpr std::array kKeyVersions{
     KeyVersion{"amber-build:pbradii", "0.1.4", "", "CHANGELOG 0.1.4, *GB radii (PBRadii)*; WG-37"},
     KeyVersion{"input-file:kind=dcd", "0.1.4", "", "CHANGELOG 0.1.4, new file kind dcd; WG-39"},
     KeyVersion{"input-file:kind=state", "0.1.4", "", "CHANGELOG 0.1.4, new file kind state; WG-39"},
+    KeyVersion{"amber-md:waiting_exit", "0.0.13", "",
+               "CHANGELOG 0.0.13, Amber MD: *While the separate script has not finished*; WG-44"},
+    KeyVersion{"amber-md:conda_separate", "0.0.13", "",
+               "CHANGELOG 0.0.13, *Conda in the separate script on a cluster too*; WG-45"},
+    KeyVersion{"amber-md:stages.separate", "0.0.13", "",
+               "CHANGELOG 0.0.13, stage option *Run in the separate script*; WG-42"},
+    KeyVersion{"amber-md:stages.export", "0.0.13", "",
+               "CHANGELOG 0.0.13, stage option *Pass the trajectory on*; WG-42"},
+    KeyVersion{"amber-md:stages.dry", "0.0.13", "", "CHANGELOG 0.0.13, stage option *Dry trajectory label*; WG-42"},
+    KeyVersion{"amber-md:stages.dry_pdb", "0.0.13", "",
+               "CHANGELOG 0.0.13, stage option *Dry PDB of its last frame*; WG-42"},
+    KeyVersion{"gromacs:waiting_exit", "0.0.13", "",
+               "CHANGELOG 0.0.13, GROMACS: *While the separate script has not finished*; WG-44"},
+    KeyVersion{"gromacs:conda_separate", "0.0.13", "",
+               "CHANGELOG 0.0.13, *Conda in the separate script on a cluster too*; WG-45"},
 };
 
 // A version as comparable parts: per '.'-separated component its leading number (-1: none) and the
