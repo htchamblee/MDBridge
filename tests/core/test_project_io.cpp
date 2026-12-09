@@ -829,7 +829,7 @@ TEST(ProjectCompat, SavesAreStampedMdbridgeVersion) {
     EXPECT_EQ(copy.header.find("mdatk_version"), nullptr);
     EXPECT_EQ(*copy.header.find("mdbridge_version"), Value(std::string(mdbridge::kVersion)));
     EXPECT_EQ(fileWriter(copy.header), (FileWriter{"MDBridge", mdbridge::kVersion}));
-    const std::string text = readFile(dir / "copy.mdatk.toml");
+    const std::string text = unixLines(readFile(dir / "copy.mdatk.toml"));
     EXPECT_NE(text.find("\nformat_version = 1\n# MDBridge version that wrote this file.\nmdbridge_version = \""),
               std::string::npos);
     EXPECT_EQ(text.find("mdatk_version"), std::string::npos);
@@ -845,7 +845,7 @@ TEST(ProjectCompat, SavesAreStampedMdbridgeVersion) {
     const ProjectFile log = readProject(dir / "MDATK_params_log.toml");
     EXPECT_EQ(fileWriter(log.header), (FileWriter{"MDBridge", mdbridge::kVersion}));
     EXPECT_EQ(log.header.find("mdatk_version"), nullptr);
-    EXPECT_NE(readFile(dir / "MDATK_params_log.toml")
+    EXPECT_NE(unixLines(readFile(dir / "MDATK_params_log.toml"))
                   .find("# MDBridge version that wrote this file.\nmdbridge_version = \""),
               std::string::npos);
 }

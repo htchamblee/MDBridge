@@ -370,7 +370,7 @@ TEST(ProjectDocument, LaterMdatkCommentsAreKept) {
     EXPECT_EQ(firstDifference(withoutSavedPath(unixLines(readFile(path))), expected), "");
     // a recovery copy keeps them too
     const fs::path copy = writeRecovery(doc, dir / "recovery");
-    EXPECT_NE(readFile(copy).find("\nrecovery_comments = true\n"), std::string::npos);
+    EXPECT_NE(unixLines(readFile(copy)).find("\nrecovery_comments = true\n"), std::string::npos);
     ProjectDocument restored;
     openRecovery(restored, findRecoveries(dir / "recovery").front());
     EXPECT_EQ(fs::path(findRecoveries(dir / "recovery").front().file), copy);
