@@ -754,6 +754,13 @@ TEST(AmberStages, TrueAndFalseInAProjectFileReadAsTheStageOptions) {
     options.generators = &bundled();
     wf::Plan plan(loaded.workflow, options);
     for (const wf::Issue& i : plan.at("m").issues) {
+#ifdef _WIN32
+        // the temporary input files have Windows paths, which a script for Linux / WSL cannot open (WG-17):
+        // that warning is about where the test keeps its files, not about the stage options
+        if (contains(i.message, "a Windows path in a script for Linux")) {
+            continue;
+        }
+#endif
         EXPECT_NE(i.level, "warning") << i.message;
         EXPECT_NE(i.level, "error") << i.message;
     }
