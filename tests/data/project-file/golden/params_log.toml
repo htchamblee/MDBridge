@@ -2,8 +2,8 @@
 
 # Per-run parameter log of MDBridge; open it as a project to replay the run.
 format = "mdatk-params-log"
-# Molecular Dynamic Analysis Tool Kit (MDATK) version that wrote this file.
-mdatk_version = "0.0.4.1"
+# MDBridge version that wrote this file.
+mdbridge_version = "0.1.0"
 # When the run finished.
 created = 2026-10-15T14:32:25
 
