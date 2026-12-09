@@ -572,6 +572,21 @@ Decided 2026-12-08, after wave A1 (owner's answers to its two questions):
   5. Settings: "Maybe we should have a settings window? Cluster setting could live there. What else
      might make sense there? Conda environment settings?" Decided as section 6.1 (D16).
 
+Decided 2026-12-09, after wave B1 (owner's answers to its questions):
+
+- **B1's runner and wording.** (1) Runs stay one script at a time, the first failure stopping the run,
+  until wave G's parallel runs (P2); so the settings window's *Running* page gets no "jobs at once"
+  setting before wave G. The owner: "Yes". (2) The scripts' comments and messages say "MDBridge" where
+  MDATK says "MDATK" (D11), the variable keeping MDATK's name `MDATK_LOCAL`. The owner: "Yes".
+- **D17 `mdbridge_version` instead of `mdatk_version`** (replaces D3). Told that under D3 projects with
+  an amber-md or gromacs step declare 0.0.13, the owner: "Should these just record mdbridge_version
+  instead? MDATK can be updated to accept this." Asked three follow-ups, the owner chose: every file
+  MDBridge stamps with a version (project files, parameter logs, step-folder and moved-run manifests,
+  caches, cleaning keys) records `mdbridge_version`, the MDBridge version that wrote it; a file MDATK
+  wrote has its `mdatk_version` replaced when MDBridge saves it (read, never written), so D3's table of
+  key versions goes; and the MDATK side (accept `mdbridge_version` as a meta entry in each format and
+  keep it on save) is written up for MDATK in `docs/specs/mdatk-mdbridge-version.md`.
+
 ### 6.1 The settings window (D16)
 
 Decided 2026-12-09. Proposed after D15 item 5; the owner: "Go ahead with that plan. Add color scheme
@@ -591,8 +606,8 @@ from RNAdo's menu (one shell, D5). Pages:
    Rosetta / FARFAR2, Phenix, ChimeraX, VMD, NAMD), checked to exist and to hold the tool. The step's
    own `conda_env` stays the record in the project. Wave C1.
 4. **User step folders.** `[user_steps] dirs` of `settings.toml` (milestone 7). Wave C1.
-5. **Running.** *Run* on this computer or a cluster profile by default, jobs at once (B1); the GPU
-   OpenMM uses (E1).
+5. **Running.** *Run* on this computer or a cluster profile by default; the GPU OpenMM uses (E1).
+   Jobs at once only with wave G's parallel runs (B1's answer above).
 6. **Appearance.** The colour scheme of MDBridge's windows: follow the system, light or dark (the
    window chrome, not the 3D view's molecule colours). The keyboard lock of MDATK 0.0.14 (P22, moved
    here from wave G): shown as "Cat-proof mode" (MDATK's label, the default), as "Dog-proof mode", or
