@@ -200,6 +200,7 @@ ClustersPage::ClustersPage(fs::path path, SettingsLog log, QWidget* parent)
     modules->setObjectName(QStringLiteral("clusters.modules"));
     auto* modulesLayout = new QVBoxLayout(modules);
     auto* modulesHint = new QLabel(tr("Loaded by the jobs of the steps that use them, after the header."), modules);
+    modulesHint->setWordWrap(true);
     modulesLayout->addWidget(modulesHint);
     auto* modulesForm = new QFormLayout;
     for (const clusters::ModuleFamily& family : clusters::kModules) {

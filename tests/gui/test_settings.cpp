@@ -5,6 +5,7 @@
 // names checked before saving, values still being typed, a profiles file that cannot be read or holds odd values,
 // the window on a small screen. Qt Test, offscreen.
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -455,7 +456,9 @@ void SettingsTests::closingRnadoSavesTheClusterProfiles() {
     QCOMPARE(names(clusters::loadProfiles()), std::vector<std::string>{"Grace"});
 }
 
-// A long line of the job header or of a queue's directives scrolls; the window fits a 1000 x 720 screen
+// A long line of the job header or of a queue's directives scrolls; the window fits a 1000 x 720 screen. The
+// width is counted in characters of the window's font (125 of 8 px): CI's Windows runner has no fonts, and Qt's
+// fallback there is half as wide again as a desktop's
 void SettingsTests::theWindowFitsASmallScreenWhateverTheProfileHolds() {
     Window w;
     ClustersPage& p = *w.page;
@@ -482,7 +485,7 @@ void SettingsTests::theWindowFitsASmallScreenWhateverTheProfileHolds() {
         }
     }
     const QFontMetrics metrics(w.window->font());
-    QVERIFY2(minimum.width() <= 1000 && minimum.height() <= 720,
+    QVERIFY2(minimum.width() <= 125 * std::max(8, metrics.averageCharWidth()) && minimum.height() <= 720,
              qPrintable(QStringLiteral("%1 x %2 (font %3 %4 pt, average character %5 px%6)")
                             .arg(minimum.width())
                             .arg(minimum.height())
