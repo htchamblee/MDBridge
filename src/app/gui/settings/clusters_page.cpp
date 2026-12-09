@@ -14,6 +14,7 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -137,15 +138,15 @@ ClustersPage::ClustersPage(fs::path path, SettingsLog log, QWidget* parent)
     m_list->setMaximumWidth(260);
     left->addWidget(m_list, 1);
     auto* listButtons = new QHBoxLayout;
-    QPushButton* add = button(this, "clusters.new", tr("New"), tr("A new profile (a Slurm starting point)"));
-    QPushButton* copy = button(this, "clusters.duplicate", tr("Duplicate"), tr("A copy of this profile, e.g. a similar cluster"));
-    QPushButton* remove = button(this, "clusters.delete", tr("Delete"), tr("Delete this profile"));
-    connect(add, &QPushButton::clicked, this, &ClustersPage::newProfile);
-    connect(copy, &QPushButton::clicked, this, &ClustersPage::duplicate);
-    connect(remove, &QPushButton::clicked, this, &ClustersPage::deleteProfile);
-    listButtons->addWidget(add);
-    listButtons->addWidget(copy);
-    listButtons->addWidget(remove);
+    QPushButton* newButton = button(this, "clusters.new", tr("New"), tr("A new profile (a Slurm starting point)"));
+    QPushButton* duplicateButton = button(this, "clusters.duplicate", tr("Duplicate"), tr("A copy of this profile, e.g. a similar cluster"));
+    QPushButton* deleteButton = button(this, "clusters.delete", tr("Delete"), tr("Delete this profile"));
+    connect(newButton, &QPushButton::clicked, this, &ClustersPage::newProfile);
+    connect(duplicateButton, &QPushButton::clicked, this, &ClustersPage::duplicate);
+    connect(deleteButton, &QPushButton::clicked, this, &ClustersPage::deleteProfile);
+    listButtons->addWidget(newButton);
+    listButtons->addWidget(duplicateButton);
+    listButtons->addWidget(deleteButton);
     left->addLayout(listButtons);
     auto* kept = new QLabel(tr("Kept in %1, for every project.").arg(gui::displayPath(target())), this);
     kept->setObjectName(QStringLiteral("clusters.kept"));

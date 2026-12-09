@@ -42,15 +42,15 @@ SettingsWindow::SettingsWindow(QWidget* parent, SettingsLog log) : QWidget(paren
 
     auto* buttons = new QHBoxLayout;
     buttons->addStretch(1);
-    auto* save = new QPushButton(tr("Save"), this);
-    save->setObjectName(QStringLiteral("settings.save"));
-    save->setToolTip(tr("Save the settings now (closing the window saves them too)"));
-    connect(save, &QPushButton::clicked, this, [this] { saveAll(); });
-    buttons->addWidget(save);
-    auto* close = new QPushButton(tr("Close"), this);
-    close->setObjectName(QStringLiteral("settings.close"));
-    connect(close, &QPushButton::clicked, this, [this] { closeWindow(); });
-    buttons->addWidget(close);
+    auto* saveButton = new QPushButton(tr("Save"), this);
+    saveButton->setObjectName(QStringLiteral("settings.save"));
+    saveButton->setToolTip(tr("Save the settings now (closing the window saves them too)"));
+    connect(saveButton, &QPushButton::clicked, this, [this] { saveAll(); });
+    buttons->addWidget(saveButton);
+    auto* closeButton = new QPushButton(tr("Close"), this);
+    closeButton->setObjectName(QStringLiteral("settings.close"));
+    connect(closeButton, &QPushButton::clicked, this, [this] { closeWindow(); });
+    buttons->addWidget(closeButton);
     outer->addLayout(buttons);
 
     for (SettingsPage* p : makePages(log)) addPage(p);

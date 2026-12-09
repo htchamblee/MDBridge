@@ -247,7 +247,7 @@ std::size_t number(std::string_view t, std::size_t p, bool withExponent = true) 
 bool startsAt(std::string_view t, std::size_t p, std::string_view what) { return t.substr(p, what.size()) == what; }
 
 // the (begin, end) of every line (end: before its '\n')
-std::vector<std::pair<std::size_t, std::size_t>> lines(std::string_view t) {
+std::vector<std::pair<std::size_t, std::size_t>> lineSpans(std::string_view t) {
     std::vector<std::pair<std::size_t, std::size_t>> out;
     std::size_t begin = 0;
     while (begin <= t.size()) {
@@ -395,7 +395,7 @@ std::optional<std::string> pmemdDt(std::string_view t) {
 
 // ^\s*t\s*=\s*[-+0-9.]+\s*,\s*dt\s*=\s*([0-9.]+)   (re.M): the time step pmemd reports
 std::optional<std::string> pmemdRunDt(std::string_view t) {
-    for (const auto& [begin, end] : lines(t)) {
+    for (const auto& [begin, end] : lineSpans(t)) {
         (void)end;
         std::size_t p = skipSpace(t, begin);
         if (p >= t.size() || t[p] != 't') continue;
@@ -452,7 +452,7 @@ constexpr std::string_view kOpenmmFinished = "MDATK-OpenMM: run finished";
 // the lines that start with `prefix` (re.M ^prefix): the position after the prefix
 std::vector<std::size_t> afterPrefix(std::string_view t, std::string_view prefix) {
     std::vector<std::size_t> out;
-    for (const auto& [begin, end] : lines(t)) {
+    for (const auto& [begin, end] : lineSpans(t)) {
         if (startsAt(t, begin, prefix) && begin + prefix.size() <= end) out.push_back(begin + prefix.size());
     }
     return out;
@@ -506,7 +506,7 @@ std::optional<std::string> firstNumber(std::string_view t, std::string_view pref
 std::vector<std::string> openmmSpeeds(std::string_view t) {
     std::vector<std::string> out;
     constexpr std::string_view prefix = "MDATK-OpenMM speed:";
-    for (const auto& [begin, end] : lines(t)) {
+    for (const auto& [begin, end] : lineSpans(t)) {
         if (!startsAt(t, begin, prefix)) continue;
         for (std::size_t eq = t.find('=', begin + prefix.size()); eq != npos && eq < end; eq = t.find('=', eq + 1)) {
             const std::size_t p = skipSpace(t, eq + 1);
@@ -528,7 +528,7 @@ std::vector<std::string> openmmSpeeds(std::string_view t) {
 
 bool lineStartsWithAndContains(std::string_view t, std::string_view prefix, std::string_view inside,
                                bool wordBoundary) {
-    for (const auto& [begin, end] : lines(t)) {
+    for (const auto& [begin, end] : lineSpans(t)) {
         if (!startsAt(t, begin, prefix) || begin + prefix.size() > end) continue;
         const std::size_t after = begin + prefix.size();
         if (wordBoundary && after < end) {  // \b after AMOEBA: no word character follows
@@ -562,7 +562,7 @@ std::optional<std::string> namdGpu(std::string_view t) {
 
 // ^Info:\s+(\d+)\s+ATOMS\s*$
 std::optional<std::string> namdAtoms(std::string_view t) {
-    for (const auto& [begin, end] : lines(t)) {
+    for (const auto& [begin, end] : lineSpans(t)) {
         if (!startsAt(t, begin, "Info:")) continue;
         std::size_t p = begin + 5;
         if (p >= t.size() || !space(t[p])) continue;
@@ -582,7 +582,7 @@ std::optional<std::string> namdAtoms(std::string_view t) {
 
 // ^Info:\s+TIMESTEP\s+(number)
 std::optional<std::string> namdTimestep(std::string_view t) {
-    for (const auto& [begin, end] : lines(t)) {
+    for (const auto& [begin, end] : lineSpans(t)) {
         (void)end;
         if (!startsAt(t, begin, "Info:")) continue;
         std::size_t p = begin + 5;
@@ -613,7 +613,7 @@ std::vector<std::string> namdRuns(std::string_view t) {
 std::vector<std::string> namdBenchmarks(std::string_view t) {
     std::vector<std::string> out;
     constexpr std::string_view prefix = "Info: Benchmark time:";
-    for (const auto& [begin, end] : lines(t)) {
+    for (const auto& [begin, end] : lineSpans(t)) {
         if (!startsAt(t, begin, prefix)) continue;
         for (std::size_t p = begin + prefix.size(); p < end; ++p) {
             bool found = false;
@@ -799,11 +799,11 @@ std::vector<Benchmark> Profile::speeds(std::string_view engine) const {
 }
 
 std::vector<std::string> headerModuleLines(std::string_view header) {
-    static const std::regex load(R"(^\s*(module|ml)\s+(load|add|swap)\b|^\s*ml\s+[A-Za-z])",
+    static const std::regex loadPattern(R"(^\s*(module|ml)\s+(load|add|swap)\b|^\s*ml\s+[A-Za-z])",
                                  std::regex::ECMAScript | std::regex::icase);
     std::vector<std::string> out;
     for (const std::string& line : core::pythonSplitlines(header)) {
-        if (std::regex_search(line, load, std::regex_constants::match_continuous)) {
+        if (std::regex_search(line, loadPattern, std::regex_constants::match_continuous)) {
             out.push_back(core::pythonStrip(line));
         }
     }
@@ -974,10 +974,10 @@ std::optional<Benchmark> parseNamdLog(std::string_view t, const fs::path& path) 
             if (!k) return std::nullopt;
             steps += *k;
         }
-        const std::optional<double> clock = core::tryPythonFloat(wall.back());
-        if (!clock) return std::nullopt;
+        const std::optional<double> wallClock = core::tryPythonFloat(wall.back());
+        if (!wallClock) return std::nullopt;
         const double ns = static_cast<double>(steps) * dtPs / 1000.0;
-        sPerNs = ns > 0 ? *clock / ns : 0.0;
+        sPerNs = ns > 0 ? *wallClock / ns : 0.0;
     }
     Benchmark b;
     b.gpu = core::pythonStrip(*gpu);
@@ -1149,19 +1149,19 @@ std::string timeLine(const Profile& profile, std::string_view scheduler, double 
 }
 
 bool isTimeLine(std::string_view line) {
-    static const std::regex time(R"(^\s*(#SBATCH\s+(--time[= ]|-t\s*\d)|#PBS\s+-l\s+walltime|#BSUB\s+-W\s|#\$\s+-l\s+h_rt))");
+    static const std::regex timeLinePattern(R"(^\s*(#SBATCH\s+(--time[= ]|-t\s*\d)|#PBS\s+-l\s+walltime|#BSUB\s+-W\s|#\$\s+-l\s+h_rt))");
     const std::string copy(line);
-    return std::regex_search(copy, time, std::regex_constants::match_continuous);
+    return std::regex_search(copy, timeLinePattern, std::regex_constants::match_continuous);
 }
 
 std::pair<std::vector<std::string>, std::vector<std::string>> withoutTime(const std::vector<std::string>& lines) {
-    static const std::regex resources(R"(^(\s*(?:#PBS|#\$)\s+-l\s+)(\S+)\s*$)");
+    static const std::regex resourcePattern(R"(^(\s*(?:#PBS|#\$)\s+-l\s+)(\S+)\s*$)");
     std::vector<std::string> keep;
     std::vector<std::string> dropped;
     for (const std::string& ln : lines) {
         std::smatch m;
         std::vector<std::string> items;
-        if (std::regex_search(ln, m, resources)) {
+        if (std::regex_search(ln, m, resourcePattern)) {
             const std::string list = m[2].str();
             std::size_t begin = 0;
             while (begin <= list.size()) {
@@ -1220,7 +1220,7 @@ std::optional<std::int64_t> atomsIn(const fs::path& path) {
         if (end == begin) return std::nullopt;  // IndexError
         return core::tryPythonInt(slice(line, begin, end));
     };
-    const auto all = lines(t);
+    const auto all = lineSpans(t);
     if (parm) {
         bool seen = false;
         for (const auto& [begin, end] : all) {
