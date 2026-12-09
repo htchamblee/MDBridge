@@ -87,17 +87,17 @@ runs; section 2.3), **GUI**, **docs**.
 | 7 | Platforms CUDA / OpenCL / CPU / Reference, precision, device index; Environment (module / conda); separate production script, segments, waiting exit, *Cluster job* section as in Amber MD (46-48) | lacks | M | 4, P14, P17, 68 | Lua + Py |
 | 8 | Optional single-point check: OpenMM's energy terms against sander's when sander is found (48-49) | lacks | M | 6 | Py |
 | 9 | Outputs topology, rst7, final PDB, DCD (new file kind `dcd`, taken by the analysis and VMD steps), dry PDB / topology / production trajectory by cpptraj (50-52) | partly: the kind `dcd`, taken by the analysis and VMD steps (A2, WG-39); the OpenMM step's outputs with E1 | S | 4 | Lua |
-| 10 | Cluster profiles learn OpenMM GPU speeds by engine (older profiles read as pmemd.cuda); OpenMM CUDA / OpenCL jobs get a wall-time estimate (53-54) | lacks | S | 4, 69, 70 | C++ |
+| 10 | Cluster profiles learn OpenMM GPU speeds by engine (older profiles read as pmemd.cuda); OpenMM CUDA / OpenCL jobs get a wall-time estimate (53-54) | partly: the speeds learnt by engine (`pmemd`, `openmm`, `openmm-amoeba`, `openmm-gb`, `openmm-amoeba-gk`, `namd`; older profiles read as pmemd.cuda) and the estimate per engine (C1: `workflow/clusters.hpp`, CL-01 ... CL-07); the OpenMM jobs with E1 / C2 | S | 4, 69, 70 | C++ |
 | 11 | Environment example (Grace's module line); helper tested with OpenMM 8.3.1 and 8.6.1 (55-56) | lacks | S | 7 | Lua |
 | 12 | Cites OpenMM 8 (Eastman et al. 2024) (57) | lacks | S | 4 | C++ (citation table) |
 | | **0.1.4 MD stages: velocities and tempi** | | | | |
 | 13 | Heat stage and templates *Velocities: New*, equilibration and production *Continue*, in Amber MD and OpenMM; mdin unchanged (60-62) | has for Amber MD (A2, WG-36); the OpenMM step's templates with E1 | S | - (OpenMM part: 4) | Lua |
 | 14 | *tempi* greyed when the stage continues velocities unless ramped; options may require one of several conditions (`schema.ANY`) (63-64) | has (A2, WG-35, WG-36, LUA-22: `core::kAnyRequirement`, `mdb.ANY`) | M | - | C++ + GUI |
 | | **0.1.4 Cluster profiles: module lines per program** | | | | |
-| 15 | A module line per program family (Amber / AmberTools, OpenMM, GROMACS, NAMD); a job loads only its step's; planner warns about modules in the header and programs without a line (69-73) | lacks: no profiles (`clusters.toml`, `job_header`: 0 hits in `src`) | M | 68, 69 | C++ + Lua |
-| 16 | New profiles start with TAMU HPRC Grace's lines; header keeps `module purge` (74-76) | lacks | S | 15 | C++ |
-| 17 | Cluster profiles window: header, modules, queues on tabs (77) | lacks | M | 69 | GUI |
-| 18 | NAMD MDFF steps write cluster jobs; NAMD speeds as engine `namd` from its logs; warning past the longest queue; *Learn from runs* reads `.log` (78-81) | lacks | M | P3, 68-71 | C++ + Lua |
+| 15 | A module line per program family (Amber / AmberTools, OpenMM, GROMACS, NAMD); a job loads only its step's; planner warns about modules in the header and programs without a line (69-73) | partly: the module line per family in the profiles, the header's module lines found (C1: `Profile::moduleLines`, `headerModuleLines`, the Clusters page's *Modules* tab); the jobs that load them and the planner's warnings with C2 | M | 68, 69 | C++ + Lua |
+| 16 | New profiles start with TAMU HPRC Grace's lines; header keeps `module purge` (74-76) | has (C1: `clusters::graceExample`, *New* on the Clusters page) | S | 15 | C++ |
+| 17 | Cluster profiles window: header, modules, queues on tabs (77) | has (C1: the Settings window's Clusters page, its tabs *Job header*, *Modules*, *Queues*; CL-08) | M | 69 | GUI |
+| 18 | NAMD MDFF steps write cluster jobs; NAMD speeds as engine `namd` from its logs; warning past the longest queue; *Learn from runs* reads `.log` (78-81) | partly: NAMD speeds as engine `namd` from its logs, *Learn from runs* and `cluster learn` read `.log` (C1); NAMD MDFF's jobs and the queue warning with P3 (wave G) | M | P3, 68-71 | C++ + Lua |
 | | **0.1.4 OpenMM · add hydrogens** | | | | |
 | 19 | New step type: missing hydrogens by `Modeller.addHydrogens` (amber14, pH, one CPU thread); names, chains, numbers, LINK kept; C5' / C2' hydrogens named by the sugar's hand; *Rebuild every hydrogen*; CH and template-less residues refused (85-90) | lacks | M | 6 | Lua + Py |
 | | **0.1.4 OpenMM · AMOEBA** | | | | |
@@ -110,14 +110,14 @@ runs; section 2.3), **GUI**, **docs**.
 | 26 | Outputs System PDB, OpenMM state XML (new kind `state`), final PDB, DCD, dry PDB; every force's energy logged (118-119) | partly: the kind `state` (A2, WG-39); the outputs with E4 | S | 9, 20 | Lua + Py |
 | 27 | OpenMM 8.0 and later; water placed with amber14's radii and ions by the helper, so the same box on every version (120-123) | lacks | S | 23 | Py |
 | 28 | *Check the GPU against the CPU* (default on CUDA / OpenCL): every force's energy and the forces against the Reference platform, relative tolerance 1e-3 (124-126) | lacks | S | 20 | Py (review: 5.4) |
-| 29 | Speeds of AMOEBA runs as engine `openmm-amoeba` (127) | lacks | S | 10 | C++ |
+| 29 | Speeds of AMOEBA runs as engine `openmm-amoeba` (127) | has (C1: engine `openmm-amoeba` learnt and estimated apart; the AMOEBA step's job with E4) | S | 10 | C++ |
 | 30 | Structure builder's port data say whether the PDB has hydrogens and 5'-phosphates (128) | has (A2, WG-40; `build`, `rna`, `dna`, `l_rna`, `l_dna` with P18) | S | - | Lua |
 | 31 | Cites Shi 2013, Zhang 2018, Ren & Ponder 2003, Laury 2015 (129) | lacks | S | 20 | C++ |
 | | **0.1.4 OpenMM · implicit solvent** | | | | |
 | 32 | *Solvent* option (explicit / implicit); stages get *Ensemble: Auto* (NPT explicit, NVT implicit); hand-set NPT refused under implicit solvent (133-137) | lacks | S | 5 | Lua |
 | 33 | Amber topology in generalized Born (GBn2 default, OBC2, OBC1, GBn, HCT) on a build with water `none`; saltcon 0.1 M as sander, dielectrics, optional ACE; RADIUS_SET against the model; L residues get GBn2's nucleic-acid parameters; pair terms beside GB; sander check with EGB (138-148) | lacks | L | 4, 8, 38 | Py + Lua |
 | 34 | AMOEBA in generalized Kirkwood (amoeba2018_gk.xml, cavity term, WCA dispersion); mirror check covers both (149-152) | lacks | M | 20, 22 | Py |
-| 35 | Engines `openmm-gb`, `openmm-amoeba-gk` (153-154) | lacks | S | 10 | C++ |
+| 35 | Engines `openmm-gb`, `openmm-amoeba-gk` (153-154) | has (C1: the engines `openmm-gb`, `openmm-amoeba-gk` and their labels; the steps that run them with E2, E4) | S | 10 | C++ |
 | 36 | Cites HCT, OBC, GBn, GBn2, ACE, generalized Kirkwood papers by setting (155-157) | lacks | S | 33, 34 | C++ |
 | 37 | OpenMM machine errors explained (PTX version, old driver, no GPU, full GPU, compiler) (159-163) | lacks | S | 6 | Py |
 | | **0.1.4 Amber build** | | | | |
@@ -159,8 +159,8 @@ runs; section 2.3), **GUI**, **docs**.
 | 67 | A documented Lennard-Jones table for topologies without atom types (429-457) | has, differently (DIFFERENCES "Energy metadata `lj_table`", `docs/GENERIC_LJ.md`) | - | - | - |
 | | **0.1.0** | | | | |
 | 68 | *Cluster job* section of Amber MD and GROMACS (`cluster`, `job_header`, `job_scope`, `job_submit`): `<project>_<NN>_job_<stamp>.<ext>` running main, separate and main script; `<project>_00_submit_<stamp>.sh` with Slurm dependencies, long jobs as several in a row (465-475) | lacks | L | P14, 69 | Lua + C++ |
-| 69 | Cluster profiles per user (`<config>/mdatk/clusters.toml`): header, GPU, queues, cushion, wall-time line, submit command, run speeds; RNAdo *Cluster profiles...* with *Duplicate*; `mdatk cluster list` (476-480) | lacks | M | - | C++ + GUI |
-| 70 | Estimated wall time from the three nearest earlier runs on the profile's GPU; `mdatk cluster learn` from pmemd.cuda `.out` files (480-485) | lacks | M | 69 | C++ |
+| 69 | Cluster profiles per user (`<config>/mdatk/clusters.toml`): header, GPU, queues, cushion, wall-time line, submit command, run speeds; RNAdo *Cluster profiles...* with *Duplicate*; `mdatk cluster list` (476-480) | has (C1: `workflow/clusters.hpp`, `<config>/mdatk/clusters.toml` shared with MDATK, unknown entries kept (CL-01), RNAdo *Settings…* / *Cluster profiles…* with *Duplicate* (D16, CL-08), `mdbridge cluster list`) | M | - | C++ + GUI |
+| 70 | Estimated wall time from the three nearest earlier runs on the profile's GPU; `mdatk cluster learn` from pmemd.cuda `.out` files (480-485) | has (C1: `clusters::estimate`, MDATK's arithmetic; `mdbridge cluster learn` from pmemd.cuda, OpenMM and NAMD logs) | M | 69 | C++ |
 | 71 | Job file written again when the main script waits; *Write cluster jobs* / `workflow jobs`; learning only from runs newer than `.started` (486-490) | lacks | M | 68, P14 | C++ + GUI |
 | 72 | Conda lines skipped in a job (`MDATK_JOB=1`) unless *Conda in the separate script on a cluster too* (491-493) | partly: the separate script's `MDATK_LOCAL` and *Conda in the separate script on a cluster too* (P17, B1, WG-45); `MDATK_JOB` comes with the job files (C2) | S | P17 | Lua |
 | 73 | Amber build *RNA force field: None* (no `leaprc.RNA.*`, nothing RNA-only; refused with RNA or NBfix19 / 0BPh) (494-499) | lacks: choices ol3cp ... shaw (step_types.inc:94-100) | S | P23 (a DNA force field to build anything) | Lua |
@@ -169,11 +169,11 @@ runs; section 2.3), **GUI**, **docs**.
 | 76 | Fixes: modelling steps (546-558) | has (WG-07 ... WG-09, WG-19, WG-20); the run-audit item waits for P9 | - | - | - |
 | 77 | Fixes: ensembles, model check, PDB tools, builder (559-570) | partly: PDB tools and builder have them (CH-05, CH-06, CH-08); ensembles and model check wait for P8 / P10 | - | P8, P10 | - |
 | 78 | Fixes: running plans, project files (572-580) | partly: WG-02, WG-16, PRJ-10 have them; deleting completed runs and the setup file's quoting wait for P6 / P25 | - | P6, P25 | - |
-| 79 | Fixes: cluster jobs (580-585) | lacks (comes with 68-71) | S | 68 | Lua + C++ |
-| 80 | Fixes: RNAdo and the analysis window (587-605) | has (AP-11, AP-12, AP-15 and others); the profile-window items come with 69 | - | 69 | - |
+| 79 | Fixes: cluster jobs (580-585) | partly: the profiles' fixes (a queue limit such as 1.1 h, only the wall time leaving a resource list, the time step pmemd reports, a profiles file edited by hand) in C1; the submit script's with C2 | S | 68 | Lua + C++ |
+| 80 | Fixes: RNAdo and the analysis window (587-605) | has (AP-11, AP-12, AP-15 and others; the profile-window items with C1: a typed cell or cushion stored, closing RNAdo saves, an unreadable file kept, small screens) | - | 69 | - |
 
-**Counts:** has 22, partly 9, lacks 46, n/a 3 (after B1, row 72; after A2: has 22, partly 8, lacks 47; before:
-has 15, partly 10, lacks 52). Every *lacks* row except 73 and the NAMD rows (3, 18, 51) is 0.1.4 or 0.1.0's
+**Counts:** has 28, partly 13, lacks 36, n/a 3 (after C1, rows 10, 15-18, 29, 35, 69, 70, 79; after B1, row 72: has 22,
+partly 9, lacks 46; after A2: has 22, partly 8, lacks 47; before: has 15, partly 10, lacks 52). Every *lacks* row except 73 and the NAMD rows (3, 18, 51) is 0.1.4 or 0.1.0's
 cluster jobs.
 
 ### 2.2 What 0.1.x builds on: 0.0.5 ... 0.0.19 (27 rows)
@@ -600,7 +600,10 @@ from RNAdo's menu (one shell, D5). Pages:
 
 1. **Clusters.** The cluster profiles in `<config>/mdatk/clusters.toml` (D9, shared with MDATK, with its
    learnt speeds): host, scheduler, partition and account, modules, where Amber and GROMACS live there.
-   Wave C1.
+   Wave C1. *Done in C1's first part* (m9-status "C1"): MDATK 0.1.4.1's profile and window (job header with the
+   scheduler's directives, partition and account in the header or a queue's directives, module lines per
+   program, GPU, queues, cushion, wall-time line, submit command, run speeds); the other pages follow in C1's
+   second part.
 2. **Programs on this computer.** AMBERHOME, `gmx`, the conda program, the Python for helpers, with a
    *Detect* button that says what it found and where (replacing guesses, MDATK-BUG-125). Wave C1.
 3. **Conda environments.** The default environment each tool's new steps start with (OpenMM,

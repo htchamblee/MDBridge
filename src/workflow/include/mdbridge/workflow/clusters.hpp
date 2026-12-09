@@ -135,7 +135,8 @@ struct ProfilesFile {
 // limit that is no number above zero the default 48 h, run speeds without usable numbers left out, the
 // cushion within 1 ... 20 %, a profile without queues one default queue. No file: no profiles. A file that
 // is no UTF-8 TOML, or whose `profile` is no array of tables, gives no profiles and the reason in
-// `unreadable` (the profiles window reports it and keeps the file, CL-03). Never throws.
+// `unreadable` (the Settings window's Clusters page reports it and keeps the file; the commands stop, CL-06).
+// Never throws.
 ProfilesFile readProfiles(const std::filesystem::path& path = {});
 std::vector<Profile> loadProfiles(const std::filesystem::path& path = {});
 
@@ -170,7 +171,7 @@ std::optional<Benchmark> parseNamdLog(std::string_view text, const std::filesyst
 // minimisation, a CPU run, a run that has not finished, a file that cannot be read).
 std::optional<Benchmark> parseOut(const std::filesystem::path& path);
 // The log files of `paths`: a file as it is, a folder searched for .out and .log files (superseded/ left
-// out), in name order folder by folder (CL-04).
+// out), in name order folder by folder (CL-04); only regular files (CL-03).
 std::vector<std::filesystem::path> outFiles(const std::vector<std::filesystem::path>& paths);
 // Adds the speeds of the finished runs in `paths` to the profile (a file read before is replaced) and
 // gives the new ones (not those it already had, unchanged); at most kMaxBenchmarks are kept. Not saved.

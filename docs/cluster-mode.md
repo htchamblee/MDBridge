@@ -73,3 +73,44 @@ run by hand. The separate script activates the step's conda environment only whe
 ticked, and *Setup commands* (`module load ...`) run everywhere. `mdbridge workflow run --include-separate`
 (RNAdo: *Also run the scripts marked 'run separately' here*) runs the separate scripts here, each after its
 step's main script, which then runs again.
+
+## Cluster profiles
+
+A **cluster profile** describes one batch cluster you use: the job header (the scheduler's directives and the
+commands every job runs first, e.g. `module purge`), the module lines of each program (Amber / AmberTools,
+OpenMM, GROMACS, NAMD; a job loads only those of the programs its step runs), the GPU the jobs ask for, the
+queues (each with its wall-time limit and the lines that choose it), a cushion of 1-20 % added to every
+estimated wall time, how a job asks for its wall time and how it is submitted (both empty: the scheduler's
+own), and the speeds of earlier runs. The cluster job files of the MD steps (coming with wave C2 of milestone
+9) take their header, queue and wall time from the profile a step names.
+
+Profiles belong to you and this computer, not to a project: they are kept in
+`$XDG_CONFIG_HOME/mdatk/clusters.toml` (else `~/.config/mdatk/clusters.toml`), the file MDATK uses, so MDATK
+and MDBridge share the profiles and the speeds they learnt (on Windows `%APPDATA%\MDBridge\clusters.toml`).
+Entries of the file that MDATK does not know are kept when MDBridge saves it.
+
+**Editing them.** RNAdo: menu > *Settings…* (Ctrl+,), page *Clusters*, or menu > *Cluster profiles…*, which
+opens the same page. *New* starts from a Slurm profile with TAMU HPRC Grace's module lines; *Duplicate* copies
+the selected profile for a similar cluster; the job header, the modules and the queues are on tabs (a queue's
+directives are separated by `;`). The profiles are saved with *Save* and when the window closes (also when
+RNAdo closes); a profile without a name, two profiles of one name or a profile without a queue cannot be
+saved, and the window says why and stays open. A profiles file that cannot be read (not TOML, not UTF-8) is
+reported, its profiles are not shown, and saving keeps it as `clusters.toml.unreadable` beside the new one.
+
+**Run speeds.** A profile learns the speed of every finished GPU run you give it: pmemd.cuda's `.out` files,
+the OpenMM step's `.out` logs and NAMD's `.log` files (GPU name, atoms, time step and seconds per ns; each
+engine apart, as a GPU runs them at different speeds). *Learn from runs…* in the window, or
+
+```bash
+mdbridge cluster learn Grace path/to/runs     # folders are searched (superseded/ left out); files are read as given
+mdbridge cluster list -v                      # the profiles, and with -v every run speed
+```
+
+A file read again replaces what was learnt from it; a profile keeps its newest 400 speeds.
+
+**The wall-time estimate** of a job is MDATK's: the ns of the MD stages it runs times the seconds per ns of
+the three earlier runs of the same engine on the profile's GPU nearest in size (their median, each scaled by
+atoms and time step), plus 5 minutes and 2 per energy minimisation, plus the cushion, rounded up to 5 minutes.
+The job goes into the shortest queue whose limit holds it; a job longer than the longest queue is submitted as
+several jobs in a row. Without the topology or an earlier run on the GPU, a job asks for the longest queue's
+limit.

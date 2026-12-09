@@ -245,3 +245,37 @@ to accept this."); DIFFERENCES PRJ-16, which marks PRJ-15 and TERM-06 replaced.
 - **Left for the owner**: the label of `project show`'s row (`Written by`, provisional; TERM-06's owner wording
   was for a version that did not name the writer), and what MDATK's save does with an `mdbridge_version` it read
   (the plan says "keep it on save"; the MDATK note recommends replacing it, as MDBridge replaces `mdatk_version`).
+
+## C1 Cluster profiles and the Settings window, first part (2026-12-09)
+
+Rows 10, 15-18, 29, 35, 69, 70, 79, 80 of the plan (section 2.1), D9 and the first page of D16 (section 6.1), as MDATK
+0.1.4.1 has them, ported from MDATK's own code (`mdatk/clusters.py`, `cli.py`, `gui/clusterdialog.py`, `gui/rnado.py`);
+MDATK 0.1.4.1 is the latest MDATK, so nothing later was there to follow. DIFFERENCES "Milestone 9 C1" (CL-01 ... CL-08).
+
+- **The model** (`src/workflow/clusters.cpp`, `mdbridge/workflow/clusters.hpp`): profiles, queues and run speeds;
+  `<config>/mdatk/clusters.toml` read and written as MDATK reads and writes it (shared with MDATK on Linux, D9;
+  `%APPDATA%\MDBridge` on Windows, CL-02), entries MDATK does not know kept (CL-01), an unreadable file reported
+  (`ProfilesFile::unreadable`); module lines per family (amber, openmm, gromacs, namd) and the header's module lines;
+  speeds from pmemd.cuda `.out` files, the OpenMM step's logs and NAMD's logs, by engine (`pmemd`, `openmm`,
+  `openmm-amoeba`, `openmm-gb`, `openmm-amoeba-gk`, `namd`: the engines table ready for E1 ... E4 and NAMD MDFF);
+  `learn`, `speed`, `queueFor`, `estimate` (MDATK's arithmetic exactly), `hms`, `timeLine`, `withoutTime`,
+  `graceExample`, `atomsIn` (what C2's job files need).
+- **The commands**: `mdbridge cluster list [-v]`, `mdbridge cluster learn PROFILE PATH...`
+  (`src/app/commands/cluster_commands.cpp`), MDATK's output (CL-06, CL-07).
+- **The Settings window** (`src/app/gui/settings`): RNAdo's *Settings…* (Ctrl+,) and MDATK's *Cluster profiles…*
+  open it; a list of pages (Clusters) and the page shown, Save and Close; closing it, or RNAdo, saves every page, and
+  a page that cannot save keeps it (and RNAdo) open. A new page is one line in `makePages()`. The Clusters page is
+  MDATK 0.1.4.1's window (CL-08).
+- **Parity data**: `tests/parity/make_cluster_cases.py` (step `clusters_0141`, reference 0.1.4.1; 75 generators now):
+  `tests/data/mdatk-0.1.4.1/clusters/cluster_cases.json`, replayed by `ClusterRecord.*` and `ClusterCommands.MatchMdatk`
+  (the files MDBridge writes byte for byte equal to MDATK's).
+- **Tests**: tests/workflow/test_cluster_profiles.cpp (`ClusterRecord.*`, `ClusterProfiles.*`),
+  tests/cli/test_cluster_commands.cpp, tests/gui/test_settings.cpp (`gui.settings`), `RnadoTests::layoutMenuAndShortcuts`.
+  Test audit: C1's 15 functions have counterparts, and 7 more written here (C2's 4 functions of the profiles and the
+  profile part of a fifth, NAMD's speeds of wave G, the OpenMM speeds of E1 and the profile parts of E2's and E4's).
+- **Inventory**: section 2.1 has 28, partly 13, lacks 36, n/a 3.
+- **Left for C1's second part** (D16's other pages assigned to C1): Programs on this computer, Conda environments,
+  User step folders, Appearance (the colour scheme, the Cat-proof label); *Running* waits for E1 (the GPU) and wave
+  G (jobs at once).
+- **For the owner**: on Windows the profiles are MDBridge's own file (CL-02, as the settings file there), so MDATK
+  and MDBridge share them on Linux only.

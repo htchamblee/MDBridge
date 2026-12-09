@@ -6451,6 +6451,82 @@ scripts 0.0.12 wrote, which differ from v0.0.4.1's by the waiting exit of 0.0.10
   files, `project-model/from_dict_cases.json`'s new case `mdbridge_version is a meta key`; regenerated); MDATK's own files (`projects/`, `project-file/mdatk-0.1.1`,
   the `in` / `mdatk` files of the GUI cases) keep `mdatk_version`.
 
+## Milestone 9 C1: cluster profiles, `cluster list / learn` and the Settings window (src/workflow/clusters.cpp, src/app/commands/cluster_commands.cpp, src/app/gui/settings; docs/specs/m9-plan.md 5.1, D9, D16)
+
+MDATK 0.1.0's cluster profiles as MDATK 0.1.4.1 has them (m9-plan rows 10, 15-18, 29, 35, 69, 70, 79, 80), ported
+from MDATK's own code (`mdatk/clusters.py`, `cli.py` `cmd_cluster_list` / `cmd_cluster_learn`,
+`gui/clusterdialog.py`, `gui/rnado.py` `open_cluster_profiles`): the profile model and `<config>/mdatk/clusters.toml`
+shared with MDATK (D9), the module lines per program family, run speeds learnt from pmemd.cuda `.out` files, the
+OpenMM step's logs and NAMD's logs by engine, MDATK's wall-time arithmetic (5 minutes, 2 per minimisation, the
+cushion, rounded up to 5 minutes, the median of the three nearest runs on the profile's GPU), the wall-time lines,
+`mdbridge cluster list / learn`, and the *Cluster profiles…* window as the first page of a Settings window. The
+job files and submit scripts that use them are wave C2's. MDATK 0.1.4.1's behaviour is recorded by
+`tests/parity/make_cluster_cases.py` (step `clusters_0141`, `tests/data/mdatk-0.1.4.1/clusters`) and replayed byte
+for byte (`ClusterRecord.*`, `ClusterCommands.MatchMdatk`): the speeds read from 31 logs, the profiles files MDATK
+reads and writes, the estimates, queues, wall-time lines and module lines; where MDBridge departs (below) the
+generator applies the departure. MDATK's tests of the profiles are ported as counterparts (`ClusterProfiles.*`,
+`ClusterCommands.CliClusterLearnAndList`, `SettingsTests::*`; m9-test-audit.md).
+
+- **CL-01: entries of the profiles file that MDATK does not know are kept (MDBridge's; MDATK 0.1.4.1 drops
+  them).** MDATK reads a profile, a queue and a run speed into dataclasses and writes back only their fields,
+  so a key written by hand (or by a later MDATK) was lost the next time either program saved the file, through
+  `cluster learn` too. MDBridge keeps the other entries of the file, of each profile, queue and run speed, in
+  their order after the known ones (`ProfilesFile::extra`, `Profile::extra`, ...); the Clusters page keeps a
+  queue's entries with its row. A file without such entries is written exactly as MDATK writes it. Entries of
+  `[[profile]]` without a name are left out, as MDATK leaves them out (no profile can be made of them). As
+  project files keep unknown keys (MDATK 0.1.2's 086). *Tested:* `ClusterProfiles.Cl01EntriesMdatkDoesNotKnowAreKept`,
+  `SettingsTests::entriesMdatkDoesNotKnowAreKept`, `ClusterRecord.ProfilesFilesReadAndWritten` (no entries
+  kept for MDATK's files).
+- **CL-02: on Windows the profiles are `%APPDATA%\MDBridge\clusters.toml`.** On Linux (and every POSIX system)
+  the file is MDATK's, `$XDG_CONFIG_HOME/mdatk/clusters.toml` (else `~/.config/mdatk/clusters.toml`), as D9
+  decided, beside the settings file both programs share. On Windows MDBridge's settings are in
+  `%APPDATA%\MDBridge` (D16 of milestone 5) and so are its profiles; MDATK's Windows build keeps its file in
+  `%USERPROFILE%\.config\mdatk`, so the two do not share profiles there, as they do not share the recent list.
+  *Tested:* `ClusterProfiles.ProfilesAreKeptPerUserAndOutsideProjects`.
+- **CL-03: the run logs are read without regular expressions; only regular files are read from a folder.**
+  MDATK reads the logs with multi-line and dot-all regular expressions; MDBridge scans them by hand with the same
+  meaning (each scanner names the pattern it follows), since `std::regex` has no portable multi-line mode and
+  recurses per character over a log of megabytes. One difference: Python's `\s` also matches Unicode spaces,
+  MDBridge's scanners ASCII white space only (no log writes others). A folder's entries that are no regular
+  files (a FIFO named `x.out`, a broken link) are skipped: MDATK opened them, and a FIFO hung `cluster learn`.
+  *Tested:* `ClusterRecord.RunLogs` (31 logs: pmemd.cuda with echoed inputs that mention `dt`, CR LF, latin-1,
+  two runs in one file; OpenMM on CUDA, OpenCL, HIP and CPU, continued, every system; NAMD with and without its
+  benchmark line, a minimisation, CPU only).
+- **CL-04: folders are searched in name order.** MDATK's `out_files` walks a folder with `os.walk`, which lists
+  a folder's subfolders in the file system's order (so the order of the run speeds, and which 400 a profile
+  keeps, could differ between machines); MDBridge sorts them, as MDATK already sorts the files. The generator
+  sorts them too. *Tested:* `ClusterProfiles.Cl04FoldersAreSearchedInNameOrder`, `ClusterCommands.MatchMdatk`.
+- **CL-05: a profile without queues has the default queue.** MDATK's `queue_for` raised IndexError for a profile
+  without queues (one made in code; the window refuses to save one and a file read gets the default queue);
+  MDBridge uses the default queue (gpu, 48 h) there too. *Tested:* `ClusterProfiles.Cl05AProfileWithoutQueues`.
+- **CL-06: `cluster list` and `cluster learn` stop on a profiles file that cannot be read.** MDATK 0.1.4.1 read
+  such a file (not TOML, not UTF-8, `[profile]` for `[[profile]]`) as no profiles: `cluster list` said `no cluster
+  profiles yet (<path>)` and `cluster learn` `no cluster profile 'Grace' (there are: none)`, which sent the user
+  to make profiles they had. MDBridge says `error: cannot read the cluster profiles <path>: <reason>` and exits
+  1, as the profiles window reports the file (MDATK 0.1.0's fix there). *Tested:* `ClusterCommands.MatchMdatk`
+  (case `unreadable`).
+- **CL-07: every engine is named in the run speeds the commands print; the texts name NAMD's logs.** MDATK
+  0.1.4.1's `cluster list -v` and `cluster learn` mark an OpenMM run ` (OpenMM)` and no other engine, so an
+  AMOEBA, generalized Born or NAMD run looked like a pmemd.cuda run; MDBridge writes each engine's label as the
+  window does (` (OpenMM AMOEBA)`, ` (NAMD)`, ...). The help of `cluster learn` and the window's message after
+  learning nothing say "pmemd.cuda, OpenMM and NAMD GPU runs (.out / .log)" (MDATK's said pmemd.cuda and
+  OpenMM `.out` files, from before 0.1.4 read NAMD's logs). *Tested:* `ClusterCommands.MatchMdatk`.
+- **CL-08: the Cluster profiles window is the Clusters page of a Settings window (owner decision D16).** RNAdo's
+  menu has *Settings…* (Ctrl+,), a window with a list of pages (Clusters for now; the plan's Programs, Conda
+  environments, User step folders, Running and Appearance follow, each one entry in `makePages()`), and keeps
+  MDATK's *Cluster profiles…*, which opens the window on the Clusters page. The page has MDATK 0.1.4.1's
+  content, tooltips (MDBridge where they named MDATK) and checks: the profiles with New (Grace's starting
+  point), Duplicate and Delete; name, GPU, cushion, wall-time line, submit command; job header, modules and
+  queues on tabs; the run speeds with *Learn from runs…* and *Remove*; Save refuses a profile without a name,
+  names used twice and a profile without a queue, with the reason on the page; an unreadable file is reported,
+  not shown, and kept as `clusters.toml.unreadable` when the page saves; the log gets `Cluster profiles saved:
+  <names>`. Differences: Save and Close are the window's (they save every page with edits); closing RNAdo asks
+  the Settings window before the question about the unsaved plan (MDATK asked after it, so a plan saved on the
+  way out could still leave RNAdo open); a queue's limit must be a finite number above zero (MDATK took `inf`,
+  which the file then read back as 48 h); the speeds table's columns fit their numbers. *Tested:*
+  tests/gui/test_settings.cpp (`windowAndPages`, `rnadoOpensTheSettings`, MDATK's seven window tests, the kept
+  entries, screenshots `settings-clusters-*.png`), `RnadoTests::layoutMenuAndShortcuts`.
+
 ## Planned (from the improvement register; add each entry here when it lands)
 
 None: every FIX and ASK item of the improvement register (docs/IMPROVEMENTS.md) has landed
