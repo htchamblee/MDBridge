@@ -150,7 +150,11 @@ DIFFERENCES MW-01, MW-02.
   (before: RNAdo's, `rnado` / AppUserModelID `MDBridge.RNAdo`), so nothing refers to a removed desktop id. RNAdo's
   icon is no longer compiled in, and its files (`data/icons/rnado-<px>.png`, `rnado.ico`, `rnado.svg`) were deleted
   by owner decision (2026-12-09); `packaging/art` now writes only the wordmark lockups, which RNAdo's About box shows.
-  A new MDBridge icon is to be drawn (concepts for the owner's choice).
+  MDBridge's icon is new (owner's choice of concepts, 2026-12-09): a D/L chimeric duplex seen side on, pairs 2-8
+  of MDBridge's own A-form model on the left (D-RNA) and its mirror image across the plane perpendicular to the
+  helix axis on the right (L-RNA), drawn by `packaging/art/make_mdbridge_icon.py` (`rnadoart/chimera.py`), which
+  writes `data/icons/mdbridge.png`, `.ico` (each size drawn for that size) and `.svg`; `packaging/make_icon.py`
+  (the two atoms and a bridge) is gone.
   The screenshot report has `application` and `desktop_file`.
 - **Tests**: `RnadoTests::launchDispatch` (MDBridge's name and desktop file for `gui` and `rnado`; on Windows
   `mdbridge-gui.exe` alone), `Process.AppRunRecordsTheQtPlatformAndStartsRnado` (a link named `rnado` works as the
