@@ -12,6 +12,8 @@ add_library(mdbridge_commands STATIC
     chem_commands.hpp
     citations.cpp
     citations.hpp
+    cluster_commands.cpp
+    cluster_commands.hpp
     command_support.cpp
     command_support.hpp
     commands.cpp

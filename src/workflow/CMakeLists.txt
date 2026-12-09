@@ -31,9 +31,11 @@ mdbridge_embed_texts("${CMAKE_CURRENT_BINARY_DIR}/generated/helper_texts.inc" kH
 
 add_library(mdbridge_workflow STATIC
     cluster.cpp
+    clusters.cpp
     context.cpp
     helpers.cpp
     include/mdbridge/workflow/cluster.hpp
+    include/mdbridge/workflow/clusters.hpp
     include/mdbridge/workflow/context.hpp
     include/mdbridge/workflow/outside_paths.hpp
     include/mdbridge/workflow/plan.hpp

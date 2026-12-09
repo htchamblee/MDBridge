@@ -1,0 +1,3019 @@
+{
+ "mtime": 1794830400,
+ "logs": [
+  {
+   "name": "pmemd/prod.out",
+   "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    52345 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     159.73\n|  Final Performance Info:\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 52345,
+    "dt": 0.004,
+    "s_per_ns": 159.73,
+    "when": "2026-11-16",
+    "source": "<DIR>/pmemd/prod.out",
+    "engine": "pmemd"
+   }
+  },
+  {
+   "name": "pmemd/unfinished.out",
+   "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    50000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n",
+   "result": null
+  },
+  {
+   "name": "pmemd/cpu.out",
+   "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n\n\n NATOM  =    50000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     160.00\n|  Final Performance Info:\n",
+   "result": null
+  },
+  {
+   "name": "pmemd/min.out",
+   "text": "NATOM = 100\n minimization\n",
+   "result": null
+  },
+  {
+   "name": "pmemd/title-4fs.out",
+   "text": " Here is the input file:\n\nProduction, dt=4fs with HMR\n&cntrl\n  imin=0, nstlim=5000000, dt=0.004,\n/\n\n Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    50000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     160.00\n|  Final Performance Info:\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 50000,
+    "dt": 0.004,
+    "s_per_ns": 160.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/pmemd/title-4fs.out",
+    "engine": "pmemd"
+   }
+  },
+  {
+   "name": "pmemd/fortran-dt.out",
+   "text": " Here is the input file:\n\nProduction\n&cntrl\n  imin=0, nstlim=5000000, dt=4.0d-3,\n/\n\n Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    50000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     160.00\n|  Final Performance Info:\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 50000,
+    "dt": 0.004,
+    "s_per_ns": 160.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/pmemd/fortran-dt.out",
+    "engine": "pmemd"
+   }
+  },
+  {
+   "name": "pmemd/comment-dt.out",
+   "text": " Here is the input file:\n\nProduction\n&cntrl\n  imin=0, nstlim=5000000, dt = .004, ! was dt=0.002\n/\n\n Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    50000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     160.00\n|  Final Performance Info:\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 50000,
+    "dt": 0.004,
+    "s_per_ns": 160.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/pmemd/comment-dt.out",
+    "engine": "pmemd"
+   }
+  },
+  {
+   "name": "pmemd/no-run-dt.out",
+   "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    50000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     dt=0.002, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     160.00\n|  Final Performance Info:\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 50000,
+    "dt": 0.002,
+    "s_per_ns": 160.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/pmemd/no-run-dt.out",
+    "engine": "pmemd"
+   }
+  },
+  {
+   "name": "pmemd/no-dt.out",
+   "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    50000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, step =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     160.00\n|  Final Performance Info:\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 50000,
+    "dt": 0.002,
+    "s_per_ns": 160.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/pmemd/no-dt.out",
+    "engine": "pmemd"
+   }
+  },
+  {
+   "name": "pmemd/h100.out",
+   "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA H100 80GB HBM3\n\n NATOM  =   210000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00200, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     812.50\n|  Final Performance Info:\n",
+   "result": {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "atoms": 210000,
+    "dt": 0.002,
+    "s_per_ns": 812.5,
+    "when": "2026-11-16",
+    "source": "<DIR>/pmemd/h100.out",
+    "engine": "pmemd"
+   }
+  },
+  {
+   "name": "pmemd/latin1-title.out",
+   "bytes": " Here is the input file:\n\nGräce run\n Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    50000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     160.00\n|  Final Performance Info:\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 50000,
+    "dt": 0.004,
+    "s_per_ns": 160.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/pmemd/latin1-title.out",
+    "engine": "pmemd"
+   }
+  },
+  {
+   "name": "pmemd/crlf.out",
+   "text": " Amber 24 PMEMD\r\n|------------------- GPU DEVICE INFO --------------------\r\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\r\n\r\n NATOM  =    61000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\r\nMolecular dynamics:\r\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\r\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\r\n\r\n|     Average timings for last    5000 steps:\r\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\r\n|             ns/day =      99.00   seconds/ns =     999.00\r\n|     Average timings for all steps:\r\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\r\n|             ns/day =     540.00   seconds/ns =     201.50\r\n|  Final Performance Info:\r\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 61000,
+    "dt": 0.004,
+    "s_per_ns": 201.5,
+    "when": "2026-11-16",
+    "source": "<DIR>/pmemd/crlf.out",
+    "engine": "pmemd"
+   }
+  },
+  {
+   "name": "pmemd/two-runs.out",
+   "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    50000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     150.00\n|  Final Performance Info:\n Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    50000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     170.00\n|  Final Performance Info:\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 50000,
+    "dt": 0.004,
+    "s_per_ns": 170.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/pmemd/two-runs.out",
+    "engine": "pmemd"
+   }
+  },
+  {
+   "name": "openmm/prod.out",
+   "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM atoms: 50000\nMDATK-OpenMM platform: CUDA\nMDATK-OpenMM device: NVIDIA A100-SXM4-40GB\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.004\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 720.000 ns/day = 120.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 50000,
+    "dt": 0.004,
+    "s_per_ns": 120.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/openmm/prod.out",
+    "engine": "openmm"
+   }
+  },
+  {
+   "name": "openmm/unfinished.out",
+   "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM atoms: 50000\nMDATK-OpenMM platform: CUDA\nMDATK-OpenMM device: NVIDIA A100-SXM4-40GB\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.004\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 720.000 ns/day = 120.00 s/ns (500000 steps in 240.0 s)\n",
+   "result": null
+  },
+  {
+   "name": "openmm/cpu.out",
+   "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM atoms: 50000\nMDATK-OpenMM platform: CPU\nMDATK-OpenMM device: Intel Xeon\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.004\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 720.000 ns/day = 120.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n",
+   "result": null
+  },
+  {
+   "name": "openmm/opencl.out",
+   "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM atoms: 50000\nMDATK-OpenMM platform: OpenCL\nMDATK-OpenMM device: AMD Radeon PRO W7900\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.004\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 904.712 ns/day = 95.50 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n",
+   "result": {
+    "gpu": "AMD Radeon PRO W7900",
+    "atoms": 50000,
+    "dt": 0.004,
+    "s_per_ns": 95.5,
+    "when": "2026-11-16",
+    "source": "<DIR>/openmm/opencl.out",
+    "engine": "openmm"
+   }
+  },
+  {
+   "name": "openmm/hip.out",
+   "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM atoms: 50000\nMDATK-OpenMM platform: HIP\nMDATK-OpenMM device: AMD Instinct MI250X\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.002\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 1080.000 ns/day = 80.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n",
+   "result": {
+    "gpu": "AMD Instinct MI250X",
+    "atoms": 50000,
+    "dt": 0.002,
+    "s_per_ns": 80.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/openmm/hip.out",
+    "engine": "openmm"
+   }
+  },
+  {
+   "name": "openmm/continued.out",
+   "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM atoms: 50000\nMDATK-OpenMM platform: CUDA\nMDATK-OpenMM device: NVIDIA A100-SXM4-40GB\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.004\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 720.000 ns/day = 120.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM speed: 360.000 ns/day = 240.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM speed: 240.000 ns/day = 360.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 50000,
+    "dt": 0.004,
+    "s_per_ns": 360.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/openmm/continued.out",
+    "engine": "openmm"
+   }
+  },
+  {
+   "name": "openmm/gb.out",
+   "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM system: Amber topology (OL3 + CP), generalized Born implicit solvent (GBn2, saltcon 0.1 M)\nMDATK-OpenMM atoms: 2000\nMDATK-OpenMM platform: CUDA\nMDATK-OpenMM device: NVIDIA A100-SXM4-40GB\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.002\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 4320.000 ns/day = 20.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 2000,
+    "dt": 0.002,
+    "s_per_ns": 20.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/openmm/gb.out",
+    "engine": "openmm-gb"
+   }
+  },
+  {
+   "name": "openmm/amoeba.out",
+   "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM system: AMOEBA (amoeba2018.xml, AMOEBA03 water)\nMDATK-OpenMM atoms: 40000\nMDATK-OpenMM platform: CUDA\nMDATK-OpenMM device: NVIDIA A100-SXM4-40GB\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.001\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 28.800 ns/day = 3000.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 40000,
+    "dt": 0.001,
+    "s_per_ns": 3000.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/openmm/amoeba.out",
+    "engine": "openmm-amoeba"
+   }
+  },
+  {
+   "name": "openmm/amoeba-gk.out",
+   "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM system: AMOEBA (amoeba2018_gk.xml), generalized Kirkwood implicit solvent\nMDATK-OpenMM atoms: 2000\nMDATK-OpenMM platform: CUDA\nMDATK-OpenMM device: NVIDIA A100-SXM4-40GB\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.001\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 96.000 ns/day = 900.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 2000,
+    "dt": 0.001,
+    "s_per_ns": 900.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/openmm/amoeba-gk.out",
+    "engine": "openmm-amoeba-gk"
+   }
+  },
+  {
+   "name": "openmm/amoeba14.out",
+   "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM system: AMOEBA14 (AMOEBA14 water)\nMDATK-OpenMM atoms: 40000\nMDATK-OpenMM platform: CUDA\nMDATK-OpenMM device: NVIDIA A100-SXM4-40GB\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.001\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 27.871 ns/day = 3100.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 40000,
+    "dt": 0.001,
+    "s_per_ns": 3100.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/openmm/amoeba14.out",
+    "engine": "openmm-amoeba"
+   }
+  },
+  {
+   "name": "openmm/device-spaces.out",
+   "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM atoms: 50000\nMDATK-OpenMM platform: CUDA\nMDATK-OpenMM device: NVIDIA RTX A2000 12GB   \nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.004\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 720.000 ns/day = 120.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n",
+   "result": {
+    "gpu": "NVIDIA RTX A2000 12GB",
+    "atoms": 50000,
+    "dt": 0.004,
+    "s_per_ns": 120.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/openmm/device-spaces.out",
+    "engine": "openmm"
+   }
+  },
+  {
+   "name": "namd/fit.log",
+   "text": "Charm++: standalone mode (not using charmrun)\nInfo: NAMD 3.0.1 for Linux-x86_64-multicore-CUDA\nPe 0 physical rank 0 binding to CUDA device 0 on gpu123: 'NVIDIA A100-SXM4-40GB'  Mem: 40326MB  Rev: 8.0  PCI: 0:7:0\nInfo: TIMESTEP               4\nInfo: 52000 ATOMS\nTCL: Running for 250000 steps\nInfo: Benchmark time: 8 CPUs 0.00415 s/step 0.0125 days/ns 2048.5 MB memory\nWallClock: 1190.2  CPUTime: 1180.0  Memory: 2048.5 MB\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 52000,
+    "dt": 0.004,
+    "s_per_ns": 1080.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/namd/fit.log",
+    "engine": "namd"
+   }
+  },
+  {
+   "name": "namd/nobench.log",
+   "text": "Charm++: standalone mode (not using charmrun)\nInfo: NAMD 3.0.1 for Linux-x86_64-multicore-CUDA\nPe 0 physical rank 0 binding to CUDA device 0 on gpu123: 'NVIDIA A100-SXM4-40GB'  Mem: 40326MB  Rev: 8.0  PCI: 0:7:0\nInfo: TIMESTEP               4\nInfo: 52000 ATOMS\nTCL: Running for 250000 steps\nWallClock: 1190.2  CPUTime: 1180.0  Memory: 2048.5 MB\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 52000,
+    "dt": 0.004,
+    "s_per_ns": 1190.2,
+    "when": "2026-11-16",
+    "source": "<DIR>/namd/nobench.log",
+    "engine": "namd"
+   }
+  },
+  {
+   "name": "namd/min.log",
+   "text": "Charm++: standalone mode (not using charmrun)\nInfo: NAMD 3.0.1 for Linux-x86_64-multicore-CUDA\nPe 0 physical rank 0 binding to CUDA device 0 on gpu123: 'NVIDIA A100-SXM4-40GB'  Mem: 40326MB  Rev: 8.0  PCI: 0:7:0\nInfo: TIMESTEP               4\nInfo: 52000 ATOMS\nTCL: Minimizing for 250000 steps\nInfo: Benchmark time: 8 CPUs 0.00415 s/step 0.0125 days/ns 2048.5 MB memory\nWallClock: 1190.2  CPUTime: 1180.0  Memory: 2048.5 MB\n",
+   "result": null
+  },
+  {
+   "name": "namd/cpu.log",
+   "text": "Charm++: standalone mode (not using charmrun)\nInfo: NAMD 3.0.1 for Linux-x86_64-multicore-CUDA\nInfo: Running on 8 processors, 1 nodes, 1 physical nodes.\nInfo: TIMESTEP               4\nInfo: 52000 ATOMS\nTCL: Running for 250000 steps\nInfo: Benchmark time: 8 CPUs 0.00415 s/step 0.0125 days/ns 2048.5 MB memory\nWallClock: 1190.2  CPUTime: 1180.0  Memory: 2048.5 MB\n",
+   "result": null
+  },
+  {
+   "name": "namd/unfinished.log",
+   "text": "Charm++: standalone mode (not using charmrun)\nInfo: NAMD 3.0.1 for Linux-x86_64-multicore-CUDA\nPe 0 physical rank 0 binding to CUDA device 0 on gpu123: 'NVIDIA A100-SXM4-40GB'  Mem: 40326MB  Rev: 8.0  PCI: 0:7:0\nInfo: TIMESTEP               4\nInfo: 52000 ATOMS\nTCL: Running for 250000 steps\nInfo: Benchmark time: 8 CPUs 0.00415 s/step 0.0125 days/ns 2048.5 MB memory\n",
+   "result": null
+  },
+  {
+   "name": "namd/tleap.log",
+   "text": "Welcome to LEaP!\n",
+   "result": null
+  },
+  {
+   "name": "namd/exponent.log",
+   "text": "Charm++: standalone mode (not using charmrun)\nInfo: NAMD 3.0.1 for Linux-x86_64-multicore-CUDA\nPe 0 physical rank 0 binding to CUDA device 0 on gpu123: 'NVIDIA A100-SXM4-40GB'  Mem: 40326MB  Rev: 8.0  PCI: 0:7:0\nInfo: TIMESTEP               4\nInfo: 52000 ATOMS\nTCL: Running for 250000 steps\nInfo: Benchmark time: 8 CPUs 0.00415 s/step 1.25e-2 days/ns 2048.5 MB memory\nWallClock: 1190.2  CPUTime: 1180.0  Memory: 2048.5 MB\n",
+   "result": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "atoms": 52000,
+    "dt": 0.004,
+    "s_per_ns": 1080.0,
+    "when": "2026-11-16",
+    "source": "<DIR>/namd/exponent.log",
+    "engine": "namd"
+   }
+  }
+ ],
+ "files": [
+  {
+   "name": "grace",
+   "data": "[[profile]]\nname = \"Grace\"\nheader = \"#SBATCH --nodes=1\"\ngpu = \"A100\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 300\nwhen = \"2026-01-01\"\nsource = \"/x/prod.out\"\n",
+   "readable": true,
+   "profiles": [
+    {
+     "name": "Grace",
+     "header": "#SBATCH --nodes=1",
+     "gpu": "A100",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": "#SBATCH --partition=gpu"
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [
+      {
+       "gpu": "NVIDIA A100",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 300.0,
+       "when": "2026-01-01",
+       "source": "/x/prod.out",
+       "engine": "pmemd"
+      }
+     ],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    }
+   ],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"#SBATCH --nodes=1\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 300.0\nwhen = \"2026-01-01\"\nsource = \"/x/prod.out\"\nengine = \"pmemd\"\n"
+  },
+  {
+   "name": "odd-values",
+   "data": "[[profile]]\nname = \"Odd\"\ngpu = \"A100\"\ncushion = nan\n[[profile.queues]]\nname = \"none\"\nmax_hours = 0\n[[profile.queues]]\nname = \"text\"\nmax_hours = \"72\"\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 0\ndt = 0.004\ns_per_ns = 160.0\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = \"many\"\ndt = 0.004\ns_per_ns = 1.0\n[[profile]]\nname = \"NoQueues\"\nqueues = 5\n",
+   "readable": true,
+   "profiles": [
+    {
+     "name": "Odd",
+     "header": "",
+     "gpu": "A100",
+     "queues": [
+      {
+       "name": "none",
+       "max_hours": 48.0,
+       "directives": ""
+      },
+      {
+       "name": "text",
+       "max_hours": 72.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [
+      {
+       "gpu": "NVIDIA A100",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 160.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      }
+     ],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    },
+    {
+     "name": "NoQueues",
+     "header": "",
+     "gpu": "",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    }
+   ],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Odd\"\nheader = \"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"none\"\nmax_hours = 48.0\ndirectives = \"\"\n\n[[profile.queues]]\nname = \"text\"\nmax_hours = 72.0\ndirectives = \"\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"\"\nsource = \"\"\nengine = \"pmemd\"\n\n[[profile]]\nname = \"NoQueues\"\nheader = \"\"\ngpu = \"\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n"
+  },
+  {
+   "name": "edited-by-hand",
+   "data": "[[profile]]\nname = 5\nheader = 7\ngpu = \"A100\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = \"72\"\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 300\nwhen = \"2026-01-01\"\nsource = \"/x/prod.out\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = \"a week\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = \"many\"\ndt = 0.004\ns_per_ns = 200.0\n",
+   "readable": true,
+   "profiles": [
+    {
+     "name": "5",
+     "header": "7",
+     "gpu": "A100",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 72.0,
+       "directives": "#SBATCH --partition=gpu"
+      },
+      {
+       "name": "long",
+       "max_hours": 48.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [
+      {
+       "gpu": "NVIDIA A100",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 300.0,
+       "when": "2026-01-01",
+       "source": "/x/prod.out",
+       "engine": "pmemd"
+      }
+     ],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    }
+   ],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"5\"\nheader = \"7\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 72.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 48.0\ndirectives = \"\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 300.0\nwhen = \"2026-01-01\"\nsource = \"/x/prod.out\"\nengine = \"pmemd\"\n"
+  },
+  {
+   "name": "typo",
+   "data": "[[profile]]\nname = \"Grace\"\nheader = \"#SBATCH --nodes=1\"\ngpu = \"A100\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 300\nwhen = \"2026-01-01\"\nsource = \"/x/prod.out\"\n",
+   "readable": false,
+   "profiles": [],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\nprofile = []\n"
+  },
+  {
+   "name": "latin1",
+   "data": "[[profile]]\nname = \"Gräce\"\nheader = \"#SBATCH --nodes=1\"\ngpu = \"A100\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 300\nwhen = \"2026-01-01\"\nsource = \"/x/prod.out\"\n",
+   "readable": false,
+   "profiles": [],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\nprofile = []\n"
+  },
+  {
+   "name": "table-not-array",
+   "data": "[profile]\nname = \"Grace\"\nheader = \"#SBATCH --nodes=1\"\ngpu = \"A100\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 300\nwhen = \"2026-01-01\"\nsource = \"/x/prod.out\"\n",
+   "readable": false,
+   "profiles": [],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\nprofile = []\n"
+  },
+  {
+   "name": "empty",
+   "data": "",
+   "readable": true,
+   "profiles": [],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\nprofile = []\n"
+  },
+  {
+   "name": "no-profiles",
+   "data": "profile = []\n",
+   "readable": true,
+   "profiles": [],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\nprofile = []\n"
+  },
+  {
+   "name": "nameless",
+   "data": "[[profile]]\ngpu = \"A100\"\n\n[[profile]]\nname = \"\"\n\n[[profile]]\nname = \"Named\"\n",
+   "readable": true,
+   "profiles": [
+    {
+     "name": "Named",
+     "header": "",
+     "gpu": "",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    }
+   ],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Named\"\nheader = \"\"\ngpu = \"\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n"
+  },
+  {
+   "name": "cushions",
+   "data": "[[profile]]\nname = \"a\"\ncushion = 0.5\n[[profile]]\nname = \"b\"\ncushion = 55\n[[profile]]\nname = \"c\"\ncushion = \"12.5\"\n[[profile]]\nname = \"d\"\ncushion = true\n[[profile]]\nname = \"e\"\ncushion = [1]\n[[profile]]\nname = \"f\"\ncushion = inf\n",
+   "readable": true,
+   "profiles": [
+    {
+     "name": "a",
+     "header": "",
+     "gpu": "",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 1.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    },
+    {
+     "name": "b",
+     "header": "",
+     "gpu": "",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 20.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    },
+    {
+     "name": "c",
+     "header": "",
+     "gpu": "",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 12.5,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    },
+    {
+     "name": "d",
+     "header": "",
+     "gpu": "",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 1.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    },
+    {
+     "name": "e",
+     "header": "",
+     "gpu": "",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    },
+    {
+     "name": "f",
+     "header": "",
+     "gpu": "",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 20.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    }
+   ],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"a\"\nheader = \"\"\ngpu = \"\"\ncushion = 1.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n\n[[profile]]\nname = \"b\"\nheader = \"\"\ngpu = \"\"\ncushion = 20.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n\n[[profile]]\nname = \"c\"\nheader = \"\"\ngpu = \"\"\ncushion = 12.5\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n\n[[profile]]\nname = \"d\"\nheader = \"\"\ngpu = \"\"\ncushion = 1.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n\n[[profile]]\nname = \"e\"\nheader = \"\"\ngpu = \"\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n\n[[profile]]\nname = \"f\"\nheader = \"\"\ngpu = \"\"\ncushion = 20.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n"
+  },
+  {
+   "name": "engines",
+   "data": "[[profile]]\nname = \"E\"\n[[profile.benchmarks]]\ngpu = \"G\"\natoms = 1.7\ndt = 0.002\ns_per_ns = 10\nengine = \"openmm\"\n[[profile.benchmarks]]\ngpu = \"G\"\natoms = 2000\ndt = 0.002\ns_per_ns = 10\nengine = \"gpu-magic\"\n[[profile.benchmarks]]\ngpu = \"G\"\natoms = 2000\ndt = 0.002\ns_per_ns = 10\nengine = \"\"\n[[profile.benchmarks]]\ngpu = 7\natoms = 2000\ndt = 0.002\ns_per_ns = 10\nwhen = 2026-01-02\n[[profile.benchmarks]]\natoms = 2000\ndt = 0.002\ns_per_ns = 10\n[[profile.benchmarks]]\ngpu = \"G\"\natoms = 2000\ndt = true\ns_per_ns = 10\n",
+   "readable": true,
+   "profiles": [
+    {
+     "name": "E",
+     "header": "",
+     "gpu": "",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [
+      {
+       "gpu": "G",
+       "atoms": 1,
+       "dt": 0.002,
+       "s_per_ns": 10.0,
+       "when": "",
+       "source": "",
+       "engine": "openmm"
+      },
+      {
+       "gpu": "G",
+       "atoms": 2000,
+       "dt": 0.002,
+       "s_per_ns": 10.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      },
+      {
+       "gpu": "G",
+       "atoms": 2000,
+       "dt": 0.002,
+       "s_per_ns": 10.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      },
+      {
+       "gpu": "7",
+       "atoms": 2000,
+       "dt": 0.002,
+       "s_per_ns": 10.0,
+       "when": "2026-01-02",
+       "source": "",
+       "engine": "pmemd"
+      }
+     ],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    }
+   ],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"E\"\nheader = \"\"\ngpu = \"\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n\n[[profile.benchmarks]]\ngpu = \"G\"\natoms = 1\ndt = 0.002\ns_per_ns = 10.0\nwhen = \"\"\nsource = \"\"\nengine = \"openmm\"\n\n[[profile.benchmarks]]\ngpu = \"G\"\natoms = 2000\ndt = 0.002\ns_per_ns = 10.0\nwhen = \"\"\nsource = \"\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"G\"\natoms = 2000\ndt = 0.002\ns_per_ns = 10.0\nwhen = \"\"\nsource = \"\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"7\"\natoms = 2000\ndt = 0.002\ns_per_ns = 10.0\nwhen = \"2026-01-02\"\nsource = \"\"\nengine = \"pmemd\"\n"
+  },
+  {
+   "name": "modules",
+   "data": "[[profile]]\nname = \"M\"\nmodule_amber = \"module load A; module load B\"\nmodule_openmm = \"\"\"\nmodule purge\n  ml OpenMM  \n\"\"\"\nmodule_namd = 3\n",
+   "readable": true,
+   "profiles": [
+    {
+     "name": "M",
+     "header": "",
+     "gpu": "",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": ""
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [],
+     "module_amber": "module load A; module load B",
+     "module_openmm": "module purge\n  ml OpenMM  \n",
+     "module_gromacs": "",
+     "module_namd": "3"
+    }
+   ],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"M\"\nheader = \"\"\ngpu = \"\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"module load A; module load B\"\nmodule_openmm = \"\"\"\nmodule purge\n  ml OpenMM  \n\"\"\"\nmodule_gromacs = \"\"\nmodule_namd = \"3\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n"
+  },
+  {
+   "name": "crlf",
+   "data": "[[profile]]\r\nname = \"Grace\"\r\nheader = \"#SBATCH --nodes=1\"\r\ngpu = \"A100\"\r\n\r\n[[profile.queues]]\r\nname = \"gpu\"\r\nmax_hours = 48.0\r\ndirectives = \"#SBATCH --partition=gpu\"\r\n\r\n[[profile.benchmarks]]\r\ngpu = \"NVIDIA A100\"\r\natoms = 50000\r\ndt = 0.004\r\ns_per_ns = 300\r\nwhen = \"2026-01-01\"\r\nsource = \"/x/prod.out\"\r\n",
+   "readable": true,
+   "profiles": [
+    {
+     "name": "Grace",
+     "header": "#SBATCH --nodes=1",
+     "gpu": "A100",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": "#SBATCH --partition=gpu"
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [
+      {
+       "gpu": "NVIDIA A100",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 300.0,
+       "when": "2026-01-01",
+       "source": "/x/prod.out",
+       "engine": "pmemd"
+      }
+     ],
+     "module_amber": "",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    }
+   ],
+   "saved": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"#SBATCH --nodes=1\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 300.0\nwhen = \"2026-01-01\"\nsource = \"/x/prod.out\"\nengine = \"pmemd\"\n"
+  }
+ ],
+ "save": [
+  {
+   "name": "grace",
+   "profiles": [
+    {
+     "name": "Grace",
+     "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+     "gpu": "A100",
+     "queues": [
+      {
+       "name": "long",
+       "max_hours": 168.0,
+       "directives": "#SBATCH --partition=long"
+      },
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": "#SBATCH --partition=gpu"
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 160.0,
+       "when": "2026-11-12",
+       "source": "/x/a.out",
+       "engine": "pmemd"
+      }
+     ],
+     "module_amber": "module load Amber/24",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    }
+   ],
+   "text": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n"
+  },
+  {
+   "name": "grace-example",
+   "profiles": [
+    {
+     "name": "New cluster",
+     "header": "#SBATCH --nodes=1\n#SBATCH --ntasks=1\n#SBATCH --mem=8G\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\n\nmodule purge",
+     "gpu": "A100",
+     "queues": [
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": "#SBATCH --partition=gpu"
+      },
+      {
+       "name": "long",
+       "max_hours": 168.0,
+       "directives": "#SBATCH --partition=long"
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [],
+     "module_amber": "module load GCC/13.2.0 OpenMPI/4.1.6 Amber/24-NCCL-2.20.5-CUDA-12.4.1",
+     "module_openmm": "module load GCC/13.2.0 OpenMPI/4.1.6 OpenMM/8.3.1-CUDA-12.2.0",
+     "module_gromacs": "module load GROMACS/2024.4-CUDA-12.4.1",
+     "module_namd": "module load NAMD/3.0.1-muliticore-CUDA"
+    }
+   ],
+   "text": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"New cluster\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --ntasks=1\n#SBATCH --mem=8G\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\n\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"module load GCC/13.2.0 OpenMPI/4.1.6 Amber/24-NCCL-2.20.5-CUDA-12.4.1\"\nmodule_openmm = \"module load GCC/13.2.0 OpenMPI/4.1.6 OpenMM/8.3.1-CUDA-12.2.0\"\nmodule_gromacs = \"module load GROMACS/2024.4-CUDA-12.4.1\"\nmodule_namd = \"module load NAMD/3.0.1-muliticore-CUDA\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n"
+  },
+  {
+   "name": "two",
+   "profiles": [
+    {
+     "name": "Grace",
+     "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+     "gpu": "A100",
+     "queues": [
+      {
+       "name": "long",
+       "max_hours": 168.0,
+       "directives": "#SBATCH --partition=long"
+      },
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": "#SBATCH --partition=gpu"
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 160.0,
+       "when": "2026-11-12",
+       "source": "/x/a.out",
+       "engine": "pmemd"
+      }
+     ],
+     "module_amber": "module load Amber/24",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    },
+    {
+     "name": "FASTER",
+     "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+     "gpu": "A40",
+     "queues": [
+      {
+       "name": "long",
+       "max_hours": 168.0,
+       "directives": "#SBATCH --partition=long"
+      },
+      {
+       "name": "gpu",
+       "max_hours": 48.0,
+       "directives": "#SBATCH --partition=gpu"
+      }
+     ],
+     "cushion": 10.0,
+     "time_directive": "",
+     "submit": "",
+     "benchmarks": [
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 160.0,
+       "when": "2026-11-12",
+       "source": "/x/a.out",
+       "engine": "pmemd"
+      }
+     ],
+     "module_amber": "module load Amber/24",
+     "module_openmm": "",
+     "module_gromacs": "",
+     "module_namd": ""
+    }
+   ],
+   "text": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n\n[[profile]]\nname = \"FASTER\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A40\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n"
+  },
+  {
+   "name": "tricky",
+   "profiles": [
+    {
+     "name": "Quote \"and\" back\\slash",
+     "header": "#SBATCH --x\n\ttab\nü ß\n\"\"\" three",
+     "gpu": "A100",
+     "queues": [],
+     "cushion": 12.5,
+     "time_directive": "#SBATCH -t {minutes}",
+     "submit": "sbatch --job-name={name} {file}",
+     "benchmarks": [
+      {
+       "gpu": "G",
+       "atoms": 1,
+       "dt": 1e-05,
+       "s_per_ns": 0.30000000000000004,
+       "when": "",
+       "source": "",
+       "engine": "namd"
+      }
+     ],
+     "module_amber": "module load Amber/24",
+     "module_openmm": "",
+     "module_gromacs": "module load GROMACS/2024.4-CUDA-12.4.1",
+     "module_namd": ""
+    }
+   ],
+   "text": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Quote \\\"and\\\" back\\\\slash\"\nheader = \"\"\"\n#SBATCH --x\n\ttab\nü ß\n\\\"\\\"\\\" three\"\"\"\ngpu = \"A100\"\nqueues = []\ncushion = 12.5\ntime_directive = \"#SBATCH -t {minutes}\"\nsubmit = \"sbatch --job-name={name} {file}\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"module load GROMACS/2024.4-CUDA-12.4.1\"\nmodule_namd = \"\"\n\n[[profile.benchmarks]]\ngpu = \"G\"\natoms = 1\ndt = 1e-05\ns_per_ns = 0.30000000000000004\nwhen = \"\"\nsource = \"\"\nengine = \"namd\"\n"
+  },
+  {
+   "name": "none",
+   "profiles": [],
+   "text": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profiles…). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\nprofile = []\n"
+  }
+ ],
+ "wall_time": {
+  "profiles": {
+   "grace": {
+    "name": "Grace",
+    "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+    "gpu": "A100",
+    "queues": [
+     {
+      "name": "long",
+      "max_hours": 168.0,
+      "directives": "#SBATCH --partition=long"
+     },
+     {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     }
+    ],
+    "cushion": 10.0,
+    "time_directive": "",
+    "submit": "",
+    "benchmarks": [
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 50000,
+      "dt": 0.004,
+      "s_per_ns": 160.0,
+      "when": "2026-11-12",
+      "source": "/x/a.out",
+      "engine": "pmemd"
+     }
+    ],
+    "module_amber": "module load Amber/24",
+    "module_openmm": "",
+    "module_gromacs": "",
+    "module_namd": ""
+   },
+   "several": {
+    "name": "Grace",
+    "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+    "gpu": "A100",
+    "queues": [
+     {
+      "name": "long",
+      "max_hours": 168.0,
+      "directives": "#SBATCH --partition=long"
+     },
+     {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     }
+    ],
+    "cushion": 10.0,
+    "time_directive": "",
+    "submit": "",
+    "benchmarks": [
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 50000,
+      "dt": 0.004,
+      "s_per_ns": 160.0,
+      "when": "",
+      "source": "",
+      "engine": "pmemd"
+     },
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 52000,
+      "dt": 0.004,
+      "s_per_ns": 170.0,
+      "when": "",
+      "source": "",
+      "engine": "pmemd"
+     },
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 49000,
+      "dt": 0.004,
+      "s_per_ns": 150.0,
+      "when": "",
+      "source": "",
+      "engine": "pmemd"
+     },
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 400000,
+      "dt": 0.004,
+      "s_per_ns": 9000.0,
+      "when": "",
+      "source": "",
+      "engine": "pmemd"
+     },
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 50000,
+      "dt": 0.004,
+      "s_per_ns": 120.0,
+      "when": "",
+      "source": "",
+      "engine": "openmm"
+     },
+     {
+      "gpu": "NVIDIA A40",
+      "atoms": 48000,
+      "dt": 0.004,
+      "s_per_ns": 9.0,
+      "when": "",
+      "source": "",
+      "engine": "pmemd"
+     }
+    ],
+    "module_amber": "module load Amber/24",
+    "module_openmm": "",
+    "module_gromacs": "",
+    "module_namd": ""
+   },
+   "even": {
+    "name": "Grace",
+    "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+    "gpu": "A100",
+    "queues": [
+     {
+      "name": "long",
+      "max_hours": 168.0,
+      "directives": "#SBATCH --partition=long"
+     },
+     {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     }
+    ],
+    "cushion": 10.0,
+    "time_directive": "",
+    "submit": "",
+    "benchmarks": [
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 50000,
+      "dt": 0.004,
+      "s_per_ns": 160.0,
+      "when": "",
+      "source": "",
+      "engine": "pmemd"
+     },
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 60000,
+      "dt": 0.004,
+      "s_per_ns": 200.0,
+      "when": "",
+      "source": "",
+      "engine": "pmemd"
+     }
+    ],
+    "module_amber": "module load Amber/24",
+    "module_openmm": "",
+    "module_gromacs": "",
+    "module_namd": ""
+   },
+   "any-gpu": {
+    "name": "Grace",
+    "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+    "gpu": "",
+    "queues": [
+     {
+      "name": "long",
+      "max_hours": 168.0,
+      "directives": "#SBATCH --partition=long"
+     },
+     {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     }
+    ],
+    "cushion": 10.0,
+    "time_directive": "",
+    "submit": "",
+    "benchmarks": [
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 50000,
+      "dt": 0.004,
+      "s_per_ns": 160.0,
+      "when": "",
+      "source": "",
+      "engine": "pmemd"
+     },
+     {
+      "gpu": "NVIDIA H100",
+      "atoms": 50000,
+      "dt": 0.004,
+      "s_per_ns": 100.0,
+      "when": "",
+      "source": "",
+      "engine": "pmemd"
+     }
+    ],
+    "module_amber": "module load Amber/24",
+    "module_openmm": "",
+    "module_gromacs": "",
+    "module_namd": ""
+   },
+   "h100": {
+    "name": "Grace",
+    "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+    "gpu": "H100",
+    "queues": [
+     {
+      "name": "long",
+      "max_hours": 168.0,
+      "directives": "#SBATCH --partition=long"
+     },
+     {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     }
+    ],
+    "cushion": 10.0,
+    "time_directive": "",
+    "submit": "",
+    "benchmarks": [
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 50000,
+      "dt": 0.004,
+      "s_per_ns": 160.0,
+      "when": "2026-11-12",
+      "source": "/x/a.out",
+      "engine": "pmemd"
+     }
+    ],
+    "module_amber": "module load Amber/24",
+    "module_openmm": "",
+    "module_gromacs": "",
+    "module_namd": ""
+   },
+   "one-queue": {
+    "name": "Grace",
+    "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+    "gpu": "A100",
+    "queues": [
+     {
+      "name": "gpu",
+      "max_hours": 4.0,
+      "directives": "#SBATCH --partition=gpu"
+     }
+    ],
+    "cushion": 10.0,
+    "time_directive": "",
+    "submit": "",
+    "benchmarks": [
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 50000,
+      "dt": 0.004,
+      "s_per_ns": 160.0,
+      "when": "2026-11-12",
+      "source": "/x/a.out",
+      "engine": "pmemd"
+     }
+    ],
+    "module_amber": "module load Amber/24",
+    "module_openmm": "",
+    "module_gromacs": "",
+    "module_namd": ""
+   },
+   "tenths": {
+    "name": "Grace",
+    "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+    "gpu": "A100",
+    "queues": [
+     {
+      "name": "short",
+      "max_hours": 2.2,
+      "directives": "#SBATCH --partition=short"
+     }
+    ],
+    "cushion": 10.0,
+    "time_directive": "",
+    "submit": "",
+    "benchmarks": [
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 50000,
+      "dt": 0.004,
+      "s_per_ns": 160.0,
+      "when": "2026-11-12",
+      "source": "/x/a.out",
+      "engine": "pmemd"
+     }
+    ],
+    "module_amber": "module load Amber/24",
+    "module_openmm": "",
+    "module_gromacs": "",
+    "module_namd": ""
+   },
+   "amoeba": {
+    "name": "Grace",
+    "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+    "gpu": "A100",
+    "queues": [
+     {
+      "name": "long",
+      "max_hours": 168.0,
+      "directives": "#SBATCH --partition=long"
+     },
+     {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     }
+    ],
+    "cushion": 10.0,
+    "time_directive": "",
+    "submit": "",
+    "benchmarks": [
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 40000,
+      "dt": 0.001,
+      "s_per_ns": 3000.0,
+      "when": "",
+      "source": "",
+      "engine": "openmm-amoeba"
+     },
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 40000,
+      "dt": 0.002,
+      "s_per_ns": 250.0,
+      "when": "",
+      "source": "",
+      "engine": "openmm"
+     }
+    ],
+    "module_amber": "module load Amber/24",
+    "module_openmm": "",
+    "module_gromacs": "",
+    "module_namd": ""
+   },
+   "gb": {
+    "name": "Grace",
+    "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+    "gpu": "A100",
+    "queues": [
+     {
+      "name": "long",
+      "max_hours": 168.0,
+      "directives": "#SBATCH --partition=long"
+     },
+     {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     }
+    ],
+    "cushion": 10.0,
+    "time_directive": "",
+    "submit": "",
+    "benchmarks": [
+     {
+      "gpu": "NVIDIA A100",
+      "atoms": 2000,
+      "dt": 0.002,
+      "s_per_ns": 20.0,
+      "when": "",
+      "source": "",
+      "engine": "openmm-gb"
+     }
+    ],
+    "module_amber": "module load Amber/24",
+    "module_openmm": "",
+    "module_gromacs": "",
+    "module_namd": ""
+   },
+   "cushion-20": {
+    "name": "Grace",
+    "header": "#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge",
+    "gpu": "A100",
+    "queues": [
+     {
+      "name": "long",
+      "max_hours": 168.0,
+      "directives": "#SBATCH --partition=long"
+     },
+     {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     }
+    ],
+    "cushion": 20.0,
+    "time_directive": "",
+    "submit": "",
+    "benchmarks": [
+     {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "atoms": 50000,
+      "dt": 0.004,
+      "s_per_ns": 160.0,
+      "when": "2026-11-12",
+      "source": "/x/a.out",
+      "engine": "pmemd"
+     }
+    ],
+    "module_amber": "module load Amber/24",
+    "module_openmm": "",
+    "module_gromacs": "",
+    "module_namd": ""
+   }
+  },
+  "speed": [
+   {
+    "profile": "grace",
+    "atoms": 100000,
+    "dt": 0.002,
+    "engine": "pmemd",
+    "result": {
+     "s_per_ns": 640.0,
+     "near": [
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 160.0,
+       "when": "2026-11-12",
+       "source": "/x/a.out",
+       "engine": "pmemd"
+      }
+     ]
+    }
+   },
+   {
+    "profile": "grace",
+    "atoms": 0,
+    "dt": 0.004,
+    "engine": "pmemd",
+    "result": null
+   },
+   {
+    "profile": "grace",
+    "atoms": 50000,
+    "dt": 0.0,
+    "engine": "pmemd",
+    "result": null
+   },
+   {
+    "profile": "several",
+    "atoms": 50000,
+    "dt": 0.004,
+    "engine": "pmemd",
+    "result": {
+     "s_per_ns": 160.0,
+     "near": [
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 160.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      },
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 49000,
+       "dt": 0.004,
+       "s_per_ns": 150.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      },
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 52000,
+       "dt": 0.004,
+       "s_per_ns": 170.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      }
+     ]
+    }
+   },
+   {
+    "profile": "several",
+    "atoms": 50000,
+    "dt": 0.004,
+    "engine": "",
+    "result": {
+     "s_per_ns": 153.06122448979593,
+     "near": [
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 160.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      },
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 120.0,
+       "when": "",
+       "source": "",
+       "engine": "openmm"
+      },
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 49000,
+       "dt": 0.004,
+       "s_per_ns": 150.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      }
+     ]
+    }
+   },
+   {
+    "profile": "several",
+    "atoms": 500000,
+    "dt": 0.004,
+    "engine": "pmemd",
+    "result": {
+     "s_per_ns": 1634.6153846153845,
+     "near": [
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 400000,
+       "dt": 0.004,
+       "s_per_ns": 9000.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      },
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 52000,
+       "dt": 0.004,
+       "s_per_ns": 170.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      },
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 160.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      }
+     ]
+    }
+   },
+   {
+    "profile": "even",
+    "atoms": 55000,
+    "dt": 0.002,
+    "engine": "pmemd",
+    "result": {
+     "s_per_ns": 359.3333333333333,
+     "near": [
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 60000,
+       "dt": 0.004,
+       "s_per_ns": 200.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      },
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 50000,
+       "dt": 0.004,
+       "s_per_ns": 160.0,
+       "when": "",
+       "source": "",
+       "engine": "pmemd"
+      }
+     ]
+    }
+   },
+   {
+    "profile": "amoeba",
+    "atoms": 40000,
+    "dt": 0.001,
+    "engine": "openmm-amoeba",
+    "result": {
+     "s_per_ns": 3000.0,
+     "near": [
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 40000,
+       "dt": 0.001,
+       "s_per_ns": 3000.0,
+       "when": "",
+       "source": "",
+       "engine": "openmm-amoeba"
+      }
+     ]
+    }
+   },
+   {
+    "profile": "amoeba",
+    "atoms": 40000,
+    "dt": 0.002,
+    "engine": "openmm",
+    "result": {
+     "s_per_ns": 250.0,
+     "near": [
+      {
+       "gpu": "NVIDIA A100-SXM4-40GB",
+       "atoms": 40000,
+       "dt": 0.002,
+       "s_per_ns": 250.0,
+       "when": "",
+       "source": "",
+       "engine": "openmm"
+      }
+     ]
+    }
+   },
+   {
+    "profile": "h100",
+    "atoms": 50000,
+    "dt": 0.004,
+    "engine": "pmemd",
+    "result": null
+   }
+  ],
+  "estimate": [
+   {
+    "profile": "grace",
+    "atoms": 50000,
+    "md": [
+     [
+      6.0,
+      0.004
+     ],
+     [
+      200.0,
+      0.004
+     ]
+    ],
+    "minimisations": 2,
+    "engine": "pmemd",
+    "result": {
+     "seconds": 36900,
+     "queue": {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     },
+     "jobs": 1,
+     "basis": "50,000 atoms, 206 ns at 160.0 s/ns (NVIDIA A100-SXM4-40GB; from 1 earlier run of 50,000 atoms) + 9 min, + 10% = 10:15:00"
+    }
+   },
+   {
+    "profile": "grace",
+    "atoms": 100000,
+    "md": [
+     [
+      200.0,
+      0.002
+     ]
+    ],
+    "minimisations": 0,
+    "engine": "pmemd",
+    "result": {
+     "seconds": 141300,
+     "queue": {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     },
+     "jobs": 1,
+     "basis": "100,000 atoms, 200 ns at 640.0 s/ns (NVIDIA A100-SXM4-40GB; from 1 earlier run of 50,000 atoms) + 5 min, + 10% = 39:15:00"
+    }
+   },
+   {
+    "profile": "grace",
+    "atoms": 50000,
+    "md": [
+     [
+      1200.0,
+      0.004
+     ]
+    ],
+    "minimisations": 0,
+    "engine": "pmemd",
+    "result": {
+     "seconds": 211800,
+     "queue": {
+      "name": "long",
+      "max_hours": 168.0,
+      "directives": "#SBATCH --partition=long"
+     },
+     "jobs": 1,
+     "basis": "50,000 atoms, 1200 ns at 160.0 s/ns (NVIDIA A100-SXM4-40GB; from 1 earlier run of 50,000 atoms) + 5 min, + 10% = 58:50:00"
+    }
+   },
+   {
+    "profile": "grace",
+    "atoms": 50000,
+    "md": [
+     [
+      5000.0,
+      0.004
+     ]
+    ],
+    "minimisations": 0,
+    "engine": "pmemd",
+    "result": {
+     "seconds": 604800.0,
+     "queue": {
+      "name": "long",
+      "max_hours": 168.0,
+      "directives": "#SBATCH --partition=long"
+     },
+     "jobs": 2,
+     "basis": "50,000 atoms, 5000 ns at 160.0 s/ns (NVIDIA A100-SXM4-40GB; from 1 earlier run of 50,000 atoms) + 5 min, + 10% = 244:35:00: over the longest queue (long, 168 h): 2 jobs in a row"
+    }
+   },
+   {
+    "profile": "grace",
+    "atoms": 50000,
+    "md": [],
+    "minimisations": 1,
+    "engine": "pmemd",
+    "result": {
+     "seconds": 600,
+     "queue": {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     },
+     "jobs": 1,
+     "basis": "50,000 atoms, 0 ns at 0.0 s/ns (A100; from 0 earlier runs of  atoms) + 7 min, + 10% = 0:10:00"
+    }
+   },
+   {
+    "profile": "grace",
+    "atoms": 50000,
+    "md": [
+     [
+      1.0,
+      0.004
+     ]
+    ],
+    "minimisations": 0,
+    "engine": "openmm",
+    "result": null
+   },
+   {
+    "profile": "several",
+    "atoms": 50000,
+    "md": [
+     [
+      100.0,
+      0.004
+     ]
+    ],
+    "minimisations": 3,
+    "engine": "pmemd",
+    "result": {
+     "seconds": 18600,
+     "queue": {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     },
+     "jobs": 1,
+     "basis": "50,000 atoms, 100 ns at 160.0 s/ns (NVIDIA A100-SXM4-40GB; from 3 earlier runs of 50,000, 49,000, 52,000 atoms) + 11 min, + 10% = 5:10:00"
+    }
+   },
+   {
+    "profile": "several",
+    "atoms": 50000,
+    "md": [
+     [
+      100.0,
+      0.004
+     ]
+    ],
+    "minimisations": 0,
+    "engine": "openmm",
+    "result": {
+     "seconds": 13800,
+     "queue": {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     },
+     "jobs": 1,
+     "basis": "50,000 atoms, 100 ns at 120.0 s/ns (OpenMM on NVIDIA A100-SXM4-40GB; from 1 earlier run of 50,000 atoms) + 5 min, + 10% = 3:50:00"
+    }
+   },
+   {
+    "profile": "even",
+    "atoms": 55000,
+    "md": [
+     [
+      10.0,
+      0.002
+     ]
+    ],
+    "minimisations": 0,
+    "engine": "pmemd",
+    "result": {
+     "seconds": 4500,
+     "queue": {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     },
+     "jobs": 1,
+     "basis": "55,000 atoms, 10 ns at 359.3 s/ns (NVIDIA A100-SXM4-40GB; from 2 earlier runs of 60,000, 50,000 atoms) + 5 min, + 10% = 1:15:00"
+    }
+   },
+   {
+    "profile": "any-gpu",
+    "atoms": 50000,
+    "md": [
+     [
+      10.0,
+      0.004
+     ]
+    ],
+    "minimisations": 0,
+    "engine": "pmemd",
+    "result": {
+     "seconds": 1800,
+     "queue": {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     },
+     "jobs": 1,
+     "basis": "50,000 atoms, 10 ns at 130.0 s/ns (NVIDIA A100-SXM4-40GB; from 2 earlier runs of 50,000, 50,000 atoms) + 5 min, + 10% = 0:30:00"
+    }
+   },
+   {
+    "profile": "h100",
+    "atoms": 50000,
+    "md": [
+     [
+      200.0,
+      0.004
+     ]
+    ],
+    "minimisations": 0,
+    "engine": "pmemd",
+    "result": null
+   },
+   {
+    "profile": "one-queue",
+    "atoms": 50000,
+    "md": [
+     [
+      200.0,
+      0.004
+     ]
+    ],
+    "minimisations": 0,
+    "engine": "pmemd",
+    "result": {
+     "seconds": 14400.0,
+     "queue": {
+      "name": "gpu",
+      "max_hours": 4.0,
+      "directives": "#SBATCH --partition=gpu"
+     },
+     "jobs": 3,
+     "basis": "50,000 atoms, 200 ns at 160.0 s/ns (NVIDIA A100-SXM4-40GB; from 1 earlier run of 50,000 atoms) + 5 min, + 10% = 9:55:00: over the longest queue (gpu, 4 h): 3 jobs in a row"
+    }
+   },
+   {
+    "profile": "tenths",
+    "atoms": 50000,
+    "md": [
+     [
+      5000.0,
+      0.004
+     ]
+    ],
+    "minimisations": 0,
+    "engine": "pmemd",
+    "result": {
+     "seconds": 7920.000000000001,
+     "queue": {
+      "name": "short",
+      "max_hours": 2.2,
+      "directives": "#SBATCH --partition=short"
+     },
+     "jobs": 112,
+     "basis": "50,000 atoms, 5000 ns at 160.0 s/ns (NVIDIA A100-SXM4-40GB; from 1 earlier run of 50,000 atoms) + 5 min, + 10% = 244:35:00: over the longest queue (short, 2.2 h): 112 jobs in a row"
+    }
+   },
+   {
+    "profile": "amoeba",
+    "atoms": 40000,
+    "md": [
+     [
+      1.0,
+      0.001
+     ]
+    ],
+    "minimisations": 1,
+    "engine": "openmm-amoeba",
+    "result": {
+     "seconds": 3900,
+     "queue": {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     },
+     "jobs": 1,
+     "basis": "40,000 atoms, 1 ns at 3000.0 s/ns (OpenMM AMOEBA on NVIDIA A100-SXM4-40GB; from 1 earlier run of 40,000 atoms) + 7 min, + 10% = 1:05:00"
+    }
+   },
+   {
+    "profile": "gb",
+    "atoms": 2000,
+    "md": [
+     [
+      1.0,
+      0.002
+     ]
+    ],
+    "minimisations": 1,
+    "engine": "openmm-gb",
+    "result": {
+     "seconds": 600,
+     "queue": {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     },
+     "jobs": 1,
+     "basis": "2,000 atoms, 1 ns at 20.0 s/ns (OpenMM GB on NVIDIA A100; from 1 earlier run of 2,000 atoms) + 7 min, + 10% = 0:10:00"
+    }
+   },
+   {
+    "profile": "cushion-20",
+    "atoms": 1234567,
+    "md": [
+     [
+      0.5,
+      0.0025
+     ],
+     [
+      12.25,
+      0.004
+     ]
+    ],
+    "minimisations": 4,
+    "engine": "pmemd",
+    "result": {
+     "seconds": 63000,
+     "queue": {
+      "name": "gpu",
+      "max_hours": 48.0,
+      "directives": "#SBATCH --partition=gpu"
+     },
+     "jobs": 1,
+     "basis": "1,234,567 atoms, 12.75 ns at 4043.6 s/ns (NVIDIA A100-SXM4-40GB; from 1 earlier run of 50,000 atoms) + 13 min, + 20% = 17:30:00"
+    }
+   }
+  ],
+  "queue_for": [
+   {
+    "profile": "grace",
+    "seconds": 0,
+    "queue": "gpu",
+    "jobs": 1
+   },
+   {
+    "profile": "grace",
+    "seconds": 3600,
+    "queue": "gpu",
+    "jobs": 1
+   },
+   {
+    "profile": "grace",
+    "seconds": 172800,
+    "queue": "gpu",
+    "jobs": 1
+   },
+   {
+    "profile": "grace",
+    "seconds": 172801,
+    "queue": "long",
+    "jobs": 1
+   },
+   {
+    "profile": "grace",
+    "seconds": 604800,
+    "queue": "long",
+    "jobs": 1
+   },
+   {
+    "profile": "grace",
+    "seconds": 720000,
+    "queue": "long",
+    "jobs": 2
+   },
+   {
+    "profile": "grace",
+    "seconds": 7920.000000000001,
+    "queue": "gpu",
+    "jobs": 1
+   },
+   {
+    "profile": "grace",
+    "seconds": 7920.500000000001,
+    "queue": "gpu",
+    "jobs": 1
+   },
+   {
+    "profile": "one-queue",
+    "seconds": 0,
+    "queue": "gpu",
+    "jobs": 1
+   },
+   {
+    "profile": "one-queue",
+    "seconds": 3600,
+    "queue": "gpu",
+    "jobs": 1
+   },
+   {
+    "profile": "one-queue",
+    "seconds": 172800,
+    "queue": "gpu",
+    "jobs": 12
+   },
+   {
+    "profile": "one-queue",
+    "seconds": 172801,
+    "queue": "gpu",
+    "jobs": 13
+   },
+   {
+    "profile": "one-queue",
+    "seconds": 604800,
+    "queue": "gpu",
+    "jobs": 42
+   },
+   {
+    "profile": "one-queue",
+    "seconds": 720000,
+    "queue": "gpu",
+    "jobs": 50
+   },
+   {
+    "profile": "one-queue",
+    "seconds": 7920.000000000001,
+    "queue": "gpu",
+    "jobs": 1
+   },
+   {
+    "profile": "one-queue",
+    "seconds": 7920.500000000001,
+    "queue": "gpu",
+    "jobs": 1
+   },
+   {
+    "profile": "tenths",
+    "seconds": 0,
+    "queue": "short",
+    "jobs": 1
+   },
+   {
+    "profile": "tenths",
+    "seconds": 3600,
+    "queue": "short",
+    "jobs": 1
+   },
+   {
+    "profile": "tenths",
+    "seconds": 172800,
+    "queue": "short",
+    "jobs": 22
+   },
+   {
+    "profile": "tenths",
+    "seconds": 172801,
+    "queue": "short",
+    "jobs": 22
+   },
+   {
+    "profile": "tenths",
+    "seconds": 604800,
+    "queue": "short",
+    "jobs": 77
+   },
+   {
+    "profile": "tenths",
+    "seconds": 720000,
+    "queue": "short",
+    "jobs": 91
+   },
+   {
+    "profile": "tenths",
+    "seconds": 7920.000000000001,
+    "queue": "short",
+    "jobs": 1
+   },
+   {
+    "profile": "tenths",
+    "seconds": 7920.500000000001,
+    "queue": "short",
+    "jobs": 2
+   }
+  ],
+  "hms": [
+   {
+    "seconds": 0,
+    "result": "0:00:00"
+   },
+   {
+    "seconds": 1,
+    "result": "0:01:00"
+   },
+   {
+    "seconds": 59,
+    "result": "0:01:00"
+   },
+   {
+    "seconds": 60,
+    "result": "0:01:00"
+   },
+   {
+    "seconds": 61,
+    "result": "0:02:00"
+   },
+   {
+    "seconds": 3600,
+    "result": "1:00:00"
+   },
+   {
+    "seconds": 3961,
+    "result": "1:07:00"
+   },
+   {
+    "seconds": 3960.0000000000005,
+    "result": "1:06:00"
+   },
+   {
+    "seconds": 15840.000000000002,
+    "result": "4:24:00"
+   },
+   {
+    "seconds": 7920.000000000001,
+    "result": "2:12:00"
+   },
+   {
+    "seconds": 36900,
+    "result": "10:15:00"
+   },
+   {
+    "seconds": 604800,
+    "result": "168:00:00"
+   },
+   {
+    "seconds": 604800.0004,
+    "result": "168:00:00"
+   },
+   {
+    "seconds": 59.9996,
+    "result": "0:01:00"
+   },
+   {
+    "seconds": 59.9994,
+    "result": "0:01:00"
+   }
+  ],
+  "time_line": [
+   {
+    "time_directive": "",
+    "scheduler": "Slurm",
+    "seconds": 36900,
+    "result": "#SBATCH --time=10:15:00"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "Slurm",
+    "seconds": 7920.000000000001,
+    "result": "#SBATCH --time=2:12:00"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "Slurm",
+    "seconds": 90,
+    "result": "#SBATCH --time=0:02:00"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "PBS / Torque",
+    "seconds": 36900,
+    "result": "#PBS -l walltime=10:15:00"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "PBS / Torque",
+    "seconds": 7920.000000000001,
+    "result": "#PBS -l walltime=2:12:00"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "PBS / Torque",
+    "seconds": 90,
+    "result": "#PBS -l walltime=0:02:00"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "LSF",
+    "seconds": 36900,
+    "result": "#BSUB -W 10:15"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "LSF",
+    "seconds": 7920.000000000001,
+    "result": "#BSUB -W 2:12"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "LSF",
+    "seconds": 90,
+    "result": "#BSUB -W 0:02"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "Grid Engine",
+    "seconds": 36900,
+    "result": "#$ -l h_rt=10:15:00"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "Grid Engine",
+    "seconds": 7920.000000000001,
+    "result": "#$ -l h_rt=2:12:00"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "Grid Engine",
+    "seconds": 90,
+    "result": "#$ -l h_rt=0:02:00"
+   },
+   {
+    "time_directive": "",
+    "scheduler": "Other",
+    "seconds": 36900,
+    "result": ""
+   },
+   {
+    "time_directive": "",
+    "scheduler": "Other",
+    "seconds": 7920.000000000001,
+    "result": ""
+   },
+   {
+    "time_directive": "",
+    "scheduler": "Other",
+    "seconds": 90,
+    "result": ""
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "Slurm",
+    "seconds": 36900,
+    "result": "#SBATCH -t 615"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "Slurm",
+    "seconds": 7920.000000000001,
+    "result": "#SBATCH -t 132"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "Slurm",
+    "seconds": 90,
+    "result": "#SBATCH -t 2"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "PBS / Torque",
+    "seconds": 36900,
+    "result": "#SBATCH -t 615"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "PBS / Torque",
+    "seconds": 7920.000000000001,
+    "result": "#SBATCH -t 132"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "PBS / Torque",
+    "seconds": 90,
+    "result": "#SBATCH -t 2"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "LSF",
+    "seconds": 36900,
+    "result": "#SBATCH -t 615"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "LSF",
+    "seconds": 7920.000000000001,
+    "result": "#SBATCH -t 132"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "LSF",
+    "seconds": 90,
+    "result": "#SBATCH -t 2"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "Grid Engine",
+    "seconds": 36900,
+    "result": "#SBATCH -t 615"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "Grid Engine",
+    "seconds": 7920.000000000001,
+    "result": "#SBATCH -t 132"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "Grid Engine",
+    "seconds": 90,
+    "result": "#SBATCH -t 2"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "Other",
+    "seconds": 36900,
+    "result": "#SBATCH -t 615"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "Other",
+    "seconds": 7920.000000000001,
+    "result": "#SBATCH -t 132"
+   },
+   {
+    "time_directive": "#SBATCH -t {minutes}",
+    "scheduler": "Other",
+    "seconds": 90,
+    "result": "#SBATCH -t 2"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "Slurm",
+    "seconds": 36900,
+    "result": "#PBS -l walltime=10:15:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "Slurm",
+    "seconds": 7920.000000000001,
+    "result": "#PBS -l walltime=2:12:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "Slurm",
+    "seconds": 90,
+    "result": "#PBS -l walltime=0:02:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "PBS / Torque",
+    "seconds": 36900,
+    "result": "#PBS -l walltime=10:15:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "PBS / Torque",
+    "seconds": 7920.000000000001,
+    "result": "#PBS -l walltime=2:12:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "PBS / Torque",
+    "seconds": 90,
+    "result": "#PBS -l walltime=0:02:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "LSF",
+    "seconds": 36900,
+    "result": "#PBS -l walltime=10:15:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "LSF",
+    "seconds": 7920.000000000001,
+    "result": "#PBS -l walltime=2:12:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "LSF",
+    "seconds": 90,
+    "result": "#PBS -l walltime=0:02:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "Grid Engine",
+    "seconds": 36900,
+    "result": "#PBS -l walltime=10:15:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "Grid Engine",
+    "seconds": 7920.000000000001,
+    "result": "#PBS -l walltime=2:12:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "Grid Engine",
+    "seconds": 90,
+    "result": "#PBS -l walltime=0:02:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "Other",
+    "seconds": 36900,
+    "result": "#PBS -l walltime=10:15:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "Other",
+    "seconds": 7920.000000000001,
+    "result": "#PBS -l walltime=2:12:00,nodes=1"
+   },
+   {
+    "time_directive": "  #PBS -l walltime={time},nodes=1  ",
+    "scheduler": "Other",
+    "seconds": 90,
+    "result": "#PBS -l walltime=0:02:00,nodes=1"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "Slurm",
+    "seconds": 36900,
+    "result": "10:15 10:15 10:15:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "Slurm",
+    "seconds": 7920.000000000001,
+    "result": "2:12 2:12 2:12:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "Slurm",
+    "seconds": 90,
+    "result": "0:02 0:02 0:02:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "PBS / Torque",
+    "seconds": 36900,
+    "result": "10:15 10:15 10:15:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "PBS / Torque",
+    "seconds": 7920.000000000001,
+    "result": "2:12 2:12 2:12:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "PBS / Torque",
+    "seconds": 90,
+    "result": "0:02 0:02 0:02:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "LSF",
+    "seconds": 36900,
+    "result": "10:15 10:15 10:15:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "LSF",
+    "seconds": 7920.000000000001,
+    "result": "2:12 2:12 2:12:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "LSF",
+    "seconds": 90,
+    "result": "0:02 0:02 0:02:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "Grid Engine",
+    "seconds": 36900,
+    "result": "10:15 10:15 10:15:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "Grid Engine",
+    "seconds": 7920.000000000001,
+    "result": "2:12 2:12 2:12:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "Grid Engine",
+    "seconds": 90,
+    "result": "0:02 0:02 0:02:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "Other",
+    "seconds": 36900,
+    "result": "10:15 10:15 10:15:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "Other",
+    "seconds": 7920.000000000001,
+    "result": "2:12 2:12 2:12:00"
+   },
+   {
+    "time_directive": "{hhmm} {hhmm} {time}",
+    "scheduler": "Other",
+    "seconds": 90,
+    "result": "0:02 0:02 0:02:00"
+   }
+  ],
+  "without_time": [
+   {
+    "lines": [
+     "#$ -cwd",
+     "#$ -l h_rt=10:00:00,gpu=1",
+     "#PBS -l nodes=1:ppn=4,walltime=12:00:00",
+     "#PBS -l walltime=12:00:00",
+     "#SBATCH --time=1:00:00",
+     "module load amber"
+    ],
+    "keep": [
+     "#$ -cwd",
+     "#$ -l gpu=1",
+     "#PBS -l nodes=1:ppn=4",
+     "module load amber"
+    ],
+    "dropped": [
+     "h_rt=10:00:00 (of #$ -l h_rt=10:00:00,gpu=1)",
+     "walltime=12:00:00 (of #PBS -l nodes=1:ppn=4,walltime=12:00:00)",
+     "#PBS -l walltime=12:00:00",
+     "#SBATCH --time=1:00:00"
+    ]
+   },
+   {
+    "lines": [
+     "#SBATCH -t10:00",
+     "#SBATCH -t 1-00:00:00",
+     "#SBATCH --time=1:00:00",
+     "#SBATCH --ntasks=1",
+     "#SBATCH -p gpu"
+    ],
+    "keep": [
+     "#SBATCH --ntasks=1",
+     "#SBATCH -p gpu"
+    ],
+    "dropped": [
+     "#SBATCH -t10:00",
+     "#SBATCH -t 1-00:00:00",
+     "#SBATCH --time=1:00:00"
+    ]
+   },
+   {
+    "lines": [
+     "#BSUB -W 10:00",
+     "#BSUB -n 4",
+     "  #SBATCH --time 2:00:00",
+     "#SBATCH --time-min=1:00:00",
+     "#$ -l h_rt=1:00:00",
+     "#PBS -l walltime=1:00:00,h_rt=2:00:00",
+     "#PBS -l nodes=1 extra",
+     "#SBATCH -tx",
+     "#PBS  -l  walltime=3:00:00 "
+    ],
+    "keep": [
+     "#BSUB -n 4",
+     "#SBATCH --time-min=1:00:00",
+     "#PBS -l nodes=1 extra",
+     "#SBATCH -tx"
+    ],
+    "dropped": [
+     "#BSUB -W 10:00",
+     "  #SBATCH --time 2:00:00",
+     "#$ -l h_rt=1:00:00",
+     "#PBS -l walltime=1:00:00,h_rt=2:00:00",
+     "#PBS  -l  walltime=3:00:00 "
+    ]
+   }
+  ],
+  "module_lines": [
+   {
+    "text": "",
+    "result": []
+   },
+   {
+    "text": "module load A",
+    "result": [
+     "module load A"
+    ]
+   },
+   {
+    "text": "module purge; module load A B",
+    "result": [
+     "module purge",
+     "module load A B"
+    ]
+   },
+   {
+    "text": "a;;b ;\n c\r\nd\u000be",
+    "result": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "e"
+    ]
+   },
+   {
+    "text": "  ;  ",
+    "result": []
+   },
+   {
+    "text": ";x",
+    "result": [
+     "x"
+    ]
+   }
+  ],
+  "header_module_lines": [
+   {
+    "header": "#SBATCH --gres=gpu:a100:1\nmodule load Amber/24",
+    "result": [
+     "module load Amber/24"
+    ]
+   },
+   {
+    "header": "module purge\n  Module Add x\nml OpenMM\nml",
+    "result": [
+     "Module Add x",
+     "ml OpenMM"
+    ]
+   },
+   {
+    "header": "ml av\nmodule swap a b\nmodule list\nmodulex load y\n  ml load z",
+    "result": [
+     "ml av",
+     "module swap a b",
+     "ml load z"
+    ]
+   },
+   {
+    "header": "ml 9\nmlload\nmodule loadx",
+    "result": []
+   }
+  ]
+ },
+ "atoms_in": [
+  {
+   "name": "sys.parm7",
+   "text": "%VERSION\n%FLAG TITLE\n%FORMAT(20a4)\nsys\n%FLAG POINTERS\n%FORMAT(10I8)\n   50000      18\n",
+   "result": 50000
+  },
+  {
+   "name": "sys.prmtop",
+   "text": "%FLAG POINTERS\n%FORMAT(10I8)\n\n",
+   "result": null
+  },
+  {
+   "name": "nopointers.parm7",
+   "text": "%VERSION\n%FLAG TITLE\nsys\n",
+   "result": null
+  },
+  {
+   "name": "sys.gro",
+   "text": "title\n 52000\n",
+   "result": 52000
+  },
+  {
+   "name": "bad.gro",
+   "text": "title\nmany\n",
+   "result": null
+  },
+  {
+   "name": "short.gro",
+   "text": "title\n",
+   "result": null
+  },
+  {
+   "name": "sys.pdb",
+   "text": "HEADER\nATOM      1  P    G A   1\nHETATM    2 MG   MG A   2\nTER\nATOMX\n",
+   "result": 3
+  },
+  {
+   "name": "empty.pdb",
+   "text": "REMARK\n",
+   "result": null
+  },
+  {
+   "name": "sys.rst7",
+   "text": "x\n",
+   "result": null
+  },
+  {
+   "name": "missing.parm7",
+   "text": null,
+   "result": null
+  }
+ ],
+ "cli": [
+  {
+   "name": "learn-and-list",
+   "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n",
+   "logs": {
+    "runs/prod.out": {
+     "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    52345 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     159.73\n|  Final Performance Info:\n"
+    },
+    "runs/heat.out": {
+     "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    50000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n"
+    },
+    "runs/superseded/old.out": {
+     "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA H100 80GB HBM3\n\n NATOM  =   210000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00200, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     812.50\n|  Final Performance Info:\n"
+    },
+    "runs/openmm/prod-001.out": {
+     "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM atoms: 50000\nMDATK-OpenMM platform: CUDA\nMDATK-OpenMM device: NVIDIA A100-SXM4-40GB\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.004\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 720.000 ns/day = 120.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n"
+    },
+    "runs/namd/fit.log": {
+     "text": "Charm++: standalone mode (not using charmrun)\nInfo: NAMD 3.0.1 for Linux-x86_64-multicore-CUDA\nPe 0 physical rank 0 binding to CUDA device 0 on gpu123: 'NVIDIA A100-SXM4-40GB'  Mem: 40326MB  Rev: 8.0  PCI: 0:7:0\nInfo: TIMESTEP               4\nInfo: 52000 ATOMS\nTCL: Running for 250000 steps\nInfo: Benchmark time: 8 CPUs 0.00415 s/step 0.0125 days/ns 2048.5 MB memory\nWallClock: 1190.2  CPUTime: 1180.0  Memory: 2048.5 MB\n"
+    },
+    "runs/openmm/tleap.log": {
+     "text": "Welcome to LEaP!\n"
+    },
+    "runs/amoeba.out": {
+     "text": "MDATK-OpenMM MDATK 0.1.4 run prod-001: Production\nMDATK-OpenMM openmm: 8.3.1\nMDATK-OpenMM system: AMOEBA (amoeba2018.xml, AMOEBA03 water)\nMDATK-OpenMM atoms: 40000\nMDATK-OpenMM platform: CUDA\nMDATK-OpenMM device: NVIDIA A100-SXM4-40GB\nMDATK-OpenMM precision: mixed\nMDATK-OpenMM dt_ps: 0.001\nMDATK-OpenMM steps: 500000\nMDATK-OpenMM speed: 28.800 ns/day = 3000.00 s/ns (500000 steps in 240.0 s)\nMDATK-OpenMM: run finished\n"
+    },
+    "extra/x.out": {
+     "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA H100 80GB HBM3\n\n NATOM  =   210000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00200, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     812.50\n|  Final Performance Info:\n"
+    }
+   },
+   "commands": [
+    {
+     "args": [
+      "cluster",
+      "list"
+     ],
+     "status": 0,
+     "out": "Grace: GPU A100, queues gpu (≤ 48 h), long (≤ 168 h), cushion 10%, 0 run speed(s) on its GPU (0 in all)\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "list",
+      "-v"
+     ],
+     "status": 0,
+     "out": "Grace: GPU A100, queues gpu (≤ 48 h), long (≤ 168 h), cushion 10%, 0 run speed(s) on its GPU (0 in all)\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "learn",
+      "Grace",
+      "<DIR>/runs"
+     ],
+     "status": 0,
+     "out": "NVIDIA A100-SXM4-40GB (OpenMM AMOEBA)  40,000 atoms  dt 0.001  3000 s/ns  <DIR>/runs/amoeba.out\nNVIDIA A100-SXM4-40GB  52,345 atoms  dt 0.004  159.73 s/ns  <DIR>/runs/prod.out\nNVIDIA A100-SXM4-40GB (NAMD)  52,000 atoms  dt 0.004  1080 s/ns  <DIR>/runs/namd/fit.log\nNVIDIA A100-SXM4-40GB (OpenMM)  50,000 atoms  dt 0.004  120 s/ns  <DIR>/runs/openmm/prod-001.out\n4 run speed(s) added to Grace (4 on its GPU)\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 40000\ndt = 0.001\ns_per_ns = 3000.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/amoeba.out\"\nengine = \"openmm-amoeba\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52345\ndt = 0.004\ns_per_ns = 159.73\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/prod.out\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52000\ndt = 0.004\ns_per_ns = 1080.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/namd/fit.log\"\nengine = \"namd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 120.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/openmm/prod-001.out\"\nengine = \"openmm\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "learn",
+      " Grace ",
+      "<DIR>/runs"
+     ],
+     "status": 0,
+     "out": "0 run speed(s) added to Grace (4 on its GPU)\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 40000\ndt = 0.001\ns_per_ns = 3000.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/amoeba.out\"\nengine = \"openmm-amoeba\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52345\ndt = 0.004\ns_per_ns = 159.73\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/prod.out\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52000\ndt = 0.004\ns_per_ns = 1080.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/namd/fit.log\"\nengine = \"namd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 120.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/openmm/prod-001.out\"\nengine = \"openmm\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "learn",
+      "Grace",
+      "<DIR>/extra/x.out"
+     ],
+     "status": 0,
+     "out": "NVIDIA H100 80GB HBM3  210,000 atoms  dt 0.002  812.5 s/ns  <DIR>/extra/x.out\n1 run speed(s) added to Grace (4 on its GPU)\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 40000\ndt = 0.001\ns_per_ns = 3000.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/amoeba.out\"\nengine = \"openmm-amoeba\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52345\ndt = 0.004\ns_per_ns = 159.73\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/prod.out\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52000\ndt = 0.004\ns_per_ns = 1080.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/namd/fit.log\"\nengine = \"namd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 120.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/openmm/prod-001.out\"\nengine = \"openmm\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA H100 80GB HBM3\"\natoms = 210000\ndt = 0.002\ns_per_ns = 812.5\nwhen = \"2026-11-16\"\nsource = \"<DIR>/extra/x.out\"\nengine = \"pmemd\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "list",
+      "--verbose"
+     ],
+     "status": 0,
+     "out": "Grace: GPU A100, queues gpu (≤ 48 h), long (≤ 168 h), cushion 10%, 4 run speed(s) on its GPU (5 in all)\n    2026-11-16  NVIDIA A100-SXM4-40GB (OpenMM AMOEBA)  40,000 atoms  dt 0.001  3000 s/ns  <DIR>/runs/amoeba.out\n    2026-11-16  NVIDIA A100-SXM4-40GB  52,345 atoms  dt 0.004  159.73 s/ns  <DIR>/runs/prod.out\n    2026-11-16  NVIDIA A100-SXM4-40GB (NAMD)  52,000 atoms  dt 0.004  1080 s/ns  <DIR>/runs/namd/fit.log\n    2026-11-16  NVIDIA A100-SXM4-40GB (OpenMM)  50,000 atoms  dt 0.004  120 s/ns  <DIR>/runs/openmm/prod-001.out\n    2026-11-16  NVIDIA H100 80GB HBM3  210,000 atoms  dt 0.002  812.5 s/ns  <DIR>/extra/x.out\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 40000\ndt = 0.001\ns_per_ns = 3000.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/amoeba.out\"\nengine = \"openmm-amoeba\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52345\ndt = 0.004\ns_per_ns = 159.73\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/prod.out\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52000\ndt = 0.004\ns_per_ns = 1080.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/namd/fit.log\"\nengine = \"namd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 120.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/openmm/prod-001.out\"\nengine = \"openmm\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA H100 80GB HBM3\"\natoms = 210000\ndt = 0.002\ns_per_ns = 812.5\nwhen = \"2026-11-16\"\nsource = \"<DIR>/extra/x.out\"\nengine = \"pmemd\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "learn",
+      "Nope",
+      "<DIR>/runs"
+     ],
+     "status": 1,
+     "out": "",
+     "err": "error: no cluster profile 'Nope' (there are: Grace)\n",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 40000\ndt = 0.001\ns_per_ns = 3000.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/amoeba.out\"\nengine = \"openmm-amoeba\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52345\ndt = 0.004\ns_per_ns = 159.73\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/prod.out\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52000\ndt = 0.004\ns_per_ns = 1080.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/namd/fit.log\"\nengine = \"namd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 120.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/openmm/prod-001.out\"\nengine = \"openmm\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA H100 80GB HBM3\"\natoms = 210000\ndt = 0.002\ns_per_ns = 812.5\nwhen = \"2026-11-16\"\nsource = \"<DIR>/extra/x.out\"\nengine = \"pmemd\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "learn",
+      "Grace",
+      "<DIR>/nothing"
+     ],
+     "status": 0,
+     "out": "0 run speed(s) added to Grace (4 on its GPU)\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 40000\ndt = 0.001\ns_per_ns = 3000.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/amoeba.out\"\nengine = \"openmm-amoeba\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52345\ndt = 0.004\ns_per_ns = 159.73\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/prod.out\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52000\ndt = 0.004\ns_per_ns = 1080.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/namd/fit.log\"\nengine = \"namd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 120.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/openmm/prod-001.out\"\nengine = \"openmm\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA H100 80GB HBM3\"\natoms = 210000\ndt = 0.002\ns_per_ns = 812.5\nwhen = \"2026-11-16\"\nsource = \"<DIR>/extra/x.out\"\nengine = \"pmemd\"\n"
+    }
+   ]
+  },
+  {
+   "name": "no-profiles",
+   "config": null,
+   "logs": {
+    "runs/prod.out": {
+     "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    52345 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     159.73\n|  Final Performance Info:\n"
+    }
+   },
+   "commands": [
+    {
+     "args": [
+      "cluster",
+      "list"
+     ],
+     "status": 0,
+     "out": "no cluster profiles yet (<DIR>/config/mdatk/clusters.toml): RNAdo menu > Cluster profiles…\n",
+     "err": "",
+     "config": null
+    },
+    {
+     "args": [
+      "cluster",
+      "learn",
+      "Grace",
+      "<DIR>/runs"
+     ],
+     "status": 1,
+     "out": "",
+     "err": "error: no cluster profile 'Grace' (there are: none)\n",
+     "config": null
+    }
+   ]
+  },
+  {
+   "name": "two-profiles",
+   "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n\n[[profile]]\nname = \"FASTER\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A40\"\ncushion = 20.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"a\"\nmax_hours = 12.0\ndirectives = \"\"\n\n[[profile.queues]]\nname = \"b\"\nmax_hours = 2.5\ndirectives = \"\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n",
+   "logs": {
+    "runs/a40.out": {
+     "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A40\n\n NATOM  =    30000 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     90.00\n|  Final Performance Info:\n"
+    }
+   },
+   "commands": [
+    {
+     "args": [
+      "cluster",
+      "list",
+      "-v"
+     ],
+     "status": 0,
+     "out": "Grace: GPU A100, queues gpu (≤ 48 h), long (≤ 168 h), cushion 10%, 1 run speed(s) on its GPU (1 in all)\n    2026-11-12  NVIDIA A100-SXM4-40GB  50,000 atoms  dt 0.004  160 s/ns  /x/a.out\nFASTER: GPU A40, queues b (≤ 2.5 h), a (≤ 12 h), cushion 20%, 0 run speed(s) on its GPU (1 in all)\n    2026-11-12  NVIDIA A100-SXM4-40GB  50,000 atoms  dt 0.004  160 s/ns  /x/a.out\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n\n[[profile]]\nname = \"FASTER\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A40\"\ncushion = 20.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"a\"\nmax_hours = 12.0\ndirectives = \"\"\n\n[[profile.queues]]\nname = \"b\"\nmax_hours = 2.5\ndirectives = \"\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "learn",
+      "FASTER",
+      "<DIR>/runs"
+     ],
+     "status": 0,
+     "out": "NVIDIA A40  30,000 atoms  dt 0.004  90 s/ns  <DIR>/runs/a40.out\n1 run speed(s) added to FASTER (1 on its GPU)\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n\n[[profile]]\nname = \"FASTER\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A40\"\ncushion = 20.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"a\"\nmax_hours = 12.0\ndirectives = \"\"\n\n[[profile.queues]]\nname = \"b\"\nmax_hours = 2.5\ndirectives = \"\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A40\"\natoms = 30000\ndt = 0.004\ns_per_ns = 90.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/a40.out\"\nengine = \"pmemd\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "list",
+      "-v"
+     ],
+     "status": 0,
+     "out": "Grace: GPU A100, queues gpu (≤ 48 h), long (≤ 168 h), cushion 10%, 1 run speed(s) on its GPU (1 in all)\n    2026-11-12  NVIDIA A100-SXM4-40GB  50,000 atoms  dt 0.004  160 s/ns  /x/a.out\nFASTER: GPU A40, queues b (≤ 2.5 h), a (≤ 12 h), cushion 20%, 1 run speed(s) on its GPU (2 in all)\n    2026-11-12  NVIDIA A100-SXM4-40GB  50,000 atoms  dt 0.004  160 s/ns  /x/a.out\n    2026-11-16  NVIDIA A40  30,000 atoms  dt 0.004  90 s/ns  <DIR>/runs/a40.out\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n\n[[profile]]\nname = \"FASTER\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A40\"\ncushion = 20.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"a\"\nmax_hours = 12.0\ndirectives = \"\"\n\n[[profile.queues]]\nname = \"b\"\nmax_hours = 2.5\ndirectives = \"\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A40\"\natoms = 30000\ndt = 0.004\ns_per_ns = 90.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/a40.out\"\nengine = \"pmemd\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "learn",
+      "Nope",
+      "<DIR>/runs"
+     ],
+     "status": 1,
+     "out": "",
+     "err": "error: no cluster profile 'Nope' (there are: Grace, FASTER)\n",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Grace\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"long\"\nmax_hours = 168.0\ndirectives = \"#SBATCH --partition=long\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n\n[[profile]]\nname = \"FASTER\"\nheader = \"\"\"\n#SBATCH --nodes=1\n#SBATCH --time=12:00:00\n#SBATCH --gres=gpu:a100:1\n#SBATCH --output={job_name}.%j\nmodule purge\"\"\"\ngpu = \"A40\"\ncushion = 20.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"module load Amber/24\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"a\"\nmax_hours = 12.0\ndirectives = \"\"\n\n[[profile.queues]]\nname = \"b\"\nmax_hours = 2.5\ndirectives = \"\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"2026-11-12\"\nsource = \"/x/a.out\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A40\"\natoms = 30000\ndt = 0.004\ns_per_ns = 90.0\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/a40.out\"\nengine = \"pmemd\"\n"
+    }
+   ]
+  },
+  {
+   "name": "unreadable",
+   "config": "[[profile]]\nname = \"Grace\"\nheader = \"#SBATCH --nodes=1\"\ngpu = \"A100\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 300\nwhen = \"2026-01-01\"\nsource = \"/x/prod.out\"\n",
+   "logs": {
+    "runs/prod.out": {
+     "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    52345 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     159.73\n|  Final Performance Info:\n"
+    }
+   },
+   "commands": [
+    {
+     "args": [
+      "cluster",
+      "list"
+     ],
+     "status": 1,
+     "out": "",
+     "err": "error: cannot read the cluster profiles <DIR>/config/mdatk/clusters.toml: Illegal character '\\n' (at line 4, column 12)\n",
+     "config": "[[profile]]\nname = \"Grace\"\nheader = \"#SBATCH --nodes=1\"\ngpu = \"A100\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 300\nwhen = \"2026-01-01\"\nsource = \"/x/prod.out\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "learn",
+      "Grace",
+      "<DIR>/runs"
+     ],
+     "status": 1,
+     "out": "",
+     "err": "error: cannot read the cluster profiles <DIR>/config/mdatk/clusters.toml: Illegal character '\\n' (at line 4, column 12)\n",
+     "config": "[[profile]]\nname = \"Grace\"\nheader = \"#SBATCH --nodes=1\"\ngpu = \"A100\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"#SBATCH --partition=gpu\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 300\nwhen = \"2026-01-01\"\nsource = \"/x/prod.out\"\n"
+    }
+   ]
+  },
+  {
+   "name": "hand-edited",
+   "config": "[[profile]]\nname = \"Odd\"\ngpu = \"A100\"\ncushion = nan\n[[profile.queues]]\nname = \"none\"\nmax_hours = 0\n[[profile.queues]]\nname = \"text\"\nmax_hours = \"72\"\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 0\ndt = 0.004\ns_per_ns = 160.0\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = \"many\"\ndt = 0.004\ns_per_ns = 1.0\n[[profile]]\nname = \"NoQueues\"\nqueues = 5\n",
+   "logs": {
+    "runs/prod.out": {
+     "text": " Amber 24 PMEMD\n|------------------- GPU DEVICE INFO --------------------\n|                         CUDA Device Name: NVIDIA A100-SXM4-40GB\n\n NATOM  =    52345 NTYPES =      18 NBONH =   47000 MBONA  =    2400\nMolecular dynamics:\n     nstlim  =   5000000, nscm    =      1000, nrespa  =         1\n     t       =   0.00000, dt      =   0.00400, vlimit  =  -1.00000\n\n|     Average timings for last    5000 steps:\n|         Elapsed(s) =      10.00 Per Step(ms) =       2.00\n|             ns/day =      99.00   seconds/ns =     999.00\n|     Average timings for all steps:\n|         Elapsed(s) =    3200.00 Per Step(ms) =       0.64\n|             ns/day =     540.00   seconds/ns =     159.73\n|  Final Performance Info:\n"
+    }
+   },
+   "commands": [
+    {
+     "args": [
+      "cluster",
+      "list"
+     ],
+     "status": 0,
+     "out": "Odd: GPU A100, queues none (≤ 48 h), text (≤ 72 h), cushion 10%, 1 run speed(s) on its GPU (1 in all)\nNoQueues: GPU any, queues gpu (≤ 48 h), cushion 10%, 0 run speed(s) on its GPU (0 in all)\n",
+     "err": "",
+     "config": "[[profile]]\nname = \"Odd\"\ngpu = \"A100\"\ncushion = nan\n[[profile.queues]]\nname = \"none\"\nmax_hours = 0\n[[profile.queues]]\nname = \"text\"\nmax_hours = \"72\"\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 0\ndt = 0.004\ns_per_ns = 160.0\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = \"many\"\ndt = 0.004\ns_per_ns = 1.0\n[[profile]]\nname = \"NoQueues\"\nqueues = 5\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "learn",
+      "Odd",
+      "<DIR>/runs"
+     ],
+     "status": 0,
+     "out": "NVIDIA A100-SXM4-40GB  52,345 atoms  dt 0.004  159.73 s/ns  <DIR>/runs/prod.out\n1 run speed(s) added to Odd (2 on its GPU)\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Odd\"\nheader = \"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"none\"\nmax_hours = 48.0\ndirectives = \"\"\n\n[[profile.queues]]\nname = \"text\"\nmax_hours = 72.0\ndirectives = \"\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"\"\nsource = \"\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52345\ndt = 0.004\ns_per_ns = 159.73\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/prod.out\"\nengine = \"pmemd\"\n\n[[profile]]\nname = \"NoQueues\"\nheader = \"\"\ngpu = \"\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n"
+    },
+    {
+     "args": [
+      "cluster",
+      "list",
+      "-v"
+     ],
+     "status": 0,
+     "out": "Odd: GPU A100, queues none (≤ 48 h), text (≤ 72 h), cushion 10%, 2 run speed(s) on its GPU (2 in all)\n      NVIDIA A100  50,000 atoms  dt 0.004  160 s/ns  \n    2026-11-16  NVIDIA A100-SXM4-40GB  52,345 atoms  dt 0.004  159.73 s/ns  <DIR>/runs/prod.out\nNoQueues: GPU any, queues gpu (≤ 48 h), cushion 10%, 0 run speed(s) on its GPU (0 in all)\n",
+     "err": "",
+     "config": "# Molecular Dynamic Analysis Tool Kit (MDATK) cluster profiles (RNAdo: menu > Cluster profilesâ¦). A step's Cluster job section names\n# one; its job script takes the header, a queue and a wall time estimated from the speeds below.\n\n[[profile]]\nname = \"Odd\"\nheader = \"\"\ngpu = \"A100\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"none\"\nmax_hours = 48.0\ndirectives = \"\"\n\n[[profile.queues]]\nname = \"text\"\nmax_hours = 72.0\ndirectives = \"\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100\"\natoms = 50000\ndt = 0.004\ns_per_ns = 160.0\nwhen = \"\"\nsource = \"\"\nengine = \"pmemd\"\n\n[[profile.benchmarks]]\ngpu = \"NVIDIA A100-SXM4-40GB\"\natoms = 52345\ndt = 0.004\ns_per_ns = 159.73\nwhen = \"2026-11-16\"\nsource = \"<DIR>/runs/prod.out\"\nengine = \"pmemd\"\n\n[[profile]]\nname = \"NoQueues\"\nheader = \"\"\ngpu = \"\"\ncushion = 10.0\ntime_directive = \"\"\nsubmit = \"\"\nbenchmarks = []\nmodule_amber = \"\"\nmodule_openmm = \"\"\nmodule_gromacs = \"\"\nmodule_namd = \"\"\n\n[[profile.queues]]\nname = \"gpu\"\nmax_hours = 48.0\ndirectives = \"\"\n"
+    }
+   ]
+  }
+ ]
+}

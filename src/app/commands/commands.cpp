@@ -54,6 +54,7 @@
 #include "amber_commands.hpp"
 #include "chem_commands.hpp"
 #include "citations.hpp"
+#include "cluster_commands.hpp"
 #include "command_support.hpp"
 #include "demo.hpp"
 #include "render_pipeline.hpp"
@@ -613,6 +614,8 @@ CoreCommands::CoreCommands(CLI::App& app, const RenderBackend* backend, const Ne
     m_workflow = std::make_unique<detail::WorkflowCommands>(app, network);
     // amber cp-lib / tip4p2005 (milestone 8 W0-D)
     m_amber = std::make_unique<detail::AmberCommands>(app);
+    // cluster list / learn (milestone 9 C1)
+    m_cluster = std::make_unique<detail::ClusterCommands>(app);
 }
 
 CoreCommands::~CoreCommands() = default;
@@ -621,7 +624,8 @@ std::optional<int> CoreCommands::run(Console& console) {
     Arguments& a = *m_args;
     const bool any = a.demo->parsed() || a.clean->parsed() || a.citations->parsed() || a.init->parsed() || a.info->parsed() || a.list->parsed() || a.analyze->parsed() ||
                      a.exportPdb->parsed() || a.density->parsed() || a.render->parsed() || a.charts->parsed() ||
-                     a.preview->parsed() || m_chem->parsed() || m_workflow->parsed() || m_amber->parsed();
+                     a.preview->parsed() || m_chem->parsed() || m_workflow->parsed() || m_amber->parsed() ||
+                     m_cluster->parsed();
     if (!any) {
         return std::nullopt;
     }
@@ -682,6 +686,9 @@ std::optional<int> CoreCommands::run(Console& console) {
         }
         if (m_amber->parsed()) {
             return m_amber->run(console);
+        }
+        if (m_cluster->parsed()) {
+            return m_cluster->run(console);
         }
         return commandDensityInfo(a.map, console);
     } catch (const core::Cancelled&) {

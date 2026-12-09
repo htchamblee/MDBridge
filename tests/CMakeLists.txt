@@ -107,7 +107,8 @@ add_test(NAME lua_lint_bundled_generators COMMAND mdbridge_lua_lint "${PROJECT_S
 add_executable(mdbridge_workflow_tests workflow/test_plan.cpp workflow/test_plan_cases.cpp workflow/test_amber.cpp
                                        workflow/test_plan_security.cpp
                                        workflow/test_restraints.cpp  # milestone 8 W0-B: WG-23, the pairs file
-                                       workflow/test_amber_stages.cpp)  # milestone 9 B1: the Amber MD stage model
+                                       workflow/test_amber_stages.cpp  # milestone 9 B1: the Amber MD stage model
+                                       workflow/test_cluster_profiles.cpp workflow/cluster_test_support.hpp)  # C1: profiles
 target_link_libraries(mdbridge_workflow_tests PRIVATE mdbridge::workflow mdbridge::lua_api GTest::gtest_main)
 target_compile_definitions(mdbridge_workflow_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
                            MDBRIDGE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")  # docs/NBFIX19.md (AM-06)
@@ -229,12 +230,14 @@ gtest_discover_tests(mdbridge_analysis_tests DISCOVERY_MODE PRE_TEST TEST_SUFFIX
 # demo, cleaning, process runner and citations on their own (cli/test_cleaning.cpp), a project's
 # citations with its plan (cli/test_citations.cpp, CIT-07), the workflow commands beyond the recorded
 # cases (cli/test_workflow_commands.cpp), pdb prep (cli/test_pdb_prep.cpp), the amber commands on the
-# cases of data/amber (cli/test_amber_commands.cpp, milestone 8); no Qt needed
+# cases of data/amber (cli/test_amber_commands.cpp, milestone 8), `cluster list / learn` on MDATK 0.1.4.1's
+# record (cli/test_cluster_commands.cpp, milestone 9 C1); no Qt needed
 add_executable(mdbridge_cli_tests cli/test_commands.cpp cli/test_cleaning.cpp cli/test_citations.cpp
                                   cli/test_workflow_commands.cpp
                                   cli/test_restraints_command.cpp  # milestone 8 W0-B: tests/data/restraints
                                   cli/test_pdb_prep.cpp cli/test_amber_commands.cpp
-                                  cli/test_cluster_mode.cpp)  # milestone 8 W1-D: cluster mode (WG-30 ... WG-32)
+                                  cli/test_cluster_mode.cpp  # milestone 8 W1-D: cluster mode (WG-30 ... WG-32)
+                                  cli/test_cluster_commands.cpp)  # milestone 9 C1: cluster list / learn
 target_include_directories(mdbridge_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
 target_link_libraries(mdbridge_cli_tests PRIVATE mdbridge::commands mdbridge::io mdbridge::workflow GTest::gtest_main)
 target_compile_definitions(mdbridge_cli_tests PRIVATE MDBRIDGE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"

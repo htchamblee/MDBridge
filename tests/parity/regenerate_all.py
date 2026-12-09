@@ -31,7 +31,8 @@ and Xvfb on PATH unless DISPLAY is set. MDATK_CHECKOUT is a checkout of MDATK v0
 (make_mdatk_latest_projects.py); without it that step is skipped and its
 files are not compared. MDATK_0141 is MDATK 0.1.4.1 (tag v0.1.4.1, commit MDATK_0141_COMMIT, read only),
 the second pinned reference (owner decision D2 of milestone 9) for what v0.0.4.1 does not have, and the
-source of the drift record (make_drift_cases.py) and of the edit model's cases (make_edit_model_cases.py); without it its steps are skipped and their files are not
+source of the drift record (make_drift_cases.py), of the edit model's cases (make_edit_model_cases.py) and of the
+cluster profiles' cases (make_cluster_cases.py); without it its steps are skipped and their files are not
 compared, likewise. Each step names its reference (--list); a step never runs on another one. FRESH_DIR must not
 exist or be empty. Standard library only.
 
@@ -442,6 +443,10 @@ STEPS = [
     Step("drift_0141", "tests/parity/make_drift_cases.py",
          lambda ctx: [M(ctx), ctx["mdatk_0141"], d(ctx, "workflow"), d(ctx, "mdatk-0.1.4.1")],
          [f"{DATA}/mdatk-0.1.4.1/workflow_drift.json"], reference="0.1.4.1"),
+    # milestone 9 C1: MDATK 0.1.4.1's cluster profiles, run speeds, wall-time estimates and `cluster` commands
+    Step("clusters_0141", "tests/parity/make_cluster_cases.py",
+         lambda ctx: [ctx["mdatk_0141"], d(ctx, "mdatk-0.1.4.1/clusters")],
+         [f"{DATA}/mdatk-0.1.4.1/clusters"], reference="0.1.4.1"),
     # the Lua API of the generators (milestone 7 W1-B): Python's format specs, base.py's helpers, rna.py,
     # mg_params.py's texts and the helper scripts as embed writes them
     case_step("lua_api", "make_lua_api_cases.py", "lua-api"),

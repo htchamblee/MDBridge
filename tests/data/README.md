@@ -1507,6 +1507,16 @@ expected data (`workflow/`), so a change of a step type's expected texts changes
 it (`regenerate_all.py --only workflow_cases drift_0141 --mdatk-0141 ...`) in the same commit. No test
 reads it; it says which recorded behaviour 0.1.x changed, for the packages that take those changes.
 
+| File | Content |
+|---|---|
+| `mdatk-0.1.4.1/clusters/cluster_cases.json` | MDATK 0.1.4.1's cluster profiles (`mdatk/clusters.py`, milestone 9 C1): `logs` (synthetic pmemd.cuda `.out` files, OpenMM step logs and NAMD logs in the formats of MDATK's tests, written with the modification time `mtime`, and what `parse_out` reads from each; `source` under `<DIR>`, the generator's folder), `files` (profiles files as edited by hand: whether the profiles window can read them, `load_profiles`, and the text `save_profiles` writes), `save` (profiles made in code and their text), `wall_time` (`speed`, `estimate`, `queue_for`, `hms`, `time_line`, `without_time`, module lines on named profiles), `atoms_in`, and `cli` (sequences of `mdatk cluster list / learn` on a config folder: output, exit status, the profiles file after each). Bytes of files are stored as latin-1 code points. MDBridge's CL-04, CL-06 and CL-07 are applied in the generator. Read by tests/workflow/test_cluster_profiles.cpp and tests/cli/test_cluster_commands.cpp |
+
+```bash
+python3 -I -B tests/parity/make_cluster_cases.py /tmp/mdatk-0141 tests/data/mdatk-0.1.4.1/clusters
+```
+
+Standard library only besides MDATK's `clusters`, `tomlio` and `cli` modules.
+
 ## Checking that the data is reproducible
 
 `tests/parity/regenerate_all.py` runs every generator above (and `tools/gen_*.py`) in this order
@@ -1519,7 +1529,7 @@ python3 tests/parity/regenerate_all.py --mdatk /tmp/mdatk --out /tmp/fresh --pyt
 ```
 
 The steps on later MDATK versions need their checkouts: `--mdatk-latest` (0.1.1: `mdatk_latest`) and
-`--mdatk-0141` (0.1.4.1: `edit_model`, `drift_0141`); `--list` names each step's reference, and a step
+`--mdatk-0141` (0.1.4.1: `edit_model`, `drift_0141`, `clusters_0141`); `--list` names each step's reference, and a step
 whose reference is not given is skipped and its files are not compared.
 
 The step `gui` (make_gui_cases.py) needs PyGObject and pycairo too (`tests/parity/requirements-gui.txt`,
