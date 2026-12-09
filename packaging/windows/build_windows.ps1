@@ -8,7 +8,7 @@
 # the LGPL FFmpeg libraries of packaging\ffmpeg\windows\build_ffmpeg.ps1 (required then; without
 # it, video encoding is used when CMake finds the libraries, else left out).
 # Result: OUT\MDBridge-<version>-windows-x64.zip and OUT\MDBridge-<version>-windows-x64-setup.exe
-# (MDBridge and RNAdo, the workflow planner: bin\mdbridge-gui.exe, bin\rnado-gui.exe);
+# (MDBridge, which opens RNAdo, the main window: bin\mdbridge-gui.exe, the one launcher);
 # the unpacked programs are in WORK\install.
 param(
     [Parameter(Mandatory = $true)][string]$QtDir,
@@ -50,11 +50,12 @@ Invoke-Checked cmake --install $Build --config Release --prefix $Install
 if (-not (Get-ChildItem -Path $Install -Recurse -Filter qjpeg.dll | Where-Object { $_.Directory.Name -eq "imageformats" })) {
     throw "Qt's JPEG image plugin (imageformats\qjpeg.dll) is missing from the install: JPEG charts would fail"
 }
-# RNAdo, the workflow planner (milestone 7 W3-A): its own program next to mdbridge-gui.exe, which the
-# installer's Start-menu entry and the analysis window's "Open in RNAdo…" start
-foreach ($program in @("mdbridge.exe", "mdbridge-gui.exe", "rnado-gui.exe")) {
+# the command line and the one launcher (the installer's Start-menu entry); rnado-gui.exe went with
+# milestone 9 D15
+foreach ($program in @("mdbridge.exe", "mdbridge-gui.exe")) {
     if (-not (Test-Path "$Install\bin\$program")) { throw "bin\$program is missing from the install" }
 }
+if (Test-Path "$Install\bin\rnado-gui.exe") { throw "bin\rnado-gui.exe is in the install (milestone 9 D15 removed it)" }
 $version = (Select-String -Path "$Build\CMakeCache.txt" -Pattern '^CMAKE_PROJECT_VERSION:STATIC=(.+)$').Matches[0].Groups[1].Value
 $name = "MDBridge-$version-windows-x64"
 New-Item -ItemType Directory -Force $Out | Out-Null

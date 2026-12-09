@@ -3,7 +3,7 @@
     python packaging/smoke_test.py EXE [--gui] [--expect-renderer auto|vulkan|software] [--version X.Y.Z]
                                        [--text-report OUT.json] [--compare-text-report REF.json]
                                        [--screenshot-dir DIR] [--expect-fallback LIBS|none]
-                                       [--gui-exe GUI_EXE] [--rnado] [--rnado-exe RNADO_EXE]
+                                       [--gui-exe GUI_EXE] [--rnado]
 
 Runs, in order:
 
@@ -48,12 +48,10 @@ Runs, in order:
   ``GUI_EXE PROJECT --screenshot PNG`` (RNAdo's window on the project, as ``--rnado``), and
   ``GUI_EXE --analysis PROJECT`` with a short script that checks the analysis window opened the
   project and takes a screenshot.
-* ``--rnado``: RNAdo under its own name (milestone 7 W3-A; an alias of ``gui`` since milestone 9
-  wave R): ``EXE rnado PROJECT --screenshot PNG``
-  shows RNAdo's window on the project (its title names the file; the window drawn); ``EXE rnado
-  tools`` prints what ``EXE workflow tools`` prints; for an AppImage also a link named ``rnado`` to it
-  (AppRun starts RNAdo for links named rnado*). ``--rnado-exe RNADO_EXE``: the program RNAdo's
-  shortcut starts (Windows: rnado-gui.exe), started the same way.
+* ``--rnado``: the command line's ``rnado`` (milestone 7 W3-A; an alias of ``gui`` since milestone 9
+  wave R, without a launcher of its own since milestone 9 D15): ``EXE rnado PROJECT --screenshot PNG``
+  shows RNAdo's window on the project (its title names the file; the window drawn; MDBridge's
+  name); ``EXE rnado tools`` prints what ``EXE workflow tools`` prints.
 
 Uses the standard library only; exits with 1 when a check fails.
 """
@@ -440,8 +438,9 @@ def gui_exe_check(gui_exe):
 
 
 def rnado_window_check(label: str, command, work: str, analysis=None):
-    """RNAdo's window on a project, photographed: the report of ``--screenshot``; ``analysis``: whether
-    the analysis window must have opened with it (the demo project holds analysis settings only)."""
+    """RNAdo's window on a project, photographed: the report of ``--screenshot`` (MDBridge's name and
+    desktop file, however it was started: milestone 9 D15); ``analysis``: whether the analysis window
+    must have opened with it (the demo project holds analysis settings only)."""
     project = demo_project(work)
     png = os.path.join(work, f"rnado-{len(os.listdir(work))}.png")
     r = subprocess.run([*command, project, "--screenshot", png], capture_output=True, encoding="utf-8",
@@ -450,6 +449,7 @@ def rnado_window_check(label: str, command, work: str, analysis=None):
     check(f"{label} PROJECT: RNAdo's window on the project ({report.get('width')} x {report.get('height')})"
           + ("" if analysis is None else ", the analysis window " + ("opened" if analysis else "not opened")),
           r.returncode == 0 and report.get("program") == "rnado" and os.path.basename(project) in report.get("title", "")
+          and report.get("application") == "MDBridge" and report.get("desktop_file") == "mdbridge"
           and os.path.isfile(png) and os.path.getsize(png) > 5000
           and (analysis is None or report.get("analysis_window") is analysis),
           f"exit {r.returncode}; {report}; {r.stderr.strip()[-600:]}")
@@ -458,21 +458,14 @@ def rnado_window_check(label: str, command, work: str, analysis=None):
         shutil.copy(png, os.path.join(SCREENSHOT_DIR, f"rnado-{label.split()[0].replace(os.sep, '_')}.png"))
 
 
-def rnado_check(exe, rnado_exe):
-    """RNAdo, the workflow planner: `EXE rnado`, `rnado ACTION` as `workflow ACTION`, the AppImage's link."""
+def rnado_check(exe):
+    """The command line's `EXE rnado` (RNAdo's window) and `rnado ACTION` as `workflow ACTION`."""
     with tempfile.TemporaryDirectory() as work:
-        if exe:
-            rnado_window_check(f"{os.path.basename(exe)} rnado", [exe, "rnado"], work)
-            mine, theirs = run(exe, "rnado", "tools"), run(exe, "workflow", "tools")
-            check("rnado tools prints what workflow tools prints",
-                  mine.returncode == 0 and mine.stdout == theirs.stdout and "amber-md" in mine.stdout,
-                  f"exit {mine.returncode}; {mine.stderr.strip()[-300:]}")
-            if is_appimage(exe):  # a link named rnado (AppRun: links named rnado* start RNAdo)
-                link = os.path.join(work, "rnado")
-                os.symlink(exe, link)
-                rnado_window_check("rnado (a link to the AppImage)", [link], work)
-        if rnado_exe:
-            rnado_window_check(os.path.basename(rnado_exe), [rnado_exe], work)
+        rnado_window_check(f"{os.path.basename(exe)} rnado", [exe, "rnado"], work)
+        mine, theirs = run(exe, "rnado", "tools"), run(exe, "workflow", "tools")
+        check("rnado tools prints what workflow tools prints",
+              mine.returncode == 0 and mine.stdout == theirs.stdout and "amber-md" in mine.stdout,
+              f"exit {mine.returncode}; {mine.stderr.strip()[-300:]}")
 
 
 BUNDLED_FONTS = {"IBMPlexSerif-Regular.ttf", "IBMPlexSerif-Bold.ttf", "IBMPlexSerif-Italic.ttf",
@@ -530,8 +523,8 @@ def main(argv=None) -> int:
                         "(comma-separated library names), or 'none'")
     parser.add_argument("--gui-exe", help="the program a desktop shortcut starts (Windows: mdbridge-gui.exe): "
                         "check that it opens a project given as its argument")
-    parser.add_argument("--rnado", action="store_true", help="also start RNAdo, the workflow planner")
-    parser.add_argument("--rnado-exe", help="the program RNAdo's shortcut starts (Windows: rnado-gui.exe)")
+    parser.add_argument("--rnado", action="store_true", help="also check the command line's `rnado` (RNAdo's window, "
+                        "rnado ACTION)")
     args = parser.parse_args(argv)
     exe = os.path.abspath(args.exe)
     global SCREENSHOT_DIR, EXPECT_FALLBACK
@@ -600,8 +593,8 @@ def main(argv=None) -> int:
         gui_edit_check(exe, is_appimage(exe))
     if args.gui_exe:
         gui_exe_check(os.path.abspath(args.gui_exe))
-    if args.rnado or args.rnado_exe:
-        rnado_check(exe if args.rnado else None, os.path.abspath(args.rnado_exe) if args.rnado_exe else None)
+    if args.rnado:
+        rnado_check(exe)
 
     print(f"\n{'all checks passed' if not FAILED else str(len(FAILED)) + ' check(s) failed'}")
     return 1 if FAILED else 0

@@ -3,7 +3,7 @@
 // (a) of milestone 9; docs/DIFFERENCES.md MW-01; before: a program of its own, milestone 7 W3-A, owner
 // decision D7 and the wave-3 decisions; MDATK 0.0.11 gui/rnado.py with its release-review fixes, 0.1.2
 // where it fixed them). `mdbridge gui`, the desktop entry, the AppImage and mdbridge-gui.exe open it;
-// `mdbridge rnado` and rnado-gui.exe are aliases.
+// `mdbridge rnado` is an alias on the command line (milestone 9 D15 removed its launchers).
 //
 //   header      Open (+ drop-down: recent projects, Browse…), Save, Analysis, Script wizard, PDB
 //               clean-up, Structure builder, the menu (New project, Open project…, Save, Save as…,

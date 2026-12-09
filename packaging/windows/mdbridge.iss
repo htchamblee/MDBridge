@@ -11,12 +11,12 @@
 ; registered, as in MDATK's installer: Windows associates by the last extension only, and claiming
 ; .toml would take every TOML file (docs/DIFFERENCES.md PKG-03). CI checks the entry and its target
 ; (.github/workflows/ci.yml, job windows; packaging/smoke_test.py --gui-exe).
-; RNAdo, the workflow planner (milestone 7 W3-A; MDATK 0.0.11's installer): the Start-menu entry
-; "RNAdo" starts bin\rnado-gui.exe (its own icon and AppUserModelID MDBridge.RNAdo, so Windows groups
-; its windows apart from MDBridge's), with an optional desktop shortcut and an optional start after
-; installing. Since milestone 9 wave R both open RNAdo, MDBridge's main window (mdbridge-gui.exe under
-; MDBridge's name and icon, rnado-gui.exe an alias under RNAdo's); "MDBridge analysis window" starts
-; bin\mdbridge-gui.exe --analysis, the analysis window alone (docs/DIFFERENCES.md MW-02).
+; Since milestone 9 wave R "MDBridge" opens RNAdo, MDBridge's main window; since milestone 9 D15 it is
+; the one launcher (docs/DIFFERENCES.md MW-02): the entries "RNAdo" (bin\rnado-gui.exe, milestone 7
+; W3-A, MDATK 0.0.11's installer), its optional desktop shortcut and start after installing, and
+; "MDBridge analysis window" (mdbridge-gui.exe --analysis, wave R) went. Installing over an older
+; MDBridge removes them and rnado-gui.exe ([InstallDelete]; the desktop shortcut "RNAdo" only when it
+; starts this installation's rnado-gui.exe, so MDATK's RNAdo shortcut stays: CurStepChanged).
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -63,24 +63,24 @@ ChangesEnvironment=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
-Name: "rnadodesktopicon"; Description: "Create a desktop shortcut for RNAdo, the workflow planner"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "addtopath"; Description: "Add the mdbridge command line program to PATH"; GroupDescription: "Command line:"; Flags: unchecked
+
+[InstallDelete]
+; what MDBridge before milestone 9 D15 installed (one launcher since)
+Type: files; Name: "{app}\bin\rnado-gui.exe"
+Type: files; Name: "{group}\RNAdo.lnk"
+Type: files; Name: "{group}\MDBridge analysis window.lnk"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\MDBridge"; Filename: "{app}\bin\mdbridge-gui.exe"
-Name: "{group}\RNAdo"; Filename: "{app}\bin\rnado-gui.exe"; Comment: "RNAdo, the workflow planner of MDBridge"; \
-    AppUserModelID: "MDBridge.RNAdo"
-Name: "{group}\MDBridge analysis window"; Filename: "{app}\bin\mdbridge-gui.exe"; Parameters: "--analysis"; \
-    Comment: "The analysis window of MDBridge alone, without RNAdo"
 Name: "{group}\MDBridge command prompt"; Filename: "{cmd}"; Parameters: "/k ""{app}\bin\mdbridge.exe"" --help"; \
     WorkingDir: "{%USERPROFILE}"
 Name: "{group}\Licences"; Filename: "{app}\THIRD_PARTY_NOTICES.txt"
 Name: "{group}\{cm:UninstallProgram,MDBridge}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\MDBridge"; Filename: "{app}\bin\mdbridge-gui.exe"; Tasks: desktopicon
-Name: "{autodesktop}\RNAdo"; Filename: "{app}\bin\rnado-gui.exe"; Tasks: rnadodesktopicon; AppUserModelID: "MDBridge.RNAdo"
 
 [Registry]
 ; per-user or all-users PATH entry, depending on the install mode
@@ -92,7 +92,6 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environmen
 
 [Run]
 Filename: "{app}\bin\mdbridge-gui.exe"; Description: "{cm:LaunchProgram,MDBridge}"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\bin\rnado-gui.exe"; Description: "{cm:LaunchProgram,RNAdo}"; Flags: nowait postinstall skipifsilent unchecked
 
 [Code]
 function EnvironmentKey(var Root: Integer): string;
@@ -132,6 +131,37 @@ begin
   if P > 0 then begin
     Delete(Paths, P, Length(Dir) + 1);
     RegWriteExpandStringValue(Root, Key, 'Path', Paths);
+  end;
+end;
+
+{ The target of a shortcut ('' when there is none or it cannot be read). }
+function ShortcutTarget(Lnk: string): string;
+var
+  Shell, Link: Variant;
+begin
+  Result := '';
+  if not FileExists(Lnk) then
+    exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Link := Shell.CreateShortcut(Lnk);
+    Result := Link.TargetPath;
+  except
+    Result := '';
+  end;
+end;
+
+{ Installing over an MDBridge before milestone 9 D15: its optional desktop shortcut "RNAdo" (task
+  rnadodesktopicon) goes, but only when it starts this installation's rnado-gui.exe (MDATK's installer
+  makes a desktop shortcut of the same name). }
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Lnk: string;
+begin
+  if CurStep = ssInstall then begin
+    Lnk := ExpandConstant('{autodesktop}\RNAdo.lnk');
+    if CompareText(ShortcutTarget(Lnk), ExpandConstant('{app}\bin\rnado-gui.exe')) = 0 then
+      DeleteFile(Lnk);
   end;
 end;
 

@@ -2151,7 +2151,7 @@ tested. The milestone-7 ids: WG (docs/specs/m7-plan.md section 5), WP, LUA, RNA,
 | US-01 ... US-05 | Workflow: user step types (milestone 7 W3-D) | 01 one registry of step types per open project, 02 where user steps come from (D8; `[workflow] user_step_dirs`, `[user_steps] dirs`), 03 the *User step types* page, 04 paths outside the project directory (the absolute path of the project file changed), 05 the step log names the user steps |
 | WG-33, WG-34 (milestone 8, before v0.1) | Workflow: the version check and cluster mode | 33 amber-build without AMBERHOME and tleap says so, 34 the CP check in cluster mode says where and when the CP files are made |
 | WG-35 ... WG-41, LUA-22, WZ-11, RD-B14, PRJ-14 (milestone 9 A2) | MDATK 0.1.4's schema, small generator changes and readers | 35 requirements with alternatives (`schema.ANY`), 36 stage templates' velocities and tempi greyed, 37 GB radii (PBRadii) and `box_shape` / `pbradii` port data, 38 55.4 M, 39 file kinds `dcd` and `state`, 40 the builder's `hydrogens` / `phosphate5` port data, 41 `StepContext.consumers`; LUA-22 `mdb.ANY` and `ctx.consumers` added to API 1; WZ-11 feeding steps' wizards check again; RD-B14 OpenMM's residue numbers past 9999; PRJ-14 MDATK 0.1.2's checks of the analysis parameters (all 0.1.4 but PRJ-14: 0.1.2) |
-| MW-01 ... MW-05 (milestone 9 wave R) | RNAdo as the main window, the analysis window its module | 01 `mdbridge gui` and its launchers open RNAdo, `rnado` an alias, `gui --analysis` the analysis window alone (owner, D5 (a)), 02 the desktop entry, AppImage and installer, 03 the analysis window as RNAdo's module (*Analysis…*, *Analyse…*, a project of analysis settings only), 04 one project in one process (Save of the plan or of the whole project, the file-watching path kept for other programs, recovery copies), 05 one shell (log, project log, citations, About, questions are RNAdo's; *Open in RNAdo…* gone) |
+| MW-01 ... MW-05 (milestone 9 wave R, D15) | RNAdo as the main window, the analysis window its module | 01 `mdbridge gui` and its launcher open RNAdo, `rnado` an alias on the command line, `gui --analysis` the analysis window alone (owner, D5 (a)), 02 one launcher: the desktop entry, AppImage and installer (D15: RNAdo's own launchers and the analysis-window entries removed, also on upgrade), 03 the analysis window as RNAdo's module (*Analysis…*, *Analyse…*, a project of analysis settings only), 04 one project in one process (Save of the plan or of the whole project, the file-watching path kept for other programs, recovery copies), 05 one shell (log, project log, citations, About, questions are RNAdo's; *Open in RNAdo…* gone) |
 | PRJ-15 (milestone 9 D3) | The `mdatk_version` MDBridge writes | the lowest MDATK version that has every key the file uses (owner, D3 (a)), a later file's version kept (0.1.2) |
 | TERM-01 ... TERM-06 | Terminology: directory, not folder; MDBridge's name | 01 "directory" in every text a person reads (owner, 2026-11-29), 02 `step_dirs` / `dir_tag`, MDATK's names read as aliases, 03 MDBridge's name where MDBridge does the work (owner, before v0.1), 04 the rest of MDBridge's name: the window's default file name, the builder's citation names, messages (owner, before v0.1), 05 the structure builder's empty *Python* is MDBridge's builder (owner, before v0.1), 06 `project show`'s `MDATK format` row, not `Written by` (owner) |
 
@@ -3070,7 +3070,9 @@ no planner, wizard or tool window of its own any more: its *RNAdo* menu starts R
   *Tested:* `RnadoTests::layoutMenuAndShortcuts`, `saveWritesOnlyThePlan`, `newCloseAndSaveAs`,
   `cancelAndClosingDuringARun`, `Process.AppRunRecordsTheQtPlatformAndStartsRnado`, the smoke test's
   `--rnado` (`rnado PROJECT --screenshot`, `rnado tools` equal to `workflow tools`, a link named
-  `rnado` to the AppImage; `--rnado-exe rnado-gui.exe`).
+  `rnado` to the AppImage; `--rnado-exe rnado-gui.exe`). Milestone 9 changed the launchers: RNAdo's own
+  (`rnado.desktop`, the `rnado*` link, `rnado-gui.exe` and its Start-menu entry) went with D15 (MW-01,
+  MW-02); `mdbridge rnado` stays on the command line.
 - **RN-02: the host and its runs (0.1.2 `host.py` and `rnado.py` `run_scripts`, one script at a
   time).** `runScripts` refuses an empty run ("No scripts to run"), says on Windows where the scripts
   run instead (D12, `workflow::runnerProblem()`'s text with the first 20 scripts) and refuses a second
@@ -6093,32 +6095,53 @@ option (b) of D5), MDATK's layout of each, the file formats, and the command lin
 
 - **MW-01: what opens (owner decision D5 (a)).** `mdbridge gui [PROJECT]` opens RNAdo, the main window,
   as do the AppImage without a command or with a project file alone, a link named `mdbridge-gui*` to it,
-  the desktop entry (`mdbridge.desktop`) and `mdbridge-gui.exe` on Windows; started this way the
+  the desktop entry (`mdbridge.desktop`) and `mdbridge-gui.exe` on Windows: since D15 (owner, 2026-12-09:
+  "Remove the extra launchers. Only need one, which launches RNAdo.") the one launcher (MW-02). The
   program has MDBridge's name, icon and desktop file (X11 `mdbridge` / `MDBridge`, Wayland app id
   `mdbridge`, the default AppUserModelID of the MDBridge shortcut), so its window groups with the
-  launcher that started it. `mdbridge rnado [PROJECT] [--open wizard|pdb|builder]`, a link named `rnado*`
-  and `rnado-gui.exe` stay as aliases under RNAdo's own name and icon (WM_CLASS `rnado` / `RNAdo`,
-  AppUserModelID `MDBridge.RNAdo`), so launchers and scripts written before keep working; `rnado ACTION
-  …` is still `workflow ACTION …`. `mdbridge gui --analysis [PROJECT]` (and `mdbridge-gui.exe
+  launcher. `mdbridge rnado [PROJECT] [--open wizard|pdb|builder]` stays as the command line's alias of
+  `gui` (not a launcher, D15), since D15 under MDBridge's name and icon too, so nothing refers to the
+  removed desktop id `rnado` or AppUserModelID `MDBridge.RNAdo` (wave R kept RNAdo's own there, and a
+  link named `rnado*` and `rnado-gui.exe` as aliases, which D15 removed); `rnado ACTION …` is still
+  `workflow ACTION …`. `mdbridge gui --analysis [PROJECT]` (and `mdbridge-gui.exe
   --analysis`) is the analysis window alone, as `mdbridge gui` was. Options: `gui` takes RNAdo's
   `--open` (not with `--analysis`) and `--screenshot` (RNAdo's window; with `--analysis` the 3D view,
   as before); the analysis window's checks `--preview-screenshot`, `--screenshot-frames`, `--script`
   and `--script-output` need `--analysis` (a usage error, status 2, names it); `--renderer` is the
   analysis window's renderer with or without `--analysis`, and `rnado` takes it too. `--screenshot`'s
-  report has `analysis_window` (whether the analysis window opened with RNAdo). RNAdo offers the
+  report has `analysis_window` (whether the analysis window opened with RNAdo) and, since D15,
+  `application` and `desktop_file` (the name and desktop file the program has). RNAdo offers the
   recovery copies at the start (MW-04). *Tested:* `RnadoTests::launchDispatch` (the program run
   offscreen: `gui PROJECT`, `gui` on a project of analysis settings only, `rnado PROJECT`, `gui
   --analysis PROJECT --script`, the refused `gui --script` without `--analysis` and `gui --analysis
-  --open`; on Windows also `mdbridge-gui.exe` and `rnado-gui.exe`), `Process.AppRunRecordsTheQtPlatformAndStartsRnado`,
-  the smoke test (`gui PROJECT --screenshot` and `--gui-exe GUI_EXE PROJECT`: RNAdo's window; the
+  --open`; MDBridge's name and desktop file for `gui` and `rnado`; on Windows also `mdbridge-gui.exe`),
+  `Process.AppRunRecordsTheQtPlatformAndStartsRnado`, the smoke test (`gui PROJECT --screenshot`, `rnado
+  PROJECT --screenshot` and `--gui-exe GUI_EXE PROJECT`: RNAdo's window under MDBridge's name; the
   analysis window's checks with `--analysis`).
-- **MW-02: packaging.** `mdbridge.desktop` (`Exec=mdbridge gui %f`) now opens RNAdo; its action *RNAdo
-  (workflow planner)* became *Analysis window alone* (`mdbridge gui --analysis %f`); `rnado.desktop`
-  and RNAdo's icons stay (the alias). AppRun's dispatch is unchanged (it passes `gui` and `rnado` to the
-  program, which decides). The Windows installer keeps its Start-menu entries *MDBridge*
-  (`mdbridge-gui.exe`, now RNAdo) and *RNAdo* (`rnado-gui.exe`) and adds *MDBridge analysis window*
-  (`mdbridge-gui.exe --analysis`). *Tested:* `Process.AppRunRecordsTheQtPlatformAndStartsRnado`, CI's
-  Windows job (the Start-menu entries, `--gui-exe`, `--rnado-exe`).
+- **MW-02: packaging, one launcher (owner decision D15, 2026-12-09).** `mdbridge.desktop` (`Exec=mdbridge
+  gui %f`) opens RNAdo and is the only desktop entry, without actions; the AppImage (no command, a
+  project file, a link named `mdbridge-gui*`) and `mdbridge-gui.exe` with the Start-menu entry
+  *MDBridge* (and its optional desktop shortcut) are the other forms of the same launcher. Removed by
+  D15: `rnado.desktop` and RNAdo's hicolor icons (no longer installed, so not in the AppDir;
+  `build_appimage.sh` checks that), RNAdo's icons compiled into the program and its Windows icon
+  resource (the art stays in `data/icons`, made by `packaging/art`, with RNAdo's wordmark, which the
+  About box shows), the AppRun case for links named `rnado*` (such a link now works as the AppImage
+  itself: a project file opens RNAdo), the desktop action *Analysis window alone* (wave R; before it,
+  MDATK's *RNAdo* action), `rnado-gui.exe` with its Start-menu entry *RNAdo*, optional desktop
+  shortcut and optional start after installing (milestone 7 W3-A, MDATK 0.0.11's installer), and wave
+  R's Start-menu entry *MDBridge analysis window*. Installing over an older MDBridge removes them
+  (`[InstallDelete]`: `bin\rnado-gui.exe` and the two Start-menu entries; the desktop shortcut *RNAdo*
+  only when it starts that installation's `rnado-gui.exe`, since MDATK's installer makes a desktop
+  shortcut of the same name). Not removed: the command line's `mdbridge rnado …` (`AppImage rnado …`,
+  `rnado ACTION …`) and `mdbridge gui --analysis` (`mdbridge-gui.exe --analysis`), which are not
+  launchers (D15). MDATK (0.0.11 to 0.1.4.1) has two launchers, MDATK and RNAdo, as MDBridge had: no
+  MDATK version has this design, which follows the owner's decision. *Tested:*
+  `Process.AppRunRecordsTheQtPlatformAndStartsRnado` (a link named `rnado` passes `gui PROJECT` and
+  commands through), `RnadoTests::launchDispatch`, the smoke test (`--rnado`, without wave R's
+  AppImage link and `--rnado-exe`), CI's Windows job (installing over seeded shortcuts and
+  `rnado-gui.exe` of an older MDBridge removes them; another program's desktop shortcut *RNAdo* stays;
+  the Start-menu folder has no *RNAdo* or *MDBridge analysis window*; `--gui-exe`) and
+  `build_windows.ps1` (no `rnado-gui.exe` in the install).
 - **MW-03: the analysis window as RNAdo's module.** It opens from RNAdo's *Analysis…* (header button
   and menu, Ctrl+Shift+A); from a step's trajectory: *Analyse…* in the box's menu and the details pane
   for each output port of a trajectory kind the analysis reads (nc, xtc, dcd: Amber MD's trajectory and

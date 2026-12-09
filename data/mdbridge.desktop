@@ -8,9 +8,3 @@ Icon=mdbridge
 Terminal=false
 Categories=Science;Chemistry;Education;
 MimeType=application/toml;
-Actions=analysis;
-
-[Desktop Action analysis]
-Name=Analysis window alone
-Exec=mdbridge gui --analysis %f
-Icon=mdbridge

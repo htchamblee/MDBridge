@@ -562,7 +562,7 @@ Decided 2026-12-08, after wave A1 (owner's answers to its two questions):
      RNAdo desktop entry and Start-menu entry, the `rnado` AppImage link, `rnado-gui.exe`, the desktop
      entry's analysis-window action and the "MDBridge analysis window" Start-menu entry go; the one
      launcher opens RNAdo. The command line (`mdbridge rnado ...`, `gui --analysis`) is not a launcher
-     and stays (small package after D3).
+     and stays (small package after D3). Done 2026-12-09: m9-status "D15 One launcher".
   3. `--script` and the screenshot options need `--analysis`: "Keep it. Command line options are only
      useful for testing, since just about any user is going to edit and run their projects through
      the GUI."

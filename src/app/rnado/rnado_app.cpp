@@ -22,55 +22,29 @@
 #include "gui/main_window.hpp"
 #include "rnado/rnado_window.hpp"
 
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#include <shobjidl.h>
-#endif
-
 namespace mdbridge::app {
 
 namespace {
 
-constexpr int kIconSizes[] = {16, 24, 32, 48, 64, 128, 256, 512};
 constexpr int kScreenshotDelayMs = 500;
-
-// RNAdo's icon in the sizes found (W3-F's art in data/icons, compiled in); MDBridge's when none is.
-QIcon rnadoIcon() {
-    QIcon icon;
-    for (int size : kIconSizes) {
-        const QString file = QStringLiteral(":/mdbridge/icons/rnado-%1.png").arg(size);
-        if (!QPixmap(file).isNull()) icon.addFile(file, QSize(size, size));
-    }
-    if (icon.isNull()) icon = QIcon(QStringLiteral(":/mdbridge/icons/mdbridge.png"));
-    return icon;
-}
 
 }  // namespace
 
 int runRnado(const RnadoOptions& options, int& argc, char** argv) {
-    const bool asMdbridge = options.asMdbridge;
-#ifdef _WIN32
-    // RNAdo's own taskbar group and pinned shortcut (the installer's RNAdo shortcut has the same id);
-    // started as mdbridge-gui.exe the program's default, as the MDBridge shortcut's
-    if (!asMdbridge) SetCurrentProcessExplicitAppUserModelID(L"MDBridge.RNAdo");
-#endif
-    QApplication::setApplicationName(asMdbridge ? QStringLiteral("MDBridge") : QStringLiteral("RNAdo"));
+    // MDBridge's name, icon and desktop file for `mdbridge gui` and `mdbridge rnado` alike (milestone 9
+    // D15: one launcher, mdbridge.desktop / mdbridge-gui.exe, whose window groups with it); on Windows the
+    // program's default AppUserModelID, as the MDBridge shortcut's
+    QApplication::setApplicationName(QStringLiteral("MDBridge"));
     QApplication::setApplicationVersion(QString::fromLatin1(kVersion));
-    // Wayland's app id, the desktop entry that started it
-    QApplication::setDesktopFileName(asMdbridge ? QStringLiteral("mdbridge") : QStringLiteral("rnado"));
-    // X11's WM_CLASS is (argv[0]'s name, the application name): "rnado", "RNAdo" also for `mdbridge rnado`;
-    // "mdbridge", "MDBridge" for `mdbridge gui`
+    QApplication::setDesktopFileName(QStringLiteral("mdbridge"));  // Wayland's app id
+    // X11's WM_CLASS is (argv[0]'s name, the application name): "mdbridge", "MDBridge" whatever started it
     std::vector<char*> args(argv, argv + argc);
-    static char rnadoName[] = "rnado";
     static char mdbridgeName[] = "mdbridge";
-    if (!args.empty()) args[0] = asMdbridge ? mdbridgeName : rnadoName;
+    if (!args.empty()) args[0] = mdbridgeName;
     int qtArgc = argc;
     QApplication app(qtArgc, args.data());
     QApplication::setStyle(QStringLiteral("Fusion"));  // as the analysis window (D3)
-    QApplication::setWindowIcon(asMdbridge ? QIcon(QStringLiteral(":/mdbridge/icons/mdbridge.png")) : rnadoIcon());
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/mdbridge/icons/mdbridge.png")));
     try {
         render::registerBundledFonts();
         QApplication::setFont(render::interfaceFont(QApplication::font().pointSizeF()));
@@ -113,6 +87,8 @@ int runRnado(const RnadoOptions& options, int& argc, char** argv) {
                 const bool saved = !image.isNull() && image.save(QString::fromStdString(options.screenshot), "PNG");
                 const core::Value report = core::Table{
                     {"program", "rnado"},
+                    {"application", QApplication::applicationName().toStdString()},
+                    {"desktop_file", QApplication::desktopFileName().toStdString()},
                     {"title", window.windowTitle().toStdString()},
                     {"width", image.width()},
                     {"height", image.height()},

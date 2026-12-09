@@ -13,8 +13,4 @@ int cliMain(int argc, char** argv);
 // window; `--analysis`: the analysis window alone).
 int guiEntryMain(int argc, char** argv);
 
-// `rnado-gui` (Windows program without a console, milestone 7 W3-A): the options of `mdbridge rnado`
-// (RNAdo with its own name and icon, an alias of mdbridge-gui since milestone 9 wave R).
-int rnadoEntryMain(int argc, char** argv);
-
 }  // namespace mdbridge::app

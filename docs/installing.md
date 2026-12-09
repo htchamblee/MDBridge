@@ -26,7 +26,7 @@ With no argument, or a project file alone, the AppImage starts RNAdo, MDBridge's
 gui`): the workflow planner, from which *Analysis…* (or *Analyse…* on a step's trajectory) opens the
 analysis window on the same project. A project that holds analysis settings only (an analysis without a
 plan, or a run's `MDATK_params_log.toml`) opens the analysis window with RNAdo. `gui --analysis` starts
-the analysis window alone, `rnado` RNAdo under its own name (as before milestone 9); with anything else
+the analysis window alone, `rnado` RNAdo as `gui` does (`rnado ACTION ...`: the workflow commands); with anything else
 the AppImage is the `mdbridge` command line. The scripts of a plan written from the AppImage
 call it by its path; scripts written by another build (on Windows, say) call `mdbridge` from `PATH`
 ([below](#how-the-scripts-find-the-programs)). A link named `mdbridge` on your `PATH` serves both, and you:
@@ -37,7 +37,8 @@ ln -s ~/Apps/MDBridge-0.1.0-x86_64.AppImage ~/.local/bin/mdbridge
 mdbridge --version          # mdbridge 0.1.0 (reads MDATK 0.0.4.1 project files)
 ```
 
-A link named `rnado` (or `rnado-...`) or `mdbridge-gui` starts RNAdo (under RNAdo's or MDBridge's name). The
+A link named `mdbridge-gui` starts RNAdo whatever its arguments; other links (`rnado` among them since
+milestone 9 D15) work as the AppImage itself. The
 AppImage uses the desktop libraries of the machine it runs on and brings its own copy only of those the
 machine lacks, so it also starts on a server or cluster node without a desktop (BUILDING.md,
 [AppImage](BUILDING.md#appimage)). An AppImage mounts itself with FUSE; on a machine without FUSE (some
@@ -45,11 +46,12 @@ containers and cluster nodes) the AppImage runtime can run it extracted instead 
 project's documentation).
 
 **Windows 10 / 11** (64-bit): run `MDBridge-<version>-windows-x64-setup.exe` (per user, no administrator
-rights needed; Start-menu entries *MDBridge*, *RNAdo* and *MDBridge analysis window*, optional desktop
-shortcuts, and an optional *Add the mdbridge command line program to PATH*), or unzip
-`MDBridge-<version>-windows-x64.zip` anywhere. The programs are `mdbridge-gui.exe` (RNAdo, the main
-window; `mdbridge-gui.exe --analysis` the analysis window alone), `rnado-gui.exe` (RNAdo under its own
-name and icon) and `mdbridge.exe` (the command line). The scripts a plan writes are bash scripts for Linux: MDBridge on Windows writes
+rights needed; the Start-menu entry *MDBridge*, an optional desktop shortcut, and an optional *Add the
+mdbridge command line program to PATH*), or unzip `MDBridge-<version>-windows-x64.zip` anywhere. The
+programs are `mdbridge-gui.exe` (RNAdo, the main window; `mdbridge-gui.exe --analysis` the analysis
+window alone) and `mdbridge.exe` (the command line). Installing over an older MDBridge removes what it
+had and this version has not: the Start-menu entries *RNAdo* and *MDBridge analysis window*, RNAdo's
+desktop shortcut and `rnado-gui.exe` (one launcher since milestone 9 D15). The scripts a plan writes are bash scripts for Linux: MDBridge on Windows writes
 them but does not run them (see [Windows](#windows-wsl-or-a-linux-machine)).
 
 **macOS** is not supported.

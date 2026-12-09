@@ -332,8 +332,9 @@ TEST(Process, ChildEnvironmentRestoresTheUsersQtPlatform) {
 }
 
 // W3-A: packaging/linux/AppRun records the user's QT_QPA_PLATFORM (set or not) before it sets xcb,
-// and runs RNAdo for a first argument `rnado` and for links named rnado*; `gui` (no argument, a project
-// file, links named mdbridge-gui*) is RNAdo too since milestone 9 wave R (inside the program)
+// and passes a first argument `rnado` (RNAdo, or `rnado ACTION`) to the program; `gui` (no argument, a
+// project file, links named mdbridge-gui*) is RNAdo too since milestone 9 wave R (inside the program).
+// Milestone 9 D15 (one launcher): links named rnado* are no longer special.
 TEST(Process, AppRunRecordsTheQtPlatformAndStartsRnado) {
     test::TempDir work;
     const fs::path appdir = work / "AppDir";
@@ -363,7 +364,6 @@ TEST(Process, AppRunRecordsTheQtPlatformAndStartsRnado) {
     EXPECT_EQ(run({appRun, "rnado", "p.mdatk.toml"}, {}), "args=rnado p.mdatk.toml\nqpa=xcb\norig=\n");
     EXPECT_EQ(run({appRun, "rnado", "run", "-p", "x"}, {{"QT_QPA_PLATFORM", "wayland"}}),
               "args=rnado run -p x\nqpa=wayland\norig=wayland\n");
-    EXPECT_EQ(run({core::pathToUtf8(work / "rnado"), "p.mdatk.toml"}, {}), "args=rnado p.mdatk.toml\nqpa=xcb\norig=\n");
     EXPECT_EQ(run({appRun, "tools"}, {}), "args=tools\nqpa=xcb\norig=\n");
     // test_packaging.py test_apprun_dispatch: no arguments, a project file, a link named mdbridge-gui
     // (the AppImage runtime's ARGV0), and the command line passed through
@@ -375,7 +375,10 @@ TEST(Process, AppRunRecordsTheQtPlatformAndStartsRnado) {
     EXPECT_EQ(run({appRun, "--version"}, {}), "args=--version\nqpa=xcb\norig=\n");
     // milestone 9 wave R: `gui` is RNAdo (the program decides); the analysis window alone is passed through
     EXPECT_EQ(run({appRun, "gui", "--analysis", project}, {}), "args=gui --analysis " + project + "\nqpa=xcb\norig=\n");
-    EXPECT_EQ(run({appRun, project}, {{"ARGV0", "/somewhere/rnado"}}), "args=rnado " + project + "\nqpa=xcb\norig=\n");
+    // a link named rnado (the AppImage runtime's ARGV0, or the link itself) works as the AppImage does
+    EXPECT_EQ(run({appRun, project}, {{"ARGV0", "/somewhere/rnado"}}), "args=gui " + project + "\nqpa=xcb\norig=\n");
+    EXPECT_EQ(run({core::pathToUtf8(work / "rnado"), project}, {}), "args=gui " + project + "\nqpa=xcb\norig=\n");
+    EXPECT_EQ(run({core::pathToUtf8(work / "rnado"), "tools"}, {}), "args=tools\nqpa=xcb\norig=\n");
     EXPECT_EQ(run({appRun, "demo", "out"}, {}), "args=demo out\nqpa=xcb\norig=\n");
 }
 

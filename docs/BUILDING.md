@@ -148,12 +148,12 @@ supplied on stderr and lists every library loaded (`libraries`). The smoke test 
 (`--expect-fallback LIBS|none` asserts which copies must be used there).
 
 The AppImage starts RNAdo, the workflow planner and since milestone 9 MDBridge's main window, for no
-argument or a project file (`mdbridge gui`); `./MDBridge-*.AppImage rnado [PROJECT]` or a symbolic link
-to it named `rnado` (AppRun runs `rnado` for links named `rnado*`) start it under RNAdo's own name and
-icon. Its desktop entry has an *Analysis window alone* action (`mdbridge gui --analysis`), and
-`rnado.desktop` and RNAdo's icons are in the AppDir. The smoke test's `--gui` checks RNAdo's window on a
-project (`gui PROJECT --screenshot`), `--rnado` the same for `rnado`, `rnado tools` against `workflow
-tools` and the link.
+argument or a project file (`mdbridge gui`); `./MDBridge-*.AppImage rnado [PROJECT]` is the command
+line's alias. Its desktop entry, `mdbridge.desktop`, is the one launcher (milestone 9 D15: no actions,
+no `rnado.desktop`, no RNAdo icons in the AppDir, and links named `rnado` are not special; the build
+script checks that the install puts none of them there). The smoke test's `--gui` checks RNAdo's window
+on a project (`gui PROJECT --screenshot`, MDBridge's name and desktop file), `--rnado` the same for
+`rnado` and `rnado tools` against `workflow tools`.
 
 ## Windows
 
@@ -166,8 +166,8 @@ packaging\windows\build_windows.ps1 -QtDir C:\Qt\6.11.3\msvc2022_64
 It configures with the Visual Studio 2022 generator, builds, runs the tests, installs into
 `build\windows\install` (Qt's DLLs via windeployqt and the MSVC runtime next to the programs, so the
 installer needs no administrator rights; the programs are `mdbridge.exe`, the command line, and
-`mdbridge-gui.exe` and RNAdo's `rnado-gui.exe`, both RNAdo since milestone 9, which get Start-menu
-entries, and `mdbridge-gui.exe --analysis`, the analysis window alone, with an entry of its own) and writes `dist\MDBridge-<version>-windows-x64.zip` and,
+`mdbridge-gui.exe`, RNAdo since milestone 9 and the one launcher with the one Start-menu entry since
+milestone 9 D15; `mdbridge-gui.exe --analysis` is the analysis window alone) and writes `dist\MDBridge-<version>-windows-x64.zip` and,
 with [Inno Setup 6](https://jrsoftware.org/isinfo.php), the installer `...-setup.exe`. Tests run
 from the build directory need Qt's `bin` on `PATH` (the script sets it).
 
@@ -255,7 +255,7 @@ Installed packages can be used instead with `-DMDBRIDGE_USE_SYSTEM_DEPS=ON` (zli
   | `gui.tools` | `mdbridge_gui_tools_tests` | the PDB clean-up and structure builder windows: the files they write against the commands', *Check*, the fit on a worker thread and its Cancel, closing during a build, a host other than the analysis window, names and Tab order |
   | `gui.tools.scale150`, `gui.tools.scale200` | same | the tool windows' names, column fit and screenshots at `QT_SCALE_FACTOR` 1.5 and 2 |
   | `gui.script` | `mdbridge_gui_script_tests` | `mdbridge gui --analysis PROJECT --script FILE`, the action scripts of the smoke test |
-  | `gui.rnado` | `mdbridge_gui_rnado_tests` | RNAdo: its window, runs, output log, the analysis window as its module (one document, Save, *Analyse…*, recovery copies), a second program on the same file, and what `mdbridge gui`, `gui --analysis` and `rnado` start (the program run offscreen; on Windows also `mdbridge-gui.exe` and `rnado-gui.exe`) |
+  | `gui.rnado` | `mdbridge_gui_rnado_tests` | RNAdo: its window, runs, output log, the analysis window as its module (one document, Save, *Analyse…*, recovery copies), a second program on the same file, and what `mdbridge gui`, `gui --analysis` and `rnado` start (the program run offscreen; on Windows also `mdbridge-gui.exe`) |
 
   Run one function: `QT_QPA_PLATFORM=offscreen build/release/tests/mdbridge_gui_window_tests
   tabOrderVisitsEveryField`. Screenshots (every page, canvas drags, result dialogs; never compared)

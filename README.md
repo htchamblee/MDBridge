@@ -222,7 +222,8 @@ checked against MDATK itself in CI:
   and a Start-menu entry): the Project Planner's canvas, the script wizard, the PDB clean-up and the
   structure builder, and an output log of the scripts it runs. RNAdo and the analysis window can have
   the same project open: RNAdo saves only the plan, and each takes the other's changes. The analysis
-  window starts RNAdo from its *RNAdo* menu. (Milestone 9 made RNAdo the main window, below.)
+  window starts RNAdo from its *RNAdo* menu. (Milestone 9 made RNAdo the main window, opened by
+  MDBridge's one launcher; RNAdo's own launchers went, below.)
 - **User step types**: `.lua` files in a project's `steps/` directory, in directories the project or
   the settings list, or in the user's own directory add step types of their own, loaded when the
   project opens and sandboxed (no files outside the plan, time and memory budgets):
@@ -238,8 +239,9 @@ checked against MDATK itself in CI:
 [docs/specs/m9-status.md](docs/specs/m9-status.md)):
 
 - **RNAdo is the main window** (owner decision D5): `mdbridge gui`, the AppImage, the desktop entry and
-  `mdbridge-gui.exe` open it; `mdbridge rnado`, a link named `rnado` and `rnado-gui.exe` stay as
-  aliases. The analysis window is a module of RNAdo in the same program, on the same project: RNAdo's
+  `mdbridge-gui.exe` open it; they are the one launcher (D15: RNAdo's own desktop entry, Start-menu
+  entry, AppImage link and `rnado-gui.exe` went), and `mdbridge rnado` stays as the command line's
+  alias. The analysis window is a module of RNAdo in the same program, on the same project: RNAdo's
   *Analysis…* (Ctrl+Shift+A), *Analyse…* on a step's trajectory (Amber MD, GROMACS; *Use for
   analysis* on the analysis step) and opening a project that holds analysis settings only open it.
   One project, one Save, one undo history, one output log; the project log, the citations and About
@@ -268,15 +270,14 @@ chmod +x MDBridge-0.1.0-x86_64.AppImage
 ./MDBridge-0.1.0-x86_64.AppImage pdb clean model.pdb --scheme amber --renumber -o clean.pdb
 ./MDBridge-0.1.0-x86_64.AppImage build helix --seq GGCAUGCC --chirality L -o l_helix.pdb
 ./MDBridge-0.1.0-x86_64.AppImage density fit -p run.mdatk.toml --map map.mrc --resolution 6 --save
-./MDBridge-0.1.0-x86_64.AppImage rnado project.mdatk.toml     # RNAdo under its own name (as gui)
+./MDBridge-0.1.0-x86_64.AppImage rnado project.mdatk.toml     # RNAdo (as gui)
 ./MDBridge-0.1.0-x86_64.AppImage workflow template amber -p project.mdatk.toml
 ./MDBridge-0.1.0-x86_64.AppImage workflow write -p project.mdatk.toml   # the plan's scripts
 ./MDBridge-0.1.0-x86_64.AppImage --help
 ```
 
-On Windows the installer adds MDBridge (`mdbridge-gui.exe`, RNAdo), RNAdo (`rnado-gui.exe`, the same
-window under RNAdo's name and icon) and the MDBridge analysis window (`mdbridge-gui.exe --analysis`)
-to the Start menu; `mdbridge.exe` is the command line. Builds of every push are attached to its CI run; tagged versions (`v*`) are
+On Windows the installer adds MDBridge (`mdbridge-gui.exe`, which opens RNAdo) to the Start menu;
+`mdbridge.exe` is the command line (`mdbridge gui --analysis` for the analysis window alone). Builds of every push are attached to its CI run; tagged versions (`v*`) are
 published as GitHub releases.
 
 Installing, the programs of other projects that cleaning and the workflow scripts need, where the

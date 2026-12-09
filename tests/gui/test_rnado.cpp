@@ -1273,7 +1273,8 @@ void RnadoTests::citations() {
 
 // What the programs start (milestone 9 wave R): `mdbridge gui` is RNAdo (with the analysis window for a
 // project of analysis settings only), `rnado` its alias, `gui --analysis` the analysis window alone; the
-// analysis window's checks need --analysis. The program itself is run (offscreen).
+// analysis window's checks need --analysis. Since milestone 9 D15 (one launcher) RNAdo has MDBridge's
+// name and desktop file however it is started, `rnado` included. The program itself is run (offscreen).
 void RnadoTests::launchDispatch() {
     QTemporaryDir tmp;
     const fs::path dir = core::pathFromUtf8(tmp.path().toStdString());
@@ -1331,6 +1332,8 @@ void RnadoTests::launchDispatch() {
                      text(r, "title").endsWith(QStringLiteral(" - RNAdo")),
                  qPrintable(text(r, "title")));
         QCOMPARE(flag(r, "analysis_window"), analysis);
+        QCOMPARE(text(r, "application"), QStringLiteral("MDBridge"));
+        QCOMPARE(text(r, "desktop_file"), QStringLiteral("mdbridge"));
     };
 #ifdef MDBRIDGE_PROGRAM
     const QString mdbridge = QStringLiteral(MDBRIDGE_PROGRAM);
@@ -1355,10 +1358,9 @@ void RnadoTests::launchDispatch() {
 #else
     QSKIP("the program is not part of this build");
 #endif
-#if defined(MDBRIDGE_GUI_PROGRAM) && defined(MDBRIDGE_RNADO_PROGRAM)
-    // Windows: mdbridge-gui.exe (the Start menu's MDBridge) and rnado-gui.exe open RNAdo
+#if defined(MDBRIDGE_GUI_PROGRAM)
+    // Windows: mdbridge-gui.exe (the Start menu's MDBridge, the one launcher) opens RNAdo
     checkRnado(QStringLiteral(MDBRIDGE_GUI_PROGRAM), {}, project, false);
-    checkRnado(QStringLiteral(MDBRIDGE_RNADO_PROGRAM), {}, project, false);
 #endif
 }
 

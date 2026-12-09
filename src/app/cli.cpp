@@ -87,8 +87,8 @@ void addGuiOptions(CLI::App& command, GuiArguments& args) {
     script->excludes("--screenshot");
 }
 
-// `mdbridge rnado [PROJECT] [--open TOOL]` and rnado-gui.exe (milestone 7 W3-A): since wave R aliases
-// of `mdbridge gui` (RNAdo's name and icon)
+// `mdbridge rnado [PROJECT] [--open TOOL]` (milestone 7 W3-A): since wave R an alias of `mdbridge gui`
+// on the command line (MDBridge's name and icon since milestone 9 D15, which removed its launchers)
 void addRnadoOptions(CLI::App& command, RnadoOptions& options, std::string& renderer) {
     command.add_option("project", options.project, "project file to open (.mdatk.toml, or a run's MDATK_params_log.toml)");
     command.add_option("--open", options.tool, "open a tool next to the plan: wizard, pdb (the PDB clean-up) or builder")
@@ -122,7 +122,6 @@ int startGui(GuiArguments& args, int& argc, char** argv) {
     rnado.project = args.options.project;
     rnado.tool = args.tool;
     rnado.renderer = args.options.renderer;
-    rnado.asMdbridge = true;
     rnado.screenshot = args.options.screenshot;
     rnado.quitAfter = args.options.quitAfter;
     return runRnado(rnado, argc, argv);
@@ -338,21 +337,6 @@ int guiEntryMain(int argc, char** argv) {
         return app.exit(error);
     }
     return startGui(guiArgs, argc, argv);
-}
-
-int rnadoEntryMain(int argc, char** argv) {
-    CLI::App app("RNAdo, MDBridge's workflow planner and main window", "rnado-gui");
-    char** utf8 = app.ensure_utf8(argv);
-    app.set_version_flag("--version", versionText("rnado-gui"));
-    RnadoOptions options;
-    std::string renderer = "auto";
-    addRnadoOptions(app, options, renderer);
-    try {
-        app.parse(argc, utf8);
-    } catch (const CLI::ParseError& error) {
-        return app.exit(error);
-    }
-    return startRnado(options, renderer, argc, argv);
 }
 
 }  // namespace mdbridge::app

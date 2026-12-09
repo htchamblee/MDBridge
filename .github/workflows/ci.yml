@@ -544,7 +544,39 @@ jobs:
         run: |
           $setup = (Get-ChildItem dist\*-setup.exe).FullName
           $target = "$env:RUNNER_TEMP\MDBridge"
+          # what an MDBridge before milestone 9 D15 installed (one launcher since): installing over it removes
+          # rnado-gui.exe, the Start-menu entries RNAdo and MDBridge analysis window, and the desktop
+          # shortcut RNAdo that starts rnado-gui.exe
+          $shell = New-Object -ComObject WScript.Shell
+          $group = Join-Path ([Environment]::GetFolderPath("Programs")) "MDBridge"
+          $desktop = [Environment]::GetFolderPath("Desktop")
+          New-Item -ItemType Directory -Force "$target\bin", $group, $desktop | Out-Null
+          Set-Content -Path "$target\bin\rnado-gui.exe" -Value "old"
+          $old = @("$group\RNAdo.lnk", "$group\MDBridge analysis window.lnk", "$desktop\RNAdo.lnk")
+          foreach ($path in $old) {
+            $link = $shell.CreateShortcut($path)
+            $link.TargetPath = "$target\bin\rnado-gui.exe"
+            $link.Save()
+          }
           Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/NORESTART", "/DIR=$target" -Wait
+          foreach ($path in ($old + @("$target\bin\rnado-gui.exe"))) {
+            if (Test-Path $path) { throw "installing over an older MDBridge left $path" }
+          }
+          # a desktop shortcut RNAdo of another program (MDATK's installer makes one) stays
+          $other = "$env:RUNNER_TEMP\other\rnado-gui.exe"
+          New-Item -ItemType Directory -Force (Split-Path $other) | Out-Null
+          Set-Content -Path $other -Value "other"
+          $link = $shell.CreateShortcut("$desktop\RNAdo.lnk")
+          $link.TargetPath = $other
+          $link.Save()
+          Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/NORESTART", "/DIR=$target" -Wait
+          if (-not (Test-Path "$desktop\RNAdo.lnk")) { throw "installing removed another program's desktop shortcut RNAdo" }
+          Remove-Item "$desktop\RNAdo.lnk"
+          $entries = @(Get-ChildItem $group -Filter *.lnk | ForEach-Object { $_.Name } | Sort-Object)
+          "Start-menu entries: $($entries -join ', ')"
+          if ($entries -contains "RNAdo.lnk" -or $entries -contains "MDBridge analysis window.lnk") {
+            throw "the installer made a Start-menu entry that milestone 9 D15 removed"
+          }
           Get-ChildItem "$target\bin" | Select-Object -First 20 Name
           # the Start-menu entry the installer made (per user: the user's Programs folder) and its target
           $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "MDBridge\MDBridge.lnk"
@@ -561,17 +593,9 @@ jobs:
           $started = @(Get-Process mdbridge-gui -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $shortcut.TargetPath })
           if ($started.Count -le $before) { throw "the Start-menu entry did not start MDBridge (or it ended within 15 s)" }
           $started | Stop-Process -Force
-          # RNAdo's Start-menu entry (milestone 7 W3-A): rnado-gui.exe without arguments
-          $rnadoLnk = Join-Path ([Environment]::GetFolderPath("Programs")) "MDBridge\RNAdo.lnk"
-          if (-not (Test-Path $rnadoLnk)) { throw "the installer made no Start-menu entry $rnadoLnk" }
-          $rnado = (New-Object -ComObject WScript.Shell).CreateShortcut($rnadoLnk)
-          "RNAdo's Start-menu entry: $($rnado.TargetPath) [$($rnado.Arguments)]"
-          if ($rnado.TargetPath -ne "$target\bin\rnado-gui.exe" -or $rnado.Arguments) {
-            throw "RNAdo's Start-menu entry starts '$($rnado.TargetPath) $($rnado.Arguments)'"
-          }
           # its target with a project argument (as "Open with" passes a file), and the smoke test
           python packaging\smoke_test.py "$target\bin\mdbridge.exe" --gui --gui-exe $shortcut.TargetPath `
-            --rnado --rnado-exe $rnado.TargetPath --screenshot-dir gui-screenshots
+            --rnado --screenshot-dir gui-screenshots
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # the interface's 3D view and preview, and the command line's preview, for review

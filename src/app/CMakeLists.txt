@@ -139,37 +139,24 @@ target_link_libraries(mdbridge_app PRIVATE mdbridge::lua_api)
 set(MDBRIDGE_ICON_ICO "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.ico")
 set(MDBRIDGE_RC_DESCRIPTION "MDBridge")
 configure_file(windows/mdbridge.rc.in "${CMAKE_CURRENT_BINARY_DIR}/mdbridge.rc" @ONLY)
-# rnado-gui.exe (milestone 7 W3-A): RNAdo's icon (W3-F's art in data/icons) and name
-set(MDBRIDGE_ICON_ICO "${PROJECT_SOURCE_DIR}/data/icons/rnado.ico")
-set(MDBRIDGE_RC_DESCRIPTION "RNAdo, the workflow planner of MDBridge")
-configure_file(windows/mdbridge.rc.in "${CMAKE_CURRENT_BINARY_DIR}/rnado.rc" @ONLY)
 
-# RNAdo's icons and wordmark (W3-F) besides MDBridge's: every program can run RNAdo
-set(MDBRIDGE_RNADO_ICON_SIZES 16 24 32 48 64 128 256 512)
+# MDBridge's icon and RNAdo's wordmark (W3-F, RNAdo's About box). RNAdo's own icons (data/icons/rnado*,
+# the art of packaging/art) are no longer built in or installed: since milestone 9 D15 the one launcher
+# is MDBridge's and the program has MDBridge's name and icon however it is started.
 set(MDBRIDGE_ICON_RESOURCES "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.png" "${PROJECT_SOURCE_DIR}/data/icons/rnado-wordmark.png"
     "${PROJECT_SOURCE_DIR}/data/icons/rnado-wordmark-dark.png")
-foreach(size ${MDBRIDGE_RNADO_ICON_SIZES})
-    list(APPEND MDBRIDGE_ICON_RESOURCES "${PROJECT_SOURCE_DIR}/data/icons/rnado-${size}.png")
-endforeach()
 
-# mdbridge_program(<name> [GUI] [RNADO]): a front end; GUI = Windows program without a console
-# window; RNADO = the RNAdo window (rnado-gui), with RNAdo's Windows icon
+# mdbridge_program(<name> [GUI]): a front end; GUI = Windows program without a console window
+# (mdbridge-gui.exe, the one launcher; rnado-gui.exe went with milestone 9 D15)
 function(mdbridge_program name)
-    cmake_parse_arguments(ARG "GUI;RNADO" "" "" ${ARGN})
+    cmake_parse_arguments(ARG "GUI" "" "" ${ARGN})
     add_executable(${name} main.cpp)
     target_link_libraries(${name} PRIVATE mdbridge_app mdbridge::render_panels_vulkan)
     qt_add_resources(${name} icons PREFIX /mdbridge BASE "${PROJECT_SOURCE_DIR}/data" FILES ${MDBRIDGE_ICON_RESOURCES})
     if(WIN32)
-        if(ARG_RNADO)
-            target_sources(${name} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/rnado.rc")
-        else()
-            target_sources(${name} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/mdbridge.rc")
-        endif()
+        target_sources(${name} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/mdbridge.rc")
     endif()
-    if(ARG_RNADO)
-        target_compile_definitions(${name} PRIVATE MDBRIDGE_RNADO_ENTRY)
-        set_target_properties(${name} PROPERTIES WIN32_EXECUTABLE ON)
-    elseif(ARG_GUI)
+    if(ARG_GUI)
         target_compile_definitions(${name} PRIVATE MDBRIDGE_GUI_ENTRY)
         set_target_properties(${name} PROPERTIES WIN32_EXECUTABLE ON)
     endif()
@@ -185,7 +172,6 @@ endfunction()
 mdbridge_program(mdbridge)
 if(WIN32)
     mdbridge_program(mdbridge-gui GUI)
-    mdbridge_program(rnado-gui GUI RNADO)
 endif()
 
 if(WIN32)
@@ -197,13 +183,8 @@ if(WIN32)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
     include(InstallRequiredSystemLibraries)
 else()
-    install(FILES "${PROJECT_SOURCE_DIR}/data/mdbridge.desktop" "${PROJECT_SOURCE_DIR}/data/rnado.desktop"
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    # the one desktop entry (milestone 9 D15: rnado.desktop and RNAdo's hicolor icons went)
+    install(FILES "${PROJECT_SOURCE_DIR}/data/mdbridge.desktop" DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES "${PROJECT_SOURCE_DIR}/data/icons/mdbridge.png"
             DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
-    foreach(size ${MDBRIDGE_RNADO_ICON_SIZES})  # RNAdo (milestone 7 W3-A)
-        install(FILES "${PROJECT_SOURCE_DIR}/data/icons/rnado-${size}.png"
-                DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps RENAME rnado.png)
-    endforeach()
-    install(FILES "${PROJECT_SOURCE_DIR}/data/icons/rnado.svg" DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 endif()

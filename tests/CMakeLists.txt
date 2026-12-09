@@ -621,7 +621,7 @@ if(MDBRIDGE_BUILD_APP)
     # during a run), the output log panel (Step, Last run, bounded under 10^6 lines and `seq 1
     # 1000000`), the analysis window as its module (one document, Save, Analyse…, recovery copies), a
     # second program on the same project file, Use the plan's files, and what `mdbridge gui` / `rnado` /
-    # `gui --analysis` (and on Windows mdbridge-gui.exe, rnado-gui.exe) start. Qt Test, offscreen.
+    # `gui --analysis` (and on Windows mdbridge-gui.exe) start. Qt Test, offscreen.
     add_executable(mdbridge_gui_rnado_tests gui/test_rnado.cpp)
     set_target_properties(mdbridge_gui_rnado_tests PROPERTIES AUTOMOC ON)
     target_include_directories(mdbridge_gui_rnado_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/core")
@@ -632,9 +632,8 @@ if(MDBRIDGE_BUILD_APP)
                                MDBRIDGE_PROGRAM="$<TARGET_FILE:mdbridge>")
     add_dependencies(mdbridge_gui_rnado_tests mdbridge)
     if(WIN32)
-        target_compile_definitions(mdbridge_gui_rnado_tests PRIVATE MDBRIDGE_GUI_PROGRAM="$<TARGET_FILE:mdbridge-gui>"
-                                   MDBRIDGE_RNADO_PROGRAM="$<TARGET_FILE:rnado-gui>")
-        add_dependencies(mdbridge_gui_rnado_tests mdbridge-gui rnado-gui)
+        target_compile_definitions(mdbridge_gui_rnado_tests PRIVATE MDBRIDGE_GUI_PROGRAM="$<TARGET_FILE:mdbridge-gui>")
+        add_dependencies(mdbridge_gui_rnado_tests mdbridge-gui)
     endif()
     mdbridge_target_warnings(mdbridge_gui_rnado_tests)
     add_test(NAME gui.rnado COMMAND mdbridge_gui_rnado_tests)
