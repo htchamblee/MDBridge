@@ -45,6 +45,7 @@
 #include "gui/forms/field_widgets.hpp"
 #include "gui/jobs/job_runner.hpp"
 #include "gui/main_window.hpp"
+#include "gui/settings/settings_window.hpp"
 #include "gui/tools/tool_windows.hpp"
 #include "gui/workflow/planner/planner_widget.hpp"
 #include "gui/workflow/user_steps/outside_paths_prompt.hpp"
@@ -220,6 +221,10 @@ RnadoWindow::RnadoWindow(QWidget* parent) : QMainWindow(parent), m_prompter(&def
 }
 
 RnadoWindow::~RnadoWindow() {
+    if (m_settingsWindow) {  // saves what can be saved (a window destroyed without being asked to close)
+        m_settingsWindow->closeWindow();
+        delete m_settingsWindow.data();
+    }
     // the analysis window, the wizards and the planner use the document (a member): they go before it
     delete m_analysis.data();
     m_wizards.reset();
@@ -285,6 +290,13 @@ void RnadoWindow::createActions() {
                        tr("Cluster mode: run MDBridge's part of a step from the return tarball of its cluster stage "
                           "and write the upload tarball for the next stage")),
             &QAction::triggered, this, &RnadoWindow::chooseAndContinue);
+    connect(makeAction(QStringLiteral("settings"), tr("Settings…"), QKeySequence(Qt::CTRL | Qt::Key_Comma),
+                       tr("Settings of this computer: cluster profiles (Ctrl+,)")),
+            &QAction::triggered, this, [this] { openSettings(); });
+    connect(makeAction(QStringLiteral("cluster_profiles"), tr("Cluster profiles…"), {},
+                       tr("The cluster profiles the MD steps' cluster jobs use: header, modules, GPU, queues and run "
+                          "speeds (the Settings window's Clusters page)")),
+            &QAction::triggered, this, [this] { openSettings(QString::fromLatin1(settings::kClustersPage)); });
     connect(makeAction(QStringLiteral("show_log"), tr("Show the output log"), {},
                        tr("Unfold the output log with its live lines (Ctrl+L folds it)")),
             &QAction::triggered, this, &RnadoWindow::showLog);
@@ -348,7 +360,7 @@ void RnadoWindow::createHeader() {
     m_menu->setObjectName(QStringLiteral("menu.main"));
     m_menu->setToolTipsVisible(true);
     for (const char* name : {"new", "open", "save", "save_as", "close_project", "", "analysis", "wizard", "pdb_tools",
-                             "builder", "user_steps", "continue", "", "show_log", "project_log", "", "citations",
+                             "builder", "user_steps", "continue", "", "settings", "cluster_profiles", "", "show_log", "project_log", "", "citations",
                              "export_citations", "about"}) {
         if (*name == '\0') m_menu->addSeparator();
         else m_menu->addAction(action(QString::fromLatin1(name)));
@@ -1657,6 +1669,12 @@ void RnadoWindow::closeEvent(QCloseEvent* event) {
         event->ignore();
         return;
     }
+    if (m_settingsWindow && !m_settingsWindow->closeWindow()) {  // saved first; a page it cannot save keeps RNAdo
+        m_settingsWindow->show();
+        m_settingsWindow->raise();
+        event->ignore();
+        return;
+    }
     if (!confirmDiscard()) {
         event->ignore();
         return;
@@ -1667,6 +1685,20 @@ void RnadoWindow::closeEvent(QCloseEvent* event) {
     m_tools->closeAll();
     event->accept();
 }
+
+settings::SettingsWindow* RnadoWindow::openSettings(const QString& page) {
+    if (!m_settingsWindow) {
+        m_settingsWindow = new settings::SettingsWindow(this, [this](const QString& line) { appendLog(line); });
+        m_settingsWindow->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    if (!page.isEmpty()) m_settingsWindow->showPage(page);
+    m_settingsWindow->show();
+    m_settingsWindow->raise();
+    m_settingsWindow->activateWindow();
+    return m_settingsWindow;
+}
+
+settings::SettingsWindow* RnadoWindow::settingsWindow() const { return m_settingsWindow; }
 
 void RnadoWindow::changeEvent(QEvent* event) {
     QMainWindow::changeEvent(event);

@@ -619,6 +619,17 @@ if(MDBRIDGE_BUILD_APP)
                              ENVIRONMENT "${MDBRIDGE_QT_TEST_ENVIRONMENT};QT_SCALE_FACTOR=${scale_whole}.${scale_part}")
     endforeach()
 
+    # the Settings window and its Clusters page (src/app/gui/settings, milestone 9 C1, D16): the pages, RNAdo's
+    # Settings… and Cluster profiles…, MDATK 0.1.4.1's tests/test_cluster_gui.py, screenshots settings-*.png.
+    # Qt Test, offscreen.
+    add_executable(mdbridge_gui_settings_tests gui/test_settings.cpp)
+    set_target_properties(mdbridge_gui_settings_tests PROPERTIES AUTOMOC ON)
+    target_link_libraries(mdbridge_gui_settings_tests PRIVATE mdbridge_app mdbridge::render_panels_vulkan Qt6::Test)
+    target_compile_definitions(mdbridge_gui_settings_tests PRIVATE MDBRIDGE_GUI_SCREENSHOT_DIR="${CMAKE_BINARY_DIR}/gui-screenshots")
+    mdbridge_target_warnings(mdbridge_gui_settings_tests)
+    add_test(NAME gui.settings COMMAND mdbridge_gui_settings_tests)
+    set_tests_properties(gui.settings PROPERTIES LABELS gui ENVIRONMENT "${MDBRIDGE_QT_TEST_ENVIRONMENT}")
+
     # RNAdo, the workflow planner and main window (src/app/rnado, milestone 7 W3-A, milestone 9 wave R):
     # the window, the host (runs with their confirmation, the output log's step marks, Cancel, closing
     # during a run), the output log panel (Step, Last run, bounded under 10^6 lines and `seq 1
@@ -734,7 +745,7 @@ if(MDBRIDGE_BUILD_APP)
                          mdbridge_gui_window_tests mdbridge_gui_group_pages_tests mdbridge_gui_jobs_tests
                          mdbridge_gui_script_tests mdbridge_gui_tools_tests
                          mdbridge_gui_planner_tests
-                         mdbridge_gui_wizard_tests)
+                         mdbridge_gui_wizard_tests mdbridge_gui_settings_tests)
             add_custom_command(TARGET ${gui_test} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MDBRIDGE_VIDEO_RUNTIME_FILES} $<TARGET_FILE_DIR:${gui_test}>
                 VERBATIM)

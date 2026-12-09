@@ -7,14 +7,19 @@
 //
 //   header      Open (+ drop-down: recent projects, Browse…), Save, Analysis, Script wizard, PDB
 //               clean-up, Structure builder, the menu (New project, Open project…, Save, Save as…,
-//               Close project, Analysis…, the three tools, User step types…, Continue…, Show the
-//               output log, Project log…, Citations…, Export citations (BibTeX)…, About RNAdo)
+//               Close project, Analysis…, the three tools, User step types…, Continue…, Settings…, Cluster
+//               profiles…, Show the output log, Project log…, Citations…, Export citations (BibTeX)…, About
+//               RNAdo)
 //   change bars another program saved a different plan: Reload it / Keep mine; other analysis
 //               settings while the analysis window has unsaved ones: Reload them / Keep mine
 //   central     the planner above the output log panel (rnado/log_panel.hpp; folded with Ctrl+L)
 //   status bar  the planner's status line, the progress bar, Cancel (the host's jobs::JobRunner)
 // Shortcuts: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S, Ctrl+Shift+A (analysis), Ctrl+Shift+W (script
-// wizard), Ctrl+L (log).
+// wizard), Ctrl+L (log), Ctrl+, (settings).
+//
+// The Settings window (milestone 9 C1, D16: gui/settings/settings_window.hpp) is RNAdo's: *Settings…* opens it,
+// *Cluster profiles…* (MDATK 0.1.0's menu item) on its Clusters page; closing RNAdo saves it first, and a page
+// that cannot be saved as it is keeps RNAdo open (MDATK 0.1.4.1's test_closing_rnado_saves_the_cluster_profiles).
 //
 // The analysis window is a module (wave R): *Analysis…*, *Analyse…* on a step's trajectory (the host's
 // useForAnalysis) and a project file that holds analysis settings only open it, in this process on
@@ -68,6 +73,10 @@ namespace mdbridge::app {
 class AnalysisShell;
 class MainWindow;
 class Prompter;
+
+namespace settings {
+class SettingsWindow;
+}
 
 namespace jobs {
 class JobRunner;
@@ -181,6 +190,11 @@ public:
     // *User step types…*: the directories and files the project's user steps come from, with their errors,
     // and *Reload* (W3-D's UserStepsDialog).
     void showUserSteps();
+    // *Settings…* (Ctrl+,): the Settings window, opened (or raised) on the page `page` ("" the one it shows);
+    // *Cluster profiles…* opens it on the Clusters page.
+    settings::SettingsWindow* openSettings(const QString& page = QString());
+    // The Settings window while it is open (null otherwise).
+    settings::SettingsWindow* settingsWindow() const;
 
     // ---- what the coordinator wires in (W3-B, W3-C) ----
 
@@ -295,6 +309,7 @@ private:
     QLabel* m_settingsText = nullptr;
     std::unique_ptr<AnalysisShell> m_shell;   // the analysis window's view of this window
     QPointer<MainWindow> m_analysis;          // the analysis window while open
+    QPointer<settings::SettingsWindow> m_settingsWindow;  // the Settings window while open (C1)
     render::Renderer m_renderer = render::Renderer::Auto;
     QTimer* m_recoveryTimer = nullptr;
     std::filesystem::path m_recoveryFile;

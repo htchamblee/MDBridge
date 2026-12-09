@@ -69,6 +69,10 @@ add_library(mdbridge_app STATIC
     gui/problems/problems_panel.hpp
     gui/script_runner.cpp
     gui/script_runner.hpp
+    gui/settings/clusters_page.cpp
+    gui/settings/clusters_page.hpp
+    gui/settings/settings_window.cpp
+    gui/settings/settings_window.hpp
     gui/tools/builder_window.cpp
     gui/tools/builder_window.hpp
     gui/tools/host.cpp

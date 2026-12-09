@@ -282,7 +282,7 @@ void RnadoTests::layoutMenuAndShortcuts() {
     for (QAction* a : w.mainMenu()->actions()) menu << (a->isSeparator() ? QStringLiteral("-") : a->text());
     QCOMPARE(menu, (QStringList{"New project", "Open project…", "Save", "Save as…", "Close project", "-", "Analysis…",
                                 "Script wizard…", "PDB clean-up…", "Structure builder…", "User step types…", "Continue…", "-",
-                                "Show the output log", "Project log…", "-", "Citations…", "Export citations (BibTeX)…",
+                                "Settings…", "Cluster profiles…", "-", "Show the output log", "Project log…", "-", "Citations…", "Export citations (BibTeX)…",
                                 "About RNAdo"}));
     const std::vector<std::pair<const char*, QKeySequence>> keys{
         {"new", QKeySequence(Qt::CTRL | Qt::Key_N)},
@@ -291,6 +291,7 @@ void RnadoTests::layoutMenuAndShortcuts() {
         {"save_as", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S)},
         {"analysis", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_A)},
         {"wizard", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W)},
+        {"settings", QKeySequence(Qt::CTRL | Qt::Key_Comma)},
     };
     for (const auto& [name, key] : keys) {
         QAction* a = w.action(QString::fromLatin1(name));
