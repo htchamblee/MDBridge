@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <charconv>
+#include <chrono>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -177,9 +178,14 @@ TEST(Clock, FixedClocksForTests) {
 
 TEST(Clock, EmptyMembersAreTheSystemClocks) {
     const ClockGuard guard({{}, [] { return 1.0; }});
-    const std::time_t before = std::time(nullptr);
+    // bracketed with the clock clockNow reads: std::time() can lag std::chrono::system_clock by up to a
+    // tick (glibc reads a coarse clock), so near a second's boundary it gave the earlier second
+    const auto seconds = [] {
+        return std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    };
+    const std::time_t before = seconds();
     const DateTime now = clockNow();
-    const std::time_t after = std::time(nullptr);
+    const std::time_t after = seconds();
     EXPECT_EQ(now.kind, DateTime::Kind::LocalDateTime);
     EXPECT_EQ(now.microsecond, 0);
     EXPECT_LE(fields(fromTm(localTm(before))), fields(now));
