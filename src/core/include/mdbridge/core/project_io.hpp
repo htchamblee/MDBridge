@@ -70,10 +70,11 @@ private:
 // comment (doc, or projectDoc when empty).
 std::string projectText(const Project& project, std::string_view logFile = {}, const TomlDocFunction& doc = {});
 
-// The mdatk_version a save writes: project.mdatkVersion when it is a later version than
-// kMdatkReference ("0.1.1" is kept), else kMdatkReference ("0.0.4.1"; also for "" and texts that
-// are no version). Versions compare component by component (split at '.'), each by its leading number and
-// then the rest as text ("0.0.3d" > "0.0.3"), a missing component lowest ("0.0.4" < "0.0.4.1").
+// The mdatk_version a save writes (D3, PRJ-15): the lowest MDATK version that has every key the
+// file uses (requiredMdatkVersion: "0.0.4.1" for a project without later keys, "0.1.4" once it
+// holds an amber-build step), or project.mdatkVersion, the file's own, when that is later (MDATK
+// 0.1.2's rule: "0.1.1" is kept; "", "0.0.3" and texts that are no version are not). Versions
+// compare as laterMdatkVersion compares them.
 std::string writtenMdatkVersion(const Project& project);
 
 // config_doc(path, stack): the comment above an entry (or table header) of a project file.
@@ -84,7 +85,8 @@ std::optional<std::string> projectDoc(const std::vector<std::string>& path,
                                       const std::vector<const Value*>& stack);
 
 // write_params_log: the per-run parameter log (MDATK_params_log.toml) with `run` (what was run,
-// written as given) and the complete settings. Atomic, not locked.
+// written as given) and the complete settings; its mdatk_version is the project file's
+// (writtenMdatkVersion: the settings decide, D3). Atomic, not locked.
 void writeParamsLog(const std::filesystem::path& path, const Project& project, const Value& run);
 
 // Writes `bytes` unchanged (no line-end conversion) to a temporary file next to `path`

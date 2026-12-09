@@ -211,7 +211,8 @@ def apply_mdatk():
     improvements_core_io.apply_project where both apply): the plain data (_to_plain, to_dict, the project
     file) has step_dirs / dir_tag, reading takes both names (config._ALIASES; a table with both uses the
     new one, with a warning), config_doc gives the comments of the new paths, every comment in directory
-    terms. Works for MDATK 0.0.4.1 and 0.1.x (whose PlanNode has folder_tag)."""
+    terms. Works for MDATK 0.0.4.1 and 0.1.x (whose PlanNode has folder_tag). Applies D3's mdatk_version too
+    (improvements_versions.apply_mdatk), which is MDBridge's wherever its key names are."""
     from mdatk import config, projectfile
 
     if "config" not in _applied:
@@ -288,6 +289,9 @@ def apply_mdatk():
                     fh.write(_header_terms(text))
 
         projectfile.write_params_log = write_params_log
+    import improvements_versions  # D3 (PRJ-15): the mdatk_version of the files MDBridge writes
+
+    improvements_versions.apply_mdatk()
 
 
 def _header_terms(text: str) -> str:

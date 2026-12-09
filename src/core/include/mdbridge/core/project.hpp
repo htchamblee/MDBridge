@@ -818,6 +818,10 @@ std::vector<std::string> unknownKeyPaths(const Project& project);
 // hint of PRJ-07.
 std::string unknownKeysWarning(const std::vector<std::string>& paths);
 
+// The path of every field of the model (list items left out, as modelComment names them), depth
+// first in declaration order, the fields written only when set included; not the unknown keys.
+std::vector<std::string> modelPaths();
+
 // The comment of a model entry in project files: `path` is the dot-joined path from the root
 // with list indices left out ("analyses.contacts.cutoff", "groups.name", "layout.panels").
 // std::nullopt for anything that is not a field of the model.

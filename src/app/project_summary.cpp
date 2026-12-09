@@ -137,7 +137,8 @@ std::vector<SummaryRow> summarize(const OpenedProject& project) {
     if (paramsLog) {
         rows.push_back({"Type", "MDATK parameter log of one run (opens as a project, to repeat the run)"});
         // TERM-06: mdatk_version is the MDATK version whose file format the file follows (MDBridge writes
-        // the version it is compatible with), not necessarily the program that wrote it
+        // the lowest MDATK version that has every key the file uses, D3 / PRJ-15), not necessarily the
+        // program that wrote it
         rows.push_back({"MDATK format", text(file.header.find("mdatk_version"), "?") + ", run finished " +
                                             text(file.header.find("created"), "?")});
     } else {

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "mdbridge/core/clock.hpp"
+#include "mdbridge/core/key_versions.hpp"
 #include "mdbridge/core/ntpath.hpp"
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/python.hpp"
@@ -598,31 +599,6 @@ std::string joined(const std::vector<std::string>& path, std::size_t first = 0) 
     return out;
 }
 
-// A version as comparable parts: per '.'-separated component its leading number (-1: none) and the
-// rest; empty when the text has no leading number at all
-std::vector<std::pair<long long, std::string>> versionParts(std::string_view text) {
-    std::vector<std::pair<long long, std::string>> out;
-    std::size_t start = 0;
-    while (start <= text.size()) {
-        std::size_t end = text.find('.', start);
-        if (end == std::string_view::npos) {
-            end = text.size();
-        }
-        const std::string_view part = text.substr(start, end - start);
-        std::size_t digits = 0;
-        while (digits < part.size() && digits < 15 && part[digits] >= '0' && part[digits] <= '9') {
-            ++digits;
-        }
-        const long long number = digits ? std::stoll(std::string(part.substr(0, digits))) : -1;
-        if (out.empty() && number < 0) {
-            return {};
-        }
-        out.emplace_back(number, std::string(part.substr(digits)));
-        start = end + 1;
-    }
-    return out;
-}
-
 Table metaEntries(std::string_view logFile, const std::string& version) {
     return Table{{"format", std::string(kProjectFormat)},
                  {"format_version", kProjectFormatVersion},
@@ -677,11 +653,10 @@ std::optional<std::string> projectDoc(const std::vector<std::string>& path, cons
 }
 
 std::string writtenMdatkVersion(const Project& project) {
-    const auto given = versionParts(project.mdatkVersion);
-    if (!given.empty() && given > versionParts(kMdatkReference)) {
-        return project.mdatkVersion;
-    }
-    return std::string(kMdatkReference);
+    std::string required = requiredMdatkVersion(project);  // D3 (PRJ-15)
+    // MDATK 0.1.2's saved_version: a later version the file had is not lowered (it may hold keys
+    // this program only keeps, PRJ-09)
+    return laterMdatkVersion(project.mdatkVersion, required) ? project.mdatkVersion : required;
 }
 
 std::string projectText(const Project& project, std::string_view logFile, const TomlDocFunction& doc) {
@@ -759,7 +734,7 @@ void writeFileInside(const fs::path& root, std::string_view relative, std::strin
 
 void writeParamsLog(const fs::path& path, const Project& project, const Value& run) {
     Table data{{"format", std::string(kParamsLogFormat)},
-               {"mdatk_version", std::string(kMdatkReference)},
+               {"mdatk_version", writtenMdatkVersion(project)},  // D3 (PRJ-15): as a project file
                {"created", clockNow()},
                {"run", run},
                {"parameters", toPlain(project)}};

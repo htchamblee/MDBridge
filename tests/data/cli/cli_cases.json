@@ -64560,8 +64560,8 @@
      "text": ""
     },
     "empty.mdatk.toml": {
-     "sha256": "e88f442b785197f9567af595b26a1bf93f5d0b84c34e161b928910b9401bb3a3",
-     "size": 36128
+     "sha256": "61eb24d6dc19c475fec57c30c350754ba39830c6ce0721b60bd301a65820334d",
+     "size": 36126
     }
    },
    "before_exits": [],
@@ -64615,8 +64615,8 @@
      "text": ""
     },
     "empty.mdatk.toml": {
-     "sha256": "dfa6f07156a37563d7c27fe4287291e2604c70d868da616769962a4f71d39059",
-     "size": 41573
+     "sha256": "32da2882e6a3edc4be743d5abb57bb5c5a2e046bc9796d31522f5c11b31a415d",
+     "size": 41571
     }
    },
    "before_exits": [

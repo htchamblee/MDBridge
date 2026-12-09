@@ -21,8 +21,9 @@
 // rebases the relative ones so that they still name the same files.
 //
 // Comments: a save writes MDBridge's comments (MDATK 0.0.4.1's), except for a file a later MDATK
-// wrote (its mdatk_version is kept, PRJ-09): there each entry the file had keeps the comment the file
-// had above it, so such a file comes back byte for byte.
+// wrote (its mdatk_version is kept, PRJ-09; later than the version its keys need, D3 / PRJ-15, which
+// MDBridge's own saves declare): there each entry the file had keeps the comment the file had above
+// it, so such a file comes back byte for byte.
 //
 // Undo (owner decision D5): every change is one step holding a snapshot of the whole project
 // (Project values are small); beginGroup / endGroup make a drag one step. Undo is not saved.

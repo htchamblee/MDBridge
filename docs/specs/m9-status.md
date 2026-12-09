@@ -103,3 +103,26 @@ as its analysis window): DIFFERENCES "Milestone 9 wave R" (MW-01 ... MW-05).
   (MDBridge's, so the window groups with the launcher that started it), the two menu entries `mdbridge.desktop`
   and `rnado.desktop` (and *MDBridge* / *RNAdo* on Windows) that now open the same window, the analysis window's
   checks needing `--analysis`, and what counts as a project of analysis settings only.
+
+## D3 The `mdatk_version` MDBridge writes (2026-12-09)
+
+D3 (a) as written, confirmed by the owner after A2 (section 6 of the plan); DIFFERENCES PRJ-15.
+
+- **The rule**: a saved project file declares the lowest MDATK version that has every key it uses
+  (`core::requiredMdatkVersion`), or the file's own version when that is later (MDATK 0.1.2's `saved_version`:
+  never lowered). 0.0.4.1 for a project without later keys; 0.1.4 once it holds an amber-build step (`pbradii`,
+  0.1.4; `drop_virtual`, 0.0.12) or an input-file of kind `dcd` / `state`; the plan budget keys of 0.0.7 ... 0.0.13
+  when set. Every key is written whatever its value.
+- **The table** (`core::keyVersions`, src/core/key_versions.cpp): the keys MDBridge writes that v0.0.4.1 lacks,
+  each with the MDATK release that introduced it and its source (CHANGELOG / code); MDBridge's own keys
+  (`user_step_dirs`, `cluster_mode`) with no version. The keys each MDATK release writes are recorded from
+  v0.0.4.1, 0.1.1 and 0.1.4.1 (`tests/parity/make_key_sets.py`, steps `key_set`, `key_set_011`, `key_set_0141`;
+  `tests/data/key-versions`), and `KeyVersions.EveryWrittenKeyHasAVersion` fails for a key MDBridge writes that
+  is neither v0.0.4.1's nor in the table, or whose version disagrees with the records.
+- **Per file type**: project files and recovery copies (the rule); parameter logs (the project's version: MDATK
+  writes its version there too and the log is a project to replay); the cleaning marker (its keys are v0.0.4.1's:
+  0.0.4.1 as before); the analysis cache (`mdbridge_version`, unchanged). ED-07's kept comments: only for a file
+  whose version is later than its keys need.
+- **Parity data**: `tests/parity/improvements_versions.py` (the same table, compared with the C++ one by
+  `regenerate_all.py`) applies the rule to MDATK v0.0.4.1's project files and parameter logs wherever
+  `improvements_terms.apply_mdatk()` applies TERM-02; the recorded projects with an amber-build step now say 0.1.4.

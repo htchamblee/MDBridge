@@ -17,6 +17,7 @@
 
 #include "mdbridge/core/hash.hpp"
 #include "mdbridge/core/json.hpp"
+#include "mdbridge/core/key_versions.hpp"
 #include "mdbridge/core/ntpath.hpp"
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/project_io.hpp"
@@ -725,10 +726,16 @@ std::vector<std::pair<std::string, std::string>> fileComments(const std::string&
     return out;
 }
 
+// ED-07: a file a later MDATK wrote keeps its comments. D3 (PRJ-15): MDBridge's own saves declare
+// the version their keys need, so a file is a later MDATK's when its mdatk_version is later than that.
+bool laterMdatkFile(const Project& project) {
+    return laterMdatkVersion(project.mdatkVersion, requiredMdatkVersion(project));
+}
+
 }  // namespace
 
 TomlDocFunction ProjectDocument::comments() const {
-    if (m_fileComments.empty() || writtenMdatkVersion(m_project) == std::string_view(kMdatkReference)) {
+    if (m_fileComments.empty()) {  // kept for a later MDATK's file only (laterMdatkFile)
         return {};
     }
     auto entries = std::make_shared<const std::vector<std::pair<std::string, std::string>>>(m_fileComments);
@@ -828,7 +835,10 @@ void ProjectDocument::open(const fs::path& path, std::vector<std::string>* warni
     project.mdatkVersion = version && version->isString() ? version->stringOr() : std::string();
     Project check = project;  // what loadProject would refuse
     resolvePaths(check, detail::absoluteDirectory(path));
-    std::vector<std::pair<std::string, std::string>> commentsOfFile = fileComments(settingsText(path));
+    std::vector<std::pair<std::string, std::string>> commentsOfFile;
+    if (laterMdatkFile(project)) {
+        commentsOfFile = fileComments(settingsText(path));
+    }
     assign(std::move(project), path, false, file.kind);
     m_fileComments = std::move(commentsOfFile);
     if (warnings) {
@@ -1898,8 +1908,11 @@ void openRecovery(ProjectDocument& document, const RecoveryFile& recovery, std::
     const std::string folder =
         header->original.empty() ? detail::absolutePath(".") : detail::absoluteDirectory(header->original);
     rebasePaths(project, header->folder, folder);
+    const bool later = laterMdatkFile(project);
     document.assign(std::move(project), header->original, true, FileKind::Project);
-    document.m_fileComments = fileComments(detail::readTextFile(recovery.file));
+    if (later) {
+        document.m_fileComments = fileComments(detail::readTextFile(recovery.file));
+    }
     if (warnings) {
         warnings->insert(warnings->end(), found.begin(), found.end());
     }

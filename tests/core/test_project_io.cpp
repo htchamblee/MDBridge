@@ -813,7 +813,7 @@ TEST(ProjectCompat, MissingSeparateLogStartsAgain) {
 }
 
 // PRJ-09: the mdatk_version of a later MDATK's file is kept on save; files without one, or of
-// 0.0.4.1 and older, are written as 0.0.4.1.
+// 0.0.4.1 and older, are written as 0.0.4.1 (PRJ-15: as the version their keys need).
 TEST(ProjectCompat, MdatkVersionOfALaterMdatkIsKept) {
     TempDir dir;
     const fs::path path = dir / "plan.mdatk.toml";
@@ -835,7 +835,8 @@ TEST(ProjectCompat, MdatkVersionOfALaterMdatkIsKept) {
     }
     p.mdatkVersion.clear();
     saveProject(path, p);
-    EXPECT_EQ(*readProject(path).header.find("mdatk_version"), Value("0.0.4.1"));
+    // PRJ-15: without a version of its own the file declares what its keys need (last_node: 0.0.13)
+    EXPECT_EQ(*readProject(path).header.find("mdatk_version"), Value("0.0.13"));
 }
 
 // PRJ-13: a save that cannot replace the file leaves the old file as it was and no <name>.tmp.

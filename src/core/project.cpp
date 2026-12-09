@@ -60,6 +60,33 @@ bool withField(S& s, std::string_view key, F&& f) {
         fieldsOf(static_cast<const S*>(nullptr)));
 }
 
+// The model type inside optional<...> / vector<...>
+template <class T>
+struct Element {
+    using type = T;
+};
+template <class T>
+struct Element<std::optional<T>> {
+    using type = typename Element<T>::type;
+};
+template <class T>
+struct Element<std::vector<T>> {
+    using type = typename Element<T>::type;
+};
+
+template <Model T>
+void collectModelPaths(const std::string& prefix, std::vector<std::string>& out) {
+    const auto one = [&](const auto& fd) {
+        using M = std::remove_cvref_t<decltype(std::declval<const T&>().*(fd.member))>;
+        std::string path = prefix.empty() ? std::string(fd.name) : prefix + "." + std::string(fd.name);
+        out.push_back(path);
+        if constexpr (Model<typename Element<M>::type>) {
+            collectModelPaths<typename Element<M>::type>(path, out);
+        }
+    };
+    std::apply([&](const auto&... fd) { (one(fd), ...); }, fieldsOf(static_cast<const T*>(nullptr)));
+}
+
 std::string repr(std::string_view text) { return pythonRepr(Value(std::string(text))); }
 
 // _to_plain of a free-form table: entries holding None are left out, at every depth.
@@ -456,6 +483,12 @@ std::string unknownKeysWarning(const std::vector<std::string>& paths) {
     for (std::size_t i = 0; i < paths.size(); ++i) {
         out += (i ? ", " : "") + paths[i] + unknownKeyHint(paths[i]);
     }
+    return out;
+}
+
+std::vector<std::string> modelPaths() {
+    std::vector<std::string> out;
+    collectModelPaths<Project>({}, out);
     return out;
 }
 
