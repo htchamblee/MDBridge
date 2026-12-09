@@ -1323,6 +1323,7 @@ void WizardWindow::finishWrite(const WriteResult& result, bool run) {
         tools::ScriptRunRequest scripts;
         scripts.jobs = result.jobs;
         scripts.separate = result.separate;
+        scripts.withSeparate = result.withSeparate;
         m_host.runScripts(scripts, this);
     }
 }

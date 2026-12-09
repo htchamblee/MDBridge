@@ -27,6 +27,8 @@
 #include "mdbridge/core/paths.hpp"
 #include "mdbridge/core/process.hpp"
 #include "mdbridge/core/step_log.hpp"
+#include "mdbridge/workflow/context.hpp"
+#include "mdbridge/workflow/text.hpp"
 #include "path_util.hpp"
 
 namespace mdbridge::workflow {
@@ -184,6 +186,8 @@ std::string_view jobStateName(JobState state) {
         return "cancelled";
     case JobState::Skipped:
         return "skipped";
+    case JobState::Waiting:
+        return "waiting";
     }
     return "unknown";
 }
@@ -398,6 +402,8 @@ ScriptEnvironment scriptEnvironment(const std::string& path, const RunnerOptions
                                 "interactive shell (~/.bashrc), as from a terminal");
         }
     }
+    // run here by MDBridge: a separately run script activates its conda environment (MDATK 0.0.13, WG-45)
+    setValue(out.environment, std::string(text::kLocalVariable), "1");
     out.environment = condaOnPath(std::move(out.environment), path, options.onLine);
     return out;
 }
@@ -467,6 +473,36 @@ ScriptRun runScript(const std::string& path, const RunnerOptions& options) {
     return ScriptRun{result.exitCode, std::move(output)};
 }
 
+namespace {
+
+// Whether the main script at `path` (its text) waits in the 'exit 0' mode: it leaves its <script>.waiting
+// instead of exiting with kWaitingStatus (MDATK 0.0.13 runner._flags_waiting).
+bool flagsWaiting(const std::string& text, const std::string& path) {
+    return text.find(core::pathBasename(path) + std::string(kWaitingExtension)) != std::string::npos;
+}
+
+// Whether a step's main script checks that its separately run scripts have finished (older ones exit 0
+// having run only the part before them: MDATK 0.0.10 runner._checks_separate).
+bool checksSeparate(const std::string& path) {
+    const std::string text = readBytes(path).value_or(std::string());
+    return text.find("exit " + std::to_string(kWaitingStatus)) != std::string::npos || flagsWaiting(text, path);
+}
+
+// A main script in the 'exit 0' waiting mode that exited 0 left its waiting file: it waits.
+bool leftWaiting(const std::string& path) {
+    std::error_code ec;
+    if (!fs::exists(core::pathFromUtf8(path + std::string(kWaitingExtension)), ec)) {
+        return false;
+    }
+    return flagsWaiting(readBytes(path).value_or(std::string()), path);
+}
+
+}  // namespace
+
+bool anyWaiting(const std::vector<ScriptResult>& results) {
+    return std::any_of(results.begin(), results.end(), [](const ScriptResult& r) { return r.state == JobState::Waiting; });
+}
+
 std::vector<ScriptResult> runJobs(const std::vector<ScriptJob>& jobs, const RunnerOptions& options) {
     const auto state = [&](std::size_t index, JobState s) {
         if (options.onState) {
@@ -484,6 +520,19 @@ std::vector<ScriptResult> runJobs(const std::vector<ScriptJob>& jobs, const Runn
     for (std::size_t k = 0; k < jobs.size(); ++k) {
         state(k, JobState::Queued);
     }
+    // WG-46 (MDATK 0.0.10 / 0.0.13): the steps with a main script among the jobs, those whose separate scripts
+    // run next, the steps whose main script waited for them (they ran next) and those whose main script runs
+    // again after them (not one written before the waiting check)
+    std::set<std::string> withMain;
+    std::set<std::string> separateNext;
+    for (const ScriptJob& job : jobs) {
+        if (!job.nodeId.empty()) {
+            (job.role == kRoleRunSeparate ? separateNext : withMain).insert(job.nodeId);
+        }
+    }
+    std::set<std::string> waited;
+    std::set<std::string> rerun;
+    std::vector<JobState> status(jobs.size(), JobState::Queued);
     std::vector<ScriptResult> results;
     for (std::size_t index = 0; index < jobs.size(); ++index) {
         const ScriptJob& job = jobs[index];
@@ -494,6 +543,43 @@ std::vector<ScriptResult> runJobs(const std::vector<ScriptJob>& jobs, const Runn
         }
         const std::string rel = core::pathBasename(job.path);
         const std::string number = core::stepLabel(job.step);
+        // a step that waits (or was not started) keeps its later scripts and its readers from starting
+        std::optional<std::size_t> blocked;
+        for (std::size_t k = 0; k < index && !blocked; ++k) {
+            const bool depends = !job.nodeId.empty() && !jobs[k].nodeId.empty() &&
+                                 (jobs[k].nodeId == job.nodeId || contains(job.after, jobs[k].nodeId));
+            if (depends && (status[k] == JobState::Waiting || status[k] == JobState::Skipped)) {
+                blocked = k;
+            }
+        }
+        if (blocked) {
+            status[index] = JobState::Skipped;
+            say(options.onLine, "==== step " + number + ": " + job.title + " - not started (step " +
+                                    core::stepLabel(jobs[*blocked].step) + " " +
+                                    (status[*blocked] == JobState::Waiting ? "waits for a separately run script"
+                                                                           : "did not succeed") + ")");
+            state(index, JobState::Skipped);
+            results.push_back(ScriptResult{job, JobState::Skipped, std::nullopt, 0.0, {}});
+            continue;
+        }
+        if (job.role == kRoleRunSeparate && withMain.count(job.nodeId) != 0 && waited.count(job.nodeId) == 0) {
+            say(options.onLine, rel + " has already finished (its step's main script says so) - not run again");
+            status[index] = JobState::Ok;
+            state(index, JobState::Ok);
+            results.push_back(ScriptResult{job, JobState::Ok, std::nullopt, 0.0, {}});
+            continue;
+        }
+        if (job.again && rerun.count(job.nodeId) == 0) {
+            say(options.onLine, rel + ": not run again (" +
+                                    (waited.count(job.nodeId) != 0
+                                         ? "written by an older MDBridge, it cannot tell whether its separately run scripts "
+                                           "have finished)"
+                                         : "it found its separately run scripts finished and ran to its end)"));
+            status[index] = JobState::Ok;
+            state(index, JobState::Ok);
+            results.push_back(ScriptResult{job, JobState::Ok, std::nullopt, 0.0, {}});
+            continue;
+        }
         const double start = core::clockMonotonic();
         // 0.0.11 step_marks: the script's lines (and the notes about its environment) marked "[NN] "
         RunnerOptions scriptOptions = options;
@@ -509,6 +595,8 @@ std::vector<ScriptResult> runJobs(const std::vector<ScriptJob>& jobs, const Runn
             scriptOptions.onStderr = marked(options.onStderr);
         }
         std::optional<int> code;
+        JobState outcome = JobState::Ok;
+        std::string message;
         try {
             say(options.onLine, "==== step " + number + ": " + job.title + " - bash " + rel);
             state(index, JobState::Running);
@@ -525,7 +613,28 @@ std::vector<ScriptResult> runJobs(const std::vector<ScriptJob>& jobs, const Runn
                 entry.output = run.output;
                 entry.summary = "exit status " + std::to_string(run.exitCode);
                 code = run.exitCode;
-                if (run.exitCode != 0) {
+                const bool isMain = job.role == kRoleRun && !job.separate.empty();
+                // the 'exit 0' waiting mode: the script left <script>.waiting
+                const bool flagged = isMain && run.exitCode == 0 && leftWaiting(job.path);
+                // a main script written before the waiting check "succeeds" whether or not its separate script ran
+                const bool legacy = isMain && run.exitCode == 0 && !flagged && !checksSeparate(job.path);
+                if (isMain && (run.exitCode == kWaitingStatus || flagged || legacy)) {
+                    if (separateNext.count(job.nodeId) != 0 && !job.again) {  // asked for: its separate scripts run
+                        waited.insert(job.nodeId);                           // next, then this one again
+                        if (!legacy) {
+                            rerun.insert(job.nodeId);
+                        }
+                        entry.summary += " (its separately run scripts run next)";
+                    } else {  // not a failure, but the step is not complete
+                        message = job.waitingMessage() +
+                                  (legacy ? " (" + rel + " was written by an older MDBridge and cannot tell whether "
+                                                         "that script has finished: write the step again)"
+                                          : std::string());
+                        entry.status = "waiting";
+                        entry.summary = "exit status " + std::to_string(run.exitCode) + ": " + message;
+                        outcome = JobState::Waiting;
+                    }
+                } else if (run.exitCode != 0) {
                     throw ScriptFailed(rel + " (step " + number + ") exited with status " + std::to_string(run.exitCode));
                 }
             });
@@ -544,8 +653,12 @@ std::vector<ScriptResult> runJobs(const std::vector<ScriptJob>& jobs, const Runn
             rest(index, JobState::Skipped);
             throw;
         }
-        state(index, JobState::Ok);
-        results.push_back(ScriptResult{job, JobState::Ok, code, core::clockMonotonic() - start});
+        if (outcome == JobState::Waiting) {
+            say(options.onLine, "==== step " + number + ": " + job.title + " - " + message);
+        }
+        status[index] = outcome;
+        state(index, outcome);
+        results.push_back(ScriptResult{job, outcome, code, core::clockMonotonic() - start, message});
     }
     return results;
 }
@@ -721,6 +834,9 @@ RunSelection selectRun(Plan& plan, const Selection& ids, bool checkFiles) {
     }
     selection.jobs = plan.jobs(selection.ids);
     selection.separate = plan.separateScripts(selection.ids);
+    if (!selection.separate.empty()) {
+        selection.withSeparate = plan.jobs(selection.ids, true);
+    }
     return selection;
 }
 

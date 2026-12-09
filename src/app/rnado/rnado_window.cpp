@@ -1560,8 +1560,14 @@ bool RnadoWindow::runScripts(const tools::ScriptRunRequest& request, QWidget* pa
                     counted = true;
                     break;
                 case workflow::JobState::Skipped:
-                    feed(head + QStringLiteral("not started (step %1 did not succeed)")
-                                    .arg(shared->failedStep ? stepNumber(*shared->failedStep) : QStringLiteral("?")));
+                    // after a failure; one the runner did not start because a step it reads from waits has its
+                    // line from the runner (WG-46)
+                    if (shared->failedStep) {
+                        feed(head + QStringLiteral("not started (step %1 did not succeed)").arg(stepNumber(*shared->failedStep)));
+                    }
+                    counted = true;
+                    break;
+                case workflow::JobState::Waiting:  // the runner's line says what it waits for (WG-46)
                     counted = true;
                     break;
                 case workflow::JobState::Queued:
@@ -1590,7 +1596,33 @@ bool RnadoWindow::runScripts(const tools::ScriptRunRequest& request, QWidget* pa
         }
     };
     const auto done = [this](const std::vector<workflow::ScriptResult>& results) {
-        appendLog(tr("Run finished: %1 script(s) ok, 0 waiting, 0 not started").arg(results.size()));
+        std::size_t ok = 0;
+        std::size_t waiting = 0;
+        std::size_t skipped = 0;
+        QStringList waits;
+        for (const workflow::ScriptResult& r : results) {
+            ok += r.state == workflow::JobState::Ok ? 1 : 0;
+            skipped += r.state == workflow::JobState::Skipped ? 1 : 0;
+            if (r.state == workflow::JobState::Waiting) {
+                ++waiting;
+                QStringList names;
+                for (const std::string& s : r.job.separate) names << qs(s);
+                // MDATK 0.0.10 / 0.1.4.1 jobs.waiting_text
+                waits << tr("Step %1 (%2) is complete once its separately run script has finished: run %3 (e.g. on a "
+                            "cluster), then the step again.")
+                             .arg(stepNumber(r.job.step), qs(r.job.title),
+                                  names.isEmpty() ? tr("it") : names.join(QStringLiteral(", ")));
+            }
+        }
+        appendLog(tr("Run finished: %1 script(s) ok, %2 waiting, %3 not started").arg(ok).arg(waiting).arg(skipped));
+        if (!waits.isEmpty()) {  // not a failure: the user runs those scripts, then the step again
+            QString text = waits.join(QLatin1Char('\n'));
+            if (skipped > 0) {
+                text += tr("\n\n%1 script(s) of the steps that read from it were not started.").arg(skipped);
+            }
+            showInfo(tr("Waiting for separately run scripts"), text);
+            return;
+        }
         showInfo(tr("Scripts finished"), tr("%1 script(s) finished").arg(results.size()));
     };
     const auto failed = [this](const jobs::JobFailure& failure) { appendLog(tr("Run stopped: %1").arg(failure.message)); };

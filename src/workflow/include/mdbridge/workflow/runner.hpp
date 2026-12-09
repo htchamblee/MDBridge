@@ -7,7 +7,12 @@
 // each step's main script (role "run") in plan order with `bash <script>` in the script's directory,
 // in a session of its own, streams its output line by line and appends one entry per script to the
 // project's step log. The first script that fails stops the run. Scripts marked "run separately"
-// are never started. On Windows nothing runs (owner decision D12): runnerProblem() says why.
+// are started only when the jobs include them (Plan::jobs(ids, true): MDATK 0.0.10 / 0.0.13), each after
+// its step's main script, which then runs once more. The main script of a step with such a script exits
+// with status 75 (kWaitingStatus) until that script has finished, or exits 0 leaving <script>.waiting:
+// the step is then waiting, which is no failure, but the steps that read from it are not started (WG-46).
+// Every script runs with MDATK_LOCAL=1 (text::kLocalVariable: a separately run script activates its conda
+// environment only then, WG-45). On Windows nothing runs (owner decision D12): runnerProblem() says why.
 //
 // Before a run, selectRun() leaves out the steps with errors and every step that reads from one
 // (WG-02) and finds the steps whose files on disk are not what their settings write (WG-13).
@@ -56,8 +61,9 @@ private:
 
 // What became of a job: queued (not started yet), running, ok, failed (non-zero exit, or it could
 // not start), cancelled (stopped by a cancel, or not started because the run was cancelled),
-// skipped (not started because an earlier script failed).
-enum class JobState { Queued, Running, Ok, Failed, Cancelled, Skipped };
+// skipped (not started because an earlier script failed, or because a step it reads from waits),
+// waiting (a main script that waits for its separately run script: MDATK 0.0.10 / 0.0.13, WG-46).
+enum class JobState { Queued, Running, Ok, Failed, Cancelled, Skipped, Waiting };
 std::string_view jobStateName(JobState state);
 
 struct ScriptResult {
@@ -65,6 +71,7 @@ struct ScriptResult {
     JobState state = JobState::Ok;
     std::optional<int> returnCode;
     double durationSeconds = 0.0;
+    std::string message = {};  // waiting: what it waits for (ScriptJob::waitingMessage)
 };
 
 // Whether the scripts get the environment of an interactive bash (~/.bashrc; MDATK 0.0.14, WR-03):
@@ -122,10 +129,27 @@ ScriptRun runScript(const std::string& path, const RunnerOptions& options = {});
 
 // run_jobs: runs `jobs` one after the other, each logged in the project's step log (step "NN",
 // the job's title and citations, command "bash <script>", directory, output, summary "exit status N";
-// status ok / failed / cancelled). Stops at the first failure with ScriptFailed("<script> (step NN)
+// status ok / failed / cancelled / waiting). Stops at the first failure with ScriptFailed("<script> (step NN)
 // exited with status N") and on a cancel with ScriptCancelled; the jobs after it are not started
 // (onState: Skipped / Cancelled).
+//
+// The waiting exit (MDATK 0.0.10 / 0.0.13, WG-46): a main script of a step with separate scripts that exits
+// with kWaitingStatus, or exits 0 leaving its <script>.waiting (when its text names that file), or exits 0 but
+// never checks its separate scripts (written before the check: it cannot tell) waits: when the step's separate
+// scripts are among `jobs` they run next (the job is ok, "(its separately run scripts run next)" in the
+// summary) and then the job with `again`, whose exit decides; otherwise the job is Waiting (logged "waiting",
+// "exit status N: waiting for a separately run script: <names>", and the line "==== step NN: <title> -
+// <that message>"), and the later jobs of its step and of the steps that read from it are Skipped ("====
+// step NN: <title> - not started (step MM waits for a separately run script)"), while the others go on. A
+// separate script whose main script found it finished is not run ("<script> has already finished (its
+// step's main script says so) - not run again"), nor is the main script again ("<script>: not run again
+// (it found its separately run scripts finished and ran to its end)", or, for a script written before the
+// check, "(written by an older MDBridge, it cannot tell whether its separately run scripts have
+// finished)").
 std::vector<ScriptResult> runJobs(const std::vector<ScriptJob>& jobs, const RunnerOptions& options = {});
+
+// Whether a run's results hold a waiting step (`workflow run` then exits with kWaitingStatus).
+bool anyWaiting(const std::vector<ScriptResult>& results);
 
 // ---- the scripts' environment (MDATK 0.0.13, 0.0.14) ----------------------------------------------
 
@@ -159,7 +183,8 @@ struct ScriptEnvironment {
 
 // script_environ: the environment the script at `path` runs in: options.environment (or the child
 // environment), replaced by the interactive shell's when options.shellEnvironment says so (with a
-// note on onLine), then conda on PATH when the script uses it.
+// note on onLine), then MDATK_LOCAL=1 (MDATK 0.0.13: run here, a separately run script activates its conda
+// environment), then conda on PATH when the script uses it.
 ScriptEnvironment scriptEnvironment(const std::string& path, const RunnerOptions& options);
 
 // ---- before a run: WG-02 and WG-13 -------------------------------------------------------------
@@ -205,7 +230,10 @@ struct RunSelection {
     std::vector<StaleStep> stale;  // of `ids` (empty when not checked)
     Selection ids;                 // the steps that run: the selection without `broken` and their readers
     std::vector<ScriptJob> jobs;   // plan.jobs(ids)
-    std::vector<std::string> separate;  // plan.separateScripts(ids): listed, never started
+    std::vector<std::string> separate;  // plan.separateScripts(ids): listed, started only with withSeparate
+    // plan.jobs(ids, true): with each step's separate scripts after its main script, which then runs again
+    // (MDATK 0.0.10 / 0.0.13, WG-46); empty when no step has one
+    std::vector<ScriptJob> withSeparate;
 };
 
 // The steps of `ids` (all by default) a run starts, as `workflow run` and the planner's Run… decide

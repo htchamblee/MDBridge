@@ -209,6 +209,7 @@ struct WorkflowCommands::Arguments {
     Naming checkNaming, writeNaming, runNaming, generateNaming;
     std::optional<std::int64_t> writeStep, runStep;
     bool writeForce = false, noSave = false, writeRun = false, runForce = false;
+    bool writeSeparate = false, runSeparate = false;  // --include-separate (MDATK 0.0.10, WG-46)
 
     std::string generateTool;
     std::int64_t generateStep = 1;
@@ -369,8 +370,11 @@ std::vector<std::string> stepIds(const core::Project& project, std::int64_t step
 }
 
 // _run_plan_scripts(plan, ids, project_path) with MDATK 0.1.0's handling of steps with errors
-// (WG-02, WR-01) and D14's check of the files on disk (WG-13; --force runs them anyway)
-int runPlanScripts(wf::Plan& plan, const wf::Selection& ids, const fs::path& project, bool force, Console& console) {
+// (WG-02, WR-01) and D14's check of the files on disk (WG-13; --force runs them anyway); with
+// includeSeparate also the scripts marked "run separately", and a step that waits for its separately run
+// script exits with status 75 (MDATK 0.0.10 / 0.0.13, WG-46)
+int runPlanScripts(wf::Plan& plan, const wf::Selection& ids, const fs::path& project, bool force, Console& console,
+                   bool includeSeparate = false) {
     const wf::RunSelection selection = wf::selectRun(plan, ids, !force);
     throwIfInterrupted();
     for (const wf::BrokenStep& step : selection.broken) {
@@ -403,15 +407,38 @@ int runPlanScripts(wf::Plan& plan, const wf::Selection& ids, const fs::path& pro
         console.out.flush();
     };
     options.cancelled = [] { return g_interrupted.load(); };
+    std::vector<wf::ScriptResult> results;
     try {
-        wf::runJobs(selection.jobs, options);
+        results = wf::runJobs(includeSeparate && !selection.withSeparate.empty() ? selection.withSeparate : selection.jobs,
+                              options);
     } catch (const wf::ScriptFailed& error) {
         console.out.flush();
         console.err << "error: " << error.what() << '\n';
         return 1;
     }
-    for (const std::string& path : selection.separate) {
-        console.out << "not started (run separately): " << path << '\n';
+    if (!includeSeparate) {
+        for (const std::string& path : selection.separate) {
+            console.out << "not started (run separately): " << path << '\n';
+        }
+    }
+    if (wf::anyWaiting(results)) {
+        std::size_t skipped = 0;
+        for (const wf::ScriptResult& r : results) {
+            if (r.state == wf::JobState::Waiting) {
+                std::string names;
+                for (const std::string& path : r.job.separate) {
+                    names += (names.empty() ? "" : " ") + path;
+                }
+                console.out << "waiting: " << r.job.title << " is complete once its separately run script has finished; "
+                            << "run it, then this step again (or use --include-separate): " << names << '\n';
+            }
+            skipped += r.state == wf::JobState::Skipped ? 1 : 0;
+        }
+        if (skipped > 0) {
+            console.out << skipped << " script(s) of later steps not started\n";
+        }
+        console.out.flush();
+        return leftOut ? 1 : wf::kWaitingStatus;
     }
     return leftOut ? 1 : 0;
 }
@@ -553,7 +580,7 @@ int writeRun(Arguments& a, Console& console) {
                 written.push_back(id);
             }
         }
-        return runPlanScripts(plan, written, projectFile(n), false, console);
+        return runPlanScripts(plan, written, projectFile(n), false, console, a.writeSeparate);
     }
     return 0;
 }
@@ -567,7 +594,7 @@ int runRun(Arguments& a, Console& console) {
     if (a.runStep) {
         ids = stepIds(project, *a.runStep);
     }
-    return runPlanScripts(plan, ids, projectFile(n), a.runForce, console);
+    return runPlanScripts(plan, ids, projectFile(n), a.runForce, console, a.runSeparate);
 }
 
 int generateRun(Arguments& a, Console& console) {
@@ -774,13 +801,22 @@ WorkflowCommands::WorkflowCommands(CLI::App& app, const NetworkBackend* network)
     a.write->add_flag("--no-save", a.noSave, "do not store the new time stamp in the project");
     a.write->add_flag("--run", a.writeRun,
                       "then run the written steps' main scripts in plan order (stops at the first failure)");
+    a.write->add_flag("--include-separate", a.writeSeparate,
+                      "with --run: also run the scripts marked 'run separately' (e.g. production), each after its "
+                      "step's main script, which then runs again for the rest of the step");
 
     a.run = a.workflow->add_subcommand("run", "run the plan's main scripts (already written) in plan order; each run "
-                                              "is logged in the project file");
+                                              "is logged in the project file. A step whose separately run script has "
+                                              "not finished is reported as waiting (exit status 75) and the steps after "
+                                              "it are not started");
     addNaming(*a.run, a.runNaming);
     optionalInt(*a.run, "--step", a.runStep, "only this step number");
     // WG-13 (owner decision D14): scripts whose files differ from what the settings write are not run
     a.run->add_flag("--force", a.runForce, "run the scripts on disk even when the settings would write other files");
+    a.run->add_flag("--include-separate", a.runSeparate,
+                    "also run the scripts marked 'run separately' (e.g. production runs meant for a cluster), each "
+                    "after its step's main script, which then runs again for the rest of the step, and before the "
+                    "steps that read from it");
 
     a.generate = a.workflow->add_subcommand("generate", "stand-alone wizard: write one step's files");
     a.generate->add_option("tool", a.generateTool, "step type (see: mdbridge workflow tools)")->required();

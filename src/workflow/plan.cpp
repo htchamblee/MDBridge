@@ -8,9 +8,14 @@
 #include <filesystem>
 #include <set>
 #include <stdexcept>
+#include <map>
 #include <memory>
 #include <system_error>
+#include <string>
+#include <string_view>
 #include <tuple>
+#include <utility>
+#include <vector>
 
 #include "mdbridge/core/citations.hpp"
 #include "mdbridge/core/clock.hpp"
@@ -1005,6 +1010,13 @@ std::string Plan::masterScript() {
             const std::string rel = step.ctx->fromOwn(f.name);
             if (f.role == kRoleRun) {
                 lines.push_back("bash \"" + rel + "\"");
+                // WG-44 (MDATK 0.0.13): a main script that waits with exit 0 leaves <script>.waiting; the master
+                // script stops there (the steps after it need what the separately run script makes)
+                if (f.content.find(f.name + std::string(kWaitingExtension)) != std::string::npos) {
+                    lines.push_back("if [ -e \"" + rel + std::string(kWaitingExtension) + "\" ]; then echo \"WAITING: " + rel +
+                                    " waits for its separately run script; run that, then this script again\" >&2; "
+                                    "exit 0; fi");
+                }
             } else if (f.role == kRoleRunSeparate) {
                 lines.push_back("#   run separately: bash " + rel);
             }
@@ -1127,22 +1139,84 @@ std::string Plan::summaryText() {
 
 // ---- the runner's view -----------------------------------------------------------------------------
 
-std::vector<ScriptJob> Plan::jobs(const Selection& ids) {
+std::string ScriptJob::waitingMessage() const {
+    std::vector<std::string> names;
+    for (const std::string& p : separate) {
+        names.push_back(core::pathBasename(p));
+    }
+    return "waiting for a separately run script: " + (names.empty() ? std::string("a separately run script") : join(names, ", "));
+}
+
+std::vector<ScriptJob> Plan::jobs(const Selection& ids, bool includeSeparate) {
     const GeneratorScope scope(m_options.limits);
-    std::vector<ScriptJob> out;
-    for (const std::string& id : m_order) {
-        if (!selected(ids, id)) {
-            continue;
+    // the steps each step reads from, directly or not (MDATK 0.1.4.1 runner.plan_jobs: ancestors)
+    std::map<std::string, std::vector<std::string>, std::less<>> parents;
+    for (const core::PlanEdge& e : m_workflow.edges) {
+        parents[e.target].push_back(e.source);
+    }
+    const auto ancestors = [&parents](const std::string& id) {
+        std::set<std::string, std::less<>> seen;
+        std::vector<std::string> todo;
+        if (auto it = parents.find(id); it != parents.end()) {
+            todo = it->second;
         }
+        while (!todo.empty()) {
+            const std::string cur = todo.back();
+            todo.pop_back();
+            if (seen.insert(cur).second) {
+                if (auto it = parents.find(cur); it != parents.end()) {
+                    todo.insert(todo.end(), it->second.begin(), it->second.end());
+                }
+            }
+        }
+        return seen;
+    };
+    std::vector<std::string> chosen;
+    for (const std::string& id : m_order) {
+        if (selected(ids, id)) {
+            chosen.push_back(id);
+        }
+    }
+    std::vector<ScriptJob> out;
+    for (const std::string& id : chosen) {
         ResolvedStep& step = *find(id);
         if (!step.generates() || !step.ok()) {
             continue;
         }
         generateStep(step);
+        std::vector<std::string> separate;
         for (const GeneratedFile& f : step.files) {
-            if (f.role == kRoleRun) {
-                out.push_back(ScriptJob{id, step.node.step, step.label, detail::joinPath(m_root, step.ctx->fromOwn(f.name)),
-                                        stepCitations(id)});
+            if (f.role == kRoleRunSeparate) {
+                separate.push_back(detail::joinPath(m_root, step.ctx->fromOwn(f.name)));
+            }
+        }
+        const std::set<std::string, std::less<>> before = ancestors(id);
+        std::vector<std::string> after;
+        for (const std::string& a : chosen) {
+            if (before.count(a) != 0) {
+                after.push_back(a);
+            }
+        }
+        std::vector<std::pair<std::string_view, bool>> passes{{kRoleRun, false}};
+        if (includeSeparate && !separate.empty()) {  // then its separate scripts, then its main script again
+            passes.emplace_back(kRoleRunSeparate, false);
+            passes.emplace_back(kRoleRun, true);
+        }
+        for (const auto& [role, again] : passes) {
+            for (const GeneratedFile& f : step.files) {
+                if (f.role == role) {
+                    ScriptJob job;
+                    job.nodeId = id;
+                    job.step = step.node.step;
+                    job.title = step.label;
+                    job.path = detail::joinPath(m_root, step.ctx->fromOwn(f.name));
+                    job.citations = stepCitations(id);
+                    job.after = after;
+                    job.separate = separate;
+                    job.role = std::string(role);
+                    job.again = again;
+                    out.push_back(std::move(job));
+                }
             }
         }
         if (step.staged()) {  // WG-32: the run stops at the step's first stop

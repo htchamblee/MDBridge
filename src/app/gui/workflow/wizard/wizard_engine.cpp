@@ -180,6 +180,7 @@ WriteResult write(const PlanRequest& request, const std::filesystem::path& proje
             const wf::RunSelection selection = wf::selectRun(plan, ids, false);
             out.jobs = selection.jobs;
             out.separate = selection.separate;
+            out.withSeparate = selection.withSeparate;
         }
     } catch (const core::Cancelled&) {
         throw;

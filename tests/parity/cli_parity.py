@@ -962,6 +962,19 @@ def chem_cases():
 # {wstamp} in texts and file names.
 FAKE_VMD = "#!/bin/sh\necho \"stand-in vmd $*\"\n"
 VMD_FAILS = "#!/bin/sh\necho 'stand-in vmd: cannot open display' >&2\nexit 3\n"
+# milestone 9 B1 (WG-46): a stand-in pmemd for the Amber MD step's waiting exit and its separate script; it writes the
+# restart, trajectory and an output file with pmemd's closing lines
+FAKE_PMEMD = """#!/bin/bash
+while [ $# -gt 0 ]; do
+  case "$1" in -o) out="$2"; shift ;; -r) rst="$2"; shift ;; -x) nc="$2"; shift ;; -c) crd="$2"; shift ;; esac
+  shift
+done
+[ -s "$crd" ] || { echo "stand-in pmemd: no coordinates $crd" >&2; exit 1; }
+echo "stand-in pmemd $out"
+echo restart > "$rst"
+if [ -n "$nc" ]; then echo trajectory > "$nc"; fi
+printf '|  Total wall time:           1    seconds\\n' > "$out"
+"""
 # MDBRIDGE_SHELL_ENV=0: MDBridge's `workflow run` gives a script started without a terminal (as here) the
 # environment of an interactive bash (WR-03, MDATK 0.0.14's shell set-up); the cases run the scripts with the
 # environment given, as MDATK 0.0.4.1 does (MDATK ignores the variable)
@@ -1007,6 +1020,10 @@ WF_PLANS = {
         [("b", "topology", "m", "topology"), ("b", "coordinates", "m", "coordinates"), ("r", "restraints", "m", "restraints"),
          ("m", "topology", "k", "topology"), ("m", "trajectory", "k", "trajectory")]),
     "empty.mdatk.toml": wf_project([]),
+    # an Amber MD step whose production runs in its separate script (WG-46: the waiting exit, --include-separate)
+    "md_separate.mdatk.toml": wf_project(
+        [("m", "amber-md", 1, {"engine": "pmemd", "dry_pdb": False, "input_velocities": True},
+          {"topology": "{work}/demo_dry.parm7", "coordinates": "{work}/sys.rst7", "restraints": "{work}/h.dist"})]),
 }
 WF_DEMO = {**DEMO, "model.pdb": "workflow/fixtures/d_duplex.pdb"}
 TOOLS_LIST = ["amber-build", "amber-restraints", "amber-md", "structure-builder", "restraint-dicts", "farfar2",
@@ -1014,13 +1031,18 @@ TOOLS_LIST = ["amber-build", "amber-restraints", "amber-md", "structure-builder"
               "vmd"]
 
 
-def wf_case(name, argv, plans=(), before=None, run=False, wstamp=False, setup_extra=None, **kw):
+def wf_case(name, argv, plans=(), before=None, run=False, wstamp=False, setup_extra=None, pmemd=False, **kw):
     setup = {p: WF_PLANS[p] for p in plans}
     setup.update(setup_extra or {})
+    executable = []
     if run:
         setup.update({"bin/vmd": FAKE_VMD, "bin/vmd-fails": VMD_FAILS})
+        executable += ["bin/vmd", "bin/vmd-fails"]
+    if pmemd:
+        setup.update({"bin/pmemd": FAKE_PMEMD, "sys.rst7": "stand-in coordinates\n", "h.dist": "# stand-in\n"})
+        executable.append("bin/pmemd")
     c = case(name, argv, WF_DEMO, setup, before=before,
-             env=WF_ENV, executable=["bin/vmd", "bin/vmd-fails"] if run else None, **kw)
+             env=WF_ENV, executable=executable or None, **kw)
     if wstamp or (argv[1:2] == ["generate"] and not {"--stamp", "--no-stamp"} & set(argv)):
         c["wstamp"] = True  # the stamp of the clock (generate without a project stamp)
     return c
@@ -1082,6 +1104,13 @@ def workflow_cases():
                 before=[[*W, "write", "-p", "broken.mdatk.toml", "--force", "-q"]]),
         wf_case("workflow_run_step_unknown", [*W, "run", "-p", "vmd.mdatk.toml", "--step", "9"], ["vmd.mdatk.toml"]),
         wf_case("workflow_run_nothing", [*W, "run", "-p", "empty.mdatk.toml"], ["empty.mdatk.toml"]),
+        # the waiting exit of a step with a separate script, and the separate script run with it (WG-46)
+        wf_case("workflow_run_waiting", [*W, "run", "-p", "md_separate.mdatk.toml"], ["md_separate.mdatk.toml"],
+                pmemd=True, before=[[*W, "write", "-p", "md_separate.mdatk.toml"]]),
+        wf_case("workflow_run_include_separate", [*W, "run", "-p", "md_separate.mdatk.toml", "--include-separate"],
+                ["md_separate.mdatk.toml"], pmemd=True, before=[[*W, "write", "-p", "md_separate.mdatk.toml"]]),
+        wf_case("workflow_write_run_include_separate", [*W, "write", "-p", "md_separate.mdatk.toml", "--run",
+                                                        "--include-separate"], ["md_separate.mdatk.toml"], pmemd=True),
         # generate (the stand-alone wizard; --set records, --input, errors, WG-11 / WG-12)
         wf_case("workflow_generate_dry_run", [*gen, "amber-md", *md_inputs, "--set", "engine=pmemd.MPI", "--dry-run"]),
         wf_case("workflow_generate_records", [*gen, "amber-md", *md_inputs, "-s", "stages.5.nstlim=1000", "-s",

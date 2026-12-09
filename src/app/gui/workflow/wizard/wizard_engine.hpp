@@ -111,6 +111,7 @@ struct WriteResult {
     std::string stamp;            // the plan's stamp
     std::vector<workflow::ScriptJob> jobs;  // with `run`: the step's main scripts
     std::vector<std::string> separate;      // and its scripts run separately
+    std::vector<workflow::ScriptJob> withSeparate;  // the jobs with those scripts (WG-46; empty without any)
 };
 
 // write_files: the step's files (no master script) under the step log entry "workflow write",

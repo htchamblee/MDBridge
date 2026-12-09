@@ -80,6 +80,19 @@ struct ScriptJob {
     std::string title;                   // the step's label
     std::string path;                    // absolute
     std::vector<std::string> citations;  // reference keys of the step's resources (step_citations)
+    // MDATK 0.0.10 / 0.0.13 (milestone 9 B1, WG-46): the steps (node ids) of this run it reads from, directly or
+    // not (a step that waits, or was not started, keeps them from starting); the step's scripts marked "run
+    // separately" (absolute: its main script waits for them); the role, "run" or "run-separate" (one of those,
+    // run on request after its step's main script); `again`: the main script once more after its step's separate
+    // scripts (plan.jobs with includeSeparate), for its part after them and its end; it runs only when its first
+    // run waited for them.
+    std::vector<std::string> after = {};
+    std::vector<std::string> separate = {};
+    std::string role = std::string(kRoleRun);
+    bool again = false;
+
+    // "waiting for a separately run script: <names of `separate`>"
+    std::string waitingMessage() const;
 };
 
 struct WriteReport {
@@ -188,9 +201,12 @@ public:
     // ---- what the runner needs (W1-C)
     // plan_jobs: the main scripts ("run" files) of the steps of `ids` without errors, in plan
     // order, whether written or not (MDATK 0.0.4.1; the runner removes the steps that read from a
-    // step with errors, WG-02, with brokenSources / readersOf).
-    std::vector<ScriptJob> jobs(const Selection& ids = std::nullopt);
-    // separate_scripts: the "run-separate" files of the steps of `ids` (absolute), never started.
+    // step with errors, WG-02, with brokenSources / readersOf). With `includeSeparate` (MDATK 0.0.10 /
+    // 0.0.13, WG-46) each step's scripts marked "run separately" follow its main script, and then its main
+    // script once more (ScriptJob::again).
+    std::vector<ScriptJob> jobs(const Selection& ids = std::nullopt, bool includeSeparate = false);
+    // separate_scripts: the "run-separate" files of the steps of `ids` (absolute): listed, started only with
+    // jobs(ids, true).
     std::vector<std::string> separateScripts(const Selection& ids = std::nullopt);
     // WG-02: the steps with errors that step `id` reads from, directly or through other steps (every
     // edge of the workflow counts), in allStepIds() order.

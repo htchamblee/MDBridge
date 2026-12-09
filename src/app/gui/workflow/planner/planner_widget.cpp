@@ -1414,6 +1414,7 @@ void PlannerWidget::finishWrite(const WriteResult& result, bool run) {
     tools::ScriptRunRequest request;
     request.jobs = selection.jobs;
     request.separate = selection.separate;
+    request.withSeparate = selection.withSeparate;  // WG-46: the confirmation offers to run them too
     QPointer<PlannerWidget> self(this);
     m_host.runScripts(request, this, {}, [self](tools::RunOutcome outcome) {
         if (!self) {
