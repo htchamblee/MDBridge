@@ -556,6 +556,19 @@ Decided 2026-12-08, after wave A1 (owner's answers to its two questions):
   default out of saved files instead, the owner: "Apply D3 as written. I'm the only user so far, so there
   aren't old copies of 0.0.4.1 in the wild. No one has any use for old versions." D3 (a) is implemented
   as written (a small package after wave R), every key written whatever its value.
+- **D15 Wave R's provisional choices** (m9-status, wave R). The owner, 2026-12-09:
+  1. `gui` opens RNAdo under MDBridge's name and icon: "Keep as is".
+  2. Duplicate launchers: "Remove the extra launchers. Only need one, which launches RNAdo." The
+     RNAdo desktop entry and Start-menu entry, the `rnado` AppImage link, `rnado-gui.exe`, the desktop
+     entry's analysis-window action and the "MDBridge analysis window" Start-menu entry go; the one
+     launcher opens RNAdo. The command line (`mdbridge rnado ...`, `gui --analysis`) is not a launcher
+     and stays (small package after D3).
+  3. `--script` and the screenshot options need `--analysis`: "Keep it. Command line options are only
+     useful for testing, since just about any user is going to edit and run their projects through
+     the GUI."
+  4. "Analysis settings only" as wave R defined it: "Keep as is."
+  5. Settings: "Maybe we should have a settings window? Cluster setting could live there. What else
+     might make sense there? Conda environment settings?" Proposal in section 6.1, open.
 
 ## 7. Definition of done
 
