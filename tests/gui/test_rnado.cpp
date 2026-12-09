@@ -1007,7 +1007,8 @@ void RnadoTests::analysisWindowIsAModule() {
         core::saveProject(f.project, other);
     }
     rnado.document().edit("Add", [](core::Project& p) { p.workflow.nodes.push_back(noteNode("n9", "b")); });
-    QVERIFY(rnado.saveProject());
+    QVERIFY2(rnado.saveProject(), qPrintable(QStringLiteral("asked: ") + f.prompter.asked.join(QStringLiteral("; ")) +
+                                             QStringLiteral(" | messages: ") + f.prompter.messages.join(QStringLiteral("; "))));
     QCOMPARE(onDisk(f.project).notes, std::string("theirs"));
     QCOMPARE(noteText(onDisk(f.project), "n9"), std::string("b"));
     QCOMPARE(analysis->document().project().notes, std::string("theirs"));  // taken
